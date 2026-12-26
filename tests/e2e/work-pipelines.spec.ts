@@ -3727,7 +3727,7 @@ test("Biblioteca altera o lote e publica a revisão no Playbook", { tag: "@bibli
   await expect(draft).toHaveValue("Minha revisão concorrente");
   await concurrent.close();
   await page.reload();
-  await expect(page.getByText("Confirmar o roteiro antes da edição.",{exact:true})).toBeVisible();
+  await expect(page.getByRole("article").getByText("Confirmar o roteiro antes da edição.",{exact:true})).toBeVisible();
   const restricted = await browser.newPage({ baseURL, storageState: member });
   try {
     await restricted.goto(page.url());
@@ -4925,6 +4925,8 @@ test("Iniciativas preserva conflito de versão e oculta o projeto ao trocar de s
     } finally {
       releaseLayout();
     }
+    // Siga a instrução do alerta mesmo quando o layout não se atualiza sozinho.
+    await page.reload();
     await expect(page.getByRole("button",{name:"Abrir menu de "+memberName})).toBeVisible();
     await expect(table).toBeVisible();
     await expect(page.getByText(project.title)).toHaveCount(0);
