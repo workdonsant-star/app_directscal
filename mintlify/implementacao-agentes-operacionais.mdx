@@ -281,3 +281,9 @@ Exemplo de POST /routine-events para uma política habilitada
 ```
 
 Validação local de política com PostgreSQL descartável, duas organizações e respostas simuladas para a lista de acordos, supervisão e bases de resultado. O teste reproduz uma falha 503, uma leitura desatualizada, edição concorrente e repetição idempotente. Nenhum agendamento real foi habilitado.
+
+## Entrega privada de teste
+
+Em 26/12/2026, o adaptador de `src/lib/integrations/slack.ts` consultou a instalação ativa sem usar token alternativo. O ensaio confirmou a equipe e a identidade do bot por auth.test, o perfil ativo por users.info e o destinatário devolvido por conversations.open. Uma chamada de chat.postMessage retornou o canal esperado e uma marca de tempo. O histórico da conversa confirmou uma única mensagem de teste no intervalo conferido.
+
+O ensaio não criou ocorrência nem inseriu trabalho na fila de rotinas. Para a homologação completa, verificar identidade, revisão publicada, política, janela e cota com contas de teste. Conciliar recibo, evento, resposta e versão antes de liberar recorrência. Não houve alteração de contrato HTTP, configuração de agenda ou permissão.

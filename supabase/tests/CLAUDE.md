@@ -82,3 +82,11 @@ Inclua evolution_guides(uuid,uuid) na verificação de privilégios do Beta. O e
 A consulta inclui meet_sync_guard e os pré-requisitos das duas tabelas do Meet. Não lê credenciais nem transcrições. O histórico pode agrupar migrações com outras versões. Compare o conteúdo antes de aplicar qualquer arquivo.
 
 A leitura de prontidão verifica o índice único válido de e-mail normalizado em next_auth.users. Preserve os testes de unicidade literal, criação do índice e omissão por colisões no banco descartável. Não corrija duplicatas automaticamente.
+
+## Regressão a partir de uma base vazia
+
+Rode `node supabase/tests/regression.mjs` na raiz. O PGlite usa apenas memória, papéis locais, vector e unaccent. Os catálogos de Storage e cron são mínimos. O runner omite o ajuste cadastral de uma conta específica, as duas agendas HTTP e os quatro cadastros de especialistas. Usa gen_random_uuid do PostgreSQL em vez de instalar pgcrypto. Não exporte essa seleção como plano de atualização do OMDx.
+
+Antes da exclusão administrativa, confira a proibição de DELETE ao servidor no histórico de rotinas. Depois da migração, a função invoker delete_admin_companies exige esse privilégio. Preserve as recusas de UPDATE ao servidor e de acesso direto a anon e authenticated nas duas etapas. No teste de edição atômica, a revisão inicial antecede o instante da transação para que o trigger com now() represente uma nova versão mesmo em relógio de milissegundos.
+
+A cópia das duas empresas com dois documentos publicados é anterior a work_mother_offers. Restaure em instância independente, compare catálogo, contas vinculadas, papéis e conteúdo, reaplique o restante e teste sessão e esteiras. Cada outro arquivo SQL desta pasta precisa executar em transação com ROLLBACK. A consulta beta-release-readiness é tratada à parte. Este ensaio complementa --release e --rollback, que exercitam dados e versões anteriores do aplicativo.

@@ -48,3 +48,7 @@ Ambos retornam 400 para parâmetros inválidos, 401 sem sessão, 403 sem acesso,
 ## Ensaio isolado de 25/12/2026
 
 Execute `npm run test:sprint -- --pipelines --grep="Squads"`. O runner troca o destino do Slack na cópia temporária do adaptador. O diretório local de A retorna uma pessoa ativa e outra inativa. B fica sem instalação. O cenário verifica que dois donos de A leem a revisão gravada e que a composição não altera a lista de contas e esteiras. Admin recebe 403, escopo de A na sessão B e revisão antiga recebem 409. A consulta por ID e a inclusão de pessoa inativa recebem 400. A inclusão sem conexão recebe 409. Sem alteração de API ou contrato. A autenticação e o diretório externos não foram exercitados.
+
+## Leitura do diretório conectado
+
+Em 26/12/2026, a consulta pelo adaptador da empresa com `listSlackWorkspaceUsers(token, true)` confirmou o workspace, a presença única do perfil de teste, a ausência do bot e a unicidade dos identificadores. A consulta foi somente de leitura. Os dois testes do quadro rodaram separadamente no build com o diretório simulado. A combinação de leitura e alocação continua pendente em homologação. Sem alteração de API.

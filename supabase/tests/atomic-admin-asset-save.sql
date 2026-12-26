@@ -7,7 +7,8 @@ $$;
 do $$
 declare
   v_actor uuid:=gen_random_uuid(); v_owner uuid:=gen_random_uuid(); v_org uuid:=gen_random_uuid(); v_asset uuid:=gen_random_uuid(); v_draft uuid:=gen_random_uuid();
-  v_time timestamptz:=clock_timestamp(); v_input jsonb; v_original text; v_trigger text:='qa_asset_'||replace(gen_random_uuid()::text,'-','');
+  -- A primeira revisão precisa anteceder o now() usado pelo trigger, inclusive no PGlite.
+  v_time timestamptz:=now() - interval '1 minute'; v_input jsonb; v_trigger text:='qa_asset_'||replace(gen_random_uuid()::text,'-','');
 begin
   insert into next_auth.users(id,email,name) values(v_actor,v_actor::text||'@fixture.invalid','Fixture operação'),(v_owner,v_owner::text||'@fixture.invalid','Fixture dono');
   insert into public.organizations(id,name) values(v_org,'Fixture edição atômica');

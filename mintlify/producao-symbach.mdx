@@ -208,6 +208,12 @@ Em 25/12/2026, `npm run test:sprint -- --journey` passou nos dois sentidos com s
 
 A tela da empresa A foi conferida em Chromium claro a 1440 × 900 e a da B em escuro a 1024 × 768, na mesma máquina. Permanecem pendentes dois dispositivos físicos, entrada Google e uma ocorrência autorizada em Slack. Este ensaio não altera APIs do produto.
 
+## Revisão com três sessões
+
+Execute `npm run test:sprint -- --review` na raiz com Node 24 e Chromium do Playwright. O [roteiro de Produto](/evolucao-symbach#revisar-a-operacao-com-duas-empresas-ficticias) usa uma tarefa compartilhada. O runner abre três contextos do navegador e verifica HTTP 200 para o membro autorizado e 403 para a segunda empresa. O servidor Next.js, o adaptador REST e o PostgreSQL descartável da jornada funcionam na mesma máquina. O navegador limita as requisições à origem local. A sessão não autentica usuários em serviços externos.
+
+Use `--review --headless` para executar e encerrar automaticamente. A verificação passou no build local e, com `--access-fallback`, em desenvolvimento sem a função de sessão consolidada. A navegação manual usa os serviços simulados do roteiro. Páginas fora desse percurso podem não ter todas as operações disponíveis. Nenhuma API do produto mudou.
+
 ## Verificação de versão do Beta
 
 ### Candidata local de 26/12/2026
@@ -217,6 +223,14 @@ A branch local `codex/symbach-beta-rc-20261226` parte de `12da188`. Inclui o pai
 **Conferência do OMDx em 26/12, somente leitura.** Há 129 arquivos locais e 103 registros no histórico remoto até `20261224210209`. Os 11 arquivos de `20261223190000` a `20261223204000` correspondem a trechos do lote `20261223213502` após normalizar espaços. Não repetir o lote. A consulta de metadados confirmou as colunas e os privilégios selecionados em 15 tabelas, 11 assinaturas com execução restrita e uma agenda manual ativa. A função de escrita anterior ainda não contém a regra de tarefa mãe. O histórico não contém as nove versões seguintes. A função de sessão consolidada segue ausente. A agenda automática do Meet não está instalada e deve permanecer separada. A coincidência de nomes de outras versões não atesta equivalência de esquema.
 
 A conferência de metadados não encontrou o índice único em `lower(btrim(email))` de `next_auth.users`. A unicidade literal não cobre diferenças de caixa e espaços. A migração histórica pode omitir a criação se já houver duplicatas. Antes de intervir, verificar as colisões em ambiente autorizado e definir como tratar contas vinculadas. A consulta em `supabase/tests/beta-release-readiness.sql` verifica a definição do índice sem ler os e-mails.
+
+### Criar e restaurar a base de teste
+
+Execute `node supabase/tests/regression.mjs` na raiz. Em 26/12, o ensaio aplicou 126 dos 129 arquivos em memória, preservou duas empresas fictícias e duas versões publicadas e passou nos 27 testes SQL transacionais. O script repete os testes de privilégios de rotinas antes e depois da migração de exclusão administrativa. Uma segunda instância restaurou a cópia anterior às nove migrações do Beta. A comparação do catálogo e dos vínculos passou antes da atualização. A reaplicação preservou o conteúdo e passou nas verificações de sessão e esteiras.
+
+- O ajuste histórico `20260925192000` exige uma conta específica e aborta em base vazia. A migração de perfis é lida sem os quatro cadastros iniciais de especialistas.
+- As agendas `20261105160008` e `20261221171000` apontam para o domínio de produção e ficam fora do laboratório. PGlite fornece a geração de UUID. Storage e cron usam apenas tabelas de teste.
+- A cópia é local e fictícia. O ensaio não restaura dados do OMDx nem atesta o histórico exclusivo do destino. O banco do navegador continua separado e parcial. Nenhuma operação HTTP mudou.
 
 ### Regressão local da candidata
 

@@ -397,3 +397,9 @@ Na simulação de cadastro, separe a listagem administrativa por criação da le
 No formulário de perfil, aguarde o botão montado no cabeçalho antes de selecionar o arquivo. No cadastro de especialista aguarde a remoção de data-starting-style e o fim da animação antes de medir os quatro campos. Nas rotas compiladas confira as células visíveis e o painel da pasta ativa, pois a navegação pode reter conteúdo oculto. Na troca de conta em Iniciativas confira a resposta da requisição iniciada após a troca. Mantenha as verificações de 409, alerta, conteúdo oculto e restauração da conta original.
 
 Para validar uma distribuição limpa já compilada defina SYMBACH_DEMO_DIR e execute `npx playwright test --config=tests/e2e/demo-distribution.config.ts`. O pacote usa /demo-static e o tema alterna no mesmo item de menu. Confira o histórico fictício nos dois temas sem consultar meta-local. Execute separadamente as combinações de conta e anúncio com --pipelines --meta-local e transporte simulado.
+
+## Revisão com três sessões
+
+`npm run test:sprint -- --review` abre três contextos do Chromium com a base descartável de --journey. O adaptador usa portas aleatórias em 127.0.0.1. Não publique um endpoint para criar as sessões. Somente o runner lê os arquivos temporários de Auth.js. O navegador bloqueia pedidos fora da origem do app. Não copie arquivos de ambiente ou credenciais de clientes.
+
+`--review --headless` verifica acesso à VSL 1 no Kanban para a dona e o membro, 403 na outra empresa e quadro separado, depois encerra. Em modo interativo, feche as três páginas iniciais para descartar as mudanças. Aceita --access-fallback e --built com os pré-requisitos normais de cada modo. O adaptador cobre as operações do ensaio, sem simular o conjunto completo de serviços do painel.

@@ -123,8 +123,15 @@ begin
     values(v_org,v_current_rule,v_routine,'apos-retomada',now(),now());
   if (select count(*) from app_private.asset_adherence_routine_events where routine_id=v_routine)<>2 then raise exception 'Histórico de pausa divergente'; end if;
   if (select count(*) from app_private.asset_adherence_facts where cycle_id=v_cycle)<>6 then raise exception 'Pausa alterou evidências anteriores'; end if;
-  if has_table_privilege('authenticated','app_private.asset_adherence_routine_events','SELECT') or
-    has_table_privilege('service_role','app_private.asset_adherence_routine_events','DELETE') then raise exception 'Histórico de rotina exposto'; end if;
+  -- A exclusão integral administrativa passou a exigir DELETE no servidor em 29/10.
+  if exists (
+    select 1 from (values ('anon'),('authenticated')) as roles(name)
+    cross join (values ('SELECT'),('INSERT'),('UPDATE'),('DELETE')) as privileges(name)
+    where has_table_privilege(roles.name,'app_private.asset_adherence_routine_events',privileges.name)
+  ) or has_table_privilege('service_role','app_private.asset_adherence_routine_events','UPDATE')
+    or has_table_privilege('service_role','app_private.asset_adherence_routine_events','DELETE')
+       is distinct from (to_regprocedure('app_private.delete_admin_companies(uuid,uuid[],text)') is not null)
+    then raise exception 'Privilégios incorretos no histórico de rotina'; end if;
   if has_table_privilege('authenticated','app_private.asset_adherence_rules','SELECT') or
     has_table_privilege('service_role','app_private.asset_adherence_facts','UPDATE') or
     has_function_privilege('anon','app_private.record_asset_adherence_fact(uuid,uuid,uuid,uuid,jsonb)','EXECUTE') then raise exception 'Grants inadequados'; end if;

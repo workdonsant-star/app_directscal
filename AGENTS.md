@@ -269,6 +269,8 @@ npm run lint              # ESLint
 npm run test              # testes unitários Vitest
 npm run test:e2e          # testes E2E Playwright
 SYMBACH_DEMO_DIR=/caminho/da/demo npx playwright test --config=tests/e2e/demo-distribution.config.ts  # distribuição limpa compilada
+node supabase/tests/regression.mjs  # base vazia, restauração e testes SQL em memória
+npm run test:sprint -- --review  # três janelas locais descartáveis, acrescente --headless para verificar e fechar
 npm run test:sprint -- --built --account  # após build limpo sem .env, roda em loopback com serviços simulados
 npm run test:sprint -- --core  # executa aquisição e operações em processos isolados
 npm run test:sprint -- --acquisition  # inscrição, leads e campanhas com dois superadmins

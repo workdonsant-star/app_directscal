@@ -31,7 +31,10 @@ let refusedLegacyWrites = 0;
 const demoEvolution = process.argv.includes("--demo-evolution");
 const assistantCheck = process.argv.includes("--assistant");
 const accountCheck = assistantCheck || process.argv.includes("--account");
-const journey = process.argv.includes("--journey");
+const review = process.argv.includes("--review");
+if (review && process.argv.slice(2).some(flag => !["--review", "--built", "--headless", "--access-fallback"].includes(flag)))
+  throw new Error("A revisão usa somente as sessões descartáveis da jornada.");
+const journey = review || process.argv.includes("--journey");
 const accessFallback = rollback || journey && process.argv.includes("--access-fallback");
 const checkedCompanies = new Set();
 let missingSnapshot = false;
@@ -706,6 +709,10 @@ async function runBrowserSuite() {
     return path;
   }
   const paths = await Promise.all(users.map(user=>issueSession(user)));
+  if (review) {
+    const { reviewCompanies } = await import("./review-companies.mjs");
+    return reviewCompanies(url, [paths[0], paths[1], paths[4]], process.argv.includes("--headless"));
+  }
   const fresh = await Promise.all(teams.map(team=>issueSession(team[4],"-fresh")));
   const config = join(root,"play.cjs");
   const outputDir = mkdtempSync(join(tmpdir(),"symbach-evidence-"));
