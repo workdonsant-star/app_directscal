@@ -80,3 +80,5 @@ O ensaio --release reutiliza beta-release-readiness.sql. A CTE dependencies conf
 Inclua evolution_guides(uuid,uuid) na verificação de privilégios do Beta. O ensaio local aplica nove migrações. A presença da assinatura não confirma o filtro por dono.
 
 A consulta inclui meet_sync_guard e os pré-requisitos das duas tabelas do Meet. Não lê credenciais nem transcrições. O histórico pode agrupar migrações com outras versões. Compare o conteúdo antes de aplicar qualquer arquivo.
+
+A leitura de prontidão verifica o índice único válido de e-mail normalizado em next_auth.users. Preserve os testes de unicidade literal, criação do índice e omissão por colisões no banco descartável. Não corrija duplicatas automaticamente.

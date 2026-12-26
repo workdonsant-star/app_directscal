@@ -573,6 +573,8 @@ O retorno 201 acrescenta o recibo da oferta ao fim da lista apenas se criada. Um
 
 Implementação autenticada validada localmente. Exige sessão definitiva de dono da empresa primária. Contratos em `src/lib/contracts/process-workspace.ts`. Respostas privadas sem cache.
 
+A leitura inicial sem parâmetros retorna o cabeçalho `X-Process-Scope`. Envie o valor recebido ao consultar uma fonte ou fazer um POST. A ausência nesses pedidos ou um valor divergente em qualquer pedido resulta em 403. Recarregue a lista na sessão atual antes de prosseguir.
+
 - `GET /api/operations/processes` devolve revision, maps, meetings (metadados de até 100 reuniões próprias) e diagnoses com snapshots. Com `?source=meet-a` devolve somente o texto autorizado, por exemplo `{"content":"Recebo roteiro."}`.
 - `POST /api/operations/processes` recebe JSON. `{"action":"save","revision":2,"maps":[]}` substitui a lista pessoal, inclusive para exclusão. Até 100 mapas com até 500 etapas cada. Preserva falas e origem dos IDs existentes. Para congelar uma medição use `{"action":"diagnose","revision":1,"processId":"video","evidence":{"start":"2026-11-01","end":"2026-11-30","intervention":null,"indicator":"Edição","unit":"min","value":15,"quality":"reconstruído","record":"Lote A","maturity":"","observation":"","gaps":"Amostra parcial"}}`. Retorna o espaço atualizado com revisão incrementada.
 

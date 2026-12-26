@@ -1097,7 +1097,7 @@ test("Memória pesquisa e abre a transcrição privada", { tag: "@biblioteca" },
     const other = await browser.newPage({ baseURL, storageState });
     try {
       const result = await other.goto("/memoria-organizacional?q=devolucoes");
-      await expect(other.getByText("Nenhuma reunião encontrada.")).toBeVisible();
+      await expect(other.getByRole("cell",{name:"Nenhuma reunião encontrada.",exact:true})).toBeVisible();
       expect(await result?.text()).not.toContain("Minha etapa é editar vídeo.");
     } finally {
       await other.close();
@@ -1108,7 +1108,7 @@ test("Memória pesquisa e abre a transcrição privada", { tag: "@biblioteca" },
   expect(response?.headers()["permissions-policy"]).toContain(recording ? "microphone=(self)" : "microphone=()");
   await expect(page.getByRole("button",{name:"Gravar reunião"})).toHaveCount(recording ? 1 : 0);
   const search=page.getByRole("searchbox",{name:"Buscar reuniões"});
-  await expect(page.getByText("Luísa Teste",{exact:false})).toBeVisible();
+  await expect(page.getByRole("cell",{name:/Luísa Teste/})).toBeVisible();
   await search.fill("LUISA");
   await page.waitForURL(/q=LUISA/);
   await expect(page.getByRole("button",{name:"Entrevista de Vídeo"})).toBeVisible();
@@ -1129,7 +1129,7 @@ test("Memória pesquisa e abre a transcrição privada", { tag: "@biblioteca" },
   await page.keyboard.press("Escape");
   await search.fill("inexistente");
   await search.press("Enter");
-  await expect(page.getByText("Nenhuma reunião encontrada.")).toBeVisible();
+  await expect(page.getByRole("cell",{name:"Nenhuma reunião encontrada.",exact:true})).toBeVisible();
   if (recording) {
     let sends = 0;
     await page.route("**/api/transcription", route => {
@@ -1254,7 +1254,7 @@ test("Memória pesquisa e abre a transcrição privada", { tag: "@biblioteca" },
     await expect(page.getByRole("dialog")).toContainText("Revisar a previsão trimestral");
     expect(sends).toBe(2);
     await page.reload();
-    await expect(page.getByText("Nenhuma reunião encontrada.")).toBeVisible();
+    await expect(page.getByRole("cell",{name:"Nenhuma reunião encontrada.",exact:true})).toBeVisible();
   }
 });
 
@@ -3795,7 +3795,8 @@ test("Categorias transferem arquivos privados e preservam a pasta compartilhada"
   await expect(tab("Documentação interna")).toHaveAttribute("aria-selected","true");
   expect(page.url()).toBe(href);
   await tab("Cultura").click();
-  await expect(page.getByText("guia.pdf")).toBeVisible();
+  const folder = (view: Page, name: string) => view.getByRole("tabpanel",{name,exact:true});
+  await expect(folder(page,"Cultura").getByText("guia.pdf")).toBeVisible();
   await page.route("**/api/settings/asset-categories?key=cultura",route=>route.fulfill({status:409,json:{message:"Falha ao consultar a pasta."}}),{times:1});
   await menu("Cultura","Excluir categoria");
   await expect(page.getByText("Falha ao consultar a pasta.")).toBeVisible();
@@ -3818,12 +3819,12 @@ test("Categorias transferem arquivos privados e preservam a pasta compartilhada"
   await expect(page).toHaveURL(href);
   await page.reload();
   await expect(tab("Cultura")).toHaveCount(0);
-  await expect(page.getByText("pauta.docx")).toBeVisible();
+  await expect(folder(page,"Documentação interna").getByText("pauta.docx")).toBeVisible();
   const viewer = await browser.newPage({baseURL,storageState:member});
   try {
     await viewer.goto(href);
-    await expect(viewer.getByText("guia.pdf")).toBeVisible();
-    await expect(viewer.getByText("pauta.docx")).toBeVisible();
+    await expect(folder(viewer,"Documentação interna").getByText("guia.pdf")).toBeVisible();
+    await expect(folder(viewer,"Documentação interna").getByText("pauta.docx")).toBeVisible();
     await expect(viewer.getByRole("button",{name:"Adicionar categoria"})).toHaveCount(0);
     expect((await viewer.request.get(api+"?key=cultura")).status()).toBe(403);
     expect((await viewer.request.delete(api,{data:{key:"cultura"}})).status()).toBe(403);
@@ -4901,12 +4902,31 @@ test("Iniciativas preserva conflito de versão e oculta o projeto ao trocar de s
     await expect(table).toContainText("Cadastro local restrito");
     await page.context().clearCookies();
     await page.context().addCookies(await colleague.cookies());
-    const refresh = page.waitForResponse(r => r.url().endsWith(api) && r.request().method() === "GET");
-    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-    const rejectedRead = await refresh;
-    expect(rejectedRead.status()).toBe(409);
-    expect(await rejectedRead.json()).toMatchObject({ code: "session_changed" });
-    await expect(sessionAlert).toBeVisible();
+    // O menu também atualiza o layout no foco. Verifique a recusa enquanto a tela
+    // antiga ainda está aberta e o isolamento novamente após a troca completa.
+    let releaseLayout!: () => void;
+    const gate = new Promise<void>(resolve => { releaseLayout = resolve; });
+    await page.route("**/iniciativas?*", async route => {
+      if (route.request().headers().rsc === "1") await gate;
+      await route.continue();
+    });
+    try {
+      const refresh = page.waitForRequest(r => r.url().endsWith(api) && r.method() === "GET");
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      const read = await refresh;
+      expect(read.headers()["x-initiative-context"]).toBeTruthy();
+      const rejectedRead = await read.response();
+      if (!rejectedRead) throw new Error("Consulta após a troca de conta sem resposta");
+      expect(rejectedRead.status()).toBe(409);
+      expect(await rejectedRead.json()).toMatchObject({ code: "session_changed" });
+      await expect(sessionAlert).toBeVisible();
+      await expect(page.getByText(project.title)).toHaveCount(0);
+      await expect(page.getByText("Cadastro local restrito")).toHaveCount(0);
+    } finally {
+      releaseLayout();
+    }
+    await expect(page.getByRole("button",{name:"Abrir menu de "+memberName})).toBeVisible();
+    await expect(table).toBeVisible();
     await expect(page.getByText(project.title)).toHaveCount(0);
     await expect(page.getByText("Cadastro local restrito")).toHaveCount(0);
     await page.context().clearCookies();
@@ -5181,8 +5201,9 @@ test("Guia da demo separa a simulação da versão publicada",async({page},info)
   await expect(source).toHaveAttribute("href",/^\/demo\/ativos-de-gestao\//);
   const destination = await source.getAttribute("href");
   await page.getByRole("button",{name:"Simular publicação do guia"}).click();
-  await page.reload();
   const done=page.getByRole("button",{name:"Simulação registrada",exact:true});
+  await expect(done).toBeDisabled();
+  await page.reload();
   await expect(done).toBeDisabled();
   await expect(page.getByRole("button",{name:"Publicado",exact:true})).toHaveCount(0);
   for(const colorScheme of ["light","dark"] as const){

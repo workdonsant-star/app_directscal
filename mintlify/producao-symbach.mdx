@@ -216,6 +216,18 @@ A branch local `codex/symbach-beta-rc-20261226` parte de `12da188`. Inclui o pai
 
 **Conferência do OMDx em 26/12, somente leitura.** Há 129 arquivos locais e 103 registros no histórico remoto até `20261224210209`. Os 11 arquivos de `20261223190000` a `20261223204000` correspondem a trechos do lote `20261223213502` após normalizar espaços. Não repetir o lote. A consulta de metadados confirmou as colunas e os privilégios selecionados em 15 tabelas, 11 assinaturas com execução restrita e uma agenda manual ativa. A função de escrita anterior ainda não contém a regra de tarefa mãe. O histórico não contém as nove versões seguintes. A função de sessão consolidada segue ausente. A agenda automática do Meet não está instalada e deve permanecer separada. A coincidência de nomes de outras versões não atesta equivalência de esquema.
 
+A conferência de metadados não encontrou o índice único em `lower(btrim(email))` de `next_auth.users`. A unicidade literal não cobre diferenças de caixa e espaços. A migração histórica pode omitir a criação se já houver duplicatas. Antes de intervir, verificar as colisões em ambiente autorizado e definir como tratar contas vinculadas. A consulta em `supabase/tests/beta-release-readiness.sql` verifica a definição do índice sem ler os e-mails.
+
+### Regressão local da candidata
+
+Em checkout limpo sem arquivos de ambiente locais, faça o build com credenciais externas ausentes. Execute `npm run test:sprint -- --built --core` e repita substituindo `--core` por `--account`, `--pipelines`, `--journey`, `--journey --access-fallback` e `--assistant`. Registre o commit e o conteúdo de `.next/BUILD_ID`. Cada grupo usa a cópia do build em loopback, sessões fictícias e PostgreSQL descartável. As chamadas do servidor via fetch para Slack, consulta de CNPJ e OpenAI usam simuladores locais. Esse ensaio não comprova acesso a provedores externos.
+
+Para a demo isolada, gere o pacote a partir de uma revisão limpa e execute a instalação e o build no destino local. Na raiz do painel rode `SYMBACH_DEMO_DIR=/caminho/da/demo npx playwright test --config=tests/e2e/demo-distribution.config.ts`. O teste usa a porta 39471 em loopback, exige manifesto limpo e confere os recursos em `/demo-static`, o ciclo de tema, os fluxos de tarefas e a apresentação fictícia da Meta nos dois temas.
+
+Os modos `--memory-local` e `--meta-local` exigem o servidor de desenvolvimento. Para conferir o seletor de contas, use `npm run test:sprint -- --pipelines --meta-local --grep="métricas da Meta na lista|Conta de anúncios na lista"`. As contas e as respostas de criação são simuladas. Os ensaios de migração e reversão abaixo também têm comandos próprios.
+
+### Compatibilidade e retorno
+
 Aplique em banco descartável os oito arquivos da tabela histórica abaixo e, por último, `20261226013500_meet_sync_guard.sql`. A lista de `tests/e2e/release-database.mjs` falha se uma versão posterior ficar de fora. Os comandos `npm run test:sprint -- --release` e `npm run test:sprint -- --rollback` passaram localmente. Foram preservados a conexão e o registro anterior do Meet. Outra empresa, conexão vencida e notas sem autorização foram recusadas. Repetir a importação manteve uma transcrição nova. A versão anterior leu o banco em modo restrito e sua escrita foi recusada. A retomada preservou a campanha e a reserva incerta. A prova usa esquema parcial e não permite concluir que o retorno é seguro no destino. Sem alteração de API HTTP.
 
 ### Histórico de 25/12/2026

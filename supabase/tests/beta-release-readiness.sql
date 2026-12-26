@@ -74,6 +74,15 @@ with routines(name) as (
          else 'RLS e SELECT do servidor conferidos' end
   from relations left join pg_class c on c.oid=to_regclass(name)
   union all
+  select 'next_auth.users.email normalizado',
+    case when exists (
+      select from pg_index i
+      where i.indrelid=to_regclass('next_auth.users')
+        and i.indisunique and i.indisvalid and i.indisready and i.indnkeyatts=1
+        and pg_get_expr(i.indexprs,i.indrelid)='lower(btrim(email))'
+        and (i.indpred is null or pg_get_expr(i.indpred,i.indrelid)='(email IS NOT NULL)')
+    ) then 'presente' else 'revisar unicidade normalizada' end
+  union all
   select 'project_contacts.schedule_id',
     case when exists (select from pg_attribute where attrelid=to_regclass('app_private.project_contacts')
                         and attname='schedule_id' and not attisdropped) then 'presente'

@@ -655,11 +655,13 @@ for (const theme of ["light", "dark"] as const) {
 }
 
 for (const theme of ["light", "dark"] as const) {
-  test(`Conta real na lista de Ads prontos em tema ${theme}`, async ({ page }, testInfo) => {
+  test(`Conta de anúncios na lista de Ads prontos em tema ${theme}`, async ({ page }, testInfo) => {
     await page.emulateMedia({ colorScheme: theme });
     const accounts = [{ account_id: "123", name: "Atlas" }, { account_id: "456", name: "Horizonte" }];
     let requests = 0;
+    let reads = 0;
     await page.route("**/configuracoes/meta-local*", async route => {
+      if (route.request().method() === "GET") reads++;
       const url = new URL(route.request().url());
       if (route.request().method() === "POST") {
         requests++;
@@ -678,7 +680,17 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.getByRole("tab", { name: "Meta Ads" })).toHaveCount(0);
     const table = page.getByRole("table", { name: "Ads prontos" });
     await expect(table).toBeVisible();
-    test.skip(await page.getByRole("button", { name: "Meta Ads", exact: true }).isVisible(), "Requer a integração local configurada.");
+    const demo = page.getByRole("button", { name: "Meta Ads", exact: true });
+    if (testInfo.project.name === "demo-distribution") {
+      await expect(demo).toBeVisible();
+      await demo.click();
+      await expect(page.getByRole("dialog").getByRole("tab", { name: "Publicações" })).toBeVisible();
+      expect(reads).toBe(0);
+      expect(requests).toBe(0);
+      return;
+    }
+    if (process.env.DIRECTSCAL_E2E_META_LOCAL === "true") await expect(demo).toHaveCount(0);
+    else test.skip(await demo.isVisible(), "Requer a integração local configurada.");
     const select = page.getByRole("combobox", { name: "Conta de anúncios" });
     await select.click();
     await page.getByRole("option", { name: /Atlas/ }).click();

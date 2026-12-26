@@ -459,6 +459,7 @@ test("Perfil preserva nome e foto por conta após falha e reabertura", async ({
       (await owner.request.put(profile, { data: { ...payload, avatarUrl: "blob:temporario" } })).status(),
     ).toBe(400);
     await owner.goto("/perfil");
+    await expect(save).toBeVisible();
     const original = await input.inputValue();
     const image = await owner.evaluate(() => {
       const canvas = document.createElement("canvas");
@@ -472,6 +473,7 @@ test("Perfil preserva nome e foto por conta após falha e reabertura", async ({
     await owner
       .locator("#profile-avatar")
       .setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: Buffer.from(image, "base64") });
+    await expect(owner.getByRole("dialog")).toBeVisible();
     await owner.getByRole("button", { name: "Aplicar recorte" }).click();
     await expect(owner.getByRole("dialog")).toHaveCount(0);
     await input.fill(name);
@@ -835,6 +837,7 @@ test("Especialistas mantém o cadastro da demo isolado e alinha o formulário no
         const inputs = sheet.locator("input");
         await expect(inputs).toHaveCount(4);
         await surface.evaluate(() => document.fonts.ready.then(() => true));
+        await expect(sheet).not.toHaveAttribute("data-starting-style");
         await sheet.evaluate(async (el) => {
           await Promise.all(el.getAnimations().map((a) => a.finished));
         });

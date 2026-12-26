@@ -62,7 +62,7 @@ for (const { width, manual } of cases) test(`inscrição no Beta com entrada ${m
     await page.getByLabel("Senha", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page).toHaveURL(/\/inicio/, { timeout: 25000 });
-    await expect(page.getByText("Olá, Teste", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Olá, Teste", exact: true })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Tráfego", exact: true })).toBeVisible();
     const management = page.getByRole("tab", { name: "Rotinas e ativos de gestão" });
     await management.click();
@@ -76,6 +76,10 @@ for (const { width, manual } of cases) test(`inscrição no Beta com entrada ${m
   expect((await session.json()).user).toMatchObject({ email, role: "cliente" });
   const duplicate = await page.request.post(url, { data: { slug, password, values } });
   expect(duplicate.status()).toBe(409);
+  const variant = await page.request.post(url, {
+    data: { slug, password, values: { ...values, email: "  " + email.toUpperCase() + "  " } },
+  });
+  expect(variant.status()).toBe(409);
   // Libera o formulário e o cliente de desenvolvimento, mantendo a sessão para testar acesso por URL.
   await page.goto("about:blank");
   const admin = await browser.newPage({ baseURL, storageState: process.env.DIRECTSCAL_E2E_SUPERADMIN_STATE });

@@ -268,11 +268,13 @@ npm run build             # build de produção
 npm run lint              # ESLint
 npm run test              # testes unitários Vitest
 npm run test:e2e          # testes E2E Playwright
-npm run test:sprint -- --core  # executa os dois grupos abaixo em sequência, cada um com servidor próprio
+SYMBACH_DEMO_DIR=/caminho/da/demo npx playwright test --config=tests/e2e/demo-distribution.config.ts  # distribuição limpa compilada
+npm run test:sprint -- --built --account  # após build limpo sem .env, roda em loopback com serviços simulados
+npm run test:sprint -- --core  # executa aquisição e operações em processos isolados
 npm run test:sprint -- --acquisition  # inscrição, leads e campanhas com dois superadmins
 npm run test:sprint -- --core-operations  # metodologia, processos, contatos, relatório e custos
 npm run test:sprint -- --account  # recuperação, coletas e publicação em duas empresas fictícias
-npm run test:sprint -- --demo-evolution  # sete cenários da demo de Evolução no ambiente isolado
+npm run test:sprint -- --demo-evolution  # cenários da demo de Evolução no ambiente isolado
 npm run test:sprint -- --assistant  # pergunta, fonte, histórico e avaliação com duas empresas fictícias
 npm run test:sprint -- --rollback  # versão 12da188 com dados novos e banco local em modo de leitura
 npm run test:sprint -- --release  # nove migrações do Beta em PostgreSQL descartável, sem iniciar servidor

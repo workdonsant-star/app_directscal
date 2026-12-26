@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -17,6 +17,14 @@ import { installDigest } from "../unit/digest-database.ts";
 import { installCosts } from "../unit/cost-database.ts";
 
 // Release the Next development server and its compiled routes between suites.
+const built = process.argv.includes("--built");
+if (built) {
+  if (["--rollback","--memory-local","--meta-local","--release"].some(flag => process.argv.includes(flag)))
+    throw new Error("O modo compilado exige um cenário do painel sem recursos de desenvolvimento.");
+  if (readdirSync(".").some(file => /^\.env($|\.)/.test(file) && file !== ".env.example"))
+    throw new Error("Compile e execute a candidata em cópia limpa sem arquivos de ambiente.");
+  if (!readFileSync(".next/BUILD_ID","utf8").trim()) throw new Error("Compile a candidata antes do ensaio.");
+}
 const rollback = process.argv.includes("--rollback");
 const releaseCheck = rollback || process.argv.includes("--release");
 let refusedLegacyWrites = 0;
@@ -31,7 +39,9 @@ const pipelinesOnly = demoEvolution || accountCheck || journey || process.argv.i
 const filter = process.argv.find(value => value.startsWith("--grep=") || value.startsWith("--grep-invert="));
 const acquisitionSuite = process.argv.includes("--acquisition");
 const operationsSuite = process.argv.includes("--core-operations");
-const groups = releaseCheck || acquisitionSuite || operationsSuite || demoEvolution || accountCheck || journey ? [] : pipelinesOnly
+const groups = operationsSuite && !filter
+  ? ["--grep=project-contacts\\.spec\\.ts", "--grep-invert=project-contacts\\.spec\\.ts"]
+  : releaseCheck || acquisitionSuite || operationsSuite || demoEvolution || accountCheck || journey ? [] : pipelinesOnly
   ? filter ? [] : ["--grep=@biblioteca", "--grep-invert=@biblioteca"]
   : process.argv.includes("--core") ? ["--acquisition", "--core-operations"] : ["--core", "--pipelines"];
 if (groups.length) {
@@ -495,7 +505,18 @@ async function respond(req) {
       return (await db.query("select to_jsonb(c) as data from public.acquisition_campaigns c order by updated_at desc")).rows.map(row => row.data);
     if (key==="acquisition_campaign_fields" && params.get("campaign_id")?.startsWith("in.("))
       return (await db.query("select * from public.acquisition_campaign_fields where campaign_id=any($1::text[]) order by order_index",[params.get("campaign_id").slice(4,-1).split(",")])).rows;
-    if (key==="acquisition_leads" && params.has("order"))
+    if (key==="acquisition_leads" && (params.has("user_id") || params.has("organization_id"))) {
+      const user = params.get("user_id");
+      if ((user && !user.startsWith("eq.")) || (scope && !scope.startsWith("eq.")) ||
+          params.get("status")!=="eq.account_created" || params.get("limit")!=="1" ||
+          (params.has("order") && params.get("order")!=="updated_at.desc"))
+        throw new Error("Filtro de cadastro por usuário ou empresa inválido");
+      return (await db.query(`select * from public.acquisition_leads
+        where status='account_created' and ($1::uuid is null or user_id=$1)
+        and ($2::uuid is null or organization_id=$2) order by updated_at desc limit 1`,
+        [user?.slice(3) ?? null,scope?.slice(3) ?? null])).rows;
+    }
+    if (key==="acquisition_leads" && params.get("order")==="created_at.desc")
       return (await db.query("select * from public.acquisition_leads order by created_at desc")).rows;
   }
   if (key === "organizations" && (!url.searchParams.has("id") || url.searchParams.get("id").startsWith("in.")))
@@ -634,28 +655,37 @@ async function runBrowserSuite() {
   } else for (const path of ["src","auth.ts","tsconfig.json","next.config.ts","postcss.config.mjs","package.json","public/symbach","public/demo/avatars","public/initiatives/avatars","public/auth","public/auth-figma-google.svg","public/auth-caio-farah.png"])
     cpSync(path,join(app,path),{ recursive: true });
   symlinkSync(realpathSync("node_modules"),join(app,"node_modules"),"dir");
-  const slack = join(app, "src/lib/integrations/slack.ts");
-  const adapter = readFileSync(slack, "utf8");
-  if (!adapter.includes("https://slack.com/api/")) throw new Error("Revise o isolamento do Slack.");
-  writeFileSync(slack, adapter.replaceAll("https://slack.com/api/", apiUrl + "/slack/"));
-  const registry = join(app,"src/lib/data/company-registry-data-source.ts");
-  const original = readFileSync(registry,"utf8");
-  if (!original.includes("https://minhareceita.org/")) throw new Error("Revise o isolamento da consulta de CNPJ.");
-  writeFileSync(registry,original.replaceAll("https://minhareceita.org/",apiUrl + "/registro/"));
-  if (accountCheck) for (const file of ["data/agent-provider-data-source.ts","agent/answer-providers.ts"]) {
-    const target = join(app,"src/lib",file);
-    const source = readFileSync(target,"utf8");
-    if (!source.includes("https://api.openai.com/")) throw new Error("Revise o isolamento do provedor");
-    writeFileSync(target,source.replaceAll("https://api.openai.com/",apiUrl + "/mock-ai/"));
+  if (built) {
+    cpSync(".next",join(app,".next"),{recursive:true,filter:source =>
+      ![".next/dev",".next/cache",".next/trace"].includes(source)});
+  } else {
+    const slack = join(app, "src/lib/integrations/slack.ts");
+    const adapter = readFileSync(slack, "utf8");
+    if (!adapter.includes("https://slack.com/api/")) throw new Error("Revise o isolamento do Slack.");
+    writeFileSync(slack, adapter.replaceAll("https://slack.com/api/", apiUrl + "/slack/"));
+    const registry = join(app,"src/lib/data/company-registry-data-source.ts");
+    const original = readFileSync(registry,"utf8");
+    if (!original.includes("https://minhareceita.org/")) throw new Error("Revise o isolamento da consulta de CNPJ.");
+    writeFileSync(registry,original.replaceAll("https://minhareceita.org/",apiUrl + "/registro/"));
+    if (accountCheck) for (const file of ["data/agent-provider-data-source.ts","agent/answer-providers.ts"]) {
+      const target = join(app,"src/lib",file);
+      const source = readFileSync(target,"utf8");
+      if (!source.includes("https://api.openai.com/")) throw new Error("Revise o isolamento do provedor");
+      writeFileSync(target,source.replaceAll("https://api.openai.com/",apiUrl + "/mock-ai/"));
+    }
+    const font = realpathSync("node_modules/next/dist/next-devtools/server/font/geist-latin.woff2");
+    writeFileSync(join(root,"fonts.cjs"),`module.exports=new Proxy({}, {get(_,url){
+      if(typeof url!=="string"||!url.startsWith("https:"))return undefined;
+      const family=new URL(url).searchParams.get("family").split(":")[0];
+      return "/* latin */\\n@font-face {\\n  font-family: '"+family+"';\\n  font-style: normal;\\n  font-weight: 300 800;\\n  src: url("+${JSON.stringify(font)}+") format('woff2');\\n}";
+    }});`);
   }
-  const font = realpathSync("node_modules/next/dist/next-devtools/server/font/geist-latin.woff2");
-  writeFileSync(join(root,"fonts.cjs"),`module.exports=new Proxy({}, {get(_,url){
-    if(typeof url!=="string"||!url.startsWith("https:"))return undefined;
-    const family=new URL(url).searchParams.get("family").split(":")[0];
-    return "/* latin */\\n@font-face {\\n  font-family: '"+family+"';\\n  font-style: normal;\\n  font-weight: 300 800;\\n  src: url("+${JSON.stringify(font)}+") format('woff2');\\n}";
-  }});`);
-  child = spawn(process.execPath,["node_modules/next/dist/bin/next","dev","--webpack","--hostname","127.0.0.1","--port",String(port)],
-    { cwd: app, stdio: "inherit", env: { ...env, NEXT_FONT_GOOGLE_MOCKED_RESPONSES: join(root,"fonts.cjs"), AUTH_SECRET: secret,
+  const next = "node_modules/next/dist/bin/next";
+  const launch = built
+    ? ["--require",realpathSync("tests/e2e/sprint-fetch.cjs"),next,"start"]
+    : [next,"dev","--webpack"];
+  child = spawn(process.execPath,[...launch,"--hostname","127.0.0.1","--port",String(port)],
+    { cwd: app, stdio: "inherit", env: { ...env, ...(!built ? { NEXT_FONT_GOOGLE_MOCKED_RESPONSES: join(root,"fonts.cjs") } : {}), AUTH_SECRET: secret,
       ...(process.argv.includes("--memory-local") ? { GROQ_API_KEY:"test-only" } : {}),
       ...(process.argv.includes("--meta-local") ? {PUBLIC_APP_URL:url,META_APP_ID:"123",META_APP_SECRET:"ficticio"} : {}),
       ...(assistantCheck ? {SUPABASE_JWT_SECRET:randomUUID()+randomUUID()} : {}),
@@ -684,7 +714,7 @@ async function runBrowserSuite() {
   const grep = (pipelinesOnly || operationsSuite) && filter;
   const tests = spawn(process.execPath,["node_modules/@playwright/test/cli.js","test","--config="+config,
     ...(grep ? [grep] : []),
-    ...(assistantCheck ? ["assistant-api.spec.ts"] : rollback ? ["rollback.spec.ts"] : demoEvolution ? ["demo-evolution.spec.ts"] : accountCheck ? ["account-parity.spec.ts","password-recovery.spec.ts","auth-redirect.spec.ts"] : journey ? ["company-journey.spec.ts"] : pipelinesOnly ? ["work-pipelines.spec.ts", ...(process.argv.includes("--memory-local") ? ["organizational-memory.spec.ts"] : [])] : acquisitionSuite ? ["acquisition-beta.spec.ts"] : ["method-catalog.spec.ts","process-workspace.spec.ts","project-contacts.spec.ts"])],
+    ...(assistantCheck ? ["assistant-api.spec.ts"] : rollback ? ["rollback.spec.ts"] : demoEvolution ? ["demo-evolution.spec.ts"] : accountCheck ? ["account-parity.spec.ts","password-recovery.spec.ts","auth-redirect.spec.ts"] : journey ? ["company-journey.spec.ts"] : pipelinesOnly ? ["work-pipelines.spec.ts", ...(process.argv.includes("--memory-local") ? ["organizational-memory.spec.ts"] : []), ...(process.argv.includes("--meta-local") ? ["demo-task-selection.spec.ts"] : [])] : acquisitionSuite ? ["acquisition-beta.spec.ts"] : ["method-catalog.spec.ts","process-workspace.spec.ts","project-contacts.spec.ts"])],
     { stdio:"inherit",env:{...env,DIRECTSCAL_E2E_ASSISTANT:String(assistantCheck),DIRECTSCAL_E2E_ROLLBACK:String(rollback),DIRECTSCAL_E2E_BETA:"true",DIRECTSCAL_E2E_PROJECTS:"true",DIRECTSCAL_E2E_PROCESS:"true",
       DIRECTSCAL_E2E_MEMORY_LOCAL: String(process.argv.includes("--memory-local")),
       DIRECTSCAL_E2E_META_LOCAL: String(process.argv.includes("--meta-local")),

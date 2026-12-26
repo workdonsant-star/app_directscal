@@ -70,13 +70,21 @@ test("compartilha intervenções sem a entrevista e gera dois rascunhos", async 
     const { selected: id } = await (await admin.request.post(endpoint, { data: { action: "create", document: doc } })).json();
     expect((await admin.request.post(endpoint, { data: { action: "publish", id, revision: 1 } })).ok()).toBe(true);
     const processes = "/api/operations/processes";
-    const current = await (await page.request.get(processes)).json();
+    const listing = await page.request.get(processes);
+    expect(listing.status()).toBe(200);
+    const scope = listing.headers()["x-process-scope"];
+    expect(scope).toBeTruthy();
+    const headers = { "X-Process-Scope": scope };
+    const current = await listing.json();
     const processId = crypto.randomUUID();
     const map = { id: processId, name: "Revisão", stages: [{ id: "a", name: "Verificar", input: "", output: "", owner: "",
       digital: null, review: null, allowed: null, repeatable: null, verifiable: null }] };
-    const result = await page.request.post(processes, { data: { action: "save", revision: current.revision, maps: [...current.maps, map] } });
-    expect(result.ok()).toBe(true);
-    const reference = await page.request.post(processes, { data: { action: "diagnose", revision: current.revision + 1, processId,
+    const data = { action: "save", revision: current.revision, maps: [...current.maps, map] };
+    expect((await page.request.post(processes, { data })).status()).toBe(403);
+    expect((await page.request.post(processes, { data, headers: { "X-Process-Scope": scope + "-outro" } })).status()).toBe(403);
+    const result = await page.request.post(processes, { headers, data });
+    expect(result.status()).toBe(200);
+    const reference = await page.request.post(processes, { headers, data: { action: "diagnose", revision: current.revision + 1, processId,
       evidence: { start: "2026-10-01", end: "2026-10-30", intervention: null, indicator: "Tempo", value: 30, unit: "min",
         quality: "medido", record: "registro privado", maturity: "", observation: "", gaps: "" } } });
     expect(reference.ok()).toBe(true);

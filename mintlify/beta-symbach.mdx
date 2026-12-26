@@ -19,7 +19,7 @@ Se a confirmação oferecer **Entrar com a conta criada**, a inscrição já est
 
 ## Validação local
 
-Na campanha descartável `/a/beta-teste`, simule o clique no anúncio abrindo o link de campanha. Tente um CNPJ inválido, corrija o campo usando o cadastro fictício do laboratório, selecione Copy e Vídeo e Tarde e conclua com e-mail de teste. Verifique a sessão de cliente, confira o lead e repita a inscrição. O resultado esperado é uma só conta por e-mail e uma indicação de duplicidade na segunda tentativa.
+Na campanha descartável `/a/beta-teste`, simule o clique no anúncio abrindo o link de campanha. Tente um CNPJ inválido, corrija o campo usando o cadastro fictício do laboratório, selecione Copy e Vídeo e Tarde e conclua com e-mail de teste. Verifique a sessão de cliente, confira o lead e repita a inscrição. Repita também com letras maiúsculas e espaços nas extremidades do e-mail. Cada repetição deve retornar 409 e preservar uma única ficha, conta e empresa para a inscrição. Confira a entrada manual se a sessão automática falhar.
 
 A suíte local verificou os dois tamanhos, 375 e 1440 px, com a API de cadastro, Auth.js e PostgreSQL embarcado. A consulta de CNPJ e o transporte do Supabase foram substituídos no laboratório. A autorização Google real, a consulta externa e o painel administrativo integrado ao Supabase de homologação continuam pendentes. Consulte a [referência de aquisição](/api-beta).
 

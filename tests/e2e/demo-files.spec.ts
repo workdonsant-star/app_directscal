@@ -382,10 +382,15 @@ test("sidebar Symbach conserva Configurações e edição do logo da empresa na 
   const sidebar = page.locator(".symbach-navigation");
   await expect(sidebar).toHaveCSS("width", "256px");
   const brand = sidebar.getByRole("img", { name: "Symbach", exact: true });
-  await expect(brand).toHaveAttribute("src", "/symbach/logo.svg");
+  const prefix = testInfo.project.name === "demo-distribution" ? "/demo-static" : "";
+  const checkBrand = async (file: string) => {
+    await expect(brand).toHaveAttribute("src", prefix + "/symbach/" + file);
+    await expect.poll(() => brand.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  };
+  await checkBrand("logo.svg");
   await page.keyboard.press("Control+b");
   await expect(sidebar).toHaveCSS("width", "48px");
-  await expect(brand).toHaveAttribute("src", "/symbach/mark.svg");
+  await checkBrand("mark.svg");
   await page.keyboard.press("Control+b");
   await expect(sidebar).toHaveCSS("width", "256px");
   await expect(sidebar.getByRole("button", { name: "Pesquisar", exact: true })).toHaveCount(0);
