@@ -1,11 +1,14 @@
 "use client";
 
+import { profileWriteHeaders } from "@/lib/contracts/profile";
+
 import { useAppRuntime } from "@/components/app-runtime";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
+import { ProfileImageField } from "@/components/profile/profile-image-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -24,6 +27,7 @@ import type { ProfileSettingsData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type CompanySettingsProps = {
+  companyScope?: string;
   profile: ProfileSettingsData;
 };
 
@@ -32,6 +36,7 @@ type CompanyDraft = {
   industry: string;
   instagram: string;
   lastQuarterRevenue: string;
+  logoUrl: string | null;
   socialName: string;
   website: string;
 };
@@ -107,22 +112,26 @@ function ReadOnlyCompanyField({
   );
 }
 
-export function CompanySettings({ profile }: CompanySettingsProps) {
+export function CompanySettings({ profile, companyScope }: CompanySettingsProps) {
   const router = useRouter();
   const runtime = useAppRuntime();
-  const [draft, setDraft] = useState<CompanyDraft>({
+  const [draftChanges, setDraftChanges] = useState<Partial<CompanyDraft>>({});
+  const draft: CompanyDraft = {
     companySize: profile.companyDetails.companySize ?? "",
     industry: profile.companyDetails.industry ?? "",
     instagram: profile.companyDetails.instagram ?? "",
     lastQuarterRevenue: profile.companyDetails.lastQuarterRevenue ?? "",
+    logoUrl: profile.companyDetails.logoUrl ?? null,
     socialName: profile.companyDetails.socialName ?? "",
     website: profile.companyDetails.website ?? "",
-  });
+    ...draftChanges,
+  };
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isReadingLogo, setIsReadingLogo] = useState(false);
 
-  function updateField(field: keyof CompanyDraft, value: string) {
-    setDraft((current) => ({ ...current, [field]: value }));
+  function updateField<K extends keyof CompanyDraft>(field: K, value: CompanyDraft[K]) {
+    setDraftChanges((current) => ({ ...current, [field]: value }));
     setNotice(null);
   }
 
@@ -132,6 +141,7 @@ export function CompanySettings({ profile }: CompanySettingsProps) {
       industry: draft.industry.trim() || null,
       instagram: draft.instagram.trim() || null,
       lastQuarterRevenue: draft.lastQuarterRevenue || null,
+      logoUrl: draft.logoUrl,
       position: profile.companyDetails.position,
       socialName: draft.socialName.trim() || null,
       website: draft.website.trim() || null,
@@ -154,7 +164,7 @@ export function CompanySettings({ profile }: CompanySettingsProps) {
 
     const response = await runtime.request("/api/profile", {
       body: JSON.stringify(commercialData),
-      headers: { "Content-Type": "application/json" },
+      headers: profileWriteHeaders(companyScope),
       method: "PATCH",
     }).catch(() => null);
     const responseBody = response
@@ -185,7 +195,7 @@ export function CompanySettings({ profile }: CompanySettingsProps) {
         <Button
           type="button"
           variant="secondary"
-          disabled={isSaving}
+          disabled={isSaving || isReadingLogo}
           onClick={handleSave}
         >
           {isSaving ? "Salvando" : "Salvar alterações"}
@@ -203,6 +213,16 @@ export function CompanySettings({ profile }: CompanySettingsProps) {
                 Dados oficiais do CNPJ e informações fornecidas no onboarding.
               </p>
             </div>
+
+            <ProfileImageField
+              id="settings-company-logo"
+              kind="company"
+              name={draft.socialName || profile.company}
+              value={draft.logoUrl}
+              disabled={isSaving}
+              onProcessingChange={setIsReadingLogo}
+              onChange={(value) => updateField("logoUrl", value)}
+            />
 
           <div className="grid min-w-0 gap-4 md:grid-cols-2">
             <div className="grid min-w-0 gap-2">

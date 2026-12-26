@@ -15,7 +15,7 @@ export const initiativeStatuses = {
   concluida: "Concluída",
   pausada: "Pausada",
 } as const;
-const initiativeSchema = z.object({
+const initiativeSchema = z.strictObject({
   id: z.string().min(1),
   title: z.string().trim().min(3).max(120),
   kind: z.enum(["website", "oferta", "aplicativo", "teste"]),
@@ -25,6 +25,10 @@ const initiativeSchema = z.object({
   status: z.enum(["planejada", "em_andamento", "concluida", "pausada"]),
 });
 export type Initiative = z.infer<typeof initiativeSchema>;
+
+const listSchema = z.array(initiativeSchema).refine(
+  rows => new Set(rows.map(row => row.id)).size === rows.length,
+);
 
 const eventName = "directscal:initiatives";
 function key(scope: string) {
@@ -48,32 +52,31 @@ export function useInitiatives(scope: string) {
       try {
         return localStorage.getItem(key(scope));
       } catch {
-        return null;
+        return false;
       }
     },
     () => undefined,
   );
-  let parsed: { success: boolean; data?: Initiative[] } | null = null;
-  try {
-    parsed = raw ? z.array(initiativeSchema).safeParse(JSON.parse(raw)) : null;
-  } catch {
-    /* Dados locais inválidos não criam iniciativas. */
-  }
   const isLoaded = raw !== undefined;
-  const initiatives = !isLoaded ? [] :
-    parsed?.success && parsed.data ? parsed.data : [];
-  function save(next: Initiative[]) {
-    if (!isLoaded) return false;
+  let initiatives: Initiative[] = [];
+  let storageError = raw === false;
+  if (typeof raw === "string") {
     try {
-      localStorage.setItem(
-        key(scope),
-        JSON.stringify(z.array(initiativeSchema).parse(next)),
-      );
+      initiatives = listSchema.parse(JSON.parse(raw));
+    } catch {
+      storageError = true;
+    }
+  }
+  function save(next: Initiative[]) {
+    if (!isLoaded || storageError) return false;
+    try {
+      if (localStorage.getItem(key(scope)) !== raw) return false;
+      localStorage.setItem(key(scope), JSON.stringify(listSchema.parse(next)));
       window.dispatchEvent(new Event(eventName));
       return true;
     } catch {
       return false;
     }
   }
-  return { initiatives, save, isLoaded };
+  return { initiatives, save, isLoaded, storageError };
 }

@@ -47,7 +47,7 @@ export async function getCustomerCompanyActionPoints(session: AuthSession): Prom
     db.schema("app_private").from("manual_action_point_followups").select("id,action_point_id,organization_id,question,message_ts,created_at,status,slack_team_id,slack_user_id,channel_id").in("organization_id", access.organizationIds),
     db.schema("app_private").from("manual_action_point_reports").select("followup_id,organization_id,slack_event_job_id,confirmation_job_id,status,registered_at,confirmed_at").in("organization_id", access.organizationIds).order("registered_at", { ascending: true }),
   ]);
-  if (points.error || organizations.error || assets.error || followups.error || reports.error) throw new Error("Não foi possível consultar os action points da empresa.");
+  if (points.error || organizations.error || assets.error || followups.error || reports.error) throw new Error("Não foi possível consultar as rotinas da empresa.");
   if (!points.data?.length) return [];
 
   const sentFollowups = (followups.data ?? []).filter(followup => ["enviado", "respondido"].includes(followup.status) && followup.message_ts && followup.channel_id);
@@ -60,7 +60,7 @@ export async function getCustomerCompanyActionPoints(session: AuthSession): Prom
       .eq("organization_id", followup.organization_id).eq("team_id", followup.slack_team_id)
       .contains("question", { threadTs: followup.message_ts }))),
   ]);
-  if (linkedJobs?.error || threadJobs.some(result => result.error)) throw new Error("Não foi possível consultar as mensagens dos action points.");
+  if (linkedJobs?.error || threadJobs.some(result => result.error)) throw new Error("Não foi possível consultar as mensagens das rotinas.");
   const jobsById = new Map([...linkedJobs?.data ?? [], ...threadJobs.flatMap(result => result.data ?? [])].map(job => [job.id, job]));
 
   const companyNames = new Map((organizations.data ?? []).map(row => [row.id, row.name]));

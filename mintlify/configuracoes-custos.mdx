@@ -1,0 +1,95 @@
+---
+title: "Produtos, colaboradores e custos fixos"
+description: "Cadastros mensais em Configurações para entender os valores por venda e compor o custo administrativo das ofertas."
+---
+
+**Implementado no sistema autenticado e validado localmente.** Em Configurações → Custos e produtividade, o dono abre a competência, informa capacidade e lança os dados do mês. Durante a abertura ou gravação do mês, aguarde a liberação dos campos para editar. Cada alteração exige um motivo. Selecione uma versão no histórico para consultar os valores e vínculos congelados. A edição utiliza o catálogo atual da empresa. Ao trocar o mês, use **Abrir mês**. Os lançamentos valem somente para a competência escolhida, sem renovação automática.
+
+## Testar com valores fictícios
+
+Abra `/demo/configuracoes/custos` como dono. Use apenas dados fictícios. A prévia de colaborador oculta a opção e bloqueia a tela. As versões ficam no navegador e podem ser inspecionadas por quem usa o mesmo perfil. Reiniciar a demo apaga os lançamentos.
+
+Para reproduzir o exemplo abaixo, use Método Atlas e selecione a mesma pessoa em duas tarefas. “VSL - Atlas Essencial” tem oferta e “Revisar checklist de publicação” representa o trabalho interno. A aba **Produtividade** soma a revisão informada em Modelos internos para os documentos gerados na competência. Confira o valor original em **Histórico** e use **Abrir mês** para atualizar as fontes da edição.
+
+Arquivar uma tarefa mantém o vínculo das horas com a oferta. Reabrir o mês e salvar os mesmos dados com as mesmas fontes preserva a versão, mesmo ao trocar apenas o motivo. Para testar, mude a capacidade de 8 para 10 horas no exemplo abaixo. A parcela da oferta passa de R$ 240 para R$ 192. A primeira versão mantém os R$ 240.
+
+A simulação detalhada é independente da estimativa de custo total e capacidade nas ofertas. Salvar uma competência não substitui essa estimativa.
+
+## Como conferir o rateio
+
+1. Cadastre produto, oferta e tarefas em Esteiras. Vincule cada oferta ao produto certo e cada tarefa à sua oferta, quando houver.
+2. Em **Pessoas e custos fixos**, informe remuneração, encargos, benefícios, bônus e despesas. O diretório usa membros do sistema. A leitura de e-mail Slack, importação ClickUp e recorrência por intervalo de vigência continuam propostas. Para ajustar uma linha, remova e adicione a substituta antes de salvar.
+3. Em **Produtos**, escolha um perfil por produto no mês. O produtor registra o mesmo custo unitário nos pacotes do produto. O afiliado informa o CPA uma vez por pacote e nível.
+4. Em **Horas**, informe os intervalos efetivos de cada pessoa por tarefa. Use o horário de Brasília e exclua pausas. Divida registros entre meses. A duração em uma etapa pode incluir espera e não entra automaticamente no rateio.
+5. Confira ofertas, trabalho sem oferta e saldo em **Rateio**. Para comparar produtividade, preencha os dados de períodos equivalentes em **Produtividade** e escolha **Aplicar comparação**. Salve a competência para persistir as alterações.
+
+Com R$ 800 de remuneração e R$ 160 de encargos para 8 horas, cada hora custa R$ 120. Se a mesma pessoa registra duas tarefas simultâneas das 9h às 13h, uma com oferta e outra sem, o rateio usa 4 horas. A oferta recebe R$ 240, o trabalho sem oferta recebe R$ 240 e sobram R$ 480 de saldo. O CPA de R$ 140 por venda continua separado. Só o dono pode consultar a folha da empresa.
+
+## Produtividade e limites
+
+As contagens de entregas aceitas, horas, custos de IA, revisão humana, saída de caixa e economia realizada são declarações do dono. Registre a unidade, as fontes e os limites. Passar de 10 entregas em 20 horas a 15 em 40 reduz o indicador de 0,5 para 0,375 por hora. Capacidade liberada é a diferença entre as horas totais de gestão e equipe antes e depois. O sistema não a converte em lucro.
+
+O tempo da consultoria soma as horas informadas fora da revisão e os minutos registrados nos documentos gerados no mês. A consulta agrega tempo de geração, revisão e correções por competência de geração, sem mostrar textos dos ativos. Revisões faltantes deixam esse tempo parcial. Consulte a [referência técnica](/implementacao-configuracoes-custos).
+
+## Configurações → Produtos
+
+Cadastrar o produto do cliente e identificar como a operação ganha com a venda. Um mesmo produto pode ter vários pacotes em cada nível de oferta. O nível identifica a condição comercial e o pacote identifica a quantidade de unidades. Os nomes dos níveis ficam a definir pela operação.
+
+| Perfil da operação | O que cadastrar | Como interpretar |
+| --- | --- | --- |
+| Afiliado | Produto, nível de oferta, pacote e CPA pago ao afiliado | O CPA é a remuneração recebida por venda do pacote. O cadastro dispensa custo de produto. |
+| Produtor | Produto, custo por unidade quando houver e pacotes por nível de oferta | O custo direto depende das unidades entregues. Preço de venda e comissões pagas a terceiros ficam fora deste primeiro escopo. |
+
+**Exemplo fictício para o produto Alfa.** Cada linha representa uma opção de pacote. As duas últimas colunas mostram operações independentes. A coluna do produtor considera R&#36; 8 por unidade.
+
+| Nível | Unidades | Afiliado recebe por venda | Produtor gasta em produto |
+| --- | ---: | ---: | ---: |
+| A | 3 | R&#36; 90 | R&#36; 24 |
+| A | 6 | R&#36; 140 | R&#36; 48 |
+| A | 9 | R&#36; 180 | R&#36; 72 |
+| A | 12 | R&#36; 210 | R&#36; 96 |
+| B | 6 | R&#36; 155 | R&#36; 48 |
+
+Uma venda do pacote de seis unidades no nível B remunera o afiliado em R&#36; 155 uma única vez. O CPA aqui é o valor acordado com quem paga a comissão. O custo de aquisição medido em mídia é outro indicador. A proposta permite variar o CPA por pacote e nível e cadastrar outras quantidades além de 3, 6, 9 e 12.
+
+## Configurações → Colaboradores
+
+Selecionar a pessoa já vinculada à operação e complementar o cadastro existente. Preservar os vínculos com Slack e ClickUp quando disponíveis. A disponibilidade técnica dessas fontes está descrita em [Engenharia](/implementacao-configuracoes-custos#identidade-e-acesso).
+
+| Informação | Comportamento esperado |
+| --- | --- |
+| E-mail do Slack | Exibir o endereço associado ao perfil quando disponível. Se ausente, sinalizar a indisponibilidade e preservar o vínculo. |
+| Remuneração | Registrar o valor da remuneração da pessoa. A proposta inicial usa o mês como referência. |
+| Benefícios | Permitir vários benefícios identificados por nome e valor de custo para a empresa. |
+| Bônus | Permitir vários percentuais identificados por nome. O cálculo em dinheiro depende da base de incidência e da condição de pagamento. |
+
+**Não coletar nem armazenar CPF ou CNPJ do colaborador.** O escopo não inclui documentos pessoais ou dados bancários. O sistema restringe os valores individuais ao dono da empresa. A equipe que trabalha em uma oferta não precisa ver a remuneração de cada participante.
+
+## Configurações → Custos fixos
+
+Cadastre cada despesa por nome e valor no mês em que incide. Exemplos incluem aluguel, ferramentas e infraestrutura. Alterar ou encerrar uma despesa deve preservar o valor dos meses anteriores.
+
+Remuneração e benefícios vêm do cadastro de colaboradores. Orientar o dono a evitar repetir a folha em Custos fixos. Quando uma despesa já estiver registrada como benefício, contabilizá-la uma única vez.
+
+## Como os dados chegam à oferta
+
+A proposta separa os valores que dependem das vendas dos gastos mensais que sustentam a operação. O CPA recebido pelo afiliado e o custo direto do produto permanecem vinculados à condição comercial. O rateio administrativo usa a soma de remunerações, benefícios, bônus apurados e demais custos fixos da competência.
+
+**Exemplo mensal fictício.** Uma operação tem R&#36; 12.000 em remunerações, R&#36; 2.000 em benefícios e R&#36; 6.000 em despesas fixas. Sem bônus no mês, o total é R&#36; 20.000. Com 400 horas de capacidade e 300 horas usadas, o valor por hora é R&#36; 50. Uma oferta que consumiu 80 horas recebe R&#36; 4.000. As outras 220 horas recebem R&#36; 11.000 e R&#36; 5.000 ficam sem atribuição.
+
+Se houver bônus sem base definida, mostrar o subtotal conhecido como parcial. Um percentual isolado não determina o valor devido.
+
+## Critérios de aceite e evolução
+
+- Salvar o produto de um afiliado sem custo de produto. Recuperar o CPA correto ao alternar entre dois níveis com a mesma quantidade.
+- No produtor, distinguir custo ainda desconhecido de custo zero confirmado. Alterar o custo futuro deve preservar a referência anterior.
+- Editar benefícios e percentuais sem duplicar a pessoa. Um usuário sem autorização não consegue consultar valores individuais.
+- Encerrar uma despesa em março e conferir que ela aparece em março e sai em abril. Reconciliar o total com ofertas, tarefas sem oferta e saldo não atribuído.
+- Alterar o CPA de um pacote sem alterar o custo administrativo do mês.
+
+## Decisões de produto em aberto
+
+1. Uma empresa pode atuar nos dois perfis conforme o produto ou a oferta? O primeiro desenho admite um perfil padrão da empresa.
+2. Quais são os níveis comerciais? O CPA sempre varia por pacote e nível ou existe um valor padrão por produto? Há custos de produtor negociados por pacote?
+3. Sobre qual valor incide cada bônus, quando ele é devido e como tratar meses parciais de remuneração e benefícios?
+4. Quem, além do dono, pode editar os valores individuais e consultar os totais? A capacidade mensal continuará informada manualmente?

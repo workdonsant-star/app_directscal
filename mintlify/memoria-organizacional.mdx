@@ -1,0 +1,53 @@
+---
+title: "Memória"
+description: "Conecte a agenda do Google Meet e consulte as transcrições disponíveis."
+---
+
+## Google Meet no Symbach autenticado
+
+Implementado no código, pendente de ativação e homologação com o Google Workspace. A conexão é individual e exclusiva do dono da empresa. Abra **Configurações → Google Meet** e autorize o mesmo e-mail da sessão.
+
+- **Conectar para importar** busca textos que o Meet já produz em novas reuniões. O organizador precisa ter configurado a transcrição ou iniciado o recurso no Meet.
+- **Autorizar início automático e importação** também permite ao Symbach ativar a transcrição das salas previstas nas próximas 24 horas. O Google exige plano compatível, permissão e entrada de um organizador ou coorganizador pela web. Os participantes recebem um aviso. Consulte a [ajuda do Meet](https://support.google.com/meet/answer/12849897?hl=pt-BR).
+- **Sincronizar agora** antecipa uma verificação. O agendamento do servidor funciona com o navegador fechado quando estiver ativo. Uma reunião criada e iniciada entre verificações pode ficar sem transcrição.
+- Para sugerir resumo, decisões, tarefas, responsáveis e prazos, marque a autorização da Groq antes de conectar ou atualizar a autorização. A IA recebe o texto das novas transcrições. As sugestões exigem revisão e não criam tarefas.
+
+São elegíveis eventos confirmados com horário e Google Meet na agenda principal, organizados por você, sem marcação privada ou confidencial. Convites de terceiros ficam fora. A opção automática altera a sala inteira. Se o mesmo link for reutilizado, até em um evento privado, o Meet pode continuar transcrevendo. Desconectar interrompe novas sincronizações e remove a credencial do Symbach. Revise as salas no Google Agenda e as permissões na conta Google. Os textos importados permanecem na Memória enquanto o vínculo com a empresa existir.
+
+Em **Memória**, pesquise por título, participante, fala, resumo ou decisão. A busca ignora acentos e diferenças entre maiúsculas e minúsculas. Digite e aguarde ou pressione Enter e abra a reunião para ler a transcrição em um painel. O título fica disponível para clique assim que o painel pode ser aberto. Esc fecha o painel e mantém a busca. Quando disponíveis, as notas mostram resumo, decisões e sugestões de tarefas. A lista exibe até 20 registros por página. As datas seguem o horário de Brasília. Nas novas importações, a lista de participantes reúne os nomes disponíveis de quem falou. Reuniões antigas podem aparecer sem nomes. Cada sessão de transcrição pronta aparece uma vez. Se a transcrição foi interrompida e reiniciada, a reunião pode ter mais de um texto. Apenas a conta que conectou a agenda na empresa vê esses registros. O Symbach recebe texto, sem gravar o áudio local. A consulta cobre os últimos sete dias e começa, no máximo, na data da autorização mais recente. Falta de permissão ou ausência de transcrição pode deixar uma reunião fora da lista.
+
+### Desconectar durante uma importação
+
+Na versão validada localmente, uma chamada já enviada ao Google ou à Groq pode terminar. Se a desconexão for registrada antes da gravação do texto, o Symbach descarta o resultado pendente e interrompe a coleta. Reconectar inicia uma nova autorização. Os textos já salvos continuam disponíveis para a conta que os importou.
+
+## Demonstração
+
+Na visão do cliente da demo, abra **Memória** logo abaixo de **Ofertas**. O menu Demo fica integrado ao cabeçalho da página. A lista usa reuniões fictícias, da mais recente para a mais antiga. A versão distribuída usa apenas esses exemplos.
+
+## Gravar no ambiente local
+
+No projeto completo em desenvolvimento com a chave da Groq configurada, o gravador aparece na Memória do dono e na demonstração. Selecione **Gravar reunião** e confirme que os participantes autorizaram a gravação antes de escolher a fonte. Para reuniões online, escolha **Online · aba e microfone**, selecione a aba da chamada no Chrome e compartilhe o áudio da aba. Permita o microfone. Silenciar no aplicativo da chamada não silencia o gravador. Para reuniões presenciais, escolha **Presencial · microfone**. A captura online é manual e não há conexão direta com o Google Meet. Informe um título se quiser e clique em **Parar**. Ouça a prévia e escolha **Descartar** ou autorize o envio à Groq e clique em **Transcrever**.
+
+Somente **Transcrever** envia o áudio à Groq para reconhecimento em português. O limite é de 24 MB e a gravação para automaticamente perto desse tamanho. Em caso de falha, confira a prévia e autorize novamente antes de repetir o envio.
+
+A reunião aparece no topo da lista e a busca considera o texto integral. Abra o título para ler e copiar a transcrição. Participantes e decisões não são inferidos. O Symbach mantém o resultado somente na página atual. Copie o texto antes de sair ou recarregar.
+
+## Consultar reuniões
+
+A tabela mostra reunião, data, participantes, duração e estado da transcrição. Em telas menores, abra o título para consultar os dados que não cabem na tabela. Feche o painel com Esc para continuar na mesma busca.
+
+## Critérios de aceite
+
+- A busca considera título, participantes, decisão e trecho, inclusive sem acentos ou com outra capitalização. Buscar “retencao” encontra **Revisão de criativos**.
+- Sem correspondências, a lista informa que nenhuma reunião foi encontrada. Limpar o campo restaura a lista.
+- Reuniões concluídas mostram decisão e trecho transcrito. Durante o processamento, o painel mostra os dados da reunião e avisa que o conteúdo está indisponível.
+
+Consulte a [implementação da memória organizacional](/implementacao-memoria-organizacional).
+
+Em [Processos](/mapa-de-processos), o dono pode escolher uma das 100 transcrições mais recentes da própria conta. O mapa guarda uma cópia individual e permite revisar cada trecho. O teste local usou reuniões fictícias.
+
+## Verificação local de privacidade
+
+Na busca, uma reunião importada pertence ao dono que a importou naquela empresa. Outro dono da mesma organização também fica fora dessa consulta. No gravador de desenvolvimento, é possível cancelar a escolha da fonte ou descartar a prévia antes de transcrever. Se o microfone for recusado ou a captura estiver vazia, nenhum áudio é enviado. Uma falha temporária permite tentar de novo com a mesma prévia. Ao recarregar, a transcrição local desaparece.
+
+Se a aba parar de compartilhar áudio enquanto você autoriza o microfone, o gravador local encerra a tentativa. Para recomeçar, confirme a autorização dos participantes e escolha a fonte novamente. Se uma fonte cair durante a gravação, você pode ouvir o trecho captado e descartá-lo ou autorizar a transcrição.

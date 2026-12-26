@@ -96,8 +96,8 @@ export async function GET(_request: Request, { params }: Context) {
         "Content-Type": "text/csv; charset=utf-8",
       },
     });
-  } catch (error) {
-    console.error("[omdx/respostas] Falha ao exportar respostas", error);
+  } catch {
+    console.error("[omdx/respostas] Falha ao exportar respostas");
     return new Response("Não foi possível exportar as respostas.", { status: 500 });
   }
 }

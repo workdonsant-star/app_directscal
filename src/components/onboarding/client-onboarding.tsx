@@ -1,5 +1,6 @@
 "use client";
 
+import { SymbachLogo } from "@/components/symbach-logo";
 import { Check, ArrowRight } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -38,7 +39,7 @@ export function ClientOnboarding({ connection, sectors, progress, slackAvailable
         router.refresh();
         return;
       }
-      window.location.assign("/omdx");
+      window.location.assign("/inicio");
     } catch {
       setError("Não foi possível concluir a configuração. Tente novamente.");
     } finally {
@@ -55,7 +56,7 @@ export function ClientOnboarding({ connection, sectors, progress, slackAvailable
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="flex h-16 items-center justify-between border-b px-6 lg:px-10">
-        <span className="font-heading text-lg font-bold">Directscal</span>
+        <SymbachLogo />
         <div className="flex items-center gap-3"><ThemeToggle /><Button variant="ghost" onClick={logout}>Sair</Button></div>
       </header>
       <main className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-10 lg:px-10">
@@ -73,7 +74,7 @@ export function ClientOnboarding({ connection, sectors, progress, slackAvailable
         </ol>
         {step === 0 ? (
           <section className="grid justify-items-start gap-5">
-            <div><h2 className="text-ui-section">Conecte o workspace da empresa</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">O Slack conecta seu time aos ativos de gestão e permite escolher os responsáveis pelos action points. Autorize o app no workspace usado pela empresa.</p></div>
+            <div><h2 className="text-ui-section">Conecte o workspace da empresa</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">O Slack conecta seu time aos ativos de gestão e permite escolher os responsáveis pelas rotinas. Autorize o app no workspace usado pela empresa.</p></div>
             {connection ? <p className="text-sm">Reconecte {connection.teamName ?? "o workspace"} para conceder as permissões necessárias.</p> : null}
             <Button disabled={!slackAvailable} nativeButton={false} render={<a href="/api/integrations/slack/install" />}>
               {connection ? "Reconectar Slack" : "Conectar Slack"}<ArrowRight aria-hidden="true" />

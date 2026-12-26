@@ -2,7 +2,8 @@ import { getCurrentAuthSession } from "@/lib/auth/session";
 import { canManageOrganization } from "@/lib/auth/access-control";
 import { getPublishedManagementAssetFolders } from "@/lib/data/management-assets-data-source";
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
+import { AppPageHeader } from "@/components/app-page-header";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ManagementAssetsLibrary } from "@/components/management-assets/management-assets-library";
 import { getManagementAssetsByType } from "@/lib/data/management-assets-data-source";
 import type { ManagementAssetType } from "@/lib/types";
@@ -22,19 +23,10 @@ export async function ManagementAssetsPage({
 
   return (
     <>
-      <AppTopbar />
 
       <AppPage>
         <section aria-labelledby="management-assets-title" className="space-y-6">
-          <div className="space-y-1">
-            <h1
-              id="management-assets-title"
-              className="text-ui-page"
-            >
-              {title}
-            </h1>
-            <p className="text-sm text-muted-foreground">{description}</p>
-          </div>
+          <AppPageHeader variant="cover" leading={<SidebarTrigger className="mb-4 md:hidden" />} className="bg-linear-to-b from-muted/75 to-background" title={title} titleId="management-assets-title" description={description} />
 
           <ManagementAssetsLibrary
             assets={assets}

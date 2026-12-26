@@ -70,3 +70,13 @@ admin-company-deletion.sql passa a excluir também a empresa do ator global. Con
 Atualização de 29/10/2026: após a aplicação manual da segunda migração, o teste atualizado foi executado diretamente no OMDx e passou com ROLLBACK. Confirma exclusão da empresa do ator global, preservação do superadmin no registro interno, contas exclusivas/compartilhadas, cascatas, sessões e proteção do registro técnico. O erro PT409 relatado antes vinha do teste antigo (array[v_org,v_global], que esperava PT403), incompatível com a nova regra. A nova regra está validada no banco; a exclusão real pela interface permanece com o operador.
 
 `user-access-snapshot.sql` cria contas, empresas, vínculos, perfil, onboarding e instalações Slack fictícias e termina em ROLLBACK. Confere ordem dos vínculos, precedência do superadmin na empresa da sessão, empresa principal pelo vínculo mais antigo, perfil persistido, módulos, onboarding, instalação revogada versus ativa, conta inexistente e ausência de EXECUTE para anon/authenticated. Ainda não executado: depende da migração `20261102230000_user_access_snapshot.sql`.
+
+shared-pipelines.sql usa empresas e contas descartáveis, executa RPCs como service_role e reverte a transação. Cobre papéis, reentrada, remoção, versão, ordem, seleção mista e preferências. Executado localmente pelo teste work-pipelines.test.ts.
+
+beta-release-readiness.sql é uma consulta de metadados somente de leitura para ambientes com pg_cron. Confere assinaturas e EXECUTE, RLS e SELECT do servidor, chave de contatos e quantidade de agendas manuais ativas. Comparar também o histórico e os corpos das funções antes de liberar. Não retorna comandos nem registros de clientes.
+
+O ensaio --release reutiliza beta-release-readiness.sql. A CTE dependencies confere nomes de colunas e cada privilégio separadamente nas 15 tabelas. A presença de uma assinatura anterior é pré-requisito, sem atestar o corpo da função ou o resultado de uma atualização.
+
+Inclua evolution_guides(uuid,uuid) na verificação de privilégios do Beta. O ensaio local aplica nove migrações. A presença da assinatura não confirma o filtro por dono.
+
+A consulta inclui meet_sync_guard e os pré-requisitos das duas tabelas do Meet. Não lê credenciais nem transcrições. O histórico pode agrupar migrações com outras versões. Compare o conteúdo antes de aplicar qualquer arquivo.

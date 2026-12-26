@@ -74,6 +74,7 @@ export function applyDemoAdminAssetRequest(state: DemoState, pathname: string, m
   let asset = structuredClone(current);
   // A revisão avança mesmo com as datas fixas do cenário.
   const updatedAt = new Date(new Date(asset.updatedAt).getTime() + 1).toISOString();
+  let notice: string | undefined;
   if (!transition && method === "PATCH") {
     const input = updateManagementAssetInputSchema.parse(body);
     if (JSON.stringify(input.expectedRevision) !== JSON.stringify(asset.revision)) return fail("O ativo foi atualizado. Reabra a versão vigente.", 409);
@@ -92,6 +93,7 @@ export function applyDemoAdminAssetRequest(state: DemoState, pathname: string, m
       asset.published = { ...asset.draft, status: "publicado", updatedAt, publishedAt: updatedAt, indexStatus: "pronto" };
       asset.draft = null;
       asset.status = "publicado";
+      notice = "Versão publicada na demo e disponível para consulta.";
     } else if (action === "arquivar") { asset.status = "arquivado"; asset.archivedAt = updatedAt; }
     else if (action === "restaurar") { asset.status = asset.published ? "publicado" : "rascunho"; asset.archivedAt = null; }
     else return fail("A indexação externa não é executada na demo.");
@@ -101,5 +103,5 @@ export function applyDemoAdminAssetRequest(state: DemoState, pathname: string, m
   if (asset.published) versions.set(asset.published.id, asset.published);
   if (asset.draft) versions.set(asset.draft.id, asset.draft);
   asset = adminManagementAssetDetailSchema.parse({ ...asset, updatedAt, revision: { assetUpdatedAt: updatedAt, draftId: asset.draft?.id ?? null, draftUpdatedAt: asset.draft?.updatedAt ?? null }, versions: [...versions.values()] });
-  return result({ asset }, storeAsset(state, asset));
+  return result({ asset, notice }, storeAsset(state, asset));
 }

@@ -1,0 +1,245 @@
+/* Painel lateral do sistema: tarefa à esquerda e conversa à direita, cada uma com rolagem própria.
+   Abaixo de 52rem a conversa desce para baixo da tarefa e o corpo rola por inteiro. */
+.body {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* Conversa num balão com margem, sem divisórias: o painel inteiro fica branco. */
+.sidebar {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  margin: 0 0.75rem 0.75rem;
+  border-radius: 0.875rem;
+  padding: 1rem 1.25rem 1.25rem;
+  background: color-mix(in oklab, var(--muted) 40%, var(--background));
+}
+
+@media (min-width: 52rem) {
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 29rem;
+    overflow: hidden;
+  }
+
+  .details {
+    overflow-y: auto;
+  }
+
+  .sidebar {
+    min-height: 0;
+    overflow: hidden;
+    /* O fechar fica acima do balão: fecha a tarefa, não a conversa. */
+    margin: 3.25rem 0.75rem 0.75rem 0;
+  }
+
+  .thread {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+.tag {
+  display: inline-flex;
+  min-height: 1.5rem;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 5px;
+  padding: 0 0.5rem;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Etiquetas numa linha: o fim esmaece em vez de quebrar. */
+.tagsFade {
+  --fade-width: 2.5rem;
+  mask-image: linear-gradient(to right, black calc(100% - var(--fade-width)), transparent);
+}
+
+/* Cor por propriedade de etiqueta: fundo translúcido da paleta, texto na cor do tema. */
+.tagGray {
+  background: var(--muted);
+}
+
+.tagBlue {
+  background: color-mix(in oklab, var(--palette-blue-200) 18%, transparent);
+}
+
+.tagPurple {
+  background: color-mix(in oklab, var(--palette-purple-200) 18%, transparent);
+}
+
+.tagTeal {
+  background: color-mix(in oklab, var(--palette-teal-200) 20%, transparent);
+}
+
+.tagOrange {
+  background: color-mix(in oklab, var(--palette-orange-200) 22%, transparent);
+}
+
+.tagRed {
+  background: color-mix(in oklab, var(--palette-red-200) 16%, transparent);
+}
+
+/* Cor do ícone da oferta. */
+.iconGray { color: var(--muted-foreground); }
+.iconBlue { color: var(--palette-blue-200); }
+.iconPurple { color: var(--palette-purple-200); }
+.iconTeal { color: var(--palette-teal-200); }
+.iconOrange { color: var(--palette-orange-200); }
+.iconRed { color: var(--palette-red-200); }
+
+.flagUrgent {
+  color: var(--palette-red-200);
+}
+
+.flagHigh {
+  color: var(--palette-orange-200);
+}
+
+.flagNormal {
+  color: var(--palette-lime-400);
+}
+
+.flagLow {
+  color: var(--muted-foreground);
+}
+
+.progress {
+  height: 0.25rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--chart-positive);
+  transition: width 160ms ease-out;
+}
+
+.mention {
+  border-radius: 4px;
+  padding: 0 0.125rem;
+  background: var(--brand-subtle);
+  font-weight: 500;
+}
+
+.description {
+  field-sizing: content;
+  min-height: 3.5rem;
+  max-height: 20rem;
+}
+
+/* Abrir e fechar a tarefa, no efeito do título da página Source da Webflow, em versão rápida: o fundo
+   desfoca e o painel inteiro entra pela direita saindo do desfoque (blur, leve escala e opacidade), como
+   um bloco só. Fechar faz o inverso.
+   Usa @keyframes, não transição: montar a tarefa ocupa o navegador por centenas de ms ao abrir e a
+   transição do Sheet só começava depois disso (o painel ficava parado e aparecia de uma vez). A animação
+   roda no compositor a partir do primeiro quadro, mesmo com o navegador ocupado. Só transform, opacity e
+   filter animam; o desfoque do fundo é fixo e só a opacidade dele anima. */
+.backdrop {
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+  backdrop-filter: blur(4px);
+  transition: none;
+  animation: taskBackdropIn 180ms ease-out both;
+}
+.backdrop[data-ending-style] {
+  animation: taskBackdropOut 160ms ease-in 80ms both;
+}
+.sheet {
+  transition: none;
+  will-change: transform, opacity, filter;
+  transform-origin: right center;
+  animation: taskSheetIn 320ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+/* Anula o deslocamento padrão do Sheet nesses estados: o movimento vem só dos keyframes. */
+.sheet[data-starting-style],
+.sheet[data-ending-style] {
+  translate: none;
+}
+.sheet[data-ending-style] {
+  animation: taskSheetOut 200ms cubic-bezier(0.7, 0, 0.84, 0) both;
+}
+@keyframes taskBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes taskBackdropOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes taskSheetIn {
+  from { opacity: 0; filter: blur(12px); transform: translate3d(3rem, 0, 0) scale(1.015); }
+  50% { opacity: 1; }
+  to { opacity: 1; filter: blur(0); transform: none; }
+}
+@keyframes taskSheetOut {
+  from { opacity: 1; filter: blur(0); transform: none; }
+  to { opacity: 0; filter: blur(10px); transform: translate3d(2.5rem, 0, 0) scale(1.01); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .backdrop[data-ending-style] { animation-duration: 120ms; animation-delay: 0ms; }
+  .sheet { animation: taskFadeIn 120ms linear both; }
+  .sheet[data-ending-style] { animation: taskFadeOut 120ms linear both; }
+}
+@keyframes taskFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes taskFadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+/* Linha da conversa nos comentários: o traço vertical desce do avatar do comentário principal
+   e cada resposta recebe uma curva até o próprio avatar; depois da última resposta a linha termina. */
+.threadReplies {
+  list-style: none;
+}
+
+.threadReply {
+  position: relative;
+  padding-left: 1.25rem;
+}
+
+.threadReply::before {
+  content: "";
+  position: absolute;
+  top: -0.75rem;
+  left: 0;
+  width: 0.875rem;
+  height: calc(0.75rem + 0.625rem);
+  border-bottom: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  border-bottom-left-radius: 0.5rem;
+}
+
+.threadReply:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: -0.75rem;
+  left: 0;
+  border-left: 1px solid var(--border);
+}
+
+.subtaskGrid :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  background: var(--background);
+}
+
+/* O seletor compacto ocupa menos espaço que a margem de rolagem da tabela. */
+.subtaskGrid :is(th, td):first-child::before {
+  content: "";
+  position: absolute;
+  inset: 0 100% -1px auto;
+  width: 2rem;
+  background: var(--background);
+  z-index: -1;
+}

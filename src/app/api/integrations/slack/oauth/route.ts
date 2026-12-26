@@ -40,8 +40,8 @@ export async function GET(request: Request) {
       organizationId: state.organizationId,
       installedByUserId: session.user.id,
     });
-  } catch (error) {
-    console.error("[slack] oauth failed", error);
+  } catch {
+    console.error("[slack] oauth failed");
     return NextResponse.redirect(`${settingsUrl}?slack=erro`);
   }
 

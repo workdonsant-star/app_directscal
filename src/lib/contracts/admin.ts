@@ -77,6 +77,15 @@ export const acquisitionCampaignSchema = z.object({
   fields: z.array(acquisitionFormFieldSchema).min(1),
 });
 
+export const campaignWriteSchema = acquisitionCampaignSchema.extend({
+  slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  name: z.string().trim().min(1),
+  source: z.string().trim().min(1),
+}).refine(campaign =>
+  campaign.publicPath === `/a/${campaign.slug}` &&
+  new Set(campaign.fields.map(field => field.id)).size === campaign.fields.length
+);
+
 export const leadSchema = z.object({
   id: idSchema,
   moduleId: idSchema,

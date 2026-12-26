@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Entre para continuar." }, { status: 401 });
   }
 
-  if (!canAccessCustomerApp(session.user)) {
+  if (!canAccessCustomerApp(session.user) || session.acquisition || session.leadershipInvitation) {
     return NextResponse.json(
       { message: "Acesso restrito à área do cliente." },
       { status: 403 },
@@ -42,7 +42,14 @@ export async function POST(request: Request) {
     userId: session.user.id,
     value: parsed.data.value,
     comment: parsed.data.comment ?? null,
-  });
+  }).catch(() => null);
+
+  if (saved === null) {
+    return NextResponse.json(
+      { message: "Não foi possível salvar a avaliação. Tente novamente." },
+      { status: 500 },
+    );
+  }
 
   if (!saved) {
     return NextResponse.json({ message: "Resposta não encontrada." }, { status: 404 });

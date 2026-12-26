@@ -72,6 +72,7 @@ export const managementAssetSchema = z.object({
 export const managementAssetDocumentSchema = managementAssetSchema.extend({
   versionId: idSchema,
   operationalOwner: z.string().min(1),
+  operationalOwnerAvatarUrl: managementAssetAuthorSchema.shape.avatarUrl,
   lastEditedBy: z.string().min(1).nullable().default(null),
   content: richTextDocumentSchema,
 });
@@ -265,8 +266,8 @@ export const askAssetQuestionInputSchema = z.object({
     .default([]),
 });
 
-export const assetAnswerFeedbackInputSchema = z.object({
-  auditId: idSchema,
+export const assetAnswerFeedbackInputSchema = z.strictObject({
+  auditId: z.uuid(),
   value: z.enum(["util", "nao_util"]),
   comment: z.string().trim().max(1000).nullable().optional(),
 });

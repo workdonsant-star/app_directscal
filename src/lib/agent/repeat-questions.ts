@@ -121,8 +121,8 @@ export async function countPreviousAsks(input: {
       for (const index of await judgeSameQuestions(model, apiKey, input.question, previous)) {
         matches.add(index);
       }
-    } catch (error) {
-      console.error("[asset-agent] repeat question judge failed", error);
+    } catch {
+      console.error("[asset-agent] repeat question judge failed");
     }
   }
 

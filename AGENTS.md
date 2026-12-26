@@ -28,6 +28,10 @@ Estrutura esperada:
 
 Ao criar uma pasta nova com responsabilidade clara (novo módulo, novo domínio, nova feature substancial), **gere um `CLAUDE.md` na raiz dela**. Se uma pasta perder relevância, atualize ou remova o doc local.
 
+## Nomenclatura do sistema
+
+**Symbach** é o nome do sistema da **DirectScal**. **Maturidade** continua sendo o módulo de diagnóstico. Use Symbach em novos textos e metadados do produto. Rotas `/omdx`, APIs, IDs, tokens CSS e nomes internos legados permanecem por compatibilidade. Registros históricos conservam sua identificação de origem.
+
 ## Contexto do produto
 
 **Directscal** é uma empresa de serviços e tecnologia focada em estruturação de negócios digitais que precisam crescer. A marca opera na tensão deliberada **metodologia tradicional, execução moderna** — rigor de consultoria com a densidade de produto Vercel/shadcn.
@@ -78,10 +82,24 @@ A pasta `Directscal Design System/` é **fonte canônica de marca** (cores, tipo
 - **Não adicione dependências sem necessidade clara.** Se adicionar, justifique no commit ou no `CLAUDE.md` local.
 - **Não copie padrões antigos sem validar.** Esta é uma stack nova (Next 16, React 19, Tailwind 4, shadcn base-ui) — boa parte da memória de treinamento é obsoleta.
 - **Não exponha segredos**, tokens, dados pessoais reais ou valores de produção.
+- **Logs da aplicação** usam uma mensagem literal fixa por operação. Não inclua a exceção, seu nome, corpo da requisição ou dados da sessão. A regra de lint em `eslint.config.mjs` cobre as chamadas diretas de console em TypeScript.
 - **Se alterar comportamento, ajuste a documentação local** (`CLAUDE.md` da pasta) na mesma mudança.
-- **Registre mudanças estruturais no Notion.** Toda mudança que altere como o app funciona, introduza nova funcionalidade, crie novo fluxo, mude arquitetura, dados, permissões ou integração deve ser registrada e documentada no Notion na mesma entrega. Se o agente não tiver acesso ao Notion, deixe a pendência explícita no fechamento da tarefa com o resumo pronto para copiar.
+- **Registre mudanças estruturais no Mintlify.** Toda mudança que altere como o app funciona, introduza nova funcionalidade, crie novo fluxo, mude arquitetura, dados, permissões ou integração deve ser documentada em `mintlify/` (Markdown/MDX versionado) na mesma entrega, seguindo `mintlify/CLAUDE.md`. O Mintlify é a interface oficial de documentação do projeto. O Notion fica descontinuado para documentação.
 - **Antes de "consertar" algo, entenda a causa raiz.** Não mascare sintomas.
 - **Foco em interface e fluxos primeiro.** Não introduza motor de API, banco ou autenticação real até o usuário pedir explicitamente.
+
+## Fluxo de desenvolvimento e documentação
+
+Adotado para todas as entregas a partir de 18/12/2026. Código, contratos, testes e documentação devem integrar a mesma entrega, inclusive em mudanças sobre funcionalidades existentes. **A documentação é uma etapa obrigatória de encerramento, realizada depois de implementar e validar o comportamento final.** O agente deve executá-la automaticamente, sem depender de um pedido separado do usuário.
+
+1. **Desenvolver** a funcionalidade ou correção conforme o escopo aprovado e os padrões locais.
+2. **Definir ou atualizar os contratos Zod** durante a implementação, quando houver dados ou APIs, reutilizando `src/lib/contracts/`.
+3. **Validar** o comportamento, incluindo os critérios de aceite, permissões e casos de erro pertinentes.
+4. **Documentar o produto** no Mintlify após a validação, registrando como a funcionalidade realmente funciona, regras de negócio, fluxos, permissões, critérios de aceite e seu estado (implementada, demonstração local ou planejada).
+5. **Documentar a engenharia e as APIs** no Mintlify e nos `CLAUDE.md` pertinentes, registrando arquitetura, dados e integrações afetados. Para cada operação HTTP nova ou alterada, inclua método e rota, finalidade, parâmetros, entradas e saídas, códigos de resposta, autenticação, permissões, efeitos relevantes, exemplos fictícios e estado da implementação. Até a implantação do OpenAPI e do Scalar, mantenha esse registro versionado em Markdown/MDX e vinculado aos contratos Zod. Após a implantação, mantenha a especificação OpenAPI 3.1 e confira a referência interativa no Scalar. Quando não houver impacto em APIs, registre essa condição no fechamento da entrega.
+6. **Revisar e concluir** na mesma alteração ou pull request, verificando a correspondência entre código, contratos, testes e documentação. Antes de declarar a funcionalidade pronta, confirme que as etapas de documentação foram cumpridas, valide os links e a navegação quando alterados e informe no fechamento os documentos de produto e engenharia/API atualizados.
+
+Mintlify permanece como portal oficial de produto e engenharia. A integração futura do Scalar com Next.js documentará as APIs a partir de OpenAPI, reaproveitando Zod; a rota `/docs` já atende ao guia do cliente. O levantamento e a documentação retroativa das rotas anteriores a esta decisão serão executados em uma etapa posterior, quando o usuário solicitar. Mudanças futuras seguem o fluxo acima desde já.
 
 ## Next.js 16
 
@@ -157,13 +175,13 @@ src/
 ```
 
 Rotas atuais:
-- `/` → redireciona para `/omdx`.
+- `/` → redireciona para `/inicio`, a Visão geral autenticada de rotinas e consultas.
 - `/entrar` → tela pública de login com Google OAuth e fallback mockado opcional.
 - `/criar-conta` → cadastro mockado com criação de sessão, apenas quando `AUTH_ENABLE_DEV_PASSWORD_LOGIN=true`.
 - `/recuperar-senha` → recuperação real de credencial existente de cliente/admin, com link de uso único; contas somente Google permanecem no Google.
 - `/configuracoes` → dados empresariais e estrutura de setores/lideranças, exclusiva do Superadmin da empresa (`cliente`).
 - `/convites/lideranca/[token]` → revisão pública do convite e entrada Google com o nível de acesso escolhido.
-- `/omdx` → dashboard executivo de Maturidade.
+- `/omdx` → resultados executivos de Maturidade.
 - `/omdx/[id]/compartilhar` → compartilhamento persistido: um link de Fundador, um de Liderança e um link de Time para cada setor selecionado.
 - `/omdx/[id]/relatorio` → download autenticado do PDF consolidado.
 - `/ativos-de-gestao` → pastas por categoria dos ativos publicados.
@@ -199,7 +217,7 @@ Regras de breadcrumb no Maturidade:
 - Páginas raiz abertas diretamente pela sidebar não usam breadcrumb, incluindo Analytics, Pesquisas, Action Points, Agente, dimensões, bibliotecas, Relatórios e raízes do Admin.
 - O breadcrumb começa somente depois que a pessoa abre uma página a partir da raiz e deve partir da raiz imediata, por exemplo `Pesquisas / Compartilhar`, `SOPs / Nome do SOP` e `Relatórios / Nome do relatório`.
 - Drawers de criação/configuração não têm breadcrumb próprio.
-- `Pesquisas` é o nome visível do item próprio da sidebar que aponta para `/omdx/diagnosticos`; não deve depender de CTA dentro do dashboard.
+- `Coletas` é o nome visível do item da sidebar que aponta para `/omdx/diagnosticos`. Fica em Configurações para o dono e na navegação principal para admins da empresa, quando o módulo está habilitado.
 
 ## Dados e mocks
 
@@ -222,7 +240,10 @@ Convenções:
 - **Brand blue (`#185EFF`) é signal-grade.** Um CTA primário por tela. Nunca tile background.
 - **Cards têm 1px border, sem shadow** por padrão. Sombras só em popovers e elementos elevados.
 - **Toda tabela nova segue o componente do Figma `252:438`**, no frame `252:2` do arquivo DirectScal App (`oApRszoNt9EgWVZbF8C7wN`). Use `Table variant="operational"`: cabeçalho neutro de 44px com raio de 5px nos quatro cantos externos, células com padding horizontal de 16px, linhas de 55px e divisórias inferiores de 0,5px. Sem contorno externo, Card ou fundo no hover. Título e ações ficam no fluxo da página. Este padrão substitui a orientação anterior de wrapper com borda; variantes legadas permanecem apenas para compatibilidade. Ver `docs/padroes-de-tabelas-e-seletores.md`.
+- **Seleção múltipla opcional em tabelas** usa `TableSelectionCheckbox` e `TableSelectionBar`. Use selectionGutter para exibir o seletor da linha e do cabeçalho somente no hover da área do próprio seletor na margem esquerda externa. Passar o mouse pelas células não revela o seletor. Preserve o alinhamento da tabela e do texto. Seletores marcados continuam visíveis. Preserve teclado e toque. A barra acompanha a primeira linha selecionada ou o seletor geral, junto à margem dos seletores e sem cobrir o cabeçalho.
 - **Novos botões seletores de abas seguem o Figma `252:79`.** Use `TabsList variant="selector"`: altura de 32px, intervalo de 32px, opção ativa com fundo neutro e raio de 6px, sem sublinhado. Preserve foco e navegação por teclado do Base UI. Seletores dropdown continuam usando `Select`.
+- **Listas de opções e ações em menus dropdown:** use uma superfície contínua, sem linhas divisórias entre os itens, como no menu de perfil.
+- **Cabeçalho uniforme em todo o Symbach.** Reutilize o cabeçalho compartilhado com a mesma estrutura, tipografia, espaçamento, alinhamento e posição dos controles. Nas páginas de referência da demo, use `AppPageHeader variant="cover"` com os controles integrados, sem topbar adicional.
 - **Margem das páginas autenticadas:** use `AppPage`, com `px-6 py-8 lg:px-10` e conteúdo em largura total, seguindo as páginas de Dimensões. Limite de largura é exceção para leitura documental ou fluxos deliberadamente estreitos.
 - **Tabular numerals** (`.tabular-nums` ou `font-variant-numeric: tabular-nums`) em KPIs, tabelas e qualquer número alinhável.
 - **Use `cn()` de `@/lib/utils`** para compor classes condicionalmente.
@@ -247,6 +268,18 @@ npm run build             # build de produção
 npm run lint              # ESLint
 npm run test              # testes unitários Vitest
 npm run test:e2e          # testes E2E Playwright
+npm run test:sprint -- --core  # executa os dois grupos abaixo em sequência, cada um com servidor próprio
+npm run test:sprint -- --acquisition  # inscrição, leads e campanhas com dois superadmins
+npm run test:sprint -- --core-operations  # metodologia, processos, contatos, relatório e custos
+npm run test:sprint -- --account  # recuperação, coletas e publicação em duas empresas fictícias
+npm run test:sprint -- --demo-evolution  # sete cenários da demo de Evolução no ambiente isolado
+npm run test:sprint -- --assistant  # pergunta, fonte, histórico e avaliação com duas empresas fictícias
+npm run test:sprint -- --rollback  # versão 12da188 com dados novos e banco local em modo de leitura
+npm run test:sprint -- --release  # nove migrações do Beta em PostgreSQL descartável, sem iniciar servidor
+npm run test:sprint -- --journey  # duas empresas e sessões independentes em banco descartável
+npm run test:sprint -- --pipelines  # Esteiras, Visão geral, Memória e Evolução
+npm run test:sprint -- --pipelines --memory-local --grep="Memória pesquisa"  # gravador simulado
+npm run test:sprint       # Symbach autenticado com Next.js, Chromium e PostgreSQL descartável
 npm run eval:agent        # avaliação offline do agente (ver tests/eval/CLAUDE.md)
 npx tsc --noEmit          # type-check
 ```
@@ -284,8 +317,9 @@ Se não puder rodar algum comando, explique o motivo no fechamento da tarefa.
 Uma entrega está pronta quando:
 - O problema real foi resolvido — não apenas mascarado.
 - O código continua consistente com os padrões locais (lidos no `CLAUDE.md` da pasta).
-- A documentação relevante foi atualizada na mesma mudança.
-- Mudanças estruturais, novas funcionalidades e alterações de fluxo foram registradas no Notion, ou a pendência foi reportada com resumo acionável quando não houver acesso ao Notion.
+- A documentação de produto e engenharia foi atualizada após a validação da funcionalidade, na mesma entrega, incluindo os `CLAUDE.md` pertinentes.
+- Mudanças estruturais, novas funcionalidades e alterações de fluxo foram documentadas no Mintlify (`mintlify/`) antes de concluir a tarefa. O fechamento identifica os documentos atualizados e informa se houve impacto em APIs.
+- Operações HTTP novas ou alteradas têm contratos e referência técnica atualizados conforme o fluxo de desenvolvimento e documentação; quando OpenAPI e Scalar estiverem implantados, a especificação e a referência interativa também foram verificadas.
 - `npx tsc --noEmit` e `npm run lint` passam.
 - A interface foi verificada visualmente em light **e** dark, em pelo menos uma largura desktop e — se for página pública — em mobile.
 - Nenhuma mudança alheia foi revertida.
@@ -296,9 +330,9 @@ Atualize este arquivo quando mudar stack, comandos, arquitetura, fluxo de dados,
 
 ## Interface Symbach
 
-Ambiente de apresentação: `/demo` usa somente fixtures e estado local reiniciável. A distribuição por `scripts/demo/prepare.mjs` contém apenas as rotas da demo, sem APIs, autenticação ou serviços de produção. Não conectar essa experiência ao banco/Slack nem usar como prova de homologação. Ver `docs/ambiente-demo.md`.
+Ambiente de apresentação: `/demo` usa fixtures e estado local reiniciável. Somente no projeto completo em desenvolvimento local configurado, Ads prontos e Configurações da Meta permitem ao dono conectar outra conta, ler anúncios e criar um teste pausado real. Ver `mintlify/arquitetura.mdx`. A distribuição por `scripts/demo/prepare.mjs` contém apenas as rotas da demo, sem APIs, autenticação ou serviços de produção. Não conectar essa experiência ao banco/Slack nem usar como prova de homologação. Ver `docs/ambiente-demo.md`.
 
-Na branch `symbach`, a referência visual portada de `Symbach Os` governa o shell e a navegação: sidebar expandida em >=1280px, topbar de 56px dentro da superfície de conteúdo com raio de 20px, conforme o frame Figma `318:2`. Os itens Analytics, Pesquisas e Agente preservam `/omdx`, `/omdx/diagnosticos` e `/assistente`. Iniciativas usa armazenamento local por usuário/empresa; ativos por categoria reutilizam leituras publicadas existentes. Bibliotecas por tipo sai da sidebar; cada pasta reúne todos os tipos pela categoria cadastrada. Ver `docs/shell-e-iniciativas.md`.
+O shell Symbach é compartilhado pelo sistema autenticado e pela demo. A sidebar escura usa o logo Symbach e o sino na linha de 80px no desktop, controle de recolher na borda, ícone de Configurações à direita do perfil do dono no rodapé, atalho Voltar no início da navegação de Configurações e perfil compacto no rodapé e largura recolhida de 48px no desktop. A Visão geral abre em `/inicio`. Resultados, Coletas e Assistente preservam `/omdx`, `/omdx/diagnosticos` e `/assistente`. As pastas mantêm preferências e permissões existentes. Iniciativas separa cópias locais por usuário e empresa de projetos com participantes explícitos via /api/operations/projects. A migração de projetos precisa ser aplicada antes da liberação. Ver `src/app/(app)/CLAUDE.md`.
 
 ## Lideranças pelo Slack
 
@@ -306,11 +340,15 @@ Novas lideranças são selecionadas do diretório ativo do workspace conectado. 
 
 ## Categorias dos ativos
 
-O dono cria pastas vazias pelo + no hover de Ativos de gestão e renomeia pelo menu da pasta. Categorias persistem em organization_asset_navigation.preferences.categories com chave estável; renomear atualiza ativos atomicamente e preserva URL, ordem e ícone. Sidebar, páginas, breadcrumb e edição em lote usam o mesmo registro. POST/PATCH /api/settings/asset-categories exige sessão definitiva de dono; ordem/ícones fazem merge sem sobrescrever categorias.
+O dono cria categorias pelo + ao lado das abas da Biblioteca e renomeia pelo menu da categoria ativa. A sidebar oferece Biblioteca, Playbooks e Nomenclaturas como links diretos. A Biblioteca usa uma lista compacta com abas Todos e categorias. Categorias persistem em organization_asset_navigation.preferences.categories com chave estável; renomear atualiza ativos atomicamente e preserva URL, ordem e ícone. Biblioteca, páginas, breadcrumb e edição em lote usam o mesmo registro. POST/PATCH /api/settings/asset-categories exige sessão definitiva de dono; ordem/ícones fazem merge sem sobrescrever categorias.
 
 Excluir categoria exige redistribuir todos os documentos existentes para outra categoria ou uma nova, na mesma transação. Inclui rascunhos e arquivados; nenhum documento é apagado. Categorias padrão excluídas têm supressão persistida para não reaparecer vazias.
 
+Nomenclaturas tem rascunho local e regras versionadas por empresa nas esteiras autenticadas. A demo mantém geração isolada. Permite configurar regras por tipo de objeto, compostas por blocos de lógica vinculados aos campos do sistema, para geração automatizada de nomes de ofertas, tarefas mãe, criativos, VSLs e subtarefas. Consulte `mintlify/nomenclaturas.mdx` e `mintlify/implementacao-nomenclaturas.mdx` antes de desenvolvê-la. Os formatos definitivos serão validados com o playbook de nomenclatura da DirectScal.
+
 ## Operação de rotinas e entrega Slack
+
+O Symbach possui agentes especializados por domínio. O agente de gestão de rotinas é a referência implementada para acompanhamento das práticas de gestão pelo Slack. O agente de projetos usa a mesma fila, janela e cotas para contatos autorizados por tarefa em /agentes?agente=projetos. Consulte `mintlify/agentes.mdx`, `mintlify/agente-gestao-rotinas.mdx`, `mintlify/agente-gestao-projetos.mdx` e `mintlify/implementacao-agentes-operacionais.mdx` antes de desenvolver funcionalidades desses agentes. A integração de projetos exige homologação em Slack antes de ativação.
 
 Action Points manuais recorrentes da aba da empresa têm dias e horário de Brasília. Supabase Cron chama `GET /api/internal/manual-action-points` a cada cinco minutos com assinatura HMAC baseada em `CRON_SECRET` e no segredo correspondente do Vault. A chave única por ocorrência evita disparos duplicados; pontos antigos sem horário não entram na agenda. O botão administrativo continua disponível para teste explícito. O job só é ativado após o deploy compatível e a migração `supabase_manual_action_point_cron`.
 
@@ -329,3 +367,5 @@ O tempo das páginas autenticadas vem de consultas ao Supabase em série (~300 m
 ## Action Points agendados
 
 O cadastro recorrente da aba administrativa da empresa exige dias da semana e horário de Brasília. Supabase Cron chama `GET /api/internal/manual-action-points` a cada cinco minutos com assinatura HMAC baseada em `CRON_SECRET` e no segredo correspondente no Vault. O banco usa um slot único por ação/ocorrência; registros antigos sem programação não são enviados automaticamente.
+
+Em desenvolvimento local com GROQ_API_KEY, Memória permite gravar e enviar áudio explicitamente ao Whisper pela rota local /api/transcription. A distribuição pública permanece isolada. Ver mintlify/implementacao-memoria-organizacional.mdx.

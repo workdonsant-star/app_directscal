@@ -129,3 +129,87 @@ Verificado no navegador local:
 Evidências: `/private/tmp/directscal-task-progress-light.png`, `/private/tmp/directscal-task-progress-dark.png`, `/private/tmp/directscal-task-decision-preview-light.png`, `/private/tmp/directscal-task-decision-dark.png` e `/private/tmp/directscal-task-decision-mobile.png`. A recarga restaurou os cinco exemplos; nenhuma mutação de teste foi mantida.
 
 TypeScript, lint e sete testes unitários em `tests/unit/project-decisions.test.ts` passaram. Os testes cobrem compromisso original, pendência preservada, suspensão distinta de conclusão, comunicações simuladas, prazo inválido e proposta desatualizada. Revisão React manteve estado derivado, eventos explícitos, sem effects/memoização ou dependências novas. Build de produção, suíte E2E e integrações reais não foram executados. Não houve API, banco, modelo de IA, envio externo, cron ou deploy. Documento funcional atualizado na seção 17 e entrega registrada no Notion.
+
+---
+
+# Início CloudScal: validação do wireframe implementado
+
+Data: 13/11/2026. Escopo: `/demo`, sem publicação.
+
+## Evidências
+
+- Referência aprovada: `/Users/donsantos/.codex/generated_images/01a1d54e-d4c2-7e71-aaaf-f0a4f2b0ec77/exec-23279bb6-73f7-49a9-8264-7f00be19a129.png` (1487 × 1058).
+- Implementação: `http://localhost:3000/demo`.
+- Captura escura: `/Users/donsantos/.codex/visualizations/2026/11/13/01a1d54e-d4c2-7e71-aaaf-f0a4f2b0ec77/inicio-dark.jpg` (1440 × 1024).
+- Captura clara: `/Users/donsantos/.codex/visualizations/2026/11/13/01a1d54e-d4c2-7e71-aaaf-f0a4f2b0ec77/inicio-light.jpg`.
+- Painel móvel: `/Users/donsantos/.codex/visualizations/2026/11/13/01a1d54e-d4c2-7e71-aaaf-f0a4f2b0ec77/inicio-mobile-sheet.jpg`.
+
+## Comparação
+
+Referência e implementação emitidas juntas na mesma entrada de comparação. Estado: Início, Precisa de ação, Todas as áreas, sidebar expandida, tema escuro. Viewport CSS 1440 × 1024; captura com um pixel por CSS px. Referência raster aproximadamente 1,033 vezes maior em ambos os eixos; comparação proporcional de composição, sem alegar igualdade pixel a pixel. Conteúdo da tabela e dos KPIs legível na comparação integral, sem necessidade de recorte adicional.
+
+- Tipografia: fontes e escala nativas preservadas, incluindo labels mono nos KPIs. A referência gerada usa texto maior; a implementação segue os componentes compartilhados aprovados no repositório.
+- Layout: quatro KPIs, distribuição compacta, filtros e tabela em largura total, sem coluna lateral. Densidade e raios dos primitives existentes preservados. Cabeçalho e células sem colisões.
+- Cores: tokens existentes em claro e escuro; crítico vermelho, atenção âmbar e funcionando azul. Um único botão primário na tabela.
+- Assets: avatar e ícones existentes preservados; nenhuma imagem nova necessária.
+- Copy: números vêm das fontes de Projetos e Rotinas. Execução relatada permanece distinta de execução verificada. O rodapé editorial “Proposta de evolução” do mock não entra no produto; o controle Demo mantém a identificação do ambiente.
+
+Não foram encontrados problemas P0/P1/P2. A primeira comparação final passou sem correções visuais posteriores.
+
+## Interações e verificações
+
+- Revisar decisão abre o painel do WMS com motivo, responsável, próximo encaminhamento e histórico.
+- Abrir projeto navega para Projetos da demo.
+- Filtro Pesquisas atualiza as contagens para 1 / 0 / 1; Funcionando mostra estado vazio.
+- Todas as áreas restaura os seis pontos funcionando; Precisa de ação restaura os seis pontos prioritários.
+- Tema claro e escuro conferidos em desktop; tema inicial escuro restaurado.
+- Em 375 × 812, documento mede 375px, sem overflow global; tabela tem 920px com rolagem local em container de 303px. Painel abre pelo título da linha, cabe na janela e tem rolagem interna.
+- Console do navegador sem erros ou avisos capturados.
+- `npx tsc --noEmit`: passou.
+- `npm run test -- tests/unit/demo.test.ts`: 22 testes passaram.
+- `npm run lint`: encontrou código gerado no worktree aninhado `.claude/worktrees`.
+- `npm run lint -- --ignore-pattern '.claude/**'`: passou, com um aviso preexistente de dependência de hook em `admin-specialists-workspace.tsx`.
+
+## Limites
+
+Dados fictícios. Ações abrem contexto e destinos existentes; não registram decisões nem enviam cobranças. Sem integração, migração, build de produção ou deploy nesta entrega. O teste móvel foi realizado em viewport de navegador, sem dispositivo físico.
+
+final result: passed
+
+
+## Rotinas como entrada CloudScal — 13/11/2026
+
+A revisão de escopo substitui a overview de projetos por Rotinas, reutilizando `ActionPointsPeopleView overview`, `MetricSummary`, tabela operacional e `AdherenceSheet`. Navegação cliente da demo: Rotinas, Processos e regras, Consultar processos e Diagnósticos (Resultados/Coletas/Relatórios). Rotas exploratórias preservadas fora da sidebar. Sem mudanças nos dados ou integrações.
+
+Validação: TypeScript aprovado; 22 testes de demo aprovados; lint com `.claude/**` excluído, zero erros e um aviso preexistente em `admin-specialists-workspace.tsx:108`. `git diff --check` aprovado. Revisão React: estado de expansão local e derivação dos indicadores preservados, sem efeitos/fetch/memo adicionais; variante opt-in da demo.
+
+Revisão visual no IAB: 1440×1024 em claro e escuro, 375×812 em claro. Resumo e distribuição legíveis, lideranças recolhidas na entrada, expansão e histórico funcionando no desktop e mobile. Mobile: documento 375px, tabela 900px dentro do container de 303px, sem overflow global. Links Resultados, Processos e regras e Consultar processos verificados; retorno a Rotinas confirmado. Menu de Diagnósticos foi ajustado para não alterar `defaultOpen` do mesmo Collapsible; o erro anterior não reapareceu após a correção. Permanece o aviso preexistente de dimensões do SVG do agente no painel de histórico.
+
+Capturas: `/Users/donsantos/.codex/visualizations/2026/11/13/01a1d54e-d4c2-7e71-aaaf-f0a4f2b0ec77/rotinas-dark.jpg` e `rotinas-light.jpg`. Documentação local e registro no Notion atualizados. Entrega local, sem publicação ou homologação operacional.
+
+
+## Visão geral: rotinas e consultas — 13/11/2026
+
+Implementação local do wireframe em `/demo` com `DemoOverview`, saudação do perfil, resumo de execução, adoção/cobertura/utilidade, tabela expansível por liderança, ranking de ativos e perguntas por semana. Reutiliza as fontes e os componentes existentes; sem APIs, integrações ou novas métricas. Sidebar separa Visão geral e Rotinas.
+
+Verificado em 1440px nos temas claro e escuro e em 375px: blocos empilhados, tabelas com rolagem própria, largura da página igual à viewport, foco visível. Expansão da liderança, painel de histórico, link para o ativo e navegação para Rotinas/retorno conferidos. Console sem erros durante a verificação final.
+
+`npx tsc --noEmit` passou. `npm run lint -- --ignore-pattern '.claude/**'` terminou sem erros, com um aviso preexistente de dependência `reload` em `admin-specialists-workspace.tsx:108`. Os testes direcionados de demo e process-usage-analytics passaram: 24 testes em dois arquivos. `git diff --check` passou. Revisão React aplicada sem novas dependências ou efeitos.
+
+Capturas: `visao-geral-dark.jpg`, `visao-geral-light.jpg` e `visao-geral-mobile.jpg` em `/Users/donsantos/.codex/visualizations/2026/11/13/01a1d54e-d4c2-7e71-aaaf-f0a4f2b0ec77/`. Documentação local e registro no Notion atualizados. Entrega local, sem publicação.
+
+
+## Sidebar: Ativos de gestão e Coletas — 13/11/2026
+
+A sidebar da demo remove Rotinas e restaura o componente compartilhado de pastas Ativos de gestão. Coletas passa a ser uma seção visível com Gerenciar coletas, Resultados e Relatórios. Visão geral e Consultar processos permanecem no topo; Ver rotinas no dashboard continua disponível.
+
+Validação: desktop claro/escuro e menu móvel em 375px; Gerenciar coletas abre a lista e o drawer Criar diagnóstico; Resultados abre o painel e recebe aria-current=page; Gestão de pessoas abre a biblioteca correspondente. TypeScript e git diff --check passaram. Lint sem erros, com o aviso preexistente de reload em admin-specialists-workspace.tsx:108. Sem novos testes para esta alteração de composição da navegação. Documentação local e Notion atualizados, sem deploy.
+
+Captura: `/Users/donsantos/.codex/visualizations/2026/11/13/01a1d54e-d4c2-7e71-aaaf-f0a4f2b0ec77/sidebar-ativos-coletas.jpg`.
+
+
+## Dashboard: tabela em largura total e gráficos pareados — 13/11/2026
+
+Acompanhamento por liderança ocupa toda a largura. Ativos mais consultados reutiliza ProcessRanking em barras horizontais, ao lado de Perguntas ao longo do tempo a partir de 1280px. Abaixo desse breakpoint, os gráficos empilham. WeeklyQuestionsChart compact usa viewBox 440 × 300 com rolagem própria em telas menores, mantendo os rótulos legíveis. Nenhum cálculo ou fonte mudou.
+
+Verificado visualmente no desktop claro/escuro e em 375px (scrollWidth da página igual à viewport). Captura final: `/Users/donsantos/.codex/visualizations/2026/11/13/01a1d54e-d4c2-7e71-aaaf-f0a4f2b0ec77/overview-graficos-lado-a-lado.jpg`. Documentação local e Notion atualizados. Sem deploy.

@@ -1,0 +1,11 @@
+# Agentes
+
+A página /agentes exige sessão e canManageOrganization. AgentSettings lista os gestores e usa o parâmetro agente para abrir o catálogo versionado por empresa via CompanyAgentSettings e /api/operations/agents. Ler as chaves anteriores da conta apenas para importação explícita. Não substituir o servidor por dados locais em caso de falha.
+
+## Gestor de projetos autenticado
+
+/agentes?agente=projetos usa GET/POST /api/operations/project-contacts para o dono. O agendador de rotinas e a fila Slack compartilham as cotas. A migração 20261223202000 exige confirmação na thread e valida versão e permissão. Não ligar os testes a um Slack real. Ver mintlify/implementacao-agentes-operacionais.mdx e testes project-contacts.
+
+A página exige sessão definitiva de dono. A seleção de uma rotina ativa serve para preencher um contato individual. Só o envio explícito do formulário agenda.
+
+CompanyAgentSettings passa o escopo autenticado aos contatos. Ao perder acesso ao catálogo ou detectar session_changed, descarte a leitura e a prévia de importação. Não confunda uma revisão antiga com uma mudança de identidade.

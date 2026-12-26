@@ -53,7 +53,7 @@ export const reportFields: Array<{
   {
     key: "recommendations",
     label: "Recomendações",
-    description: "Direção de intervenção antes da seleção detalhada dos action points.",
+    description: "Direção de intervenção antes da seleção detalhada das rotinas.",
   },
   {
     key: "conclusion",

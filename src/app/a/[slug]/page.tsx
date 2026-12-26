@@ -1,3 +1,4 @@
+import { isBetaCampaign } from "@/lib/data/acquisition-data-source";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -44,6 +45,7 @@ export default async function AcquisitionPage({
 
   return (
     <AcquisitionPublicFlow
+      beta={isBetaCampaign(campaign?.slug ?? "")}
       campaign={campaign}
       initialAuthError={getAcquisitionAuthErrorMessage(
         resolvedSearchParams?.erro,

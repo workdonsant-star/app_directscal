@@ -130,7 +130,7 @@ export function AdminOperationsWorkspace({
           label="Prontas para publicar"
           value={String(readyCount)}
           caption="Revisão final pendente"
-          hint="Relatório e action points preparados"
+          hint="Relatório e rotinas preparados"
         />
         <KpiCard
           label="Especialistas ativos"

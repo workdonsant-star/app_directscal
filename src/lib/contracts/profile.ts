@@ -24,8 +24,14 @@ export const userProfileSchema = z.object({
   updatedAt: isoDateTimeSchema,
 });
 
+export const companyLogoSchema = z.string().max(1_000_000).regex(
+  /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/,
+  "Selecione um logo válido.",
+).nullable();
+
 export const companyProfileDetailsSchema = z.object({
   socialName: z.string().nullable(),
+  logoUrl: companyLogoSchema.optional(),
   officialName: z.string().min(1),
   cnpj: z.string().nullable(),
   registrationStatus: z.string().nullable(),
@@ -81,6 +87,7 @@ export const profileRevenueOptions = [
 
 export const updateProfileCommercialInputSchema = z.object({
   socialName: z.string().trim().max(160).nullable(),
+  logoUrl: companyLogoSchema.optional(),
   position: z.enum(profilePositionOptions).nullable(),
   industry: z.string().trim().max(160).nullable(),
   instagram: z.string().trim().max(160).nullable(),
@@ -127,3 +134,14 @@ export const personalProfileInputSchema = z.object({
   name: z.string().trim().min(1).max(160),
   avatarUrl: persistedAvatarSchema,
 }).strict();
+
+export const personalProfileSavedSchema = z.object({
+  profile: personalProfileInputSchema.extend({ profilePersisted: z.literal(true) }),
+});
+
+export const profileScopeHeader = "X-Profile-Scope";
+export const profileScopeSchema = z.string().regex(/^[a-f0-9]{64}$/);
+
+export function profileWriteHeaders(scope?: string) {
+  return { "Content-Type": "application/json", ...(scope ? { [profileScopeHeader]: scope } : {}) };
+}

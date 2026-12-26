@@ -1,0 +1,59 @@
+---
+title: "Implementação do agente de consulta"
+description: "Pontos de entrada, escopo por organização, fontes publicadas e histórico."
+---
+
+A [regra funcional de consulta](/agente-de-consulta) define quando responder e quais fontes sustentarão a resposta. O núcleo do agente fica em `src/lib/agent/`.
+
+| Entrada | Responsabilidade |
+| --- | --- |
+| `POST /api/assistant/ask` | Valida sessão e pergunta, resolve a organização e encaminha a consulta a `answerAssetQuestion` |
+| `/api/assistant/history` | Serve o histórico da pessoa autenticada |
+| `/api/assistant/feedback` | Recebe a avaliação de uma resposta |
+| `/api/integrations/slack/events` | Recebe eventos da instalação Slack. A integração resolve o contexto do workspace antes de acionar o fluxo |
+
+A versão publicada do ativo é o contexto de referência da consulta. A configuração do provedor de IA fica no servidor. Para investigar um caso, compare a organização da pergunta com a da fonte citada, confira a versão vigente e reproduza com uma conta e um workspace de teste autorizados.
+
+O chat embutido do leitor usa `src/components/ai-chat/asset-assistant-chat.tsx`, compartilhando `AiChatWorkspace` e os endpoints de consulta e avaliação existentes. O título do ativo (até 200 caracteres) antecede cada pergunta no campo `question` de `askAssetQuestionInputSchema`, dentro do limite total de 2.000 caracteres. `history` conserva até seis mensagens anteriores da conversa. O agente continua aplicando o escopo da organização e recuperando conteúdo publicado. Abrir ou fechar o popover não executa uma chamada HTTP. Na demonstração, o AppRuntime fornece a resposta simulada local, sem chamada de produção. O contrato, a autenticação e o comportamento HTTP permanecem os mesmos.
+
+## Histórico na demonstração
+
+`applyDemoRequest` simula as operações do Assistente sem rede. A pergunta passa por `askAssetQuestionInputSchema`. A busca local compara palavras com título, resumo, seção e conteúdo dos blocos vigentes. O resultado cita o trecho encontrado ou informa falta de orientação. Esse mecanismo não executa um modelo de IA.
+
+O estado Zod registra o identificador da resposta, a pessoa simulada, o instante e a referência sem URL. Na leitura, o link é reconstruído a partir do tipo atual do documento. Mensagens antigas sem metadados permanecem com o perfil principal e sem fonte inferida. A página segue `assistantHistoryPageSchema` com cursor local pela última resposta. Avaliações passam por `assetAnswerFeedbackInputSchema` e exigem uma resposta do perfil ativo. O navegador compartilha o armazenamento entre os perfis simulados. Essa separação visual não garante privacidade em dispositivo compartilhado.
+
+`AiChatWorkspace` aguarda a resposta antes de confirmar o voto e desabilita os dois botões da resposta enquanto salva. Em falha, informa o erro e preserva o valor anterior. O teste do painel usa transporte simulado. O pacote da demo usa dados fictícios e não chama as APIs protegidas. Os contratos HTTP do produto permanecem iguais.
+
+## Consulta pelo painel
+
+Operações implementadas no repositório. O painel usa a sessão Auth.js de cliente ou admin e a empresa principal do vínculo atual. O servidor recusa superadmin global e sessões temporárias de convite ou aquisição. Os dados de identidade vêm da sessão. As rotas abaixo não recebem parâmetros de caminho.
+
+### POST /api/assistant/ask
+
+Envia uma pergunta sobre os ativos publicados da empresa. O contrato `askAssetQuestionInputSchema` aceita texto entre 3 e 2.000 caracteres e até 12 turnos opcionais com papel `user` ou `assistant` e texto de até 4.000 caracteres. O componente envia os últimos seis turnos.
+
+```json
+{"question":"Como conferir a proposta?","history":[]}
+```
+
+Em 200, `answer` segue `assetQuestionAnswerSchema`. Inclui texto, confiança, referências e identificador de auditoria quando a gravação foi possível. Os estados são `answered`, `insufficient_evidence` e `error`. A consulta usa o canal app, pode chamar o provedor configurado e tenta registrar a auditoria. Corpo inválido retorna 400, ausência de sessão retorna 401 e acesso ou empresa indisponível retorna 403.
+
+### GET /api/assistant/history
+
+A sessão deve também possuir token Supabase do cliente. Aceita apenas um `cursor` opcional emitido pela página anterior. Por exemplo, a primeira chamada sem parâmetros pode retornar `{"items":[],"nextCursor":null}` em 200. Sem cache e sem gravação. O contrato `assistantHistoryPageSchema` contém até 25 registros do app por pessoa e empresa em ordem decrescente de data e identificador. O servidor reconstrói o caminho e a âncora da última seção citada, ignorando a URL armazenada. Cursor ou parâmetros inválidos retornam 400, ausência de sessão 401, acesso indevido 403 e falha de leitura 500.
+
+### POST /api/assistant/feedback
+
+Registra uma avaliação da própria resposta no app. O contrato estrito `assetAnswerFeedbackInputSchema` aceita UUID de auditoria, `util` ou `nao_util` e comentário opcional de até 1.000 caracteres. Exemplo fictício de entrada
+
+```json
+{"auditId":"00000000-0000-4000-8000-000000000001","value":"nao_util","comment":"Faltou indicar a etapa."}
+```
+
+Em 200 retorna `{"ok":true}`. O servidor verifica auditoria, empresa, canal e autor. Atualiza valor e comentário na mesma linha. Se o voto ainda não existe, tenta inserir. Se o índice único indicar concorrência, tenta atualizar uma vez com o mesmo escopo. Uma atualização recusada preserva o registro anterior. O Slack usa o mesmo serviço com identidade externa da instalação e da pessoa.
+
+Corpo inválido, inclusive identificador malformado ou propriedade extra, retorna 400. Sem sessão retorna 401. Acesso indevido retorna 403. Auditoria ausente ou de outra origem retorna 404. Falha ao consultar ou gravar o voto retorna 500 com mensagem genérica.
+
+### Evidência local
+
+`npm run test:sprint -- --assistant` executa os handlers do Next.js com sessões sintéticas, adaptador REST local e PostgreSQL descartável. Confere busca textual, abertura da seção no navegador, recusa por falta de fonte, isolamento, concorrência e falha na atualização. O provedor externo e a entrega no Slack continuam pendentes de homologação.

@@ -1,20 +1,11 @@
+import { aiProviders, emptyAssignments, replaceEngines } from "@/lib/contracts/ai-catalog";
 import type { DemoAiAssignments, DemoAiEngine, DemoState } from "./demo-state";
 
-export const demoAiProviders = [
-  { id: "anthropic", name: "Anthropic", description: "Modelos Claude para as etapas do agente." },
-  { id: "openai", name: "OpenAI", description: "Modelos OpenAI para as etapas do agente." },
-  { id: "google", name: "Google", description: "Modelos Gemini para as etapas do agente." },
-] as const;
+export const demoAiProviders = aiProviders;
+export const emptyDemoAiAssignments = emptyAssignments;
 
-export const emptyDemoAiAssignments: DemoAiAssignments = { planner: null, conductor: null, classifier: null };
-
-function keepAvailableAssignments(assignments: DemoAiAssignments, engines: DemoAiEngine[]): DemoAiAssignments {
-  const available = new Set(engines.filter(engine => engine.enabled).map(engine => engine.id));
-  return {
-    planner: assignments.planner && available.has(assignments.planner) ? assignments.planner : null,
-    conductor: assignments.conductor && available.has(assignments.conductor) ? assignments.conductor : null,
-    classifier: assignments.classifier && available.has(assignments.classifier) ? assignments.classifier : null,
-  };
+function keepAvailableAssignments(assignments: DemoAiAssignments, engines: DemoAiEngine[]) {
+  return replaceEngines({ engines, assignments }, engines).assignments;
 }
 
 export function saveDemoAiEngine(state: DemoState, engine: DemoAiEngine): DemoState {

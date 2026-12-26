@@ -1,4 +1,4 @@
-import { selectCollectionForOverview } from "@/lib/data/collection-comparison";
+import { evolutionCollections, selectCollectionForOverview } from "@/lib/data/collection-comparison";
 import { cache } from "react";
 
 import { getAccessibleOrganizationIdsForUser } from "@/lib/auth/authorization";
@@ -1916,6 +1916,10 @@ const getReportsForFilter = cache(
     });
   },
 );
+
+export async function getEvolutionCollections(organizationId: string) {
+  return evolutionCollections(await getReportsForFilter("todos"), organizationId);
+}
 
 export const getDimensionInsightDiagnosticOptions = cache(
   async function getDimensionInsightDiagnosticOptions(): Promise<Diagnostic[]> {

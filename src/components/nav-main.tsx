@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { IntentPrefetchLink } from "@/components/intent-prefetch-link";
 import { useAppRuntime } from "@/components/app-runtime";
+import { cn } from "@/lib/utils";
 import {
   Collapsible,
   CollapsibleContent,
@@ -17,6 +18,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuBadge,
   useSidebar,
 } from "@/components/ui/sidebar";
 
@@ -27,25 +29,36 @@ type NavigationItem = {
   disabled?: boolean;
   isActive?: boolean;
   children?: NavigationItem[];
+  /** Contagem discreta à direita do item (ex.: itens críticos). Some com a sidebar recolhida. */
+  badge?: { count: number; tone: "critico" | "atencao"; label: string };
+};
+
+// Marcadores discretos e neutros: só o crítico ganha cor, e apenas no número,
+// usando o token do tema (calibrado para claro e escuro).
+const badgeToneClass = {
+  critico: "text-destructive peer-hover/menu-button:text-destructive peer-data-active/menu-button:text-destructive",
+  atencao: "text-muted-foreground peer-hover/menu-button:text-muted-foreground peer-data-active/menu-button:text-muted-foreground",
 };
 
 export function NavMain({
   items,
   label = "Módulos",
   labelHref,
+  hideLabel = false,
   onNavigate,
 }: {
   label?: string | null;
   labelHref?: string;
+  hideLabel?: boolean;
   onNavigate?: () => void;
   items: NavigationItem[];
 }) {
   const { state, isMobile, setOpen } = useSidebar();
   const { href } = useAppRuntime();
   return (
-    <SidebarGroup>
+    <SidebarGroup role={label && !hideLabel ? "group" : undefined} aria-label={label && !hideLabel ? label : undefined}>
       {label ? (
-        <SidebarGroupLabel className="text-xs font-normal text-muted-foreground">
+        <SidebarGroupLabel aria-hidden={hideLabel || undefined} className={cn("text-xs font-normal text-muted-foreground", hideLabel && "invisible h-3")}>
           {labelHref ? <Link href={href(labelHref)} onClick={onNavigate} className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">{label}</Link> : label}
         </SidebarGroupLabel>
       ) : null}
@@ -54,6 +67,7 @@ export function NavMain({
           <SidebarMenuItem key={item.title}>
             {item.children ? (
               <Collapsible
+                key={item.children.some((child) => child.isActive) ? "active" : "inactive"}
                 defaultOpen={item.children.some((child) => child.isActive)}
               >
                 <CollapsibleTrigger
@@ -80,7 +94,12 @@ export function NavMain({
                 tooltip={item.disabled ? undefined : item.title}
                 disabled={item.disabled}
                 isActive={item.isActive}
-                render={item.url ? <IntentPrefetchLink href={href(item.url)} /> : undefined}
+                render={item.url ? (
+                  // A política de microfone só muda ao carregar um novo documento.
+                  process.env.NODE_ENV === "development" && ["/demo/memoria-organizacional", "/memoria-organizacional"].includes(href(item.url)) && !item.isActive
+                    ? <a href={href(item.url)} />
+                    : <IntentPrefetchLink href={href(item.url)} />
+                ) : undefined}
                 onClick={item.url ? onNavigate : undefined}
                 type={item.url ? undefined : "button"}
               >
@@ -88,6 +107,11 @@ export function NavMain({
                 <span>{item.title}</span>
               </SidebarMenuButton>
             )}
+            {item.badge && item.badge.count > 0 ? (
+              <SidebarMenuBadge aria-label={item.badge.label} className={badgeToneClass[item.badge.tone]}>
+                {item.badge.count}
+              </SidebarMenuBadge>
+            ) : null}
           </SidebarMenuItem>
         ))}
       </SidebarMenu>

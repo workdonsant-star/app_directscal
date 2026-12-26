@@ -15,3 +15,5 @@ Página pública que inicia o cadastro de cliente final a partir de uma campanha
 - Erros controlados do callback Google voltam para esta rota via `erro` e devem ser exibidos no estado inicial do formulário, sem depender da tela genérica de login.
 - Usuários criados por esta rota sempre entram como `cliente` e são enviados para `/omdx`.
 - Escolha de método, cadastro por e-mail e estados indisponíveis usam o mesmo `AuthPageShell` de `/entrar`; não reintroduzir o vídeo líquido ou um shell paralelo nesta rota.
+
+A campanha selecionada por SYMBACH_BETA_CAMPAIGN_SLUG apresenta a qualificação do Beta. O cadastro exibe confirmação e link de acesso antes da navegação.

@@ -26,7 +26,7 @@ Na demo isolada, o mesmo componente recebe `saveProfile` e guarda nome/foto fict
 - A autenticação mockada vive em `src/lib/auth` e `/api/auth/*`.
 - Usar primitives de `src/components/ui/`.
 - Validações devem ser simples e visíveis no próprio formulário.
-- Upload de foto aceita JPG, PNG ou WebP de até 15 MB. Após a seleção, `AvatarCropDialog` abre uma modal circular para reposicionar a imagem por arraste e ajustar o zoom; a confirmação gera um avatar circular WebP de 512 × 512 px antes de persistir o raster base64 no banco após `Salvar alterações`.
+- Upload de foto aceita JPG, PNG ou WebP de até 15 MB. Após a seleção, `ProfileImageField` reúne a prévia e o botão Enviar foto nas duas páginas de perfil e também na página Empresa. `AvatarCropDialog` abre uma modal circular para fotos ou quadrada para logos, com reposicionamento por arraste e zoom; a confirmação gera uma imagem WebP de 512 × 512 px. O avatar pessoal é circular; o logo empresarial usa enquadramento quadrado e começa com a imagem inteira visível. A persistência ocorre em `Salvar alterações`.
 - Falhas de leitura, formato, tamanho e cota do navegador devem permanecer visíveis no formulário; não limpe o draft quando a persistência falhar.
 - Nome e foto iniciais vêm exclusivamente da identidade resolvida no servidor, inclusive antes da primeira gravação em account_profiles. Dados locais legados nunca preenchem o formulário nem são transferidos automaticamente ao banco. Edições deliberadas ficam no draft até salvar.
 - Logout preserva nome e avatar no banco. Um novo login Google não substitui as escolhas do perfil.
@@ -39,3 +39,7 @@ A09: SlackIdentitySection é seção interna do box do perfil. Dados iniciais v�
 A14: troca de senha é real somente quando passwordEnabled vem do servidor. Google-only não vê campos simulados. Senha atual obrigatória; novo valor/confirmacão 12–128. Perfil salvo e falha de senha são explicitamente separados; sucesso de senha encerra sessão. Nenhuma senha em armazenamento local.
 
 Apresentação isolada: os mesmos componentes são reutilizados em /demo via AppRuntimeProvider. Links e requisições usam useAppRuntime; o default mantém as URLs/fetch do produto. A fonte local recusa operações desconhecidas, sem encaminhar para serviços reais. Não inserir condições visuais específicas de demo nestes componentes.
+
+Após o PUT de perfil, mantenha o nome normalizado e a foto confirmados até que os dados recebidos do servidor coincidam. Uma nova edição cancela essa espera. Bloqueie os campos durante a gravação. Se a troca de senha falhar depois do PUT, atualize a sessão exibida sem apagar os campos de senha.
+
+Envie o escopo pessoal em PUT e o da empresa em PATCH. Em caso de recusa mantenha a edição para conferência, sem nova tentativa automática. No superadmin use os dados recebidos até a primeira edição de cada campo. Ao confirmar no estado local da demo descarte o rascunho para acompanhar o perfil restaurado. Na área global confirme personalProfileSavedSchema antes de mostrar sucesso. Uma resposta 200 sem confirmação preserva a edição para conferência.

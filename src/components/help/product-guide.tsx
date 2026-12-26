@@ -16,12 +16,12 @@ const customerSections: GuideSection[] = [
     "Use as diferenças entre camadas e as perguntas de menor nota para orientar a investigação com o consultor. A pesquisa registra percepções; consultas a documentos e execução são acompanhamentos distintos.",
     "As páginas de Dimensões aprofundam Cultura, Visão, Comunicação, Processos, Liderança e Performance. Ao comparar coletas, considere também o público e o instrumento usado.",
   ], links: [{ label: "Abrir Analytics", href: "/omdx" }] },
-  { id: "diagnosticos", title: "Consultar o diagnóstico e os Action Points", steps: [
+  { id: "diagnosticos", title: "Consultar o diagnóstico e as rotinas", steps: [
     "Em Diagnósticos, abra a análise publicada pelo consultor. O rascunho interno não substitui o relatório que você recebeu.",
     "Relatório (PDF) baixa a análise formatada. Dados (PDF) baixa a base detalhada; o CSV permanece disponível em Pesquisas.",
-    "Em Action Points, abra a pessoa responsável e o detalhe da ação. Confira descrição, prazo e acompanhamento. Sem responsável indica atribuição pendente; Sem medição indica ausência de dados de execução.",
-    "Baixar Action Points fica na barra superior da página. O download reúne as ações publicadas da coleta selecionada.",
-  ], links: [{ label: "Abrir Diagnósticos", href: "/relatorios" }, { label: "Abrir Action Points", href: "/action-points" }] },
+    "Em Rotinas, abra a pessoa responsável e o detalhe da ação. Confira descrição, prazo e acompanhamento. Sem responsável indica atribuição pendente; Sem medição indica ausência de dados de execução.",
+    "Baixar rotinas fica na barra superior da página. O download reúne as ações publicadas da coleta selecionada.",
+  ], links: [{ label: "Abrir Diagnósticos", href: "/relatorios" }, { label: "Abrir Rotinas", href: "/action-points" }] },
   { id: "ativos", title: "Usar e manter os ativos de gestão", steps: [
     "Abra uma pasta em Ativos de gestão e selecione o documento. Confira líder responsável, versão e data de atualização. Baixar MD exporta o conteúdo publicado.",
     "Um documento publicado permanece disponível até ser atualizado ou arquivado pela operação.",
@@ -42,7 +42,7 @@ const operationSections: GuideSection[] = [
   ], links: [{ label: "Abrir Empresas", href: "/admin/empresas" }, { label: "Abrir Especialistas", href: "/admin/especialistas" }] },
   { id: "entrega", title: "Da coleta à entrega publicada", steps: [
     "Oriente o dono da empresa a configurar setores e lideranças, preparar a pesquisa e compartilhar os links corretos. Acompanhe o encerramento combinado.",
-    "Na fila de Operação ou nas Entregas da empresa, abra a coleta encerrada. Confira a base em Dados, redija o Relatório e selecione os Action Points.",
+    "Na fila de Operação ou nas Entregas da empresa, abra a coleta encerrada. Confira a base em Dados, redija o Relatório e selecione as rotinas.",
     "Salvar rascunho preserva a versão que o cliente já recebeu. Revise a prévia e publique quando relatório, ações e especialista estiverem corretos. Para corrigir uma entrega publicada, edite, confira e publique novamente.",
     "No contexto autorizado do cliente, confira o relatório, seus dois PDFs e as ações da mesma coleta. Atribuição de responsável e prazo acordado são acompanhamentos próprios das ações.",
   ], links: [{ label: "Abrir Operação", href: "/admin/operacao" }] },

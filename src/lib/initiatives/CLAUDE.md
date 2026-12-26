@@ -1,6 +1,6 @@
 # Iniciativas — armazenamento local
 
-Contém o contrato Zod e o hook `useInitiatives`. Nesta entrega, não há API nem escrita no Supabase. O armazenamento usa `directscal:initiatives:v1:<userId>:<organizationId>`; a separação é por usuário e empresa, sem colaboração entre contas.
+Contém o contrato Zod e o hook `useInitiatives`. Este hook só grava no navegador. A importação confirmada usa useSharedProjects e mantém esta chave intacta. O armazenamento usa `directscal:initiatives:v1:<userId>:<organizationId>`; a separação é por usuário e empresa, sem colaboração entre contas.
 
 Contas novas começam com lista vazia; nenhuma iniciativa de exemplo é criada na primeira leitura. Listas já salvas no navegador permanecem intactas. Dados inválidos ou armazenamento indisponível mostram lista vazia. As mutações só confirmam sucesso após gravação; eventos locais e `storage` sincronizam sidebar e tela, inclusive entre abas. Prazos usam YYYY-MM-DD.
 
@@ -19,3 +19,7 @@ Prazos e horários de demonstração usam `YYYY-MM-DDTHH:mm`, interpretados como
 Suspensão é `paused`, separada de conclusão, e conserva a atenção anterior para retomada. Adiar retira a confirmação anterior e conserva o impedimento; call e orientação não resolvem pendência nem alteram prazo. `originalDueAt` nunca é sobrescrito. Exemplos históricos precedem as interações atuais; timestamps continuam locais. Testes em `tests/unit/project-decisions.test.ts` verificam essas invariantes e a rejeição de proposta desatualizada.
 
 A hidratação distingue armazenamento ainda não lido (`undefined`) de armazenamento vazio (`null`). `isLoaded` impede mostrar dados antes da lista salva e bloqueia gravação antes da leitura. Ausência de dados locais produz o estado vazio.
+
+## Preservação antes da importação
+
+A leitura de v1 diferencia ausência de cadastro, bloqueio do navegador, conteúdo inválido e lista válida. listSchema exige IDs únicos e initiativeSchema é estrito para evitar perder campos desconhecidos na serialização. storageError bloqueia escrita. save relê a chave e recusa diferenças desde a última leitura. A comparação local não é uma transação entre abas. Não apagar a cópia local nem importar tarefas ilustrativas.

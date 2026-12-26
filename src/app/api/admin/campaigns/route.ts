@@ -1,24 +1,24 @@
 import { NextResponse } from "next/server";
 
 import { getCurrentAuthSession } from "@/lib/auth/session";
-import { acquisitionCampaignSchema } from "@/lib/contracts";
-import { saveAcquisitionCampaignToSupabase } from "@/lib/data/acquisition-data-source";
+import { campaignWriteSchema } from "@/lib/contracts";
+import { hasCampaignModule } from "@/lib/data/admin-data-source";
+import { CampaignSaveError, saveAcquisitionCampaignToSupabase } from "@/lib/data/acquisition-data-source";
 
 async function saveCampaign(request: Request) {
   const session = await getCurrentAuthSession();
 
   if (!session) {
-    return NextResponse.json(
-      { message: "Entre para continuar." },
-      { status: 401 },
-    );
+    return NextResponse.json({ message: "Entre para continuar." }, { status: 401 });
   }
 
-  if (session.user.role !== "superadmin") {
-    return NextResponse.json(
-      { message: "Acesso restrito ao superadmin." },
-      { status: 403 },
-    );
+  if (
+    session.user.role !== "superadmin" ||
+    session.acquisition ||
+    session.leadershipInvitation ||
+    session.token !== "authjs:" + session.user.id
+  ) {
+    return NextResponse.json({ message: "Acesso restrito ao superadmin." }, { status: 403 });
   }
 
   let body: unknown;
@@ -26,34 +26,29 @@ async function saveCampaign(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { message: "Envie os dados da campanha." },
-      { status: 400 },
-    );
+    return NextResponse.json({ message: "Envie os dados da campanha." }, { status: 400 });
   }
 
-  const parsed = acquisitionCampaignSchema.safeParse(body);
+  const parsed = campaignWriteSchema.safeParse(body);
 
-  if (!parsed.success) {
-    return NextResponse.json(
-      { message: "Revise os dados da campanha." },
-      { status: 400 },
-    );
+  if (!parsed.success || !hasCampaignModule(parsed.data.moduleId)) {
+    return NextResponse.json({ message: "Revise os dados da campanha." }, { status: 400 });
   }
 
   try {
-    const campaign = await saveAcquisitionCampaignToSupabase(parsed.data);
+    const campaign = await saveAcquisitionCampaignToSupabase(
+      session.user.id,
+      request.method === "POST",
+      parsed.data,
+    );
 
     return NextResponse.json({ campaign, ok: true });
   } catch (error) {
     return NextResponse.json(
       {
-        message:
-          error instanceof Error
-            ? error.message
-            : "Não foi possível salvar a campanha.",
+        message: error instanceof CampaignSaveError ? error.message : "Não foi possível salvar a campanha.",
       },
-      { status: 400 },
+      { status: error instanceof CampaignSaveError ? error.status : 500 },
     );
   }
 }

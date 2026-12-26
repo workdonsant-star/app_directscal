@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { routineContactPolicyInputSchema, routineEventInputSchema, type RoutineContactPolicy } from "@/lib/contracts/routine-contacts";
+import { routineContactPolicySchema, policyReceiptSchema, routineContactPolicyInputSchema, routineEventInputSchema, type RoutineContactPolicy } from "@/lib/contracts/routine-contacts";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { AssetAdherenceError, mapAssetAdherenceRule } from "@/lib/data/asset-adherence-data-source";
 import { currentRoutineOpportunity } from "@/lib/data/routine-calendar";
@@ -13,6 +13,7 @@ function organization(companyId: string) {
 }
 function fail(error: { code?: string } | null) {
   if (!error) return;
+  if (error.code === "PT404") throw new AssetAdherenceError("Empresa indisponível.", 404);
   if (error.code === "42501") throw new AssetAdherenceError("Acesso restrito à operação DirectScal.", 403);
   if (["PT409", "23505", "55P03"].includes(error.code ?? "")) throw new AssetAdherenceError("A configuração mudou ou o Slack precisa ser reconectado. Atualize antes de ativar o acompanhamento.", 409);
   if (["PT400", "23514", "22P02", "22007", "22008"].includes(error.code ?? "")) throw new AssetAdherenceError("Revise público, dias, horário, ocorrência e limites de contato.", 400);
@@ -22,14 +23,15 @@ export async function getRoutineContactPolicy(companyId: string, actorId: string
   const { data, error } = await createSupabaseAdminClient().schema("app_private").rpc("get_routine_contact_policy", { p_organization_id: organization(companyId), p_actor_user_id: z.uuid().parse(actorId) });
   fail(error); if (!data) return null;
   const row = data as Record<string, unknown>;
-  const input = routineContactPolicyInputSchema.parse({ id: row.id, expectedRevision: Number(row.revision) - 1, enabled: row.enabled, sectorIds: row.sector_ids, weekdays: row.weekdays, startHour: row.start_hour, endHour: row.end_hour, timeZone: row.time_zone, maxCompanyPerDay: row.max_company_per_day, maxPersonPerDay: row.max_person_per_day, reason: row.reason });
-  const { expectedRevision: previous, ...policy } = input;
-  return { ...policy, revision: previous + 1, createdAt: z.string().parse(row.created_at), enabledAt: z.string().nullable().parse(row.enabled_at) };
+  return routineContactPolicySchema.parse({ id: row.id, revision: row.revision, createdAt: row.created_at, enabledAt: row.enabled_at, enabled: row.enabled, sectorIds: row.sector_ids, weekdays: row.weekdays, startHour: row.start_hour, endHour: row.end_hour, timeZone: row.time_zone, maxCompanyPerDay: row.max_company_per_day, maxPersonPerDay: row.max_person_per_day, reason: row.reason });
 }
 export async function saveRoutineContactPolicy(companyId: string, actorId: string, input: unknown) {
   const parsed = routineContactPolicyInputSchema.parse(input);
   const { data, error } = await createSupabaseAdminClient().schema("app_private").rpc("save_routine_contact_policy", { p_organization_id: organization(companyId), p_actor_user_id: z.uuid().parse(actorId), p_input: parsed as Json });
-  fail(error); return data;
+  fail(error);
+  const { revision } = policyReceiptSchema.parse({ revision: data });
+  if (revision !== parsed.expectedRevision + 1) throw new AssetAdherenceError("Não foi possível confirmar a revisão.", 500);
+  return revision;
 }
 export async function scheduleRoutineContacts() {
   const db = createSupabaseAdminClient().schema("app_private");

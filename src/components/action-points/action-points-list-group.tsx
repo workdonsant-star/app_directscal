@@ -47,7 +47,7 @@ export function ActionPointsListGroup({ category, items, expanded, onToggle, onS
             {category.colorKey === "comunicacao" ? <Image src="/action-points/communication.svg" width={26} height={26} alt="" aria-hidden="true" unoptimized className="mt-0.5 shrink-0" /> : <CategoryIcon category={category.colorKey} className="mt-0.5 size-[26px] rounded-full" />}
             <span className="flex flex-col">
               <span className="font-heading text-sm leading-5 font-medium">{category.name}</span>
-              <span className="text-xs leading-4 font-normal text-muted-foreground tabular-nums">{category.version} · {items.length} action points</span>
+              <span className="text-xs leading-4 font-normal text-muted-foreground tabular-nums">{category.version} · {items.length} rotinas</span>
             </span>
           </button>
         </TableCell>

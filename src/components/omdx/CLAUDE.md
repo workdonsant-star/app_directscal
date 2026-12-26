@@ -109,6 +109,7 @@ Para o respondente, prever:
 ## Fluxo de criação/configuração
 
 - `/omdx` é dashboard executivo e não deve conter o formulário nem a tabela operacional completa.
+- O conteúdo de Coletas abre com título e descrição no `AppPageHeader`; filtros e criação ficam na topbar.
 - `/omdx/diagnosticos` é a área operacional para listar, filtrar e agir sobre diagnósticos, acessada pela sidebar.
 - `Criar diagnóstico` abre o modal centralizada em modo criação.
 - `Continuar configuração` abre o modal centralizada em modo edição preenchido com o rascunho.
@@ -225,3 +226,10 @@ C1/A16: o aviso público informa ausência de coleta de nome/e-mail/cargo, risco
 Downloads distinguem Relatório de diagnóstico (PDF), Dados da pesquisa (PDF) e Dados da pesquisa (CSV). O relatório padrão usa o modelo editorial; os dados PDF acrescentam `conteudo=dados`, e o CSV mantém `formato=csv`. A tabela de Pesquisas oferece as mesmas três opções e conserva o escopo da coleta pela URL de runtime.
 
 A coluna Dados CSV baixa respostas individuais concluídas via `/omdx/[id]/respostas`, sem exigir publicação; cada linha é uma nota por pergunta. O CSV consolidado do menu continua ligado ao relatório publicado. Na demo, o botão da coluna fica desativado porque não há respostas individuais persistidas.
+
+
+`process-usage-section.tsx` exporta `ProcessUsageSummary`, `WeeklyQuestionsChart` e `ProcessRanking` para composição da visão geral. `compact` reduz a apresentação do resumo e do gráfico, mantendo métricas, tokens, legenda e tabela acessível. `ProcessRanking presentation="table"` usa a tabela operacional, com links dos ativos, consultas e avaliações não úteis das respostas que os citaram. Ausência de base permanece sem percentual; consulta não implica leitura de arquivo nem cumprimento de rotina. Os padrões sem essas opções continuam usados em Analytics.
+
+O gráfico semanal compacto usa HTML/CSS com altura fixa de 288px, área de plotagem de 240px e largura mínima de 440px com rolagem própria. Rótulos usam `text-xs` sem escala de SVG; barras têm largura máxima de 32px e alturas proporcionais na mesma escala, independentemente da largura da coluna. Assim, o gráfico acompanha a densidade do ranking ao lado sem ampliar números ou datas em telas largas. A apresentação padrão de Analytics permanece inalterada.
+
+A página de agradecimento pública usa `SymbachLogo` e conserva a confirmação anônima.

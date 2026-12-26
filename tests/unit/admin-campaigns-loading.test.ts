@@ -20,6 +20,8 @@ import AdminLeadDetailPage from "@/app/(app)/admin/leads/[id]/page";
 import AdminModulesPage from "@/app/(app)/admin/modulos/page";
 import { leadSchema } from "@/lib/contracts";
 import AdminCompaniesPage from "@/app/(app)/admin/empresas/page";
+import { AdminOperationsWorkspace } from "@/components/admin/admin-operations-workspace";
+import { SpecialistsProvider } from "@/components/admin/use-specialists";
 import { AdminCampaignsWorkspace } from "@/components/admin/admin-campaigns-workspace";
 import { AdminCompaniesTable } from "@/components/admin/admin-companies-table";
 import { getCurrentAuthSession } from "@/lib/auth/session";
@@ -173,4 +175,15 @@ describe("carregamento compartilhado do admin", () => {
     expect(html).not.toContain("Vertex Logistics");
     expect(getAdminAcquisitionSnapshot).toHaveBeenCalledOnce();
   });
+});
+
+it("fila sem diagnóstico elegível explica a ausência e desabilita a criação", () => {
+  const html = renderToStaticMarkup(
+    createElement(SpecialistsProvider, { initialSpecialists: [] },
+      createElement(AdminOperationsWorkspace, { deliveries: [] })),
+  );
+  expect(html).toContain("Nenhum diagnóstico encerrado com base suficiente para gerar relatório.");
+  const button = html.match(/<button[^>]*>(?:(?!<\/button>)[\s\S])*?Criar relatório<\/button>/)?.[0];
+  expect(button).toMatch(/^<button[^>]*\bdisabled/);
+  expect(html).not.toContain("/admin/entregas/");
 });

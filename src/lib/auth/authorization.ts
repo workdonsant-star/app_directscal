@@ -27,15 +27,6 @@ type OrganizationModuleAccessRow = {
   enabled: boolean;
 };
 
-function isMissingModuleAccessTableError(error: { message: string } | null) {
-  return (
-    Boolean(error) &&
-    /organization_module_access|schema cache|could not find the table/i.test(
-      error?.message ?? "",
-    )
-  );
-}
-
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -250,11 +241,10 @@ export async function userCanAccessModule(userId: string, moduleId: string) {
     .in("organization_id", access.organizationIds)
     .returns<OrganizationModuleAccessRow[]>();
 
-  if (isMissingModuleAccessTableError(error)) return true;
-  if (error) throw error;
+  if (error || !Array.isArray(data)) throw new Error("Não foi possível verificar os módulos da empresa.");
 
   const explicitAccess = new Map(
-    (data ?? []).map((row) => [row.organization_id, row.enabled]),
+    data.map((row) => [row.organization_id, row.enabled]),
   );
 
   return access.organizationIds.some(
@@ -267,7 +257,7 @@ async function getEnabledModuleIdsForAccess(
     isSuperadmin: boolean;
     organizationIds: string[];
   },
-  preloaded?: OrganizationModuleAccessRow[] | null,
+  preloaded?: OrganizationModuleAccessRow[],
 ) {
 
   if (access.isSuperadmin) return [];
@@ -288,20 +278,16 @@ async function getEnabledModuleIdsForAccess(
     .in("organization_id", access.organizationIds)
     .returns<OrganizationModuleAccessRow[]>();
 
-  if (isMissingModuleAccessTableError(error)) return moduleIds;
-  if (error) throw error;
+  if (error || !Array.isArray(data)) throw new Error("Não foi possível verificar os módulos da empresa.");
 
-  return filterEnabledModuleIds(moduleIds, access.organizationIds, data ?? []);
+  return filterEnabledModuleIds(moduleIds, access.organizationIds, data);
 }
 
-/** `rows = null` significa tabela de módulos inexistente: todos liberados. */
 function filterEnabledModuleIds(
   moduleIds: string[],
   organizationIds: string[],
-  rows: OrganizationModuleAccessRow[] | null,
+  rows: OrganizationModuleAccessRow[],
 ) {
-  if (rows === null) return moduleIds;
-
   const explicitAccess = new Map(
     rows.map((row) => [`${row.organization_id}:${row.module_id}`, row.enabled]),
   );

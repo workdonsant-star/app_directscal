@@ -1,0 +1,88 @@
+---
+title: "Agente de gestão de projetos"
+description: "Especificação do acompanhamento de tarefas no Slack e atualização das esteiras pelo agente."
+---
+
+**Estado** · Validado em PostgreSQL local com transporte Slack simulado. A ativação depende de homologação da instalação, agenda e consumidor.
+
+## Agendar um contato
+
+O dono abre **Agentes → Gestor de projetos → Consultar tarefas** e escolhe uma tarefa com responsável. Informe a hora local a partir da qual o envio pode ocorrer e uma pergunta. Cada versão admite um contato avulso ou uma rotina ativa. Um avulso, mesmo cancelado, ocupa a versão. Opcionalmente, selecione uma rotina ativa e clique em **Usar rotina**. O formulário copia a pergunta inicial, inclui a pergunta sobre impedimentos quando marcada e sugere o próximo horário futuro dos dias selecionados em Brasília. Confira a equivalência com a hora do navegador e edite os campos se necessário. Se as perguntas somarem mais de 280 caracteres, encurte o texto para prosseguir.
+
+O avanço com link e a sinalização de bloqueios e silêncio são escolhas independentes. A confirmação do relato continua obrigatória mesmo se estiver desligada na simulação. Clique em **Agendar contato no Slack** para registrar um único pedido. Alterar ou desativar o modelo da empresa não cancela esse pedido. Use **Cancelar acompanhamento** quando disponível.
+
+Somente responsáveis com identidade verificada e setor autorizado pela política de contato são elegíveis. A janela e as cotas são compartilhadas com rotinas.
+
+O avanço opcional permite somente a próxima etapa em aberto. Uma conclusão exige ação humana. Sem essa autorização, o agente pode comentar. Marque a supervisão para sinalizar bloqueios ou ausência de resposta depois de 24 horas na página do dono. Use **Consultar tarefas** para atualizar a situação.
+
+## Repetir nos horários da rotina
+
+Um contato avulso já agendado mantém o horário e continua disponível para cancelamento ao atualizar o sistema. A atualização não cria uma série de perguntas para essa tarefa. Esse comportamento passou no [ensaio local das migrações](/producao-symbach#ensaio-das-oito-migracoes).
+
+Selecione uma rotina ativa, marque **Repetir nos horários da rotina** e confira a pergunta e os horários de Brasília. Use **Excluir feriado ou outra data** para pular dias inteiros nessa autorização. Clique em **Autorizar contatos recorrentes**. Apenas salvar a rotina não inicia o acompanhamento.
+
+Antes de autorizar, confira o **Primeiro horário previsto**. Em uma rotina de segunda a sexta às 10h e às 16h, excluir a segunda-feira pula os dois horários e a previsão passa para terça às 10h. Datas incompletas ou repetidas ocultam a previsão. O histórico identifica as recorrências em horário de Brasília e os avulsos na hora local do navegador. A previsão usa o relógio do dispositivo. A agenda gravada usa o relógio do servidor e o envio depende da janela e das cotas da empresa.
+
+Se os horários forem 10h e 16h, o agente pode perguntar às 16h mesmo sem resposta às 10h. Cada pergunta tem sua própria conversa. O agente respeita a janela e as cotas da empresa. Uma entrega incerta exige conferência e não é reenviada automaticamente. O horário seguinte é independente.
+
+Confirme cada relato na conversa em que recebeu a proposta. Por exemplo, responder “CONFIRMO” às 16h na nova conversa não aprova o relato das 10h. Quando os dois relatos geram apenas comentários, é possível confirmá-los em qualquer ordem. Se a confirmação da tarde avançar a etapa, o relato da manhã precisa de nova avaliação. Suspender a série bloqueia também as confirmações pendentes.
+
+Use **Suspender recorrência** para interromper os próximos contatos. Alterar ou desativar a rotina também suspende a autorização. Mesmo após reativar a rotina, consulte as tarefas e autorize novamente. O histórico permanece disponível.
+
+Na demo, abra **Comparar horários** para simular o formulário e comparar três horários com cenários de silêncio, cota ou revogação. Recarregar a página limpa as autorizações simuladas. A demo não acessa a fila.
+
+## Responder na conversa privada
+
+Use ANDAMENTO e o relato, BLOQUEIO e o motivo ou REVISÃO e o link HTTPS da entrega. O agente pede esclarecimento para mensagens fora desses formatos. Aguarde a proposta e responda CONFIRMO ou CANCELAR na mesma thread. A confirmação registra a declaração no comentário e, quando autorizado, move a tarefa. O link é uma referência declarada. A entrega ainda precisa ser verificada.
+
+Mudanças de versão, acesso ou responsável exigem reavaliação. Não há mudança de prazo, outras propriedades, contato com gestores por DM nem interpretação livre por IA nesta versão.
+
+## Objetivo
+
+Reduzir o trabalho manual de coordenação de projetos acompanhando o andamento das tarefas com os colaboradores, registrando as atualizações no Symbach e mantendo as esteiras atualizadas. A liderança define as prioridades, a governança e as decisões que exigem seu julgamento.
+
+## Reutilização do agente de rotinas
+
+O agente de gestão de projetos deve utilizar a mesma estrutura de acompanhamento já existente no [agente de gestão de rotinas](/agente-gestao-rotinas), incluindo a integração Slack, identificação da pessoa, contexto da conversa, interpretação do relato, confirmação ou esclarecimento e rastreabilidade. A entidade acompanhada neste agente é a tarefa de um projeto ou oferta, com seu próprio contexto e regras de atualização.
+
+## Fluxo
+
+1. O agente identifica uma tarefa que exige acompanhamento de acordo com a cadência e as regras definidas para a operação. Carrega seu contexto, incluindo responsável, etapa atual, descrição, prazo, propriedades relevantes e histórico.
+2. Envia uma mensagem privada no Slack ao colaborador responsável, perguntando pelo andamento específico da tarefa.
+3. O colaborador responde na conversa correspondente. O agente interpreta a resposta considerando a tarefa e a conversa anterior e pede esclarecimento ou confirmação quando necessário.
+4. O agente registra um comentário na própria tarefa, em sua identidade de agente, com o andamento informado, impedimentos ou próximos passos relevantes e a origem da informação.
+5. Atualiza o status  quando o relato sustenta a mudança e a governança permite a ação. A mudança aparece nas visualizações da esteira, no painel da tarefa e no histórico de atividade.
+6. Quando a tarefa exige nova intervenção, o agente mantém o acompanhamento. Exceções que excedam sua autonomia são encaminhadas para a liderança responsável.
+
+
+## Exemplo de acompanhamento
+
+O agente pergunta pelo Slack ao responsável pela tarefa Preparar VSL da oferta Horizonte Pro sobre o andamento. Ele responde REVISÃO https://exemplo.invalid/peca e confirma a proposta. Se a esteira possui a etapa Em revisão e a passagem é autorizada, o agente publica um comentário na tarefa registrando o relato, altera seu status para Em revisão e registra essa mudança na atividade. A tarefa passa a aparecer na nova etapa nas visualizações da esteira.
+
+## Critérios de aceite
+
+- O agente consegue iniciar uma conversa com o responsável pela tarefa e identificar inequivocamente o projeto, a tarefa, a organização e a conversa correspondente.
+- Uma atualização válida registra o comentário na tarefa, aplica as alterações autorizadas e atualiza seu histórico.
+- Uma mudança de status aparece de forma consistente no Kanban, na Lista e no painel da mesma tarefa.
+- Relato ambíguo ou contraditório gera esclarecimento antes de qualquer alteração não fundamentada. A falta de permissão encaminha a decisão à pessoa autorizada.
+- Uma mudança de prazo ou propriedade respeita a regra do campo e a governança da empresa. Uma informação sobre execução ou entrega permanece identificada como relato até a validação exigida.
+- Uma resposta repetida ou reprocessada mantém um único efeito de atualização, inclusive comentário e atividade; uma tarefa alterada durante a conversa é revalidada antes da gravação.
+- Pessoas e tarefas de outras empresas permanecem isoladas. Ações do agente ficam rastreáveis ao relato recebido.
+
+
+Consulte a [referência técnica](/implementacao-agentes-operacionais).
+
+## Simulação da VSL
+
+Em `/demo/agentes?agente=projetos`, use o perfil principal e procure **Acompanhamento pelo Slack** abaixo das rotinas. A conversa simula o atraso da VSL Horizonte Pro com o responsável da tarefa de Copywriting.
+
+1. Escolha **Simular acompanhamento** e **Responder “Está quase”**. O agente pede esclarecimento.
+2. Selecione **Enviar link fictício**. **Revogar acesso** ou **Recusar** deixa a tarefa intacta. A opção de simular 24 horas sem resposta mostra uma pendência de supervisão no painel.
+3. Em outra simulação, confirme o relato com a permissão de avanço desligada. Confira o comentário e a etapa original.
+4. Antes de iniciar uma nova conversa, ligue **Permitir avanço para Em revisão**. Envie o link e confirme. Confira a etapa e a atividade após recarregar.
+
+Os efeitos ficam somente na tarefa fictícia deste navegador. Reiniciar a demo remove os registros. A simulação não envia mensagens ou agenda contatos.
+
+### Retomada de um contato preparado
+
+Se o processamento parar antes do envio, o agente confere novamente a pessoa e a conversa privada. Uma conversa diferente da original impede a postagem e a repetição automática daquele contato. O teste local usou fila em PostgreSQL descartável e respostas simuladas do Slack. A homologação externa segue pendente.

@@ -13,3 +13,5 @@ Etapa pública autenticada por Google para completar o cadastro vindo de uma cam
 - A pessoa nunca é enviada para `/admin` por este fluxo, mesmo usando e-mail corporativo da Directscal.
 - A etapa usa o mesmo `AuthPageShell` de `/entrar` e o formulário progressivo compartilhado com o cadastro por e-mail, alternando automaticamente blocos com até três campos de campanha e mantendo altura estável.
 - O nome da empresa não é digitado. O CNPJ é consultado via Route Handler, e a razão social registrada é usada para criar a organização e enriquecer o lead.
+
+No Beta, preserve a intenção Google e colete o fluxo e o período. Mostre a confirmação antes de acessar Maturidade.

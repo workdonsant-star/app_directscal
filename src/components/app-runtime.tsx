@@ -7,10 +7,12 @@ type AppRuntime = {
   pathname: (pathname: string) => string;
   request: (url: string, init?: RequestInit) => Promise<Response>;
   signOut?: () => Promise<void>;
+  sidebarRail?: boolean;
   utilities?: ReactNode;
 };
 
 const defaultRuntime: AppRuntime = {
+  sidebarRail: true,
   href: href => href,
   pathname: pathname => pathname,
   request: (url, init) => fetch(url, init),

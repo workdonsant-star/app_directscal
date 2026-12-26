@@ -1,0 +1,8 @@
+
+## Gestor de projetos autenticado
+
+/agentes?agente=projetos usa GET/POST /api/operations/project-contacts para o dono. O agendador de rotinas e a fila Slack compartilham as cotas. A migração 20261223202000 exige confirmação na thread e valida versão e permissão. Não ligar os testes a um Slack real. Ver mintlify/implementacao-agentes-operacionais.mdx e testes project-contacts.
+
+A partir de 20261225160647, repeat resolve no servidor o padrão inicial ou a rotina do catálogo. stop suspende a série. GET e POST incluem scheduleId, active e routine. Não aceitar a pergunta nem os horários do cliente em repeat.
+
+Em GET e POST valide X-Agent-Scope quando informado antes da RPC e devolva o escopo nas respostas 200. Escopo divergente usa agentSessionChanged com 409. A sessão e a política continuam obrigatórias.

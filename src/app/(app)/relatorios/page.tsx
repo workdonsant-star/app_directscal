@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { AppPage } from "@/components/app-page";
+import { AppPageHeader } from "@/components/app-page-header";
 import { AppTopbar } from "@/components/app-topbar";
 import { UploadedReportsList } from "@/components/reports/uploaded-reports-list";
 import { canAccessCustomerApp } from "@/lib/auth/access-control";
@@ -20,10 +21,7 @@ export default async function ReportsPage() {
     <AppTopbar />
     <AppPage>
       <section aria-labelledby="diagnostics-title" className="space-y-6">
-        <div className="space-y-1">
-          <h1 id="diagnostics-title" className="text-ui-page">Diagnósticos</h1>
-          <p className="text-sm text-muted-foreground">Consulte os diagnósticos em PDF enviados pela Directscal.</p>
-        </div>
+        <AppPageHeader title="Diagnósticos" titleId="diagnostics-title" description="Consulte os diagnósticos em PDF enviados pela Directscal." />
         <UploadedReportsList documents={documents} />
       </section>
     </AppPage>

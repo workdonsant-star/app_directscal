@@ -145,7 +145,7 @@ A suíte demo também cobre URLs escopadas, recusa de destinos externos/IDs desc
 
 O mesmo teste cobre Empresas: HTML inicial com apenas organizações persistidas, ausência das empresas seed e de leads sem conta, vazio sem seleção, entrada mesmo com a aquisição desativada e autorização antes da leitura.
 
-`admin-acquisition-snapshot.test.ts` verifica leituras independentes sem bloqueio por campanhas lentas, recusa de snapshot parcial em erro, seleção de organizações com membership cliente e compatibilidade com a tabela opcional de acessos ausente.
+`admin-acquisition-snapshot.test.ts` verifica leituras independentes sem bloqueio por campanhas lentas, recusa de snapshot parcial em erro, seleção de organizações com membership cliente e recusa quando a tabela de acessos está ausente ou sem permissão de leitura.
 
 `process-usage-data-source.test.ts` também cobre a leitura administrativa do espelho de Analytics: somente superadmin recebe dados, e todas as tabelas usam a organização solicitada; cliente não acessa esse caminho.
 
@@ -155,7 +155,7 @@ A suíte demo verifica também edição/publicação administrativa preservando 
 
 A suíte demo cobre reentrada de action points pontuais antigos e novos sem prazo, recorrentes com e sem encerramento, preservando as demais alterações do cenário.
 
-`access-snapshot.test.ts` verifica RPC única, perfil persistido sobre o Google, fallback quando a função não existe (sem reinsistir), propagação de outros erros e IDs fora do formato UUID. `auth-session-promotion.test.ts` cobre também a revalidação JWT pelo snapshot: sem consultas avulsas, versão divergente, acesso removido e precedência do superadmin.
+`access-snapshot.test.ts` verifica RPC única, perfil persistido sobre o Google, fallback somente por PGRST202 com nova tentativa após 60 segundos, propagação de outros erros e IDs fora do formato UUID. `auth-session-promotion.test.ts` cobre também a revalidação JWT pelo snapshot: sem consultas avulsas, versão divergente, acesso removido e precedência do superadmin.
 
 `omdx-diagnostic-visibility.test.ts` executa `getDiagnostics` e `getVisibleDiagnosticIds` com Supabase em memória: cliente vê todos, admin vê os próprios e os atribuídos por setor (painel e Slack), admin sem vínculo não vê nada, e o nome do criador segue o perfil persistido antes da conta Google.
 
@@ -173,3 +173,231 @@ O mesmo teste cobre 503 temporário do Gemini, última tentativa em `gemini-3.5-
 `manual-action-point-chat-route.test.ts` verifica o roteamento de uma dúvida explícita da thread com empresa, Action Point e versão publicados, mesmo com o classificador de relatos indisponível, sem escrita de relato.
 
 `manual-action-point-cron-auth.test.ts` verifica assinatura, segredo e expiração; `manual-action-point-schedule.test.ts` verifica Brasília, tolerância, encerramento, quinzenal e primeira semana mensal; o teste de envio mantém o Slack substituído.
+
+`cash-flow.test.ts` verifica reconhecimento e mapeamento de CSVs bancários, formatos de data e valor, direção ambígua, centavos, lotes inválidos, idempotência, remoção de extratos sobrepostos, categorias aprendidas, lacunas na conciliação e projeção de parcelas com simulação. Usa lançamentos fictícios.
+
+`demo.test.ts` cobre o ciclo de vida das tarefas da demo: arquivamento e restauração preservam estado; exclusão limpa referências, subtarefas e tarefas criadas e não ressuscita fixtures ao recarregar.
+
+O teste de ordenação em demo.test.ts cobre arraste para cima e para baixo, restauração do snapshot, preservação de tarefas fora do filtro e limpeza da ordem na exclusão.
+
+`demo.test.ts` verifica a restauração de `preferredTab` por quadro, o estado sem preferência e a rejeição de Arquivadas pelo contrato Zod.
+
+O teste de ciclo de vida de esteiras verifica duplicação, configurações, tarefas arquivadas, subtarefas, vínculos internos e exclusão das esteiras inicial e copiada, com restauração do estado.
+
+`demo-dr-offer-summary.test.ts` verifica horas úteis (fim de semana e intervalo vazio), janela do lead time (conclusão pelo prazo, sem início e não iniciada), tarefas da oferta fora de Ofertas e sem arquivadas, rateio mensal coletivo, e decisões pela oferta fixada no registro, em ordem decrescente.
+
+`profile-settings-data.test.ts` cobre validação raster e persistência do logo, incluindo remoção e preservação quando um cliente anterior omite o campo.
+
+`demo-dr-task-creation.test.ts` cobre os três tipos, herança de tags da oferta na esteira, criação atômica de oferta com registro do portfólio, deduplicação e reentrada do estado local.
+
+## Nomenclaturas
+
+nomenclature.test.ts cobre referências, formatação, prévia, criação e restauração de regras e vínculos na demo. Para VSL, verifica também troca de oferta, limite do título composto e preservação da configuração anterior. Cobre a migração 1 → 2, preservação de dados, reabertura sem repetir a conversão e versão futura. Inclui estado em memória sem regra, uso pontual e correção sem prefixo duplicado.
+
+`demo.test.ts` verifica os papéis por esteira, a restauração do navegador, a cópia independente e a exclusão da configuração.
+
+## Squads
+
+squads.test.ts verifica a movimentação entre tribos, a remoção de participantes e a rejeição de vínculos inválidos.
+
+Os testes também verificam o posicionamento de quadros antigos, a persistência das coordenadas das squads e tribos, o movimento em grupo, a troca de chapter e a leitura de grupos antigos sem manter posições obsoletas.
+
+## Mapa de processos
+
+process-map.test.ts verifica as recomendações, bloqueios, integridade e restauração de processMaps na demo.
+
+A suíte do mapa cobre falas guiadas, autorização ausente, projeções parciais e negativas, volumes e tempos inválidos.
+
+demo-dr-task-creation.test.ts verifica também a restauração da data e da ordenação do quadro, a rejeição de campos inválidos, o tratamento de vazios e a comparação natural estável nos dois sentidos.
+
+demo-dr-offer-summary.test.ts confere simultaneidade, teto, saldo, exclusão do teste passivo em Tráfego, trocas de responsável, subtarefas, arquivamento, restauração, rejeição de salários e remoção das preferências antigas de custo sem perder outras colunas ou abas da demo.
+
+demo-dr-task-creation.test.ts cobre quantidades positivas, restauração da referência de tarefa ou subtarefa e rejeição de origens inválidas ou arquivadas. nomenclature.test.ts usa quantidades independentes da sequência da leva.
+
+demo-dr-ready-ads.test.ts cobre Vídeo e Tráfego, exclusão, peças de uma leva, campos herdados, restauração, data de chegada e isolamento entre o teste e a conclusão da edição.
+
+nomenclature.test.ts verifica a combinação de bodies e hooks, a sequência local por oferta após restauração, os blocos ativos e a recusa de títulos repetidos ou levas excessivas.
+
+demo-dr-ready-ads.test.ts cobre a leva em um cartão por padrão, a troca de modo após envio parcial, envio individual, reabertura sem duplicação, edição em curso, entrada posterior em Ads prontos, ausência de destino e restauração de 500 cartões automáticos.
+
+demo-dr-task-creation.test.ts verifica geração de subtarefas junto com a nova oferta e continuidade da numeração ao reutilizá-la.
+
+demo-dr-card-dates.test.ts cobre a data compacta no Kanban, dias iguais, mudança de mês e ano, datas parciais ou ausentes e o formato separado do seletor.
+
+demo-dr-ready-ads.test.ts cobre a passagem de VSL para Vídeo, os cinco tipos de campo, colisões, cotas, restauração, ausência do destino e reconclusão.
+
+nomenclature.test.ts verifica a sugestão por oferta, restauração, desativação da leva e uso condicional da regra mother em tarefas operacionais.
+
+demo-dr-property-sharing.test.ts cobre autorização, vínculo do Canal sem duplicação, restauração, sincronização limitada aos destinos vinculados, impedimento de repasse, conflitos locais e exclusão da origem.
+
+demo-dr-ready-ads.test.ts cobre valores da leva por propriedade, remoções, exceções de editor e vídeo, restauração e envio de materiais.
+
+demo-dr-ready-ads.test.ts verifica Produto no envio individual e coletivo, IDs em conflito, opções com o mesmo rótulo e recuperação de IDs órfãos.
+
+demo-dr-offer-summary.test.ts também cobre a sobreposição das pausas de arquivamento da tarefa mãe e da subtarefa.
+
+demo-dr-ready-ads.test.ts verifica a conclusão da leva em Vídeo, a exclusão de peças arquivadas e subtarefas comuns do envio, a preservação do teste e a reabertura individual sem duplicação.
+
+demo-dr-ready-ads.test.ts cobre também arquivamento, restauração e exclusão de todas as peças sem promover a leva vazia a anúncio.
+
+demo-dr-ready-ads.test.ts cobre a saída da fila de edição, a conversa com respostas e reações, os materiais, a devolução e a preservação dos anúncios ao excluir a origem.
+
+demo-dr-ready-ads.test.ts valida também abas e favorita, preferências antigas, consulta de arquivadas e restauração.
+
+google-meet*.test.ts cobre OAuth, isolamento da credencial, cron, filtragem, autorização de sala, paginação, notas e renderização com dados fictícios.
+
+demo-meta.test.ts cobre perfis desconectados, contas compartilhadas, persistência e métricas da simulação de Meta Ads.
+
+meta-ads.test.ts testa autorização, recusa do token manual, indisponibilidade, estado OAuth, cookies e paginação com respostas simuladas, sem credenciais reais.
+
+meta-ads.test.ts verifica isolamento das contas e precedência das compras. demo-meta.test.ts cobre indicadores de mídia, ordenação persistida e ausência de dados.
+
+meta-ads.test.ts também cobre a consulta restrita ao desenvolvimento local, origem, isolamento, escolha entre contas e ausência de cache.
+
+meta-ads.test.ts cobre o segundo cookie, contas deduplicadas, ausência de insights, validação da conta e conjunto e criação sempre pausada com imagem ou ID. Use fetch simulado.
+
+work-pipelines.test.ts usa @electric-sql/pglite como dependência de desenvolvimento para executar SQL PostgreSQL, grants e transações sem servidor externo. Recria a base mínima, aplica a migração e roda os handlers com sessão e transporte RPC substituídos. Não comprova Auth.js ou PostgREST reais.
+
+work-pipelines.test.ts também executa work_items com identidades distintas, lote misto, histórico inicial, conflito, arquivamento, restauração, reabertura e acesso revogado.
+
+work-pipelines.test.ts cobre work_comments, inclusive edição por outra pessoa, conflito, tentativa de vincular conversa de outra tarefa e preservação de respostas após remoção do texto.
+
+work-pipelines.test.ts aplica work_attachments e verifica upload TXT e PNG, bytes, cabeçalhos, remoção, arquivo inválido, limite, isolamento, arquivamento e revogação. Um trigger temporário injeta falha depois da inserção e verifica rollback sem metadados residuais.
+
+work-pipelines testa propriedades incompatíveis, permissões de Pessoa, histórico e proteção de valores em itens arquivados.
+
+O lote de dez peças em work-pipelines valida envio individual de duas, oito restantes, replay vazio, falha atômica e reenvio sem duplicação.
+
+work-pipelines testa autoria e versão das regras, nome de VSL, sequência em conflito e atomicidade da geração.
+
+acquisition-beta cobre ordenação das perguntas e rejeição de valores fora da lista.
+
+manual-action-point-question-send usa relógio fixo e transporte simulado para repetição de horário, versão de ativo alterada e bloqueio após envio incerto. Ver a matriz em mintlify/implementacao-agentes-operacionais.mdx.
+
+method-catalog executa o handler e a RPC em PGlite com vínculo global, proteção de versão e referência histórica.
+
+## Processos autenticados
+
+SavedProcesses usa GET/POST /api/operations/processes e process-workspace com a RPC process_workspace (20261223200000). Restrito ao dono por empresa e usuário. Preserve a origem da fala, a confirmação humana, a revisão otimista e o histórico individual. Testes process-workspace usam dados fictícios. Ver mintlify/implementacao-mapa-de-processos.mdx.
+
+## Intervenções editoriais
+
+Processos compartilha somente a proposta e a referência autorizadas com os IDs de empresa e diagnóstico. GET/POST /api/admin/methods/drafts exigem superadmin. A RPC editorial_generation gera um ativo por intervenção com modelo publicado, registra esforço e arquiva rejeições. Preserve a publicação individual no editor. Ver mintlify/api-metodologia.mdx.
+
+## Gestor de projetos autenticado
+
+/agentes?agente=projetos usa GET/POST /api/operations/project-contacts para o dono. O agendador de rotinas e a fila Slack compartilham as cotas. A migração 20261223202000 exige confirmação na thread e valida versão e permissão. Não ligar os testes a um Slack real. Ver mintlify/implementacao-agentes-operacionais.mdx e testes project-contacts.
+
+## Relatório gerencial
+
+/operacoes/relatorio usa GET e PUT /api/operations/digest. management_digest restringe o corte individual ao dono. Separar fatos, relatos confirmados e hipóteses sem expor conversas. Ver mintlify/relatorios.mdx e testes project-contacts.
+
+## Custos por competência
+
+/configuracoes/custos e GET/PUT /api/operations/costs exigem dono. monthly_costs congela uma versão por alteração e separa CPA da folha. cost-allocation compartilha só o cálculo puro, com horas declaradas no sistema e expediente na apresentação. Não expor valores pessoais em outras áreas. Ver mintlify/implementacao-configuracoes-custos.mdx.
+
+## Banco descartável da sprint
+
+Os auxiliares editorial-database, project-database, digest-database e cost-database também preparam o banco de tests/e2e/sprint.mjs. Use apenas registros sintéticos e mantenha as funções de negócio vinculadas às migrações versionadas. Os recortes de tabelas anteriores, funções auxiliares e transporte de teste não substituem uma aplicação completa das migrações no Supabase.
+
+work-pipelines inclui a migração work_overview e testa capacidade por empresa, revisão concorrente, retirada de acesso, sigilo dos snapshots e conflito de sequência de criativos.
+
+work-pipelines valida evolução com concorrência, autorização por etapa e bloqueio por orçamento. O portfólio verifica se a permissão da oferta e a da tarefa foram concedidas separadamente.
+
+As fixtures de PDF incluem o registro de fontes. A página Diagnósticos lê os documentos enviados à conta. O teste de superadmin mantém o bloqueio antes da consulta da empresa. A consulta combinada das esteiras deve ocultar integralmente os itens privados.
+
+google-meet-render verifica o título e o estado da transcrição. A leitura dentro do painel aberto é verificada no navegador.
+
+work-pipelines.test.ts cobre isolamento de checklist, conflito de versão, retirada de acesso e reação idempotente em PostgreSQL descartável.
+
+O cenário de Squads em work-pipelines.test.ts simula o diretório Slack e testa revisão, escopo de sessão, alocação e papel no banco descartável.
+
+work-pipelines.test.ts verifica isolamento por participação, conclusão e reabertura, troca de modo, devolução, campos da VSL e reversão de uma colisão no último bloco de uma leva de 500.
+
+meta-ads.test.ts cobre consulta autenticada, escopo de conta, projeção de métricas, resposta sem cache e retorno OAuth da conexão adicional para o painel. As respostas da Meta são simuladas.
+
+work-pipelines.test.ts rejeita chaves repetidas ou excessivas de grupos, arquivo com abas aninhadas e ordenação de mídia em uma esteira de produção antes da RPC.
+
+work-pipelines.test.ts verifica a rejeição de capa truncada, versão inválida e consulta ambígua antes da RPC. O sprint executa a migração de aparência no banco descartável.
+
+offer-stages.test.ts compara o histórico completo da oferta com os últimos 14 pontos da Visão geral e cobre múltiplas transições, arquivamento, restauração e eventos futuros.
+
+evolution-months.test.ts cobre amostras, produtividade, comparabilidade das coletas, mês de Brasília e autorização individual por etapa com expiração e recusa.
+
+digest-database instala digest_releases com relógio fixo. project-contacts testa congelamento, fuso, grants, revogação e perguntas após leitura.
+
+work-pipelines verifica publicação simulada por dono, repetição, revisão, isolamento e autorização em andamento. evolution-months verifica os cenários sem alterar a medição.
+
+Google Meet cobre participantes e disponibilidade do gravador. process-workspace testa memory_search no PostgreSQL descartável com acentos, caracteres literais, isolamento e paginação.
+
+installAssetFolders exige PGlite com unaccent e installEditorial. asset-folder-files usa as funções de categoria reais para isolamento, conflitos, arquivos e situações editoriais. O teste de limpeza simula o Storage. demo.test confere IDs e relatórios.
+
+routine-calendar cobre o próximo contato local de projetos em Brasília, inclusive domingo após meia-noite UTC, virada de ano, horário já atingido e rotina inativa.
+
+work-pipelines.test.ts verifica os complementos permitidos em subtarefas de criativo, precedência de dados vinculados e título livre de subtarefas operacionais com regra de mãe ativa.
+
+work-pipelines.test.ts aceita categoria vazia na configuração, recusa tags sem opções e recusa valor ainda não cadastrado na categoria.
+
+work-pipelines.test.ts verifica a herança por campo, limpeza explícita, ordem de recibos, histórico, conflito, restauração, isolamento das subtarefas comuns, bloqueio de acesso direto e entrega de VSL com categorias vazias.
+
+work-pipelines.test.ts valida a prioridade das mães, filtros por oferta e arquivamento, exclusão de subtarefas, propriedades vazias explícitas e complementos de nomenclatura em mother e operational.
+
+project-contacts.test.ts usa transações isoladas e relógio fixo para horários da série. Concessão e adiamento seguem o relógio real da fila. Testar reexecução, suspensão, revogação, cota, silêncio e entrega incerta.
+
+Em work-pipelines.test.ts, o grupo plano pareado compara o modelo da demo à rota de Evolução com PostgreSQL descartável. Cada caso reverte a transação. Rode o grupo isolado e no conjunto. Medições do Vitest representam o teste completo, sem inferência sobre produtividade humana.
+
+Em work-pipelines, obtenha X-Evolution-Scope no GET para cada contexto de Evolução. Teste também 403 sem RPC para escopo ausente no POST ou divergente.
+
+Em Evolução, verifique edit com e sem oferta, recusa de alvo indisponível, orçamento inferior ao consumo, campos forjados e nova autorização após troca.
+
+demo-distribution.test.ts monta a distribuição em uma pasta temporária, confere a lista de rotas e verifica que a apresentação não lê configurações de serviços nem consulta o recibo de teste. O teste separado de localDemoServices cobre a habilitação em desenvolvimento, a origem não local e a desativação em produção.
+
+person-profiles.test.ts valida X-Profile-Scope, troca de papel, conta e empresa, intenções de entrada e recusas antes da escrita em PUT e PATCH de perfil.
+
+campaign-editing.test.ts executa a migração no PGlite. A duplicidade forçada de campo após o DELETE deve desfazer a operação inteira. Confira também ACL, ator sem vínculo, visitas e concorrência.
+
+admin-campaigns-loading.test.ts também cobre a fila vazia. Sem diagnóstico elegível, o HTML inicial informa a ausência, desabilita Criar relatório e não oferece links para uma entrega.
+
+company-specialist-assignment.test.ts rejeita aquisição, convite e token incompatível antes da RPC. demo.test.ts cobre retirada, alteração concorrente, reatribuição e preservação do rascunho já salvo.
+
+manual-followup-reservation.test.ts aplica as migrações de rotinas manuais em PGlite. Verifica escopo, papel, revisão, ativo, último envio, ocorrências e entrega incerta. manual-action-point-question-send simula Slack e provedor.
+
+ai-catalog.test.ts testa contratos, revogação, versões concorrentes e isolamento entre catálogo e conexão global em banco descartável.
+
+routine-policy-recovery confere idempotência e validade do estado local. routine-contact-api e admin-routines-api incluem recusa da sessão provisória.
+
+demo.test.ts cobre reabertura da referência pelo tipo vigente, preservação de versão, avaliação após restauração, isolamento entre perfis, retirada de documento e paginação durante novas consultas.
+
+assistant-feedback.test.ts cobre sessões de campanha e convite, identidade ambígua e colisão na primeira avaliação pelo Slack. O mock de gravação valida canal, empresa e pessoa. demo.test.ts verifica a âncora da seção após mudança de tipo.
+
+method-catalog exercita evolution_guides na base editorial descartável, com repetição, acesso indevido, versão em preparo, publicação e arquivamento.
+
+attachment-client.test.ts simula o transporte do envio de anexos. Verifique recusa de acesso, respostas ausentes ou incompletas, conflito do campo, limpeza válida e ausência de nova tentativa automática.
+
+demo.test.ts cobre a campanha fictícia beta-teste, a identidade de exemplo, as opções permitidas, a ausência de senha, a duplicidade entre provedores e o reinício seletivo.
+
+demo.test.ts verifica a imutabilidade do histórico de modelos, a rejeição de revisão obsoleta e de publicação sem rascunho, a restauração local e o isolamento do catálogo.
+
+demo.test.ts cobre as duas fontes de entrevista, o responsável em branco, a distinção entre devolução zero e tempo ausente, a referência inicial e a revisão após correção do mapa.
+
+demo.test.ts cobre a intervenção autorizada, a versão publicada do modelo, a repetição, o isolamento por empresa e a rejeição com controle de revisão.
+
+Em project-contacts, mantenha as duas conversas da série na mesma transação de isolatedSeries. Reenvie o mesmo evento com o payload original e confira a associação da thread com o comentário, o evento de criação e a quantidade de avanços. Use transporte simulado.
+
+Em demo.test.ts, preserve os testes de custos por competência, versões, prévia restrita e agregação de revisão no mês de Brasília da primeira geração.
+
+Para a S03.03, slack-delivery e project-contacts simulam troca de instalação entre preparo e envio. O segundo verifica em PGlite que a reserva não recebe início de envio nem recibo. slack-delivery-transport e manual-action-point-question-send usam fetch simulado para validar o recibo divergente e o bloqueio na semana seguinte.
+
+omdx-response-deadline e manual-action-point-followups conferem todos os argumentos do console nas falhas simuladas de transação, leitura e análise. Preserve o teste com nome de exceção dinâmico.
+
+Em demo.test.ts, simule repetição de gravação antes e depois da recarga, mudança do catálogo e arquivamento pelo ciclo de vida. A versão histórica preserva o valor por oferta ao corrigir a capacidade.
+
+slack-delivery-transport cobre a correspondência entre perfil solicitado e DM completa. slack-delivery cobre retomada com canal vigente, divergente e limite HTTP 429. project-contacts expira o lease com uma resposta preparada em PGlite e verifica que outra DM não gera postagem nem repetição automática.
+
+routine-calendar.test.ts cobre exclusão de ambos os horários de Brasília, domingos na virada UTC e 60 datas bloqueadas consecutivas de uma série semanal.
+
+demo-meta.test.ts confere deduplicação, ofertas homônimas, registros legados, desconexão e restauração de leitura sem publicação. O ROI de mídia do adaptador não deve aparecer como ROI completo na simulação.
+
+O grupo recuperação do plano em work-pipelines.test.ts combina três etapas com quatro falhas. Intercepte apenas a RPC de escrita depois da leitura. Em falha de transporte, confira a revisão persistida antes de repetir. Para recusa SQL, restaure o savepoint criado depois da remoção de acesso. Verifique cada efeito, destinatário, oferta, crédito e autorização até a conclusão ou cancelamento.
+
+google-meet.test cobre revogação entre páginas e antes de PATCH. process-workspace.test usa a função real meet_sync_guard em PGlite, inclusive no fluxo syncMeet com desligamento durante um resumo simulado. Preserve isolamento, deduplicação e recusa da autorização anterior.

@@ -6,6 +6,8 @@ Antes de editar arquivos nesta pasta, releia o `AGENTS.md` da raiz.
 
 Esta pasta registra decisões de produto, especificações funcionais e propostas de arquitetura que ainda não pertencem à documentação operacional de uma pasta de código específica.
 
+- `migracao-mintlify.md` registra o histórico da migração. O portal oficial de documentação em Docs as Code fica em `mintlify/`, onde devem ser registradas as novas mudanças estruturais, funcionalidades e alterações de fluxo. O Notion está descontinuado para documentação.
+
 ## Convenções
 
 - `caso-validacao-omdx/` reúne um pacote fictício de documentos de cliente e a matriz preliminar de triangulação para testar a Fase I com a pesquisa Maturidade Q4. O README da pasta separa agregados consultados no sistema de evidências simuladas e registra as divergências entre o instrumento aplicado e a metodologia v2.

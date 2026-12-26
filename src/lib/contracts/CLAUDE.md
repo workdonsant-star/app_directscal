@@ -15,7 +15,7 @@ Esta pasta define os contratos de dados preparados para a futura integração co
 - Contratos do superadmin ficam em `admin.ts`: módulos, campanhas, campos configuráveis, leads, empresas e input de submissão pública.
 - Contratos da operação especializada ficam em `admin-operations.ts`: especialistas, entregas, estados e catálogo de action points da primeira versão frontend.
 - `slack-delivery-page.ts` tipa a página de entregas mostrada no detalhe administrativo, sem importar o serviço server-side no componente; a demo retorna somente uma lista fictícia vazia.
-- Especialistas e autores dos ativos aceitam `avatarUrl` opcional, como URL absoluta ou caminho local iniciado por uma única `/`. Ausência de foto mantém as iniciais na biblioteca.
+- Especialistas e autores dos ativos aceitam `avatarUrl` opcional, como URL absoluta ou caminho local iniciado por uma única `/`. O documento de leitura também aceita `operationalOwnerAvatarUrl` opcional com o mesmo contrato. Ausência de foto mantém as iniciais.
 - Contratos dos ativos de gestão ficam em `management-assets.ts` (biblioteca, leitura, fluxo editorial do admin, perguntas ao agente com histórico opcional, citações e auditoria) e `rich-text.ts` (documento restrito do editor). O formato legado em blocos por seção continua aceito como `legacySop*` para modelos e versões antigas.
 - Contratos de setores, lideranças e convites ficam em `organization-structure.ts`. `accessLevel` usa `owner | admin` na UI e mapeia para `cliente | admin` no banco; o `superadmin` global nunca é uma opção. Essa opção de acesso pertence aos convites legados. Novas lideranças usam `createSlackSectorLeaderInputSchema`: setor e Slack user ID, cargo opcional, sem e-mail nem nível de acesso. DTO permite cargo/e-mail vazios e carrega referência Slack opcional; nome/foto/cargo são hidratados do workspace, sem persistir diretório.
 - Fotos nos DTOs de liderança e criador de diagnóstico aceitam URL absoluta ou caminho público local iniciado por uma única `/`, para os retratos da demo. A escrita de identidade e as permissões seguem os contratos próprios.
@@ -107,3 +107,200 @@ O DTO administrativo inclui o último ciclo de teste e propostas/relatos de todo
 
 
 `admin-company-action-points.ts` exige dias únicos, horário `HH:mm` em intervalos de cinco minutos e data inicial para recorrências; pontos pontuais não aceitam programação.
+
+`companyLogoSchema` aceita raster base64 JPEG, PNG ou WebP de até 1.000.000 caracteres e nulo. `logoUrl` opcional em perfil empresarial e `updateProfileCommercialInputSchema` mantém compatibilidade com clientes e estados anteriores; nulo remove e omissão preserva.
+
+## Nomenclaturas
+
+nomenclature.ts valida chaves, campos por tipo, blocos ordenados e valores. evaluateName é determinístico, sem reserva de números. activeRule filtra regras na criação. O exemplo de VSL combina offerCode, product e custom com hífens entre espaços.
+
+
+## Participantes de esteiras
+
+`pipeline-membership.ts` valida o mapa de identidade para papel `member` ou `leader`. Ausência da identidade indica pessoa fora da esteira. A demo limita a seleção ao diretório fictício; o produto precisará validar empresa, esteira, identidade e autorização server-side.
+
+## Squads
+
+squads.ts valida IDs únicos, uma posição por pessoa, chapter da mesma tribo e guildas de pessoas alocadas. placePerson preserva guildas nas mudanças de posição e limpa vínculos ao retirar.
+
+Posições e dimensões de tribo são opcionais para compatibilidade. layoutSquads preenche ausências e shiftGroup preserva os vínculos durante o arraste.
+
+Somente tribos e squads guardam posição. setChapterMembers aplica a seleção do chapter sem alterar squad ou guildas. Zod ignora coordenadas antigas dos grupos transversais.
+
+`organizational-memory.ts` valida reuniões fictícias da demo. A data é ISO e a duração usa minutos inteiros positivos. Transcrição nula indica processamento. Gravações locais exigem UUID, permitem participantes vazios e usam excerpt para o texto integral, sem decisão. recordingType, audioLimit e transcriptionSchema validam o fluxo local.
+
+## Mapa de processos
+
+process-map.ts valida mapas e etapas ordenadas. assessStage prioriza autorização negativa ou ação física sobre respostas pendentes. A classificação é derivada.
+
+Descrição, transcrição, trecho, proposta, volume e tempos são opcionais. interviewStages interpreta falas guiadas. processImpact compara apenas etapas com dados suficientes, em minutos mensais, preservando trabalho humano e diferenças negativas.
+
+## Rateio administrativo
+
+administrative-cost.ts valida a competência e a estrutura coletiva mensal da demo com objetos estritos. Apenas totalCents e capacityHours entram em cada mês. Não aceitar salários ou tarifas pessoais.
+
+activeRule resolve operational pela regra mother. taskNamingRequirements deriva os vínculos obrigatórios dos blocos da tarefa operacional e mantém oferta e responsável obrigatórios para levas e VSL.
+
+google-meet.ts valida ações, conta verificada, concessão OAuth, eventos, salas, conferências, falas, participantes, notas e textos importados.
+
+demo-meta.ts valida perfis, permissões e publicações simuladas de DemoState.metaAds. Não armazene credenciais.
+
+meta-ads.ts contém contratos da Graph API e das ações connect e disconnect da área autenticada, separados de demo-meta.ts.
+
+local-agents.ts valida nome e função obrigatórios e UUIDs únicos no catálogo de agentes local.
+
+metaAdsPage valida status e insights por anúncio. Preserve a ausência de valor de compra.
+
+localMetaQuery e localMetaResult definem conta opcional e resposta de leitura local da Meta. A projeção exclui credenciais e informações de portfólio desnecessárias.
+
+meta-ads.ts inclui ações OAuth locais, métricas opcionais sem veiculação, metaDestinations, metaTestAd por modo de envio, metaImage e metaCreated. O cliente não escolhe o status de criação.
+
+work-pipelines.ts restringe participantes a UUIDs de contas, reutiliza pipelineMemberRoleSchema e separa criação, substituição versionada e preferências pessoais. Etapas têm ID único e ordem de array.
+
+demo-evolution.ts define referências por processo, escolhas humanas, versões de resumo e plano com validade ISO. A referência disponível exige fonte e amostra positiva.
+
+work-items.ts distingue produto, oferta e tarefa. A criação define o pai e as edições exigem versão. mapWorkItem converte registros e snapshots para camelCase.
+
+work-comments.ts exige texto de até 5.000 caracteres, versão para editar ou apagar e ID do comentário pai opcional na criação. Autoria e horários vêm do banco.
+
+work-attachments.ts separa metadados da resposta binária interna. IDs UUID, nome de até 180 caracteres sem caminhos, PDF/PNG/JPEG/WebP/TXT e limite de 4 MiB.
+
+Em work-pipelines, properties define campos por UUID. Em work-items representa valores compartilhados por item e versão. Ausência no comando mantém os valores.
+
+Em work-items, send e return são lotes homogêneos. transfer é metadado atual fora do snapshot histórico e o detalhe inclui as transições do par.
+
+work-generation usa evaluateName e activeRule para os nomes de criação e compõe até 500 peças por brief. workNaming usa rulesSchema e a versão da empresa.
+
+acquisition-beta valida foco e período da campanha do Beta e ordena os campos sem duplicação.
+
+method-catalog restringe modelo a título, categoria, formato e RichTextDocument. Revisão de escrita e número de publicação são distintos.
+
+## Processos autenticados
+
+SavedProcesses usa GET/POST /api/operations/processes e process-workspace com a RPC process_workspace (20261223200000). Restrito ao dono por empresa e usuário. Preserve a origem da fala, a confirmação humana, a revisão otimista e o histórico individual. Testes process-workspace usam dados fictícios. Ver mintlify/implementacao-mapa-de-processos.mdx.
+
+## Intervenções editoriais
+
+Processos compartilha somente a proposta e a referência autorizadas com os IDs de empresa e diagnóstico. GET/POST /api/admin/methods/drafts exigem superadmin. A RPC editorial_generation gera um ativo por intervenção com modelo publicado, registra esforço e arquiva rejeições. Preserve a publicação individual no editor. Ver mintlify/api-metodologia.mdx.
+
+## Gestor de projetos autenticado
+
+/agentes?agente=projetos usa GET/POST /api/operations/project-contacts para o dono. O agendador de rotinas e a fila Slack compartilham as cotas. A migração 20261223202000 exige confirmação na thread e valida versão e permissão. Não ligar os testes a um Slack real. Ver mintlify/implementacao-agentes-operacionais.mdx e testes project-contacts.
+
+## Relatório gerencial
+
+/operacoes/relatorio usa GET e PUT /api/operations/digest. management_digest restringe o corte individual ao dono. Separar fatos, relatos confirmados e hipóteses sem expor conversas. Ver mintlify/relatorios.mdx e testes project-contacts.
+
+## Custos por competência
+
+/configuracoes/custos e GET/PUT /api/operations/costs exigem dono. monthly_costs congela uma versão por alteração e separa CPA da folha. cost-allocation compartilha só o cálculo puro, com horas declaradas no sistema e expediente na apresentação. Não expor valores pessoais em outras áreas. Ver mintlify/implementacao-configuracoes-custos.mdx.
+
+work-overview valida competência, capacidade e eventos sem snapshots. work-pipelines valida capa e abas privadas. work-items aceita ad e hook somente em conjunto na criação de criativo com oferta.
+
+company-evolution valida medições, decisões, autorização e orçamento por etapa. work-overview também expõe portfolioQuery e portfolioSchema para o histórico por oferta.
+
+work-comments.ts valida os comandos de checklist por versão e reações por código Unicode e estado ativo. A autoria vem da sessão.
+
+squadSnapshot vincula o quadro à revisão lida no servidor. A demo conserva o contrato squadBoardSchema.
+
+editingMode da configuração de Copywriting aceita batch ou individual. A soma do primeiro anúncio com o número de bodies menos um respeita o limite de 999999900.
+
+work-pipelines.ts valida sharing por UUID e os filtros pessoais offer, priority, colorColumns, collapsedStages, columnOrder e direction. A ordenação aceita UUID de campo. work-items.ts aceita lotes homogêneos adStatus para teste da edição. mapWorkItem preserva o status no histórico e converte completed_at na leitura atual. Versões anteriores sem esses campos continuam legíveis. O prefixo [Decisão] seguido de espaço no corpo de create é reservado ao registro imutável em oferta.
+
+work-items.ts valida schedule com startOn, startTime e dueTime junto de deadline em meias horas locais. Não converta para UTC. mapWorkItem conserva schedule nos eventos. work-pipelines.ts aceita ordenação por startOn.
+
+workCommandsSchema aceita link e unlink individuais com targetId diferente da origem. dbWorkItemsSchema aceita related_task_ids e link_history opcionais por compatibilidade. mapWorkItem associa relation somente ao evento da versão indicada.
+
+pipelineCommandSchema admite duplicate e delete com id e version. workCommandsSchema exige pipelineId também. duplicate continua individual. delete e adStatus aceitam de 1 a 100 IDs distintos, sempre em lote de ação única. adStatus também resolve a etapa correspondente em Tráfego quando o item está apto. Os recibos de cópia identificam o novo registro. Os de exclusão identificam o registro removido.
+
+pipelineCommandSchema valida a ação icon com previous e value anuláveis, nome do catálogo Lucide e cor fechada. pipelineWorkspaceSchema omite sidebarIcon no padrão.
+
+workCommandsSchema aceita brief.newOffer em alternativa a offerId e sourceId opcional. previewInlineOffer e composeWork resolvem oferta acessível única pelo nome final ou produzem offerDraft interno. mapWorkItem expõe creativeBrief sem incorporar IDs de referência ao histórico.
+
+workCommandsSchema permite namingValues na criação de mother e operational de raiz com oferta, VSL, leva com brief ou creative com parentId. Apenas o último caso admite batch auxiliar positivo de até nove dígitos. linkedTaskValues é compartilhado com a prévia. Subtarefas operational mantêm o título digitado. composeWork prioriza registros disponíveis e usa os valores auxiliares para gerar títulos. A RPC decide o destino final de offerDraft.
+
+Em work-pipelines.ts, groupBy aceita as cinco chaves de sistema e um UUID de propriedade em preferences e tabs[].filters. A interface resolve apenas Tags e Categoria e ignora IDs que deixaram de existir.
+
+workCommandsSchema aceita position somente isolado e com referência diferente do próprio ID. pipelineWorkspaceSchema admite taskOrders opcional por aba no retorno com itens. As preferências de entrada não aceitam esse mapa.
+
+pipelineCommandSchema aceita removeStage com id, version e stageId. stageOrder e stageColors são filtros opcionais. retiredStages é somente de leitura e só chega ao dono. A restauração usa update.
+
+work-pipelines.ts valida colors como até 50 pares de opção existente e cor da paleta, sem opção repetida. editOption exige a versão da esteira e o nome atual. label e color são ambos nulos apenas na exclusão. Omitir colors preserva os rótulos mantidos. Valores das tarefas continuam strings e os snapshots antigos conservam o nome original.
+
+work-pipelines aceita file com options vazio. fieldFiles opcional no workspace contém metadados com itemId e fieldId. work-attachments valida attachmentQuery, fieldWrite e até 100 targets distintos com expected de até 30 IDs por tarefa. O campo Arquivo é independente das propriedades de texto do item.
+
+work-pipelines aceita adPreferences com versão inicial zero e adView opcional com versão positiva. Ordenação por chegada, URL e métricas de mídia é exclusiva das preferências da fila. metaBoardQuery restringe a consulta a conta numérica opcional. localMetaResult projeta apenas contas e linhas de leitura. metaAction diferencia o retorno do painel autenticado com connect-board e disconnect-board.
+
+work-pipelines valida até 500 collapsedGroups distintos com até 150 caracteres cada. archivedPreferences aceita filtros sem abas aninhadas. Campos de ordenação de mídia continuam exclusivos de adPreferences, inclusive no arquivo.
+
+work-pipelines.ts separa appearance da visão pessoal. Valide um campo por alteração, versão inicial zero na escrita e versão positiva em coverQuerySchema. O marcador image representa o JPEG compartilhado nas leituras.
+
+Em company-evolution, evolutionSources limita os dados da página. planSteps define proposta e custo. Grant admite 5, 300 e 900 segundos e deny pausa o plano.
+
+management-digest.ts valida a consulta de acesso, comandos e respostas da simulação. Preserve a separação entre tarefas concluídas e relatos confirmados. releaseAnswer só consulta registros da versão lida.
+
+evolutionWrite separa publishGuide dos comandos que geram revisões. evolutionData exige guideSimulatedAt, nulo ou data ISO.
+
+importedTranscript aceita participants como lista de nomes com padrão vazio para importações anteriores.
+
+local-agents.ts valida preferências anteriores com legacyAgentSettings e listas locais com agentRoutines. O modelo local não integra o contrato HTTP projectCommand.
+
+pipelineCommandSchema e pipelineWorkspaceSchema permitem category com options vazio. Tags exige opções. O valor de categoria em um item continua limitado a uma opção cadastrada.
+
+A criação de mother exige responsável e exatamente uma oferta, por offerId ou newOffer na raiz. O segundo caso é individual. initialOfferProperties respeita o limite de 40 valores e prioriza tarefas mãe. O mapa explícito substitui as sugestões inclusive quando vazio.
+
+initiative-projects.ts separa projectQuery, projectCommand e projectResponse. Exija confirmação literal na importação, critérios únicos e versão nas alterações.
+
+Em demo-meta.ts os campos material, uncertain e failures são opcionais para compatibilidade. Guarde só metadados de arquivos e referências de links. Falhas anteriores à criação não contam como anúncio.
+
+remoteActive representa a origem simulada do anúncio. Enquanto uncertain estiver presente e verdadeiro, só permita a conferência. history conserva resultado, autor e instante. Todos são opcionais para ler dados antigos.
+
+Em demo-evolution, decisions[].approval registra UUID, empresa, medição, versão e etapa simulada. Decisões antigas sem o vínculo seguem legíveis e exigem nova aprovação para preparar propostas.
+
+Em demo-evolution, reports[].status admite Incerto entre Na fila e Entregue. Nunca reenfileirar implicitamente.
+
+O receipt opcional de plan em demo-evolution só representa a tentativa de envio simulada. A ação mantém o contexto da autorização. confirmed não atesta entrega real.
+
+Em local-agents, o catálogo local aceita perfis antigos com active verdadeiro e revision zero por padrão. O UUID liga o perfil às rotinas. O estado do perfil é independente de cada rotina e não concede permissões.
+
+Em local-agents.ts, agentSnapshot valida o catálogo compartilhado e agentRequest combina revisão com create, edit, routine ou import. builtIns e defaults mantêm a identidade e a rotina inicial dos dois gestores. A importação exige confirmação literal.
+
+projectCommand aceita repeat com identificação e revisão da rotina, exceções ISO distintas e permissões explícitas. stop recebe o UUID da série. projectSettings distingue série e avulso. Ver implementacao-agentes-operacionais.
+
+Em nextEntry, confira o orçamento em grant e execute com o mesmo custo da etapa atual. Uma recusa não altera o histórico. Preserve a checagem de validade e autoria ao executar.
+
+O UUID opcional plan.revision identifica uma transição do objetivo em demo-evolution. A ausência é compatível com a primeira abertura e os planos legados. A versão de uma autorização não pode ser usada após trocar o contexto. O contrato autenticado de Evolução é independente.
+
+company-evolution.ts define evolutionScopeHeader e evolutionScope para o identificador opaco da conta e empresa. A revisão continua obrigatória no corpo de escrita.
+
+Em evolutionWrite, edit aceita offer opcional. nextEntry preserva spent e o estado, invalida expires e reinicia step somente se a oferta mudou. Continua recusando limite abaixo do consumo.
+
+Em demo-evolution, referências aceitam author e revision opcionais para ler históricos antigos. Novos ajustes recebem o nome do perfil fictício e um UUID por escrita. Nunca atribua um registro antigo ao perfil atual.
+
+Em demo-evolution, decisions[].record é opcional para manter decisões antigas. Grava revision, author e evidence da decisão fictícia. Para aprovação, use o mesmo UUID em approval.decisionId. Avançar a etapa não altera record.
+
+Em demo-evolution, accessRevision é um UUID opcional renovado ao revogar ou restaurar acesso da gestora. Resumos anteriores sem revisão continuam legíveis. A permissão de leitura é independente do acesso do plano em Aprovações.
+
+Em profile.ts, profileScopeSchema valida X-Profile-Scope como 64 caracteres hexadecimais minúsculos. profileWriteHeaders monta os cabeçalhos dos formulários. O valor só é omitido na apresentação local, que não chama a API. personalProfileSavedSchema exige confirmação profilePersisted true e os dados pessoais validados.
+
+campaignWriteSchema em admin.ts exige nome e origem preenchidos, slug normalizada, caminho público correspondente e campos de IDs distintos. updatedAt identifica a versão lida para PUT. O contrato de leitura de campanhas anteriores permanece separado.
+
+manualFollowupInputSchema exige o UUID da rotina, revisão ISO com fuso e ID do último ciclo ou null. Preserve a precisão de updatedAt do GET.
+
+ai-catalog.ts compartilha os campos do catálogo com a demo. catalogSchema exige UUIDs, IDs únicos e etapas associadas a modelos disponíveis no painel. connectionVersions cobre os três provedores globais.
+
+routine-contacts.ts valida o recibo de revisão, a política pública sem expectedRevision e a resposta de leitura. enabledAt acompanha enabled.
+
+assetAnswerFeedbackInputSchema é estrito. auditId deve ser UUID. Não aceitar campos de identidade ou canal no voto da interface.
+
+evolutionGuides discrimina pela situação editorial. Só Publicado aceita publication com documento e versão. A lista mensal de evolutionSources inclui o ID do ativo para não repetir o guia.
+
+Em demo-evolution, evolutionSelection valida processo e meses da URL. O campo opcional month de cada referência usa costMonthSchema. Leituras de registros sem month correspondem a outubro de 2026.
+
+Em initiative-projects.ts, projectSessionConflict identifica o 409 de troca de sessão com code igual a session_changed e message. Um conflito de versão não leva esse código.
+
+local-agents.ts compartilha agentSessionConflict e a resposta agentSessionChanged entre o catálogo e os contatos. O código session_changed distingue troca de identidade de um conflito de revisão.
+
+slackDirectConversationSchema valida a resposta completa de conversations.open com return_im. O adaptador compara channel.user com o destinatário solicitado. O ID da DM usa a mesma regra de slackReplySchema.
+
+Em metaPublicationSchema da demo, offerId é o ID da oferta na publicação, nulo quando não há oferta e ausente apenas em registros legados. Preserve a compatibilidade ao ler o armazenamento local.

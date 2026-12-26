@@ -36,3 +36,10 @@ export type AdminCompanyActionPoint = Omit<AdminCompanyActionPointInput, "expect
 };
 
 export type AdminCompanyActionPointAsset = { id: string; title: string };
+
+export const manualFollowupInputSchema = z.object({
+  actionPointId: z.uuid(),
+  expectedUpdatedAt: z.iso.datetime({ offset: true }),
+  previousFollowupId: z.uuid().nullable(),
+}).strict();
+export type ManualFollowupInput = z.infer<typeof manualFollowupInputSchema>;

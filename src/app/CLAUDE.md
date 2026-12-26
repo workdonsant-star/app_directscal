@@ -65,7 +65,7 @@ src/app/
 │   └── profile/              ← atualização autenticada das informações comerciais
 ├── globals.css               ← tokens da Directscal mapeados para shadcn
 ├── layout.tsx                ← root: <html> <body>, ThemeProvider, fontes
-└── page.tsx                  ← redirect("/omdx")
+└── page.tsx                  ← redirect("/inicio")
 ```
 
 ## Dados e contratos
@@ -153,7 +153,7 @@ Quando criar essas rotas, abra um `CLAUDE.md` na nova pasta:
 
 ## Navegação e breadcrumb
 
-- O shell autenticado usa o bloco shadcn `sidebar-07` como base visual, adaptado para Directscal. O subtítulo do usuário na sidebar vem do nome fantasia resolvido por `getProfileSettingsData()`, com fallback para o nome oficial.
+- O shell autenticado usa o bloco shadcn `sidebar-07` como base visual, adaptado para Directscal. O cabeçalho da sidebar usa o logo Symbach. O perfil compacto fica no rodapé.
 - O route group `(app)` valida o cookie de sessão no layout antes de renderizar sidebar/topbar.
 - As rotas de autenticação em `(auth)` ficam fora do shell e redirecionam usuários autenticados conforme role.
 - A sidebar colapsa para ícones e mantém a navegação principal do cliente plana. `Analytics`, `Pesquisas`, `Action Points` e `Agente` aparecem no grupo principal; `Pesquisas` preserva a rota `/omdx/diagnosticos`. `Pessoas` permanece fora da navegação.
@@ -161,7 +161,7 @@ Quando criar essas rotas, abra um `CLAUDE.md` na nova pasta:
 - A sidebar tem uma seção `Maturidade` com as seis dimensões analíticas.
 - A sidebar tem uma seção `Ativos de gestão` com links ativos para `SOPs`, `Playbooks`, `Governança` e `Matriz RACI`.
 - A sidebar tem uma seção `Documentos` com `Contratos` e `Relatórios` desabilitados como placeholders, sem rotas nesta fase. `Contratos` não aparece para `admin` da empresa.
-- `Configurações` fica fixado no rodapé da sidebar do Superadmin da empresa (`cliente`) e aponta para `/configuracoes`; não aparece para `admin` da empresa nem para o `superadmin` global.
+- O ícone de `Configurações` fica à direita do perfil no rodapé da sidebar do Superadmin da empresa (`cliente`) e aponta para `/configuracoes`; não aparece para `admin` da empresa nem para o `superadmin` global.
 - Quando o pathname começa com `/admin`, a sidebar muda para `Administração`, com `Operação`, `Especialistas`, `Empresas`, `Leads` e `Campanhas`.
 - Usuários `superadmin` ficam restritos à superfície `/admin/*`, incluindo o perfil pessoal em `/admin/perfil`. Tentativas de abrir `/omdx`, `/insights`, `/action-points`, `/assistente`, `/docs`, `/configuracoes` ou `/perfil` redirecionam para `/admin/operacao`; APIs internas de cliente respondem `403`.
 - Usuários `admin` da empresa acessam toda a superfície cliente, exceto Configurações e Contratos. A rota `/configuracoes` redireciona para `/omdx` e as APIs `/api/settings/*` respondem `403`.
@@ -231,11 +231,9 @@ A pasta `src/app/r/[token]/` será **um layout próprio**, não dentro de `(app)
 
 ## Interface Symbach
 
-A referência local é `Symbach Os`, portada para a branch `symbach`. O shell usa `app-shell` e `bg-shell`, topbar de 56px, sidebar de 256px expandida a partir de 1280px e conteúdo com raio de 20px.
+A home aprovada da demo usa o mesmo `AppShell` do sistema autenticado. Na demo, o cabeçalho da sidebar desktop alinha visualmente o logo Symbach e o primeiro atalho entre os estados expandido e recolhido. A topbar do produto conserva a linha de 56px. A faixa escura expandida tem 256px e recolhe para 48px. A superfície de conteúdo segue o tema do sistema.
 
-A navegação cliente agrupa Iniciativas, Ativos de gestão por categoria, Análises e relatórios. Essa organização substitui as antigas seções Maturidade e Documentos da sidebar. Analytics, Pesquisas, Agente e Action Points preservam as rotas existentes.
-
-`/iniciativas` oferece lista e criação local por usuário/empresa. `/iniciativas/[id]` abre o workspace de projeto da opção 2, com atenção do gestor, tarefas de demonstração, atividade, ativos relacionados e edição dos metadados locais. As tarefas não têm persistência nem integração; ver `iniciativas/[id]/CLAUDE.md` e `docs/experiencia-agentica-projetos-e-action-points.md`. `/ativos-de-gestao/gestao-de-pessoas`, `/ativos-de-gestao/area-governanca`, `/ativos-de-gestao/cultura` e `/ativos-de-gestao/comunicacao` agrupam conteúdo publicado por área. Autenticação e Supabase mantêm os contratos anteriores. Ver `docs/shell-e-iniciativas.md`.
+A navegação cliente organiza Trabalho, Conhecimento e Análises. A seção de pastas reaproveita as preferências e a edição de categorias. A administração conserva seu catálogo autorizado com o mesmo shell. As rotas públicas usam a marca Symbach e suas superfícies próprias, sem navegação autenticada.
 
 A sidebar concentra os ativos em Ativos de gestão, sem Bibliotecas por tipo. `/ativos-de-gestao/categorias/[categoria]` abre categorias adicionais; Sem categoria preserva ativos não classificados. `/ativos-de-gestao/matriz-raci/[id]` permite leitura do documento publicado. O breadcrumb de cada ativo retorna à sua categoria.
 
@@ -279,3 +277,10 @@ C2: /docs é o guia do cliente com nomes atuais; /admin/guia é o guia da opera�
 `GET /api/auth/site-profile` devolve somente nome/foto da sessão definitiva ao Website, com CORS restrito aos dois domínios oficiais e sem cache. Não compartilha tokens. Ver `api/auth/site-profile/CLAUDE.md`.
 
 A demo espelha os workspaces administrativos de ativos, rotinas e entrega em suas próprias rotas /demo/admin; não encaminha as abas da empresa para telas do cliente. As páginas operacionais conservam autorização e transporte padrão; ver demo/CLAUDE.md.
+
+
+O metadata global identifica o sistema como Symbach, da DirectScal: título padrão, applicationName e sufixo dos títulos das páginas. Maturidade continua sendo o módulo; rotas e contratos omdx permanecem compatíveis.
+
+Exceção local da Memória em desenvolvimento com GROQ_API_KEY. Apenas /demo/memoria-organizacional recebe microphone=(self) no carregamento do documento. POST /api/transcription restringe a origem local e fica fora do pacote da demo.
+
+A página /evolucao exige dono. Os parâmetros secao, processo, base e ate em Evolução e oferta em Esteiras só selecionam a interface. O servidor valida acesso a cada recurso.

@@ -1,11 +1,29 @@
 import { leadSchema } from "@/lib/contracts/admin";
-import { demoAdminSnapshot } from "./demo-admin-data";
+import { betaQualification } from "@/lib/contracts/acquisition-beta";
+import { demoAdminSnapshot, demoBetaCampaign, demoCampaigns } from "./demo-admin-data";
 import { DEMO_DATE } from "./demo-data";
 import type { DemoState } from "./demo-state";
 
+export const demoBetaIdentity = {
+  nome:"Teste Beta", email:"beta@example.invalid", cnpj:"12.345.678/0001-95",
+};
+
+export function restartDemoBeta(state: DemoState): DemoState {
+  if (!state.adminLeads) return state;
+  return {...state, adminLeads:state.adminLeads.filter(lead=>lead.campaignId !== demoBetaCampaign.id || lead.email !== demoBetaIdentity.email)};
+}
+
 export function registerDemoLead(state: DemoState, slug: string, values: Record<string, string>, provider: "google" | "password"): DemoState {
-  const campaign = (state.adminCampaigns ?? demoAdminSnapshot.campaigns).find(item => item.slug === slug);
+  const campaign = demoCampaigns(state).find(item => item.slug === slug);
   if (!campaign || campaign.status !== "ativo") throw new Error("Este link de campanha não está disponível.");
+  if (campaign.id === demoBetaCampaign.id) {
+    if (values.nome?.trim() !== demoBetaIdentity.nome || values.email?.trim().toLowerCase() !== demoBetaIdentity.email ||
+      values.cnpj?.replace(/\D/g,"") !== demoBetaIdentity.cnpj.replace(/\D/g,""))
+      throw new Error("Use apenas o nome, e-mail e CNPJ fictícios indicados na demo.");
+    const result = betaQualification.safeParse(values);
+    if (!result.success) throw new Error("Revise o fluxo de interesse e a preferência de horário.");
+    values = {...demoBetaIdentity,...result.data,nome_fantasia:"Empresa Demo"};
+  }
   const name = values.nome?.trim();
   const email = values.email?.trim().toLowerCase();
   const companyName = values.empresa?.trim() || values.nome_fantasia?.trim() || values.razao_social?.trim() || values.website?.trim().split(".")[0];

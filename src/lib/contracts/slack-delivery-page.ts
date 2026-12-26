@@ -4,7 +4,7 @@ export const slackDeliveryPageSchema = z.object({
   items: z.array(z.object({
     id: z.string(),
     eventId: z.string(),
-    source: z.enum(["rotina", "consulta"]),
+    source: z.enum(["rotina", "consulta", "projeto"]),
     cycleId: z.string().nullable(),
     status: z.string(),
     attempts: z.number().int().nonnegative(),

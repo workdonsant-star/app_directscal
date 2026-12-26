@@ -74,3 +74,97 @@ A10: routine_result_baselines é privada imutável, service_role SELECT/INSERT, 
 A18: omdx_question_aggregates mantém execução restrita e cálculo original, agora com search_path vazio (objetos já qualificados). aggregate-boundaries.sql verifica médias/ausência e negação da chamada direta por authenticated, incluindo dono/outro tenant/global; sem ampliar grants.
 
 `delete_admin_companies` tipa a RPC privada invoker de exclusão integral. A migração admin_company_deletion introduz uma exceção administrativa explícita à retenção dos históricos: grants DELETE apenas para service_role nas tabelas necessárias; anon/authenticated seguem sem execução. A rotina comum de exclusão de ativos mantém as FKs e suas recusas. Migração remota ainda não aplicada; aguarda aprovação explícita.
+
+meet_connections e meet_transcripts são privadas, filtradas por organização e usuário de origem. Não retornar credential ao navegador.
+
+read_work_pipelines e write_work_pipeline tipam as operações privadas de esteiras. O serviço usa p_org e p_actor da sessão e valida o retorno JSON em work-pipelines.ts.
+
+read_work_items e write_work_items tipam leitura e comandos em lote. Eventos são inseridos pela mesma transação dos itens.
+
+work_conversation recebe organização, ator, item e comando. p_input nulo representa leitura. A autorização ocorre no banco em cada chamada.
+
+work_files valida o escopo do item em cada chamada. Metadados e conteúdo bytea permanecem no esquema privado, sem acesso direto do navegador.
+
+save_work_naming recebe empresa, ator e configuração versionada, retornando a versão gravada.
+
+method_catalog recebe o ator administrativo e o comando validado para o catálogo metodológico.
+
+## Processos autenticados
+
+SavedProcesses usa GET/POST /api/operations/processes e process-workspace com a RPC process_workspace (20261223200000). Restrito ao dono por empresa e usuário. Preserve a origem da fala, a confirmação humana, a revisão otimista e o histórico individual. Testes process-workspace usam dados fictícios. Ver mintlify/implementacao-mapa-de-processos.mdx.
+
+## Intervenções editoriais
+
+Processos compartilha somente a proposta e a referência autorizadas com os IDs de empresa e diagnóstico. GET/POST /api/admin/methods/drafts exigem superadmin. A RPC editorial_generation gera um ativo por intervenção com modelo publicado, registra esforço e arquiva rejeições. Preserve a publicação individual no editor. Ver mintlify/api-metodologia.mdx.
+
+## Gestor de projetos autenticado
+
+/agentes?agente=projetos usa GET/POST /api/operations/project-contacts para o dono. O agendador de rotinas e a fila Slack compartilham as cotas. A migração 20261223202000 exige confirmação na thread e valida versão e permissão. Não ligar os testes a um Slack real. Ver mintlify/implementacao-agentes-operacionais.mdx e testes project-contacts.
+
+## Relatório gerencial
+
+/operacoes/relatorio usa GET e PUT /api/operations/digest. management_digest restringe o corte individual ao dono. Separar fatos, relatos confirmados e hipóteses sem expor conversas. Ver mintlify/relatorios.mdx e testes project-contacts.
+
+## Custos por competência
+
+/configuracoes/custos e GET/PUT /api/operations/costs exigem dono. monthly_costs congela uma versão por alteração e separa CPA da folha. cost-allocation compartilha só o cálculo puro, com horas declaradas no sistema e expediente na apresentação. Não expor valores pessoais em outras áreas. Ver mintlify/implementacao-configuracoes-custos.mdx.
+
+work_overview recebe empresa, ator e mês. A escrita requer revisão da meta mensal e papel de dono.
+
+company_evolution e work_portfolio usam p_org, p_actor e p_input na camada privada com service_role. Valide a resposta com os contratos de domínio.
+
+read_work_workspace recebe os mesmos UUIDs de read_work_pipelines e devolve também rows. Não expor acesso direto pelo navegador.
+
+work_collaboration amplia work_conversation com checklist versionado, eventos e reações por ator. Somente o servidor executa a função.
+
+work_squads_board lê ou substitui o quadro da organização mediante revisão e papel cliente.
+
+read_editing_workspace, configure_work_pipeline e write_editing_items ficam restritas ao serviço. As RPCs anteriores continuam disponíveis e são chamadas internamente.
+
+O cliente de serviço envia x-symbach-work com valor 2 para as leituras de esteiras. É negociação do formato de resposta. A autenticação e a autorização das RPCs continuam obrigatórias. O cliente RLS permanece inalterado.
+
+O cliente administrativo envia também x-symbach-dates com valor 1. Ative a migração work_schedule antes de publicar o cliente que grava períodos.
+
+O cabeçalho x-symbach-links com valor 1 habilita a leitura das relações visíveis após work_task_links. Não concede participação nas esteiras.
+
+x-symbach-icons com valor 1 habilita sidebarIcon em read_editing_workspace. Preserve a negociação com leitores antigos.
+
+x-symbach-briefs de valor 1 habilita o campo creative_brief nas leituras internas. A RPC verifica o acesso à origem em cada leitura.
+
+O cliente administrativo envia x-symbach-groups com valor 1 após work_field_groups. As versões anteriores recebem apenas agrupamentos de sistema. O cabeçalho não altera permissões.
+
+O cliente administrativo negocia x-symbach-order 1 para ler taskOrders no workspace com itens. A permissão continua dependente da empresa, sessão e esteira.
+
+x-symbach-stages 1 negocia a leitura dos controles do Kanban. A autorização continua por empresa, conta e esteira.
+
+x-symbach-options 1 solicita colors nos campos de read_editing_workspace. O cabeçalho negocia formato e não concede acesso.
+
+x-symbach-files 1 habilita a definição file e a leitura de fieldFiles quando p_items está ativo. A autorização depende da tarefa e da participação na esteira. Não exponha bytes no workspace.
+
+O cliente administrativo sinaliza x-symbach-ad-views 1 para receber adView pessoal na leitura agregada. Preserve os demais cabeçalhos de compatibilidade.
+
+x-symbach-group-visibility 1 habilita collapsedGroups e archivedPreferences nas leituras do workspace. Não remova os cabeçalhos de compatibilidade das migrações anteriores.
+
+O cliente administrativo envia x-symbach-appearance com valor 1 para receber metadados do cabeçalho. read_work_cover devolve a data URL apenas para o servidor após verificar vínculo e versão.
+
+digest_release recebe p_org e p_actor da sessão. O servidor fornece p_input sem texto da pergunta. Conserve a execução exclusiva do serviço.
+
+evolution_workspace preserva a função anterior e acrescenta guideSimulatedAt ao resultado do dono.
+
+memory_search recebe empresa e conta validadas no servidor, termo literal e página. Valide o retorno com importedTranscript.array().
+
+folder_file_ids pertence ao esquema privado. Somente as funções do servidor consultam os IDs de arquivos de uma empresa e pasta. A contagem e exclusão revalidam o dono.
+
+initiative_projects é uma RPC de app_private para o servidor. Valide a saída JSON com projectResponse antes de responder.
+
+agent_profiles recebe p_org, p_actor e p_input via serviço. A saída de leitura e gravação é validada com agentSnapshot antes de filtrar os identificadores de importação da conta.
+
+app_private.save_acquisition_campaign recebe p_actor, p_create e p_input. Somente o serviço chama a função. Use o updatedAt devolvido pelo PostgreSQL sem passar por Date para não perder microssegundos.
+
+app_private.reserve_manual_followup retorna o UUID reservado. Mantenha p_actor, p_previous e p_slot anuláveis para diferenciar teste manual e agenda.
+
+agent_provider_connections expõe revision ao servidor. admin_ai_catalog retorna JSON validado e change_agent_connection recebe revisões e chave já cifrada.
+
+evolution_guides recebe p_org e p_actor do servidor. Retorna JSON validado por evolutionGuides e somente metadados do vínculo editorial do dono.
+
+meet_sync_guard recebe a autorização original de Meet, ação check, save ou finish e o item JSON apenas para save. Trate erro e ausência de confirmação como interrupção.

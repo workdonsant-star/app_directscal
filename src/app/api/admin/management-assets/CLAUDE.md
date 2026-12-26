@@ -8,3 +8,5 @@ Toda rota exige sessão `superadmin`. Regras de estado vivem em `src/lib/data/ma
 - Publicar gera trechos e embeddings e chama `app_private.publish_management_asset_version`, que troca a versão vigente numa única transação. Falha de embeddings não bloqueia a publicação: a busca textual segue funcionando e `reindexar` completa os vetores.
 
 - `PATCH /bulk` altera metadados comuns de 1–200 ativos únicos da empresa indicada; `DELETE /bulk` exclui a seleção definitivamente, inclusive quando contém apenas um ativo. Ambos exigem superadmin, validam seleção completa e retornam `{ ids }` sem cache. Nenhuma dessas ações altera conteúdo de versões. Ver `bulk/CLAUDE.md`.
+
+Falhas inesperadas de criação, atualização ou transição usam mensagens de log fixas. Não registre metadados editoriais nem o erro de origem.

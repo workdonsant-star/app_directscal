@@ -1,0 +1,40 @@
+---
+title: "Squads"
+description: "Distribua pessoas por equipe e especialidade e visualize grupos que atravessam tribos."
+---
+
+Em **Ativos de gestão → Squads**, o dono da empresa com sessão definitiva monta um quadro compartilhado com os demais donos da mesma empresa. A demonstração abre com uma tribo e quatro pessoas fictícias.
+
+## Montar a equipe
+
+O quadro ocupa toda a área ao lado da navegação. A grade aparece apenas fora das tribos. Chapters e guildas usam contornos sem preenchimento. Arraste uma tribo ou squad da paleta para a posição desejada ou selecione a ferramenta e clique no fundo. Use Esc para cancelar a inserção.
+
+1. Comece com **Tribo**. Arraste o título para mover a tribo junto com suas squads. Ajuste o tamanho pelo canto inferior direito.
+2. Posicione uma **Squad** e confirme a tribo no formulário. Clique no título para editar, inclusive o charter de cada squad. Arrastar o título reposiciona o componente e conserva a tribo escolhida.
+3. Na squad, use **Adicionar pessoa**. Escolha um chapter opcional e busque pelo nome ou cargo no Slack. Clique em uma pessoa para escolher outro destino ou arraste-a para outra squad. Ao trocar de tribo, selecione um novo chapter se necessário.
+4. Clique em **Chapter**, escolha uma tribo, dê um nome e marque os participantes. A seleção substitui o chapter anterior de cada pessoa marcada. O contorno azul acompanha a especialidade dentro da tribo.
+5. Clique em **Guilda**, dê um nome e selecione participantes de uma ou mais tribos. O contorno roxo pode se sobrepor ao azul. Cada pessoa pode integrar várias guildas.
+
+Para criar um grupo, marque pelo menos uma pessoa já alocada. Os contornos unem pessoas próximas em squads vizinhas. Quando estão distantes, cada trecho fica marcado separadamente. Ao mover squads, as marcações acompanham seus membros. Passe o ponteiro sobre um nome no topo para destacar o grupo ou clique para editar participantes ou excluir o grupo. Desmarcar uma pessoa conserva a squad dela.
+
+## Navegar pelo quadro
+
+Arraste o fundo ou use **Mover**. Os controles inferiores permitem ajustar o zoom entre 15% e 250% e enquadrar todos os componentes. As setas do teclado movem o título em foco ou ajustam o tamanho pelo controle do canto da tribo. Use **Desfazer** e **Refazer** para revisar as alterações da sessão.
+
+Sem acesso ao diretório, você ainda pode estruturar as equipes. Vínculos sem correspondência aparecem como pessoa indisponível.
+
+## Conferir alterações
+
+Ao mudar alguém de tribo, confira se a posição anterior ficou livre e se as guildas foram mantidas. Retirar uma pessoa do quadro também retira suas participações nas guildas. Esvazie squads e tribos antes de excluí-las. Excluir um chapter ou uma guilda preserva as pessoas nas squads.
+
+Cada alteração é salva no servidor. Aguarde **Salvo na empresa** antes de sair. Recarregue para consultar alterações de outros donos. Se a versão mudou, baixe uma cópia da sua edição antes de recarregar. Refaça os ajustes no quadro atualizado. O arquivo baixado serve para consulta.
+
+Se ainda não houver versão na empresa e existir um quadro pessoal válido neste navegador, escolha **Importar quadro local** para compartilhá-lo ou **Começar em branco**. A cópia antiga permanece no navegador. Depois da primeira gravação, o quadro da empresa passa a ser a referência. A importação de pessoas exige que elas estejam no diretório ativo do Slack.
+
+Na demo, reiniciar restaura o exemplo. A estrutura não altera permissões, esteiras ou automações.
+
+Consulte a [implementação de Squads](/implementacao-squads).
+
+## Conferência com dois donos
+
+Em 25/12/2026, dois donos fictícios reabriram a mesma composição no laboratório. O quadro recusou uma revisão antiga, uma nova pessoa inativa e uma nova alocação sem conexão. A outra empresa conservou seu quadro separado. A lista de contas e as esteiras da primeira empresa permaneceram iguais. O [teste de engenharia](/implementacao-squads) usa diretório simulado. A homologação em um workspace real segue pendente.

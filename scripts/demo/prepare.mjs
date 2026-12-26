@@ -10,7 +10,7 @@ const visited = new Set();
 const extensions = ["", ".ts", ".tsx", ".js", ".mjs", ".json", ".css", "/index.ts", "/index.tsx"];
 
 function scopePublicAssets(source) {
-  return source.replace(/(["'`])\/(favicon\.png|directscal-logo(?:-dark)?\.svg|auth-figma-google\.svg|auth-caio-farah\.png|liquid_background\.mp4|(?:action-points|initiatives\/avatars|demo\/avatars|auth)\/[^"'`]+\.(?:svg|png|jpe?g|webp))/g, "$1/demo-static/$2");
+  return source.replace(/(["'`])\/(favicon\.png|directscal-logo(?:-dark)?\.svg|auth-figma-google\.svg|auth-caio-farah\.png|liquid_background\.mp4|(?:symbach|directscal|action-points|initiatives\/avatars|demo\/avatars|auth)\/[^"'`]+\.(?:svg|png|jpe?g|webp))/g, "$1/demo-static/$2");
 }
 
 async function resolveImport(importer, specifier) {
@@ -23,6 +23,14 @@ async function resolveImport(importer, specifier) {
   throw new Error(`Import não resolvido: ${specifier} em ${importer}`);
 }
 
+// A apresentação não inclui os handlers que existem apenas no projeto completo.
+const standaloneModules = new Map([
+  ["src/app/demo/[[...path]]/local-services.ts",
+    "export function localDemoServices() { return { localOrigin: undefined, recordingEnabled: false }; }\n"],
+  ["src/components/demo/use-demo-followup.ts",
+    "export function useDemoFollowup() { return; }\n"],
+]);
+
 async function include(file) {
   if (visited.has(file)) return;
   const relative = path.relative(root, file);
@@ -33,7 +41,7 @@ async function include(file) {
   const output = path.join(destination, relative);
   await mkdir(path.dirname(output), { recursive: true });
   if (!/\.[cm]?[jt]sx?$/.test(file)) { await cp(file, output); return; }
-  const source = await readFile(file, "utf8");
+  const source = standaloneModules.get(relative) ?? await readFile(file, "utf8");
   await writeFile(output, scopePublicAssets(source));
   const imports = [...source.matchAll(/(?:from\s*|import\s*\(\s*|import\s*)["']([^"']+)["']/g)].map(match => match[1]);
   for (const specifier of imports) {
@@ -42,12 +50,12 @@ async function include(file) {
   }
 }
 
-for (const relative of ["src/components/theme-provider.tsx", "src/app/demo/layout.tsx", "src/app/demo/[[...path]]/page.tsx", "src/app/demo/relatorio/download/route.ts", "src/app/demo/ativos/download/[id]/route.ts", "src/app/demo/action-points/download/route.ts"]) await include(path.join(root, relative));
-for (const relative of ["package.json", "package-lock.json", "postcss.config.mjs", "eslint.config.mjs", "vitest.config.ts", "tests/unit/demo.test.ts", "src/app/globals.css"]) {
+for (const relative of ["src/components/theme-provider.tsx", "src/app/demo/layout.tsx", "src/app/demo/[[...path]]/page.tsx", "src/app/demo/relatorio/download/route.ts", "src/app/demo/ativos/download/[id]/route.ts", "src/app/demo/action-points/download/route.ts", "tests/unit/demo.test.ts"]) await include(path.join(root, relative));
+for (const relative of ["package.json", "package-lock.json", "postcss.config.mjs", "eslint.config.mjs", "vitest.config.ts", "src/app/globals.css"]) {
   await mkdir(path.dirname(path.join(destination, relative)), { recursive: true });
   await cp(path.join(root, relative), path.join(destination, relative));
 }
-for (const relative of ["public/favicon.png", "public/directscal-logo.svg", "public/directscal-logo-dark.svg", "public/auth-figma-google.svg", "public/auth-caio-farah.png", "public/liquid_background.mp4", "public/auth", "public/action-points", "public/initiatives/avatars", "public/demo/avatars"]) {
+for (const relative of ["public/favicon.png", "public/directscal-logo.svg", "public/directscal-logo-dark.svg", "public/auth-figma-google.svg", "public/auth-caio-farah.png", "public/liquid_background.mp4", "public/auth", "public/action-points", "public/initiatives/avatars", "public/demo/avatars", "public/symbach", "public/directscal"]) {
   const output = path.join(destination, "public/demo-static", path.relative("public", relative));
   await mkdir(path.dirname(output), { recursive: true });
   await cp(path.join(root, relative), output, { recursive: true });

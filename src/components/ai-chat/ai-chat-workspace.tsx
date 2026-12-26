@@ -30,6 +30,7 @@ type ChatMessage = {
   citations?: AssetQuestionCitation[];
   auditId?: string | null;
   feedback?: Feedback | null;
+  feedbackState?: "saving" | "failed";
   pending?: boolean;
 };
 
@@ -94,14 +95,17 @@ function FeedbackControls({
 
   return (
     <div className="mt-2 flex items-center gap-1">
-      <span className="mr-1 text-xs text-muted-foreground">
-        {message.feedback ? "Obrigado pela avaliação." : "Esta resposta ajudou?"}
+      <span role="status" className="mr-1 text-xs text-muted-foreground">
+        {message.feedbackState === "saving" ? "Salvando avaliação…"
+          : message.feedbackState === "failed" ? "Avaliação não salva. Tente novamente."
+          : message.feedback ? "Obrigado pela avaliação." : "Esta resposta ajudou?"}
       </span>
       <Button
         type="button"
         variant="ghost"
         size="icon-xs"
         aria-label="Resposta útil"
+        disabled={message.feedbackState === "saving"}
         aria-pressed={message.feedback === "util"}
         className={cn(message.feedback === "util" && "bg-muted text-foreground")}
         onClick={() => onFeedback(message, "util")}
@@ -113,6 +117,7 @@ function FeedbackControls({
         variant="ghost"
         size="icon-xs"
         aria-label="Resposta não útil"
+        disabled={message.feedbackState === "saving"}
         aria-pressed={message.feedback === "nao_util"}
         className={cn(message.feedback === "nao_util" && "bg-muted text-foreground")}
         onClick={() => onFeedback(message, "nao_util")}
@@ -180,35 +185,33 @@ function ChatBubble({
 
 export function AiChatWorkspace({
   user,
+  assetTitle,
 }: {
-  user: {
-    avatar?: string;
-    id: string;
-    name: string;
-  };
+  user: { avatar?: string; id: string; name: string };
+  assetTitle?: string;
 }) {
   const runtime = useAppRuntime();
-  const [messages, setMessages] = useState<ChatMessage[]>([introMessage]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [assetTitle ? {
+    ...introMessage,
+    content: "Como posso ajudar com este ativo? As respostas usam os documentos publicados pela empresa, com indicação das fontes.",
+  } : introMessage]);
+  const questionPrefix = assetTitle ? `Sobre o ativo de gestão "${assetTitle.slice(0, 200)}":\n` : "";
   const [draft, setDraft] = useState("");
   const [asking, setAsking] = useState(false);
   const conversationRef = useRef<HTMLDivElement>(null);
-  const previousMessageCountRef = useRef(messages.length);
+  const lastMessageId = messages.at(-1)?.id;
+  const lastMessageContent = messages.at(-1)?.content;
   const displayName = user.name;
   const displayAvatar = user.avatar;
   const displayInitials = getInitials(displayName) || "DS";
 
   useEffect(() => {
-    if (messages.length <= previousMessageCountRef.current) {
-      return;
-    }
-
-    previousMessageCountRef.current = messages.length;
     const conversation = conversationRef.current;
 
     if (conversation) {
       conversation.scrollTop = conversation.scrollHeight;
     }
-  }, [messages]);
+  }, [lastMessageId, lastMessageContent]);
 
   const submitMessage = async () => {
     const question = draft.trim();
@@ -248,7 +251,7 @@ export function AiChatWorkspace({
       const response = await runtime.request("/api/assistant/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, history }),
+        body: JSON.stringify({ question: `${questionPrefix}${question}`, history }),
       });
       const data = (await response.json().catch(() => ({}))) as {
         answer?: AssetQuestionAnswer;
@@ -287,11 +290,9 @@ export function AiChatWorkspace({
   };
 
   const sendFeedback = async (message: ChatMessage, value: Feedback) => {
-    if (!message.auditId) return;
-
-    const previous = message.feedback ?? null;
+    if (!message.auditId || message.feedbackState === "saving") return;
     setMessages((current) =>
-      current.map((item) => (item.id === message.id ? { ...item, feedback: value } : item)),
+      current.map((item) => (item.id === message.id ? { ...item, feedbackState: "saving" } : item)),
     );
 
     const response = await runtime.request("/api/assistant/feedback", {
@@ -300,13 +301,12 @@ export function AiChatWorkspace({
       body: JSON.stringify({ auditId: message.auditId, value }),
     }).catch(() => null);
 
-    if (!response?.ok) {
-      setMessages((current) =>
-        current.map((item) =>
-          item.id === message.id ? { ...item, feedback: previous } : item,
-        ),
-      );
-    }
+    setMessages(current => current.map(item => {
+      if (item.id !== message.id) return item;
+      return response?.ok
+        ? { ...item, feedback: value, feedbackState: undefined }
+        : { ...item, feedbackState: "failed" };
+    }));
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -323,13 +323,13 @@ export function AiChatWorkspace({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col bg-background">
-      <div className="flex justify-end px-6 py-2"><AssistantHistory /></div>
+      {!assetTitle && <div className="flex justify-end px-6 py-2"><AssistantHistory /></div>}
       <div
         ref={conversationRef}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         <div
-          className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-8"
+          className={cn("mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-8", assetTitle && "gap-3 px-3 py-4")}
           aria-live="polite"
           aria-label="Conversa com o Assistente Directscal"
         >
@@ -348,7 +348,7 @@ export function AiChatWorkspace({
         </div>
       </div>
 
-      <footer className="bg-background px-6 py-4">
+      <footer className={cn("bg-background px-6 py-4", assetTitle && "px-3 py-3")}>
         <form className="mx-auto w-full max-w-3xl" onSubmit={handleSubmit}>
           <div className="flex items-center gap-2 rounded-lg border border-transparent bg-input p-2 transition-colors focus-within:border-foreground/40">
             <label className="sr-only" htmlFor="assistant-message">
@@ -358,10 +358,10 @@ export function AiChatWorkspace({
               id="assistant-message"
               rows={1}
               value={draft}
-              maxLength={2000}
+              maxLength={2000 - questionPrefix.length}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Pergunte sobre um processo, uma alçada ou um responsável"
+              placeholder={assetTitle ? "Pergunte sobre este ativo" : "Pergunte sobre um processo, uma alçada ou um responsável"}
               className="max-h-36 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground"
             />
             <Button

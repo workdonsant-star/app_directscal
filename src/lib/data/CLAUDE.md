@@ -55,11 +55,11 @@ As mensagens são ordenadas por timestamp de envio/recebimento e apresentadas em
 - `process-usage-analytics.ts` é puro e calcula os indicadores de uso dos processos: Adoção (pessoas distintas que perguntaram ÷ lideranças ativas + time aprovado, limitada a 100%), Cobertura (respondidas com fonte ÷ respondidas + sem evidência; falhas técnicas ficam fora), Utilidade (úteis ÷ avaliadas), 8 semanas móveis e top 6 processos citados. Compara os últimos 30 dias com os 30 anteriores em pontos percentuais. `process-usage-data-source.ts` (server-only) busca as perguntas da organização principal da sessão e delega o cálculo.
 - `management-asset-indexer.ts` é puro e transforma o documento em trechos determinísticos por seção (`H2 › H3`), incluindo listas e tabelas. A publicação grava esses trechos com embeddings opcionais.
 - `acquisition-data-source.ts` é server-side e fala com Supabase para campanhas, leads, empresas, intents OAuth e credenciais de senha.
-- `getAdminAcquisitionSnapshot` inicia campanhas, organizações, acessos e leads em paralelo e só entrega o snapshot após validar todas as leituras. Os campos continuam dependentes dos IDs das campanhas; filtros, ordenação e tratamento da tabela opcional de acessos são preservados. Não há cache global nem fallback seed em falha.
+- `getAdminAcquisitionSnapshot` inicia campanhas, organizações, acessos e leads em paralelo e só entrega o snapshot após validar todas as leituras. Os campos continuam dependentes dos IDs das campanhas; filtros e ordenação são preservados, e a leitura dos acessos é obrigatória. Não há cache global nem fallback seed em falha.
 - `company-registry-data-source.ts` valida o CNPJ, consulta a API Minha Receita somente no servidor e normaliza razão social e dados cadastrais. A interface antecipa a consulta, mas a criação da conta repete a validação antes de persistir organização e lead.
-- `profile-data-source.ts` resolve a organização vinculada e o lead `account_created` da empresa, mapeia identidade e posição para `/perfil` e os dados oficiais/onboarding para `/configuracoes`. O nome fantasia alimenta a sidebar, com fallback para o nome oficial; caixa alta integral é corrigida apenas na apresentação. Escritas empresariais exigem membership `cliente` e filtram pela organização; o `admin` convidado só atualiza sua própria posição em `organization_people`.
+- `profile-data-source.ts` resolve a organização vinculada e o lead `account_created` da empresa, mapeia identidade e posição para `/perfil` e os dados oficiais/onboarding para `/configuracoes`. O nome fantasia alimenta os dados empresariais, com fallback para o nome oficial; caixa alta integral é corrigida apenas na apresentação. Escritas empresariais exigem membership `cliente` e filtram pela organização; o `admin` convidado só atualiza sua própria posição em `organization_people`.
 - A leitura do perfil inicia lead do usuário, organização principal e posição em paralelo. Após escolher a organização com a mesma precedência anterior, carrega organização e lead de fallback em paralelo. Não reutilizar estes resultados entre requests de usuários diferentes.
-- `getSidebarCompanyName` consulta apenas os leads necessários para o nome exibido na sidebar; dados completos de perfil continuam reservados para Perfil e Configurações. A precedência do lead do usuário, nome fantasia e nome oficial permanece.
+- O logo é lido do lead da organização ativa e persistido em `field_values.logo_empresa` pela escrita comercial autorizada. A página Empresa exibe os dados e o logo salvo.
 - `operational-onboarding-data-source.ts` concentra o cadastro operacional: domínio autorizado, link público, lista de pessoas cadastradas, exclusão autenticada, critério mínimo de pessoa aprovada e bloqueio antes da ativação do diagnóstico.
 - `organization-structure-data-source.ts` concentra setores, lideranças e convites. Criação e aceite usam funções transacionais no schema `app_private`; o token bruto existe apenas no link/cookie curto e o banco guarda somente SHA-256. O aceite exige o mesmo e-mail, copia nome/foto de `next_auth.users` e cria membership `cliente` ou `admin`, preservando papéis mais privilegiados já existentes. Falhas do provedor não apagam o cadastro: ficam registradas para reenvio.
 - `omdx-data-source.ts` deriva a visibilidade por criador e atribuição setorial. `cliente` recebe todos os diagnósticos; `admin` recebe os próprios e os atribuídos. Links de Time são filtrados pelos setores atribuídos, enquanto o link de Fundador permanece exclusivo de `cliente`.
@@ -280,3 +280,75 @@ Cada ida ao Supabase custa ~300 ms; o que importa é quantas rodadas ficam em s�
 Dúvidas explícitas no acompanhamento manual vão diretamente para a conversa contextual, sem depender da extração de relatos; dúvidas reconhecidas pela extração seguem o mesmo caminho. O servidor valida empresa, Action Point, ativo e versão publicada; a LLM recebe os campos do acordo, trechos do ativo e histórico da thread, e a resposta cita as fontes. A conclusão declarada e os esclarecimentos de execução mantêm as regras existentes.
 
 `admin-company-action-points.ts` valida ativo publicado e pessoa Slack ativa ao salvar. `manual-action-point-schedule.ts` identifica o slot local de Brasília com tolerância de dez minutos; `manual-action-point-cron-auth.ts` valida a chamada assinada pelo Supabase Cron; `manual-action-point-followups.ts` revalida o envio e grava `scheduled_slot` único antes de contatar o Slack. Envios incertos não recebem retry automático.
+
+## Nomenclaturas
+
+getPublishedManagementAssetLibraryData devolve também organizationId da organização primária já autorizada para delimitar a configuração local do dono.
+
+work-pipelines.ts resolve empresa pelo snapshot da sessão Auth.js definitiva, rejeita superadmin e chama RPCs privadas com ator do servidor. Sem fallback local. PT403 indica acesso negado e PT409 exige recarga.
+
+work-items.ts lista uma esteira e carrega eventos só no detalhe. Cada lote vira uma única chamada write_editing_items com o contexto de work-pipelines.
+
+getConversation em work-items.ts delega a leitura ou escrita à RPC work_collaboration, que inclui work_conversation, checklist e reações. O retorno passa pelo schema workConversation antes de chegar ao cliente.
+
+work-attachments.ts limita os bytes durante a leitura, compara extensão e tipo com os marcadores do formato e encaminha base64 apenas entre servidor e RPC. Não registra dados do arquivo em logs.
+
+writeWorkItems resolve a versão de naming e os vínculos acessíveis na criação. saveNaming grava o conjunto pelo serviço com a versão esperada.
+
+isBetaCampaign compara a slug da campanha à configuração do servidor. A camada de aquisição valida a qualificação e atribui a origem e o estado de atendimento antes da transação de cadastro.
+
+loadMethods usa method_catalog com o ator da sessão e valida o catálogo. Publicação de método não indexa documentos de clientes.
+
+## Processos autenticados
+
+SavedProcesses usa GET/POST /api/operations/processes e process-workspace com a RPC process_workspace (20261223200000). Restrito ao dono por empresa e usuário. Preserve a origem da fala, a confirmação humana, a revisão otimista e o histórico individual. Testes process-workspace usam dados fictícios. Ver mintlify/implementacao-mapa-de-processos.mdx.
+
+## Intervenções editoriais
+
+Processos compartilha somente a proposta e a referência autorizadas com os IDs de empresa e diagnóstico. GET/POST /api/admin/methods/drafts exigem superadmin. A RPC editorial_generation gera um ativo por intervenção com modelo publicado, registra esforço e arquiva rejeições. Preserve a publicação individual no editor. Ver mintlify/api-metodologia.mdx.
+
+## Gestor de projetos autenticado
+
+/agentes?agente=projetos usa GET/POST /api/operations/project-contacts para o dono. O agendador de rotinas e a fila Slack compartilham as cotas. A migração 20261223202000 exige confirmação na thread e valida versão e permissão. Não ligar os testes a um Slack real. Ver mintlify/implementacao-agentes-operacionais.mdx e testes project-contacts.
+
+## Custos por competência
+
+/configuracoes/custos e GET/PUT /api/operations/costs exigem dono. monthly_costs congela uma versão por alteração e separa CPA da folha. cost-allocation compartilha só o cálculo puro, com horas declaradas no sistema e expediente na apresentação. Não expor valores pessoais em outras áreas. Ver mintlify/implementacao-configuracoes-custos.mdx.
+
+squadScope identifica o par empresa e ator para detectar mudança de sessão. A autorização continua a depender da sessão e da RPC.
+
+read_editing_workspace recebe p_items. configure_work_pipeline registra o modo de edição do dono. Mensagens conhecidas de PT422 são traduzidas no serviço de itens sem expor o banco.
+
+readFieldFiles em work-attachments.ts limita o fluxo multipart, valida batch e cada parte files pelos mesmos critérios de readAttachmentBody. Limite as cópias a 40 MiB no total. Só envie bytes ao work_files depois de validar todas as partes. Nunca registre o conteúdo. A RPC confere autoria, acesso, versão do conjunto por IDs e disponibilidade do campo.
+
+work-pipelines.ts verifica base64 canônico e limites do JPEG na escrita e leitura. readWorkCover usa o contexto autenticado e a versão da aparência. Não carregar a imagem compartilhada na lista.
+
+evolution-months usa meses de Brasília, amostras por indicador e decisões da empresa. evolutionCollections em collection-comparison agrupa a última coleta encerrada por mês e substitui a assinatura das perguntas por índice local.
+
+Em evolution-months, base zero e dados ausentes afetam apenas a projeção da tela. Prazo e retrabalho exigem volume positivo em ambos os meses para mostrar variação.
+
+A exclusão de pasta transfere PDFs e DOCX de ativos junto com os documentos editoriais. Se o registro do upload retornar PT409 após a escrita no Storage, tente limpar apenas o novo objeto e devolva conflito ao administrador.
+
+nextProjectContact em routine-calendar.ts calcula a próxima opção em Brasília para uma rotina local ativa, com segunda = 0 e resolução de minutos. Não grava agendamentos.
+
+writeWorkItems consulta o conjunto autorizado ao compor nomes ou procurar oferta inédita. Sem regra ativa nem rascunho de oferta, a sugestão de etiquetas da mãe exige leitura apenas das esteiras solicitadas quando properties foi omitido.
+
+profile-scope.ts calcula o identificador do formulário pelo usuário e papel. A gravação comercial inclui a organização resolvida no servidor. A leitura e a escrita da posição filtram por auth_user_id, organization_id e status ativo. A sessão e os vínculos continuam determinando as permissões.
+
+Campanhas administrativas usam save_acquisition_campaign para gravar configuração e campos ordenados numa transação. Valide o módulo com hasCampaignModule. Preserve a precisão de updatedAt na leitura e na escrita. O contador de visitas fica sob controle do servidor.
+
+startManualActionPointFollowup compara o estado mostrado no painel antes de gerar a pergunta e chama reserve_manual_followup antes de abrir a conversa. Na agenda, passe a ocorrência como string e autor nulo. Ordene os ciclos por created_at e id decrescentes.
+
+adminAiCatalog gerencia apenas o planejamento global. changeAgentConnection confere a revisão de cada conexão antes de consultar o provedor e na gravação. A visão pública inclui revision, sem devolver credenciais.
+
+routine-contact-data-source valida a revisão retornada pela RPC antes de confirmar a gravação e trata PT404 como recurso indisponível. A leitura usa routineContactPolicySchema.
+
+O snapshot de aquisição exige uma lista válida de organization_module_access. Ausência da tabela ou erro de permissão interrompe a consulta administrativa. Na gravação, apenas 42P01 e PGRST205 identificam tabela ausente.
+
+management-asset-routes.ts centraliza o endereço da citação. getManagementAssetCitationHref usa o último nível da seção e slugifyHeading. assistant-history-data-source.ts reconstrói o link sem reutilizar a URL recebida da auditoria.
+
+Após abrir a DM de uma rotina manual, releia a instalação por empresa. Se a leitura falhar ou mudar equipe ou credencial, marque falhou com instalacao_indisponivel antes do POST ao Slack. A ocorrência reservada não é repetida. Recibo incompatível após o POST é incerto e bloqueia os próximos testes e horários da rotina.
+
+Falhas de indexação, leitura de conversa e análise de relato registram apenas a operação. O nome da exceção também pode conter dados externos.
+
+nextProjectContact aceita exclusões de datas ISO em Brasília. Ignore o dia inteiro, compare horários estritamente futuros e estenda a busca em uma semana por data distinta, como next_project_slot.

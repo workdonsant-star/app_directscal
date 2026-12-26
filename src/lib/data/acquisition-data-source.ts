@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
+import { betaQualification } from "@/lib/contracts/acquisition-beta";
 
 import {
   adminModuleAccessInputSchema,
@@ -127,17 +128,12 @@ function createIntentToken() {
   return randomBytes(32).toString("base64url");
 }
 
-function assertNoSupabaseError(error: { message: string } | null) {
-  if (error) throw new Error(error.message);
+export function isBetaCampaign(slug: string) {
+  return !!slug && slug === process.env.SYMBACH_BETA_CAMPAIGN_SLUG?.trim();
 }
 
-function isMissingModuleAccessTableError(error: { message: string } | null) {
-  return (
-    Boolean(error) &&
-    /organization_module_access|schema cache|could not find the table/i.test(
-      error?.message ?? "",
-    )
-  );
+function assertNoSupabaseError(error: { message: string } | null) {
+  if (error) throw new Error(error.message);
 }
 
 function jsonToStringArray(value: Json | null): string[] | null {
@@ -279,9 +275,7 @@ export async function getAdminAcquisitionSnapshot(): Promise<AdminDataSnapshot> 
   assertNoSupabaseError(organizationsError);
   assertNoSupabaseError(customerMembershipsError);
 
-  if (accessError && !isMissingModuleAccessTableError(accessError)) {
-    assertNoSupabaseError(accessError);
-  }
+  if (accessError || !Array.isArray(accessRows)) throw new Error("Não foi possível verificar os módulos das empresas.");
 
   assertNoSupabaseError(leadsError);
 
@@ -371,7 +365,7 @@ export async function saveOrganizationModuleAccess(input: unknown) {
     .select("organization_id,module_id,enabled,updated_at")
     .single<OrganizationModuleAccessRow>();
 
-  if (isMissingModuleAccessTableError(error)) {
+  if (error?.code === "42P01" || error?.code === "PGRST205") {
     throw new Error("A migration de acesso a módulos ainda não foi aplicada.");
   }
 
@@ -414,63 +408,33 @@ export async function getAcquisitionCampaignBySlug(slug: string) {
   return toCampaign(campaignRow, fieldRows ?? []);
 }
 
+export class CampaignSaveError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
 export async function saveAcquisitionCampaignToSupabase(
+  actor: string,
+  create: boolean,
   campaign: AcquisitionCampaign,
 ) {
-  const parsed = acquisitionCampaignSchema.parse({
-    ...campaign,
-    publicPath: `/a/${campaign.slug}`,
-    updatedAt: new Date().toISOString(),
-    fields: sortAcquisitionFields(campaign.fields).map((field, index) => ({
-      ...field,
-      order: index,
-    })),
+  const fields = sortAcquisitionFields(campaign.fields).map((field, order) => ({ ...field, order }));
+  const { data, error } = await createSupabaseAdminClient().schema("app_private").rpc("save_acquisition_campaign", {
+    p_actor: actor,
+    p_create: create,
+    p_input: { ...campaign, fields },
   });
-  const supabase = createSupabaseAdminClient();
-
-  const { error: campaignError } = await supabase
-    .from("acquisition_campaigns")
-    .upsert(
-      {
-        id: parsed.id,
-        module_id: parsed.moduleId,
-        name: parsed.name,
-        public_path: parsed.publicPath,
-        source: parsed.source,
-        status: parsed.status,
-        token: parsed.slug,
-        visits: parsed.visits,
-      },
-      { onConflict: "id" },
-    );
-
-  assertNoSupabaseError(campaignError);
-
-  const { error: deleteFieldsError } = await supabase
-    .from("acquisition_campaign_fields")
-    .delete()
-    .eq("campaign_id", parsed.id);
-
-  assertNoSupabaseError(deleteFieldsError);
-
-  const { error: fieldsError } = await supabase
-    .from("acquisition_campaign_fields")
-    .insert(
-      parsed.fields.map((field) => ({
-        campaign_id: parsed.id,
-        id: field.id,
-        label: field.label,
-        options: field.options,
-        order_index: field.order,
-        placeholder: field.placeholder,
-        required: field.required,
-        type: field.type,
-      })),
-    );
-
-  assertNoSupabaseError(fieldsError);
-
-  return parsed;
+  if (error) {
+    switch (error.code) {
+      case "PT403": throw new CampaignSaveError(403, "Acesso restrito ao superadmin.");
+      case "PT404": throw new CampaignSaveError(404, "Campanha não encontrada.");
+      case "PT409": throw new CampaignSaveError(409, "A campanha mudou. Copie seus ajustes e reabra a campanha.");
+      case "23505": throw new CampaignSaveError(409, "A campanha ou o link já está em uso.");
+      default: throw new Error("Falha ao gravar campanha.");
+    }
+  }
+  return acquisitionCampaignSchema.parse(data);
 }
 
 function valueByField(
@@ -497,6 +461,13 @@ function validateCampaignValues(
   rawValues: Record<string, string>,
 ) {
   const values = normalizeValues(rawValues);
+  if (isBetaCampaign(campaign.slug)) {
+    if (!betaQualification.safeParse(values).success) {
+      throw new Error("Confira o fluxo e a preferência de horário para o Beta.");
+    }
+    values.origem_beta = campaign.source;
+    values.agendamento_beta = "Aguardando confirmação da equipe";
+  }
 
   for (const field of campaign.fields) {
     const value = values[field.id]?.trim() ?? "";

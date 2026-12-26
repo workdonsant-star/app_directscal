@@ -1,0 +1,93 @@
+---
+title: "Decisões de liderança"
+description: "Nível de permissão Líder e registro de decisões a partir dos comentários das tarefas, consolidadas na oferta vinculada."
+---
+
+**Estado** · Demonstração local em `/demo/operacoes/esteiras`, com estado no navegador. No app autenticado, registro e leitura por oferta implementados e testados em laboratório local.
+
+Na demonstração, cada esteira tem uma composição configurável de membros e líderes. O perfil principal começa como Líder e os responsáveis fictícios como Membros. Já funcionam o botão Decisão no comentário, o destaque da decisão na tarefa, o bloqueio de edição e exclusão da decisão e o histórico no painel Decisões da página da oferta. A concessão e remoção do nível Líder estão disponíveis em Configurações da esteira. A substituição de decisões e a preservação da decisão quando a tarefa é excluída permanecem em especificação.
+
+## Regra vigente no app autenticado
+
+O dono configura os participantes. O dono e o líder da esteira de origem podem registrar uma decisão em comentário principal quando têm acesso à oferta ativa. O mesmo líder pode ser membro em outra esteira e ali fica impedido de decidir. Um membro comum pode comentar.
+
+Use **Decisão**, informe o texto e escolha **Registrar decisão**. Ao reabrir a oferta, confira autoria, data e origem, da decisão mais recente à mais antiga. Rebaixar o líder a membro preserva a leitura. Retirar o acesso à origem oculta as decisões daquela esteira para essa pessoa. O dono conserva o histórico.
+
+O registro protegido não admite edição ou exclusão comum. O vínculo permanece na oferta original. A exclusão de itens protegidos é bloqueada. Uma nova decisão é independente. A proposta de marcar uma anterior como substituída ainda exige aprovação. Consulte a [API de operações](/api-operacoes).
+
+## Escopo proposto para evolução
+
+As seções a seguir descrevem o desenho de produto, inclusive auditoria, substituição e exclusão ainda sem liberação. A regra vigente acima prevalece para testes na conta autenticada.
+
+### Objetivo
+
+As decisões sobre uma oferta são tomadas no dia a dia, durante a execução das tarefas, e se perdem no meio das conversas. Esta funcionalidade cria o nível de permissão **Líder**, que tem autoridade para decidir, e permite que o líder marque um comentário como **decisão**. A decisão fica registrada na tarefa em que foi tomada e na oferta vinculada a ela, formando o histórico de decisões da oferta.
+
+## Nível de permissão Líder
+
+| Nível | Pode comentar | Pode registrar decisão |
+| --- | --- | --- |
+| Membro | Sim | Não |
+| Líder | Sim | Sim |
+
+- Líder é um nível de permissão atribuído à pessoa em uma esteira da empresa. Ele não substitui os papéis de acesso existentes (`cliente`, `admin`) descritos em [Acesso e permissões](/acesso-e-permissoes).
+- A concessão e a remoção do nível Líder são feitas por quem administra a empresa.
+- A remoção do nível não altera decisões já registradas. Elas continuam atribuídas à pessoa, com o nível vigente no momento do registro.
+- O servidor valida o nível no momento do registro. Ocultar a opção na interface não é suficiente.
+
+## Comentário de decisão
+
+### Na tarefa
+
+1. Ao escrever um comentário, o líder vê a opção **Registrar como decisão** no campo de comentário.
+2. Com a opção marcada, o comentário é publicado como decisão e recebe destaque visual na conversa, com o rótulo Decisão, autor, data e hora.
+3. A atividade da tarefa recebe a linha "Registrou uma decisão.".
+
+Regras:
+
+- A opção aparece somente para quem tem nível Líder na esteira da tarefa.
+- A decisão é sempre um comentário principal. Respostas podem discutir a decisão, mas não podem ser marcadas como decisão.
+- A opção só fica disponível quando a tarefa está vinculada a uma oferta. Em tarefas sem oferta, o campo informa que é preciso vincular uma oferta para registrar decisões.
+- Uma decisão não pode ser editada nem apagada como um comentário comum. Para mudar o que foi decidido, o líder registra uma nova decisão que substitui a anterior. A anterior permanece no histórico com a marca Substituída e o vínculo para a nova.
+
+### Na oferta
+
+Na demonstração, o histórico fica no painel Decisões da página da oferta, aberta pelo portfólio de Ofertas (ver [Esteiras operacionais](/esteiras)). A oferta vinculada à tarefa passa a ter a seção **Decisões**, em ordem cronológica, da mais recente para a mais antiga. Cada registro mostra:
+
+- O texto da decisão.
+- Quem decidiu, data e hora.
+- A tarefa de origem, com link que abre a tarefa no comentário correspondente.
+- A situação: Vigente ou Substituída.
+
+A oferta é o registro consolidado. O texto da decisão é o mesmo da tarefa, sem cópia editável.
+
+## Casos de borda
+
+- **Tarefa trocada de oferta.** A decisão permanece na oferta em que foi registrada. A tarefa passa a indicar que a decisão pertence a outra oferta.
+- **Tarefa arquivada ou excluída.** A decisão continua na oferta. Se a tarefa for excluída, o link de origem é substituído pela indicação Tarefa excluída e o título da tarefa é preservado no registro.
+- **Oferta excluída.** Ofertas com decisões registradas exigem confirmação explícita antes da exclusão, informando quantas decisões serão perdidas.
+
+## Critérios de aceite
+
+- Uma pessoa sem nível Líder não vê a opção de decisão, e uma tentativa direta de registro é recusada pelo servidor.
+- Um líder registra uma decisão em uma tarefa vinculada à oferta Atlas Essencial e ela aparece em Decisões dessa oferta, com autor, data, hora e link para a tarefa.
+- O link da oferta abre a tarefa de origem com o comentário de decisão em destaque.
+- Tarefas sem oferta não permitem registrar decisão.
+- Uma decisão substituída permanece visível na oferta com a marca Substituída e o vínculo para a decisão vigente.
+- Remover o nível Líder de uma pessoa preserva as decisões que ela registrou.
+- Atribuição e remoção do nível Líder ficam registradas na auditoria da empresa.
+
+## Implementação prevista
+
+- **Permissão.** Nível `lider` por participante da esteira, independente do papel de acesso da organização, a ser validado nas rotas que registram decisões.
+- **Dados.** O comentário recebe o tipo `decision` e uma entidade de decisão vinculada ao comentário, à tarefa e à oferta (`offer_id` fixado no momento do registro), com `superseded_by` para substituições.
+- **Contratos.** Schemas Zod em `src/lib/contracts/` para a criação da decisão e para a lista de decisões da oferta.
+- **Interface.** Opção no compositor de comentários da tarefa, destaque do comentário de decisão e seção Decisões na página da oferta.
+- **Demonstração.** Implementada nas [esteiras](/esteiras) com estado local e papel por esteira: a decisão é um comentário com `decision.offerId` e o histórico é calculado a partir dos comentários.
+
+As operações atuais estão na [referência de operações](/api-operacoes).
+
+## Decisões em aberto
+
+- Quem concede o nível Líder: somente o dono da empresa ou também admins.
+- Se o registro de uma decisão deve notificar o responsável pela oferta, por exemplo pelo Slack.

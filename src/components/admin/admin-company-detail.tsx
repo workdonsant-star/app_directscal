@@ -1,5 +1,6 @@
 "use client";
 
+import { companySpecialistAssignmentSchema } from "@/lib/contracts/admin-operations";
 import { AdminCompanyTabs } from "@/components/admin/admin-company-tabs";
 import { useAppRuntime } from "@/components/app-runtime";
 import { useSpecialists } from "@/components/admin/use-specialists";
@@ -50,6 +51,20 @@ export function AdminCompanyDetail({ context }: { context: AdminCompanyContext }
   const [saveError, setSaveError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState(operations.assignment.updatedAt);
 
+  // A demo restaura o armazenamento após a primeira renderização. Preserve uma seleção em andamento.
+  const source = JSON.stringify([initialSpecialistId, operations.assignment.updatedAt]);
+  const [previousSource, setPreviousSource] = useState(source);
+  if (previousSource !== source) {
+    setPreviousSource(source);
+    if (!saving && specialistId === savedSpecialistId) {
+      setSpecialistId(initialSpecialistId);
+      setSavedSpecialistId(initialSpecialistId);
+      setUpdatedAt(operations.assignment.updatedAt);
+      setFeedback(null);
+      setSaveError(null);
+    }
+  }
+
   const activeSpecialists = adminSpecialists.filter(
     (specialist) => specialist.status === "ativo" && !specialist.archived,
   );
@@ -70,14 +85,23 @@ export function AdminCompanyDetail({ context }: { context: AdminCompanyContext }
         method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ specialistId: specialistId === "unassigned" ? null : specialistId, expectedUpdatedAt: updatedAt }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message ?? "Não foi possível salvar a atribuição.");
-      setSavedSpecialistId(data.assignment.specialistId ?? "unassigned");
-      setUpdatedAt(data.assignment.updatedAt);
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        setSaveError(data?.message ?? "Não foi possível salvar a atribuição.");
+        return;
+      }
+      const parsed = companySpecialistAssignmentSchema.safeParse(data?.assignment);
+      if (!parsed.success || !parsed.data.updatedAt || parsed.data.updatedAt === updatedAt ||
+        parsed.data.specialistId !== (specialistId === "unassigned" ? null : specialistId)) {
+        setSaveError("Não foi possível confirmar a atribuição. Atualize a página.");
+        return;
+      }
+      setSavedSpecialistId(parsed.data.specialistId ?? "unassigned");
+      setUpdatedAt(parsed.data.updatedAt);
       setFeedback("Atribuição salva.");
       router.refresh();
-    } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Não foi possível salvar a atribuição.");
+    } catch {
+      setSaveError("Não foi possível salvar a atribuição.");
     } finally { setSaving(false); }
   }
 
@@ -131,7 +155,11 @@ export function AdminCompanyDetail({ context }: { context: AdminCompanyContext }
             value={specialistId}
             items={selectItems}
             onValueChange={(value) => {
-              if (typeof value === "string") setSpecialistId(value);
+              if (typeof value === "string") {
+                setFeedback(null);
+                setSaveError(null);
+                setSpecialistId(value);
+              }
             }}
           >
             <SelectTrigger id="company-specialist" className="w-full">

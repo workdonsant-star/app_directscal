@@ -12,6 +12,7 @@ const supabaseMock = vi.hoisted(() => ({
     },
   ],
   tablesRead: [] as string[],
+  denyModules: false,
 }));
 
 vi.mock("@/lib/auth/access-snapshot", () => ({ getUserAccessSnapshot: vi.fn(async () => null) }));
@@ -29,6 +30,7 @@ vi.mock("@/lib/supabase/server", () => ({
         eq() {
           return this;
         },
+        in() { return this; },
         order() {
           return this;
         },
@@ -38,7 +40,7 @@ vi.mock("@/lib/supabase/server", () => ({
               table === "organization_members"
                 ? supabaseMock.memberships
                 : [],
-            error: null,
+            error: table === "organization_module_access" && supabaseMock.denyModules ? {code: "42501",message:"permission denied for table organization_module_access"} : null,
           });
         },
         select() {
@@ -52,6 +54,7 @@ vi.mock("@/lib/supabase/server", () => ({
 import {
   getAccessibleOrganizationIdsForUser,
   userCanAccessModule,
+  getEnabledModuleIdsForUser,
   userCanAccessOrganization,
 } from "@/lib/auth/authorization";
 
@@ -72,6 +75,19 @@ describe("customer role authorization", () => {
     });
 
     expect(supabaseMock.tablesRead).not.toContain("organizations");
+  });
+
+  it("recusa a consulta direta e a lista quando o acesso aos módulos falha", async () => {
+    const global = supabaseMock.memberships.shift()!;
+    try {
+      expect(await userCanAccessModule(superadminUserId, "module_omdx")).toBe(true);
+      supabaseMock.denyModules = true;
+      await expect(userCanAccessModule(superadminUserId, "module_omdx")).rejects.toThrow("verificar os módulos");
+      await expect(getEnabledModuleIdsForUser(superadminUserId)).rejects.toThrow("verificar os módulos");
+    } finally {
+      supabaseMock.memberships.unshift(global);
+      supabaseMock.denyModules = false;
+    }
   });
 
   it("denies customer organizations and modules to a superadmin", async () => {

@@ -3,7 +3,7 @@ import { DemoShell } from "@/components/demo/demo-shell";
 import "./demo-portraits.css";
 
 export const metadata: Metadata = {
-  title: "Vertex Logistics — DirectScal Demo",
+  title: { absolute: "Vertex Logistics — Symbach Demo" },
   robots: { index: false, follow: false },
 };
 

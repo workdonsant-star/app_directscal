@@ -43,7 +43,7 @@ export function contradictsReportedCompletion(reply: string) {
 }
 
 export function buildManualFollowupQuestion(input: { title: string; action: string; assetTitle: string; runId: string }) {
-  return `Vamos acompanhar o action point *${input.title}*.\n\nAtivo vinculado: ${input.assetTitle}.\nO que foi combinado: ${input.action}\n\nO que você conseguiu fazer até agora? Conte o que foi executado, o que falta e qualquer bloqueio. Se houver um registro ou documento, indique qual é. Use *Responder na thread* desta mensagem para vincular seu relato a este action point. Seu relato será registrado como informação declarada e poderá ser revisado pela operação.\n\nReferência: ${input.runId}`;
+  return `Vamos acompanhar a rotina *${input.title}*.\n\nAtivo vinculado: ${input.assetTitle}.\nO que foi combinado: ${input.action}\n\nO que você conseguiu fazer até agora? Conte o que foi executado, o que falta e qualquer bloqueio. Se houver um registro ou documento, indique qual é. Use *Responder na thread* desta mensagem para vincular seu relato a esta rotina. Seu relato será registrado como informação declarada e poderá ser revisado pela operação.\n\nReferência: ${input.runId}`;
 }
 
 export function manualFollowupPrompt(input: { title: string; action: string; question: string; history: ManualFollowupTurn[]; reply: string }) {

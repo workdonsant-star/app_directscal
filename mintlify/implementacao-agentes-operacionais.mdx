@@ -1,0 +1,283 @@
+---
+title: "Arquitetura dos agentes operacionais"
+description: "Infraestrutura existente do agente de rotinas e extensão para o agente de gestão de projetos."
+---
+
+Esta referência técnica acompanha o [catálogo de agentes](/agentes). O Gestor de projetos compartilha a infraestrutura de rotinas para contatos individuais. A homologação externa continua pendente.
+
+## Estrutura existente
+
+| Responsabilidade | Implementação da gestão de rotinas |
+| --- | --- |
+| Agenda e execução | Supabase Cron e `src/lib/data/manual-action-point-schedule.ts` determinam a ocorrência periódica das rotinas manuais. `startManualActionPointFollowup` também permite iniciar o acompanhamento pela operação. |
+| Contexto do item | `src/lib/data/manual-action-point-followups.ts` carrega a rotina, a versão do ativo, o responsável, a instalação Slack e as perguntas anteriores. |
+| Geração e interpretação | `src/lib/agent/follow-up/manual-follow-up-question-provider.ts`, `manual-follow-up-provider.ts`, `manual-follow-up.ts` e `manual-follow-up-chat.ts` geram perguntas, interpretam relatos e respondem dúvidas com o ativo vinculado. |
+| Integração Slack | `src/lib/integrations/slack.ts` autentica a instalação, consulta pessoas, abre a conversa privada, envia mensagens e recupera o histórico da thread. |
+| Recebimento e roteamento | `src/app/api/integrations/slack/events/route.ts` persiste eventos elegíveis. `src/lib/integrations/slack-delivery.ts` resolve o domínio da resposta, chamando `prepareManualActionPointReply`, `prepareRoutineReply` ou `prepareSlackQuestion`. |
+| Persistência e rastreabilidade | `app_private.manual_action_point_followups` e `app_private.manual_action_point_reports` vinculam o acompanhamento à rotina, à empresa, ao responsável e ao evento Slack. A ocorrência agendada possui chave única por rotina e slot. |
+| Acordos e contatos governados | `src/lib/data/routine-contact-data-source.ts`, `src/lib/integrations/routine-contacts.ts` e `routine-replies.ts` implementam o fluxo de acordos versionados, políticas de contato, ciclos e confirmação de relatos, com fila durável. |
+
+No acompanhamento manual, a pergunta inicial usa o título da rotina, a prática combinada e as perguntas recentes. Quando o líder pede orientação, o fluxo consulta a versão publicada do ativo vinculado. As respostas são identificadas pelo vínculo entre empresa, workspace, pessoa, canal e thread. O agente classifica o relato em estados previstos pelo contrato de `manual-follow-up.ts`. Conclusão integral declarada pode ser registrada diretamente como relato; outros relatos conclusivos têm resumo confirmável. Dúvidas e informação inconclusiva seguem caminhos próprios.
+
+O fluxo de acordos versionados possui agenda e políticas específicas, incluindo restrição de contatos e revalidação antes do envio. O processamento das respostas Slack é persistido antes da confirmação HTTP. O envio com resultado incerto exige conciliação e jamais deve produzir uma segunda mensagem automaticamente.
+
+## Referência das operações HTTP existentes
+
+### Rotinas cadastradas pela operação
+
+As três operações abaixo estão em `src/app/api/admin/companies/[id]/action-points/route.ts`. O parâmetro `id` identifica a empresa, e a autenticação exige sessão definitiva com o papel global `superadmin`. Respostas usam JSON e `Cache-Control: no-store`. Os contratos de cadastro e retorno estão em `src/lib/contracts/admin-company-action-points.ts`.
+
+| Método e rota | Entrada | Sucesso | Erros pertinentes |
+| --- | --- | --- | --- |
+| `GET /api/admin/companies/[id]/action-points` | ID da empresa. | 200 com `items`, `assets`, `leaders` e `slackConnected`. Inclui acompanhamento e relatos disponíveis. | 401 sem sessão, 403 sem permissão, 400/404 em erro de domínio, 500 em falha interna. |
+| `POST /api/admin/companies/[id]/action-points` | JSON conforme `adminCompanyActionPointInputSchema`: ID UUID, revisão esperada, título, ativo, líder Slack, prazo, frequência, dias da semana, horário, início da recorrência, motivo, ação e continuidade. A agenda recorrente exige dias, horário e início. | 200 com `id` da rotina salva. | 400 entrada inválida, 401/403 acesso, 404 registro ausente, 409 conflito, 500 falha interna. |
+| `PUT /api/admin/companies/[id]/action-points` | JSON estrito de `manualFollowupInputSchema` com `actionPointId` UUID, `expectedUpdatedAt` ISO com fuso e `previousFollowupId` UUID ou null. | 200 com `id` do acompanhamento e `status: "enviado"`. Inicia contato explícito pelo Slack. | 400 entrada inválida, 401/403 acesso, 404 rotina ausente, 409 conflito ou pré-requisito de envio indisponível, 500 falha interna. |
+
+Exemplo fictício de corpo para iniciar acompanhamento de uma rotina cadastrada:
+
+```json
+{
+  "actionPointId": "550e8400-e29b-41d4-a716-446655440000",
+  "expectedUpdatedAt": "2026-12-25T09:00:00.123456-03:00",
+  "previousFollowupId": null
+}
+```
+
+Copie `updatedAt` do GET sem arredondar e use o ID de `followup` ou null na primeira tentativa. Exemplo de sucesso do PUT, com dados fictícios, para `company_550e8400-e29b-41d4-a716-446655440001`:
+
+```json
+{ "id": "550e8400-e29b-41d4-a716-446655440002", "status": "enviado" }
+```
+
+A reserva exige a migração `20261225205500_manual_followup_reservation.sql` antes de atualizar o servidor. A RPC privada `reserve_manual_followup` bloqueia a rotina, confere a publicação e, para testes manuais, revalida o papel e o último ciclo. O destinatário vem da rotina bloqueada. Divergência ou entrega incerta retorna 409 antes de abrir a conversa. Releia o GET e confira o estado antes de decidir por outro teste. A agenda usa a mesma reserva com autor nulo e unicidade por ocorrência. O contrato HTTP da agenda permanece igual. Validação local em banco descartável com transporte simulado. Homologação Slack pendente.
+
+### Revalidação antes do envio
+
+Em `POST /api/internal/slack-deliveries`, o consumidor consulta a instalação sem fallback de ambiente ao reservar e antes de registrar o início do envio, inclusive na recuperação de resposta preparada. Confere equipe do evento, empresa e identidade do bot. Aceita credencial renovada somente para o mesmo bot identificado. Uma falha de leitura anterior ao envio admite nova tentativa limitada pela fila. Revogação e divergência de identidade geram `instalacao_indisponivel` sem repetição automática. O retorno `{"processed":true}` indica processamento, inclusive quando o contato foi interrompido.
+
+No PUT de Action Points, a consulta por empresa não fornece o identificador do bot. Após abrir a DM, troca de equipe ou credencial, revogação ou falha de leitura registra `falhou` e devolve 409 com `{"message":"Não foi possível confirmar a conexão com o Slack. Revise a instalação antes de iniciar outro teste."}`. A agenda contabiliza esse 409 em `skipped` e preserva a reserva.
+
+O adaptador de envio exige HTTP de sucesso, `ok` igual a true, o mesmo canal e `ts` textual como `123.456`. Recibo incompatível produz `envio_sem_confirmacao` e estado `incerto`. Na rotina manual isso gera 409 e bloqueia as próximas ocorrências. Entradas, respostas e contratos Zod existentes permanecem compatíveis. As verificações são anteriores à chamada externa e não constituem uma transação com o Slack.
+
+### Confirmação do destinatário antes da postagem
+
+O adaptador usa o token de bot da instalação em `Authorization: Bearer`. As duas operações externas abaixo foram testadas localmente com transporte simulado. A homologação em workspace autorizado continua pendente.
+
+| Operação | Entrada fictícia e escopo | Confirmação exigida |
+| --- | --- | --- |
+| [GET users.info](https://docs.slack.dev/reference/methods/users.info/) | `?user=U1`, `users:read` | HTTP 200, `ok: true` e perfil elegível com `user.id` igual a `U1`. Uma identidade diferente retorna pessoa indisponível. |
+| [POST conversations.open](https://docs.slack.dev/reference/methods/conversations.open/) | `{"users":"U1","return_im":true}`, `im:write` | Abre ou recupera uma conversa privada. HTTP 200 e, por exemplo, `{"ok":true,"channel":{"id":"D1","is_im":true,"user":"U1"}}`. A operação não posta mensagens. |
+
+`slackDirectConversationSchema` em `src/lib/contracts/slack-delivery.ts` valida o retorno da abertura. O adaptador compara o destinatário com a pessoa consultada. Uma resposta de sucesso sem comprovação suficiente impede o envio. Em rotinas e projetos, a recuperação de uma resposta preparada repete essa consulta antes de reservar cota e exige o canal salvo. Em caso de divergência a fila registra `contexto_indisponivel` sem nova tentativa automática. HTTP 429 na abertura respeita `Retry-After`. Falha de rede nessa etapa admite nova tentativa pela fila. Credencial revogada ou escopo ausente exige correção.
+
+O PUT de Action Points manuais conserva a reserva e responde 409 se a conversa não puder ser aberta. O consumidor interno mantém o contrato HTTP. Nenhuma alteração no formato persistido. A verificação cobre contatos iniciados pelo agente. Respostas às mensagens recebidas seguem o canal do evento.
+
+### Agenda, entrega e integração Slack
+
+| Método e rota | Autenticação e entrada | Sucesso | Erros pertinentes |
+| --- | --- | --- | --- |
+| `GET /api/internal/manual-action-points` | HMAC SHA-256 com `CRON_SECRET`, cabeçalhos `x-directscal-cron-timestamp` e `x-directscal-cron-signature`, sem corpo. | 200 com `sent`, `skipped` e `failed`. Verifica ocorrências devidas e inicia contatos. | 401 assinatura inválida ou ausente, 503 falha de consulta ou processamento. |
+| `POST /api/internal/routine-contacts` | Bearer `SLACK_DELIVERY_WORKER_SECRET`, sem parâmetros ou corpo necessário. | 200 com `checked`, `ensured`, `failed` e `reminders` (objeto com os três contadores). Agenda contatos e lembretes elegíveis. | 401 credencial ausente ou inválida, 503 indisponibilidade. |
+| `POST /api/internal/slack-deliveries` | Mesmo Bearer do consumidor durável, sem parâmetros ou corpo necessário. | 200 com `processed` booleano. Processa uma entrega quando disponível. | 401 credencial ausente ou inválida, 503 indisponibilidade. |
+| `POST /api/integrations/slack/events` | Corpo original JSON assinado pelo Slack. | 200 com desafio de verificação ou `ok: true`. Persiste evento elegível antes de reconhecer o recebimento; também trata revogação. | 400 payload inválido, 401 assinatura inválida, 503 falha de persistência. |
+| `POST /api/integrations/slack/interactions` | Corpo formulário com `payload` JSON, assinatura Slack. | 200 sem corpo. Enfileira confirmação de rotinas ou trata feedback da consulta. | 400 payload inválido, 401 assinatura inválida, 503 falha de persistência. |
+
+Os contratos relacionados estão em `src/lib/contracts/slack-delivery.ts` (`slackQuestionSchema`, `routineContactContextSchema`, `slackDeliveryJobSchema`, `slackReplySchema`), `routine-contacts.ts` e `routine-replies.ts`. Os segredos dos workers e instalações permanecem no servidor. O cron das rotinas manuais tem periodicidade prevista de cinco minutos e horário de Brasília. A ativação da agenda e dos demais consumidores depende da configuração de cada ambiente.
+
+## Projetos autenticados
+
+A migração 20261223202000 reaproveita slack_delivery_jobs e amplia a FK de reservas diárias para os jobs da fila. A agenda, o preparo e o despacho verificam organização, pessoa vinculada, setor ativo, política, etapas e versões. O despacho usa a mesma trava e orçamento de rotinas. A resposta em DM exige lease, identidade, canal e thread do envio confirmado. project_reply usa comandos explícitos, exige confirmação posterior à entrega da proposta e bloqueia a tarefa. O comentário, evento, avanço opcional e recibo são atômicos. A identidade técnica do agente termina em 0008. Silêncio não registra execução. Instalação com users:read, im:write, im:history e chat:write. Aplicar o banco antes do worker. Sem cron ou Slack externo ativado nos testes.
+
+Em `tests/unit/project-contacts.test.ts`, duas entregas da mesma série usam threads distintas. O cenário confirma primeiro o relato da tarde, repete o evento de entrada e cruza o horário de entrega com o comentário e seu evento de criação. Verifica ainda a suspensão entre proposta e confirmação e o bloqueio do relato antigo após uma mudança de etapa. O teste usa PostgreSQL descartável e transporte simulado. Nenhum contrato HTTP mudou nesta validação.
+
+### API e contratos
+
+Contratos project-contacts.ts, slack-delivery.ts e slack-delivery-page.ts em src/lib/contracts. Testes project-contacts em unit e e2e. Implementação validada localmente.
+
+O painel envia `X-Agent-Scope` do catálogo no GET e no POST de `/api/operations/project-contacts`, inclusive para cancelar e suspender. O cabeçalho é opcional para clientes anteriores. O servidor deriva o escopo da empresa e do usuário autenticado, compara antes da RPC e devolve o valor nas respostas 200. Escopo divergente gera 409 antes de consultar ou modificar a agenda. O corpo segue `agentSessionConflict` em `src/lib/contracts/local-agents.ts`, por exemplo `{"code":"session_changed","message":"A sessão mudou. Recarregue a página."}`. A conferência complementa a autorização de dono. Validado com sessões locais de duas empresas, sem transporte externo.
+
+- `GET /api/operations/project-contacts` sem parâmetros, sessão definitiva de dono. Retorna 200 com tasks (tarefas atribuídas, abertas e disponíveis) e contacts (histórico, agenda e situação). Exemplo vazio `{"tasks":[],"contacts":[]}`.
+- `POST /api/operations/project-contacts` com mesma sessão e resposta. Para agendar, envie `{"action":"schedule","itemId":"00000000-0000-4000-8000-000000000001","version":1,"boardVersion":1,"target":null,"escalate":true,"scheduledAt":"2027-01-05T12:00:00Z","question":"Como está a entrega?"}`. target pode ser o UUID da próxima etapa não conclusiva. Para cancelar use `{"action":"cancel","id":"00000000-0000-4000-8000-000000000002"}`. Respostas privadas, falhas com message, 400 dados inválidos, 401 sem sessão, 403 sem vínculo ou elegibilidade, 409 conflito, 415 mídia e 503 indisponibilidade.
+- Para autorizar a série, o dono usa o mesmo `POST /api/operations/project-contacts` em JSON com `{"action":"repeat","itemId":"00000000-0000-4000-8000-000000000001","version":1,"boardVersion":1,"target":null,"escalate":false,"routineId":"initial","catalogRevision":0,"exceptions":["2030-01-08"]}`. Até 60 datas ISO distintas. O servidor resolve o texto da rotina de projetos ativa pela revisão do catálogo e exige até 280 caracteres com impedimentos. Para suspender, envie `{"action":"stop","id":"00000000-0000-4000-8000-000000000003"}` com o identificador da série. Mesmas permissões e erros do avulso, incluindo 409 para revisão antiga ou série ativa duplicada.
+- GET e POST retornam 200 com `projectSettings`, por exemplo `{"tasks":[],"contacts":[{"id":"00000000-0000-4000-8000-000000000002","title":"Revisão","scheduledAt":"2030-01-07T13:00:00Z","state":"agendado","scheduleId":"00000000-0000-4000-8000-000000000003","active":true,"routine":"Acompanhamento de tarefas"}]}`. No avulso, scheduleId e routine são nulos e active é falso.
+- A migração local `20261225160647_project_contact_schedules` preserva avulsos e grava um próximo horário por série em Brasília. A chave por empresa, série e instante impede duplicação. Mudar a rotina em `POST /api/operations/agents` invalida a série na mesma transação, sem mudar o contrato de agentes. O consumo revalida versão, vínculo, autorização, janela e cotas. O pedido pendente vence no próximo horário ou na mudança do dia. Após interrupção, só o horário mais recente do dia pode entrar na fila. Sem ativação remota.
+- `POST /api/internal/routine-contacts` conserva autenticação e entradas descritas acima. A resposta 200 inclui projects, por exemplo `{"checked":0,"ensured":0,"failed":0,"reminders":{"checked":0,"ensured":0,"failed":0},"projects":1}`. Enfileira até 25 contatos vencidos. O webhook e o worker mantêm os contratos de transporte.
+- `GET /api/admin/companies/[id]/slack-deliveries` para superadmin com sessão sem pendências, empresa como company_UUID e cursor opcional. Lista até 100 recibos sem conteúdo e nextCursor, por exemplo `{"items":[],"nextCursor":null}`. source aceita projeto. 200 leitura, 400 cursor, 401 sessão, 403 acesso, 404 empresa inválida, 500 falha. Sem efeitos.
+
+### Demonstração local existente
+
+O componente ProjectContacts compartilhado com o painel usa `nextProjectContact` em `routine-calendar.ts` para prever o primeiro horário. A simulação reutiliza o cálculo ao confirmar. A busca descarta dias civis de Brasília antes de percorrer os horários e considera uma semana adicional por data excluída, até o limite de 60 datas do contrato. O formulário recalcula a cada 15 segundos, ao recuperar foco e ao alterar datas. O PostgreSQL calcula a ocorrência efetiva com `next_project_slot` na autorização. O navegador exibe `scheduledAt` em Brasília quando existe `scheduleId` e na hora local para avulsos. Sem alteração de API, contrato Zod ou migração.
+
+`GET /api/internal/demo-task-followup` expõe o recibo do teste local, conforme `demoTaskFollowupTestReceiptSchema` em `src/lib/data/demo/demo-task-followup-test.ts`. A operação exige ambiente de desenvolvimento, hostname local e a configuração `SYMBACH_TASK_FOLLOWUP_TEST_FILE`. Sem corpo ou parâmetros, retorna 404 quando indisponível, 204 enquanto não há recibo válido e 200 com um UUID, `taskId`, `askedAt`, `repliedAt` e `status`. O cenário está restrito à tarefa fictícia `t6` e à etapa Em revisão.
+
+Com a consulta local habilitada, `src/components/demo/demo-shell.tsx` lê esse recibo e `applyDemoTaskFollowupTest` aplica o status, o comentário do agente e a atividade ao estado da demonstração. A repetição do recibo conserva o efeito único, e tarefas arquivadas ou excluídas ou etapas removidas são desconsideradas. O recibo é lido de um arquivo local e a API permanece restrita ao desenvolvimento.
+
+Os critérios de aceite da evolução para operação real estão na página [Agente de gestão de projetos](/agente-gestao-projetos). Antes de homologar, validar diálogo contextual, autorização, atualização consistente da tarefa, reentrada do mesmo evento e isolamento entre empresas, além do comportamento de rotinas já existente.
+
+## Configuração dos agentes
+
+Para o dono e na demo de cliente, `AppSidebar` mantém um único link Agentes em Configurações, após Relatórios, com o ícone `Sparkle`. A seleção mantém o link ativo. O teste `project-routines.spec.ts` verifica a entrada única e a abertura e o fechamento dos dois gestores na mesma página.
+
+A página `/agentes` exige sessão definitiva e `canManageOrganization`. A demo usa `/demo/agentes` com `DemoHeaderControls`. O parâmetro opcional `agente` aceita `projetos`, `rotinas` ou o UUID de um agente cadastrado no escopo atual. Ausente, repetido ou desconhecido, exibe apenas a tabela. Os antigos caminhos com sufixo `/projetos` ou `/rotinas` redirecionam para a seleção equivalente em cada ambiente. A demo usa localStorage. No painel, a chave anterior por usuário e nome da empresa serve apenas à importação explícita. Esse armazenamento local não oferece isolamento de segurança em navegadores compartilhados.
+
+As tabelas usam `Table variant="operational" density="compact"` como na Lista das esteiras. **Novo** valida nome e função com `localAgentInput` em `src/lib/contracts/local-agents.ts`. O catálogo local em `symbach:agents:<escopo>:catalog` usa `localAgents` com UUIDs únicos. Nomes repetidos são recusados sem distinguir maiúsculas. Falha de leitura bloqueia o cadastro para preservar os dados. Cada agente local começa sem rotinas e usa o editor de acompanhamento de rotinas. Reiniciar a demo remove apenas as chaves de agentes com prefixo `symbach:agents:demo:` neste módulo.
+
+Em `src/lib/contracts/local-agents.ts`, o contrato Zod `agentRoutines` valida a lista de cada agente com IDs únicos. Cada item inclui nome obrigatório de até 100 caracteres, dias da semana (segunda = 0), horários em formato HH:mm, pergunta de até 280 caracteres e as opções de impedimentos e confirmação. Ao ler a preferência antiga, o componente mantém os campos em uma linha inicial. Na demo a primeira gravação salva a lista na mesma chave. A edição usa o ID e atualiza a tabela após gravar com sucesso. As chaves de projetos e rotinas permanecem independentes.
+
+Nos dois gestores, `AgentEditor` agrupa os controles de `blockers` e `confirm` com os dias e o horário antes da pergunta inicial, na criação e na edição. A prévia lê `draft.question` antes de salvar e exibe a pergunta após uma frase de contexto. No Gestor de rotinas, o contexto usa o nome em edição e a confirmação se refere ao registro do relato. A pergunta adicional depende de `draft.blockers`.
+
+Nos dois gestores, `routine.times` é uma lista não vazia de horários únicos para os mesmos dias. O Zod valida e ordena a lista ao salvar. O editor distribui os campos lado a lado com quebra automática. Adicionar continua disponível com campos vazios ou duplicados. O contador considera apenas horários distintos preenchidos e o salvamento exige todos os campos válidos. A prévia ordena os valores preenchidos sem mudar a posição dos campos em edição. A leitura converte o antigo `time` em uma lista unitária tanto para o objeto inicial quanto para cada rotina de uma coleção anterior.
+
+O campo `active` usa `z.boolean().default(true)` para preservar a compatibilidade com listas anteriores. O clique na linha abre o editor da rotina. O botão do nome e a chave tratam seus próprios eventos para evitar a abertura do painel ao alternar o estado. O Switch grava por ID no catálogo correspondente antes de atualizar a tabela. Se a gravação falhar, a chave mantém o estado anterior e a página exibe um aviso. O campo filtra os modelos de projetos disponíveis. A ativação não agenda contatos.
+
+Na demo, `AgentSettings` assina mudanças de armazenamento e relê a lista antes de gravar. Uma versão divergente da rotina em edição mantém o rascunho aberto. Dados ilegíveis bloqueiam a substituição local. A verificação entre abas não é transacional.
+
+No app, `ProjectContacts` recebe apenas rotinas ativas. Ao aplicar uma delas, `nextProjectContact` em `routine-calendar.ts` busca o primeiro minuto futuro de hoje até o mesmo dia da semana seguinte em `America/Sao_Paulo`. O formulário conserva o instante original até a edição da hora local. A pergunta pode incluir `blockerQuestion` e exige redução manual se exceder 280 caracteres. O comando `schedule` mantém o pedido avulso. O formulário compartilhado usa um simulador em memória na demo.
+
+O teste `tests/e2e/project-routines.spec.ts` verifica nos dois agentes a separação das listas, a conversão do formato anterior, os bloqueios por falta de nome ou dias, a criação, a edição e a persistência da ativação por rotina após recarga, além da inclusão, validação e remoção de horários. Não há mudanças em operações HTTP, políticas de contato, banco ou Slack.
+
+## Homologação local de rotinas
+
+A verificação de 25 de dezembro de 2026 executou 177 testes em 32 arquivos com dependências simuladas. Não houve mensagem externa, alteração de ambiente remoto ou mudança de API.
+
+| Cenário | Evidência local |
+| --- | --- |
+| Segunda às 09h de Brasília, nova leitura às 09h03 e repetição | manual-action-point-schedule e manual-action-point-question-send conferem a janela e uma só inserção para o horário. |
+| Instalação revogada, equipe divergente, pessoa inativa ou versão publicada alterada | slack-delivery e manual-action-point-question-send bloqueiam a entrega. |
+| Janela ou cota alterada durante a preparação | slack-delivery revalida a política dos acordos antes da mensagem. A pergunta manual tem fluxo separado. |
+| Dúvida sem fonte, ambiguidade e bloqueio | manual-follow-up-chat, routine-replies e routine-reply-parser verificam recusa, esclarecimento e classificação. |
+| Confirmação e silêncio | routine-replies vincula a confirmação ao processamento autorizado. O teste de ocorrência sem resposta termina em enviado, sem registro de execução. |
+| Falta de confirmação de transporte | slack-delivery e manual-action-point-question-send impedem repetição cega, inclusive na tentativa agendada seguinte. |
+
+```bash
+npm test -- tests/unit/slack- tests/unit/routine- tests/unit/manual- tests/unit/admin-routines tests/unit/action-point-follow-up tests/unit/management-asset-indexer tests/unit/asset-agent-grader
+```
+
+Em homologação externa, conferir o workspace e a pessoa de teste, a revisão publicada, as permissões do aplicativo, a instalação ativa, a configuração do provedor, o segredo e a assinatura do cron, a janela, a cota e o consumidor de fila. Fazer a conferência de unicidade no banco e correlacionar o recibo com a thread. Testar revogação e transporte incerto com falhas controladas antes de autorizar uma nova execução. Não usar destinos de clientes.
+
+### Conversa da VSL na apresentação
+
+`DemoProjectDialogue` usa apenas o estado da demo. Cada conversa recebe um UUID. A confirmação verifica perfil principal, liderança, disponibilidade e alterações da tarefa desde o início. A proposta sem avanço anexa comentário e atividade. Com permissão, o recibo validado por `demoTaskFollowupTestReceiptSchema` passa por `applyDemoTaskFollowupTest` e mantém o identificador comum do comentário e do movimento. A conversa se encerra ao recarregar. O histórico salvo permanece na tarefa até o reinício da demo. O aviso de silêncio é local e temporário. Sem alteração de APIs, fila ou credenciais.
+
+### Catálogo da empresa
+
+`CompanyAgentSettings` monta o mesmo `AgentSettings` da demo com o catálogo retornado pela [API de operações](/api-operacoes#perfis-e-rotinas-de-agentes). Falha de leitura bloqueia a edição. O escopo da sessão vincula a leitura e a gravação ao usuário e à organização. Não há sincronização em tempo real. Um conflito mantém o rascunho aberto e exige recarga.
+
+A migração `20261225155538_company_agent_profiles.sql` cria uma linha privada por organização com revisão, JSONB, responsável técnico pela última atualização e instante. A RPC invoker `agent_profiles` exige vínculo de dono a cada chamada, bloqueia por organização e compara a revisão na transação. RLS habilitada, acesso apenas do serviço. O servidor determina os UUIDs dos novos perfis e preserva as identidades nativas. A importação guarda a chave de origem por ator e empresa no mesmo catálogo. O cliente só recebe seus identificadores de origem. O navegador anterior é uma fonte de entrada, sem garantia de autoria. Os nomes antigos de empresa não são pesquisados.
+
+Os cenários **Agente personalizado** de `work-pipelines.spec.ts` verificam segunda sessão, outro dono, membro, empresa diferente, conflito, desativação e repetição da importação. A homologação externa permanece pendente.
+
+### Revisão dos perfis locais na demo
+
+`DemoAgents` restringe o catálogo ao perfil principal da apresentação. `AgentDialog` em `agent-settings.tsx` captura a revisão ao abrir, relê o catálogo antes de salvar e conserva o UUID. `localAgents` em `src/lib/contracts/local-agents.ts` assume `active=true` e `revision=0` nos registros anteriores. A edição incrementa a revisão e preserva a chave das rotinas. Desativar oculta a configuração inclusive quando o UUID permanece na URL.
+
+A Web Locks API serializa a escrita por chave do catálogo quando disponível. Sem ela, a releitura detecta revisões já salvas, mas duas escritas simultâneas podem competir. `work-pipelines.spec.ts` cobre o conflito no Chromium. São controles de apresentação no navegador. A demonstração não chama a API do catálogo nem o Slack.
+
+## Ensaio local de autorização por etapa
+
+A [API de Evolução](/api-operacoes#evolucao-empresarial) confere o saldo antes de autorizar e antes de executar. O grupo `plano pareado` em `tests/unit/work-pipelines.test.ts` compara as transições da demo às da API em PostgreSQL descartável. Seis casos concluíram, incluindo interrupções e nova autorização. Outros seis bloquearam a execução por revogação, cancelamento, mudança de destinatário, expiração, falta de saldo ou remoção do acesso. Repetir uma revisão consumida não gerou outro efeito. Esse ensaio cobre estados simulados. O custo real, o trabalho do operador e a entrega externa continuam sem medição.
+
+### Recuperação após falha de gravação ou de resposta
+
+Em 25/12/2026, o grupo `recuperação do plano` em `tests/unit/work-pipelines.test.ts` exercitou o POST e o GET existentes de Evolução em PostgreSQL descartável. O teste injeta a falha entre a leitura da revisão e a resposta da gravação. O operador simulado relê o histórico antes de decidir sobre uma nova tentativa. Não existe retomada automática neste ensaio.
+
+| Falha em consulta, preparo ou envio simulado | Resultado nos três casos |
+| --- | --- |
+| Transporte antes da gravação | 503 com revisão intacta. Uma nova tentativa com a permissão vigente executou a etapa. |
+| Resposta perdida após gravar | 503 com uma revisão adicional. Repetir a revisão anterior retornou 409. |
+| Cancelamento após falha | O cancelamento impediu execução tanto com a revisão nova quanto com a antiga. |
+| Remoção do destinatário entre leitura e gravação | 403 na gravação. O operador simulado cancelou o plano. |
+
+Seis retomadas terminaram com três autorizações e quatro créditos por plano. Seis cancelamentos conservaram apenas os créditos já consumidos. Não houve etapa duplicada nem avanço sem permissão. Manter a supervisão até comparar o trabalho humano e a qualidade da entrega com uma ferramenta autorizada. O ensaio não alterou APIs nem contratos.
+
+## Administração global de motores
+
+A rota `/admin/motores-de-ia` lê o catálogo diretamente no servidor. `?conexoes=1` abre a configuração geral. O catálogo é independente das credenciais e do motor usado hoje nas execuções. A demo usa o mesmo componente com persistência local e sem acesso à API.
+
+### API de motores
+
+Todas as operações de `/api/admin/ai-providers` exigem sessão Auth.js definitiva de superadmin global, sem convite ou aquisição pendente. Acesso negado retorna 403, corpo inválido retorna 400, revisão divergente retorna 409 e falhas de integração ou leitura retornam 502 com mensagem controlada. Em conflito, recarregue antes de tentar outra alteração. As entradas são JSON estrito. Veja `src/lib/contracts/ai-catalog.ts` e `src/app/api/admin/ai-providers/route.ts`.
+
+| Operação | Entrada e efeito | Resposta 200 |
+| --- | --- | --- |
+| GET | Sem corpo ou parâmetros, consulta as três conexões | `providers` com provider, revision, name, model, configured, keySource (painel, servidor ou null) e selected. Sem chaves |
+| GET ?catalog=1 | Sem corpo, lê o planejamento global | Objeto com revision, engines e assignments |
+| PATCH | Substitui o catálogo pela revisão esperada. Até 30 modelos com UUID único, nome de até 100 caracteres e identificador de até 120. Cada etapa aceita null ou UUID disponível | Catálogo com novo UUID de revisão |
+| POST | provider, model e apiKey opcional. Aceita select opcional sem efeito. Valida o modelo e gera resposta com fonte fictícia. Pode gerar custo. Não persiste | `{"ok":true}` |
+| PUT | Campos do POST mais versions obrigatório. Valida metadados, cifra a chave nova ou preserva a anterior. select verdadeiro troca o motor geral | Mesmo formato do GET de conexões |
+| DELETE | provider e versions. Remove o registro do painel e mantém as variáveis de ambiente | Mesmo formato do GET de conexões |
+
+Exemplo de GET com `?catalog=1` e corpo para PATCH. Use o valor de revision recebido. O nome google no catálogo corresponde a gemini nas conexões.
+
+```json
+{
+  "revision":"d95e612d-4471-4dfd-8db7-07edf51e3449",
+  "engines":[{"id":"f2ed8b6a-3b90-446e-bf46-9d317ee145c7","name":"Conversa","provider":"google","model":"modelo-local","enabled":true}],
+  "assignments":{"planner":null,"conductor":"f2ed8b6a-3b90-446e-bf46-9d317ee145c7","classifier":null}
+}
+```
+
+Exemplo de um elemento de providers. O cliente monta versions com a revisão de cada provedor no GET. Null indica ausência de registro no painel.
+
+```json
+{"provider":"openai","revision":"59f577d9-fcd4-46c7-b930-4c567085d47d","name":"OpenAI","model":"modelo-local","configured":true,"keySource":"painel","selected":true}
+```
+
+Exemplos fictícios de corpos para POST, PUT e DELETE, respectivamente, usando uma conexão existente. O identificador aceita letras ASCII, números, ponto, hífen, sublinhado e dois-pontos. Uma chave enviada deve ter de 8 a 500 caracteres.
+
+```json
+[
+  {"provider":"openai","model":"modelo-local"},
+  {"provider":"openai","model":"modelo-local","select":true,"versions":{"openai":"59f577d9-fcd4-46c7-b930-4c567085d47d","anthropic":null,"gemini":null}},
+  {"provider":"openai","versions":{"openai":"59f577d9-fcd4-46c7-b930-4c567085d47d","anthropic":null,"gemini":null}}
+]
+```
+
+Aplique `20261225220000_ai_catalog.sql` antes do servidor compatível. As funções privadas `admin_ai_catalog` e `change_agent_connection` conferem o papel no banco e usam revisões independentes. A segunda serializa gravações nas três conexões após a consulta externa. Para reverter o app, mantenha a tabela e as revisões adicionais durante a investigação. O servidor anterior ignora o planejamento. A reversão do código não desfaz trocas de chave.
+
+A validação local cobre duas empresas sem acesso, revogação de papel, edição concorrente, pausa, remoção, recarga e teste de conexão com transporte local. Não há ativação por etapa nem evidência de execução contra provedores reais.
+
+## Acordos de rotina e política por empresa
+
+As operações abaixo usam o prefixo `/api/admin/companies/[id]` com `id` no formato `company_UUID`. Exigem sessão Auth.js definitiva de superadmin global. A empresa vem do caminho e o ator da sessão. Respostas JSON usam `Cache-Control: no-store`. Erros incluem 401 sem sessão, 403 por perfil ou sessão provisória, 400 por entrada inválida, 404 por identificador inválido ou recurso ausente informado pela fonte, 409 por conflito de revisão ou pré-requisito e 500 por falha interna. As leituras não ativam contatos.
+
+| Operação relativa ao prefixo | Finalidade e entradas | Sucesso 200 |
+| --- | --- | --- |
+| GET /routine-contact-policy | Sem corpo. Lê a configuração corrente | `{"policy":null}` se não houver revisão. Caso contrário, policy traz os campos salvos com revision, createdAt e enabledAt no lugar de expectedRevision |
+| POST /routine-contact-policy | Salva o objeto de routineContactPolicyInputSchema. UUID da tentativa, revisão esperada, público, autorização, dias, janela, fuso, limites e motivo | `{"revision":1}` para a primeira gravação. A mesma tentativa com conteúdo idêntico do mesmo ator e empresa devolve a revisão original |
+| GET /routines | Sem corpo. Lista ações publicadas, perguntas, versões de ativos, setores, regras e eventos. Com `?directory=1` consulta as pessoas ativas do Slack | Objeto workspace com dados da empresa e listas. Para o diretório, por exemplo `{"users":[]}` |
+| POST /routines | União adminRoutineWriteSchema. salvar cria uma revisão de acordo. transferir troca o responsável da ação e dos acordos vinculados. situacao pausa ou retoma | result contém ruleId para salvar, updatedAt e routineCount para transferir ou paused, eventId e recordedAt para situacao |
+| POST /routine-events | Registra uma ocorrência atestada com routineEventInputSchema, revisão da política, chave de origem, prova HTTPS e horários locais. Cria o ciclo e enfileira o contato elegível | cycleId e jobId. Uma repetição da mesma ocorrência conserva o vínculo |
+
+Os contratos estão em `src/lib/contracts/routine-contacts.ts` e `src/lib/contracts/admin-adherence.ts`. Em /routine-contact-policy use até 200 setores distintos, dias de segunda a sexta numerados de 1 a 5, início de 6 a 21 e fim de 7 a 22, posterior ao início. Os fusos aceitos são America/Sao_Paulo, America/Fortaleza, America/Manaus e America/Rio_Branco. O máximo individual de 1 a 5 não pode exceder o da empresa de 1 a 50. Para habilitar, inclua setor ativo e instalação válida com users:read, im:write e chat:write.
+
+Exemplo de POST /routine-contact-policy sem ativar contatos
+
+```json
+{
+  "id":"550e8400-e29b-41d4-a716-446655440000","expectedRevision":0,"enabled":false,
+  "sectorIds":["550e8400-e29b-41d4-a716-446655440001"],"weekdays":[1,2,3,4],
+  "startHour":9,"endHour":17,"timeZone":"America/Manaus",
+  "maxCompanyPerDay":7,"maxPersonPerDay":2,"reason":"Acordo com a equipe"
+}
+```
+
+O servidor valida o recibo em policyReceiptSchema. A interface confere a revisão seguinte e o identificador da tentativa no GET tipado por policyResponseSchema. Se o GET falhar após o POST, o botão de conferência repete só o GET. A revisão confirmada define o mínimo aceito na recuperação. Uma revisão mais recente prevalece. Uma resposta 409 conserva os campos e exige conferir o estado da empresa.
+
+Para POST /routines, salvar inclui id de tentativa, routineId, expectedRuleId, diagnosticId, actionPointId, expectedAssignmentUpdatedAt, title, assetId, assetVersionId, questionId, sectorId, assigneeUserId, schedule, expectation, successIndicator e reason. Transferir usa id, diagnosticId, actionPointId, expectedUpdatedAt, expectedRules com os pares routineId e ruleId, assigneeUserId e reason. A identificação da pessoa é revalidada no servidor. Exemplo de pausa
+
+```json
+{"operation":"situacao","id":"550e8400-e29b-41d4-a716-446655440002","routineId":"550e8400-e29b-41d4-a716-446655440003","expectedEventId":null,"action":"pausar","reason":"Conferir o acordo"}
+```
+
+Exemplo de POST /routine-events para uma política habilitada
+
+```json
+{
+  "id":"550e8400-e29b-41d4-a716-446655440004","ruleId":"550e8400-e29b-41d4-a716-446655440005",
+  "expectedPolicyRevision":2,"sourceKey":"entrega-42","referenceUrl":"https://example.invalid/entrega-42",
+  "description":"Entrega registrada","happenedLocal":"2026-12-21T09:00","dueLocal":"2026-12-21T15:00"
+}
+```
+
+Validação local de política com PostgreSQL descartável, duas organizações e respostas simuladas para a lista de acordos, supervisão e bases de resultado. O teste reproduz uma falha 503, uma leitura desatualizada, edição concorrente e repetição idempotente. Nenhum agendamento real foi habilitado.

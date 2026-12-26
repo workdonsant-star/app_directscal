@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/lib/integrations/project-contacts", () => ({ scheduleProjects: vi.fn(async () => 2) }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/session", () => ({ getCurrentAuthSession: vi.fn() }));
 vi.mock("@/lib/data/routine-contact-data-source", () => ({ getRoutineContactPolicy: vi.fn(), saveRoutineContactPolicy: vi.fn(), openRoutineEventContact: vi.fn(), scheduleRoutineContacts: vi.fn(), scheduleRoutineReminders: vi.fn() }));
@@ -9,7 +10,7 @@ import { POST as EVENT } from "@/app/api/admin/companies/[id]/routine-events/rou
 import { POST as SCHEDULE } from "@/app/api/internal/routine-contacts/route";
 import type { AuthSession } from "@/lib/contracts/auth";
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const session: AuthSession = { token: "fixture", user: { id: id(1), role: "superadmin", name: "Operação", email: "op@example.test", company: "Empresa fixture" }, createdAt: "2026-10-20T10:00:00Z", expiresAt: "2026-10-21T10:00:00Z" };
+const session: AuthSession = { token: "authjs:" + id(1), user: { id: id(1), role: "superadmin", name: "Operação", email: "op@example.test", company: "Empresa fixture" }, createdAt: "2026-10-20T10:00:00Z", expiresAt: "2026-10-21T10:00:00Z" };
 const input = { id: id(3), expectedRevision: 0, enabled: true, sectorIds: [id(4)], weekdays: [1,2,3,4,5], startHour: 9, endHour: 17, timeZone: "America/Sao_Paulo", maxCompanyPerDay: 10, maxPersonPerDay: 1, reason: "Contato acordado" };
 const event = { id: id(3), ruleId: id(4), expectedPolicyRevision: 1, sourceKey: "entrega-1", referenceUrl: "https://example.invalid/entrega-1", description: "Entrega confirmada", happenedLocal: "2026-10-20T09:30:00", dueLocal: "2026-10-21T17:00:00" };
 const context = { params: Promise.resolve({ id: `company_${id(2)}` }) };
@@ -17,7 +18,7 @@ const request = (body: unknown = input) => new Request("https://fixture.test", {
 beforeEach(() => { vi.clearAllMocks(); vi.unstubAllEnvs(); vi.mocked(getCurrentAuthSession).mockResolvedValue(session); vi.mocked(getRoutineContactPolicy).mockResolvedValue(null); vi.mocked(saveRoutineContactPolicy).mockResolvedValue(1); vi.mocked(openRoutineEventContact).mockResolvedValue({ cycleId: id(5), jobId: id(6) }); });
 describe("política e oportunidades de acompanhamento", () => {
   it("nega sessões ausentes, de cliente ou temporárias antes de consultar ou agendar", async () => {
-    for (const candidate of [null, { ...session, user: { ...session.user, role: "cliente" as const } }, { ...session, acquisition: true }, { ...session, leadershipInvitation: true }]) {
+    for (const candidate of [null, { ...session, token: "fixture" }, { ...session, user: { ...session.user, role: "cliente" as const } }, { ...session, acquisition: true }, { ...session, leadershipInvitation: true }]) {
       vi.mocked(getCurrentAuthSession).mockResolvedValue(candidate);
       expect((await GET(request(), context)).status).toBe(candidate ? 403 : 401);
       expect((await POST(request(), context)).status).toBe(candidate ? 403 : 401);
@@ -47,6 +48,6 @@ describe("política e oportunidades de acompanhamento", () => {
     vi.mocked(scheduleRoutineContacts).mockResolvedValue({ checked: 0, ensured: 0, failed: 0 });
     vi.mocked(scheduleRoutineReminders).mockResolvedValue({ checked: 0, ensured: 0, failed: 0 });
     const response = await SCHEDULE(new Request("https://fixture.test", { method: "POST", headers: { authorization: `Bearer ${"x".repeat(32)}` }, body: JSON.stringify({ organizationId: "forjada" }) }));
-    expect(response.status).toBe(200); expect(scheduleRoutineContacts).toHaveBeenCalledWith();
+    expect(response.status).toBe(200); expect(await response.json()).toMatchObject({ projects: 2 }); expect(scheduleRoutineContacts).toHaveBeenCalledWith();
   });
 });

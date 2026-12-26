@@ -162,7 +162,7 @@ export function SignInForm({
                 id="email"
                 type="email"
                 autoComplete="email"
-                className="h-[45px] rounded-[5px] px-2.5 text-sm md:text-sm"
+                className="h-[45px]"
                 placeholder="Digite seu e-mail"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
@@ -181,8 +181,8 @@ export function SignInForm({
                   id="password"
                   type={isPasswordVisible ? "text" : "password"}
                   autoComplete="current-password"
-                  className="h-[45px] rounded-[5px] px-2.5 pr-10 text-sm md:text-sm"
-                  placeholder="Sua senha"
+                  className="h-[45px] pr-10"
+                  placeholder="Digite sua senha"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   required
@@ -210,7 +210,7 @@ export function SignInForm({
               className="h-[45px] w-full text-sm font-medium"
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Entrando" : "Entre"}
+              {isSubmitting ? "Entrando" : "Entrar"}
             </Button>
           </form>
         </>
@@ -220,18 +220,22 @@ export function SignInForm({
           {displayedError}
         </p>
       ) : null}
-      <AuthLegalNotice />
       {passwordLoginEnabled ? (
-        <p className="text-xs leading-[18px] text-muted-foreground">
-          Esqueceu sua senha?{" "}
-          <Link
-            href="/recuperar-senha"
-            className="rounded-sm text-foreground/80 underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-muted-foreground"
-          >
-            Recuperar acesso
-          </Link>
-        </p>
+        <>
+          <div className="flex flex-wrap justify-between gap-2 text-xs">
+            <Link
+              href="/recuperar-senha"
+              className="underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              Esqueceu a senha?
+            </Link>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Use o e-mail vinculado à sua conta do Symbach. Se você acessa pelo Google, escolha Entrar com Google e selecione essa conta.
+          </p>
+        </>
       ) : null}
+      <AuthLegalNotice />
     </div>
   );
 }

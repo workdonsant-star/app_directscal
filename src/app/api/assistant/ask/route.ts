@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Entre para continuar." }, { status: 401 });
   }
 
-  if (!canAccessCustomerApp(session.user)) {
+  if (!canAccessCustomerApp(session.user) || session.acquisition || session.leadershipInvitation) {
     return NextResponse.json(
       { message: "Acesso restrito à área do cliente." },
       { status: 403 },

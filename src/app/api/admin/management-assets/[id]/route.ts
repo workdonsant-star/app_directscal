@@ -51,7 +51,7 @@ export async function PATCH(
       return NextResponse.json({ message: error.message }, { status: error.status });
     }
 
-    console.error("[management-assets] update failed", error);
+    console.error("[management-assets] update failed");
     return NextResponse.json(
       { message: "Não foi possível salvar o ativo." },
       { status: 500 },

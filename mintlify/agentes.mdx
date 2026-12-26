@@ -1,0 +1,80 @@
+---
+title: "Agentes do Symbach"
+description: "Capacidades agênticas especializadas, responsabilidades e princípio de evolução da plataforma."
+---
+
+O Symbach utiliza agentes especializados para apoiar a execução da gestão e reduzir o esforço manual de coordenação. A plataforma pode incorporar novos agentes à medida que outros processos de gestão forem estruturados. Cada agente possui propósito, contexto, responsabilidades e permissões definidos para o seu domínio.
+
+## Agentes do produto
+
+| Agente | Responsabilidade | Estado |
+| --- | --- | --- |
+| [Agente de gestão de rotinas](/agente-gestao-rotinas) | Acompanhar as práticas e rotinas de gestão, conversar com os líderes pelo Slack e registrar o andamento nas rotinas correspondentes. | Implementado no código; depende das configurações operacionais. |
+| [Agente de gestão de projetos](/agente-gestao-projetos) | Acompanhar tarefas com os colaboradores pelo Slack, comentar na tarefa e atualizar seu status e propriedades conforme o relato e a governança. | Contatos avulsos e recorrentes validados localmente. Homologação externa pendente. |
+| [Agente de consulta](/agente-de-consulta) | Orientar a execução com respostas fundamentadas nos ativos de gestão publicados. | Implementado no código; disponível no app e via Slack conectado. |
+
+## Mecanismo compartilhado
+
+Os agentes de acompanhamento partem da estrutura já usada pelo agente de gestão de rotinas. O ciclo consiste em identificar o item de trabalho e a pessoa responsável, iniciar uma conversa no Slack, interpretar o andamento no contexto daquele item, pedir esclarecimento quando necessário, registrar o resultado e atualizar o objeto operacional correspondente no Symbach.
+
+O agente de rotinas aplica o ciclo às práticas de gestão. O agente de projetos aplica o mesmo mecanismo às tarefas das esteiras operacionais. Futuras especializações devem reaproveitar a infraestrutura de integração, identidade, comunicação, interpretação e registro quando ela servir ao respectivo domínio.
+
+Cada agente atua dentro da empresa, das permissões e das regras aplicáveis ao objeto de trabalho. As decisões de liderança e aprovações humanas continuam sujeitas à governança da organização. Uma declaração recebida no Slack tem autoria e origem rastreáveis e deve conservar sua natureza de relato até que haja validação da entrega, quando aplicável.
+
+Consulte a [arquitetura dos agentes operacionais](/implementacao-agentes-operacionais) para a base técnica e os pontos de extensão.
+
+## Configurar o acompanhamento
+
+Na demo e no painel do dono, abra **Configurações** pela engrenagem do perfil e escolha **Agentes** abaixo de **Relatórios**. A tabela mostra o **Gestor de projetos** e o **Gestor de rotinas** e descreve a função de cada um. Clique em **Configurar** para ver as rotinas do gestor abaixo da tabela. Selecione outro gestor para trocar de lista ou use **Fechar** para recolher a configuração.
+
+Clique em **Novo** acima da tabela, à direita. Informe **Nome** (até 100 caracteres) e **Função** (até 280). Os dois campos são obrigatórios. Use um nome diferente dos existentes e clique em **Criar agente**. O agente aparece na tabela sem rotinas. Use **Configurar** para adicionar a primeira. No painel, o cadastro é compartilhado pelos donos da empresa. Na demo, fica no navegador. Criar um perfil não ativa automações.
+
+Cada gestor tem sua própria tabela. A configuração anterior aparece como **Acompanhamento de tarefas** ou **Acompanhamento de rotinas**, conforme o agente.
+
+1. Ao lado do nome do gestor selecionado, escolha **Nova rotina** e dê um nome de até 100 caracteres.
+2. Selecione ao menos um dia e um horário de Brasília. Escolha se o agente deve perguntar sobre impedimentos e pedir confirmação. No Gestor de projetos, a confirmação precede a mudança de status. No Gestor de rotinas, precede o registro do relato.
+3. Escreva a pergunta inicial em até 280 caracteres. A prévia do Slack mostra a pergunta enquanto você digita, após a apresentação da tarefa ou rotina e antes da pergunta opcional sobre impedimentos.
+4. Clique em **Criar rotina** para adicionar uma linha. Para editar, clique na linha ou selecione o nome pelo teclado e pressione Enter. **Salvar alterações** atualiza apenas essa rotina. **Cancelar** fecha o painel sem alterar a lista.
+
+Para repetir a rotina no mesmo dia, use **Adicionar horário** abaixo dos dias da semana. Você pode abrir vários campos seguidos e preenchê-los depois. O contador mostra quantos horários distintos já foram preenchidos por dia. Todos os horários valem para cada dia marcado. Por exemplo, terça e quinta às 09:00 e às 16:30 correspondem a quatro acompanhamentos por semana na simulação. Use o **X** para remover um horário. Mantenha pelo menos um e preencha todos sem repetir valores. A prévia e a tabela mostram os horários em ordem crescente.
+
+Na coluna **Ativa**, ligue ou desligue cada rotina diretamente na tabela, sem abrir o editor. Rotinas novas e as que ainda não tinham essa opção começam ativas. A mudança fica salva automaticamente e preserva os dias e horários configurados. No Gestor de projetos, desativar suspende as recorrências vinculadas. Reativar torna a rotina disponível para nova autorização.
+
+No app, o dono pode escolher uma tarefa em **Consultar tarefas**, selecionar uma rotina ativa e clicar em **Usar rotina**. A pergunta e o próximo horário ficam disponíveis para revisão. **Agendar contato no Slack** registra um contato avulso, que independe das mudanças posteriores na rotina. Para acompanhar cada horário, marque **Repetir nos horários da rotina**, confira os dias e clique em **Autorizar contatos recorrentes**. Veja o [fluxo do Gestor de projetos](/agente-gestao-projetos).
+
+Quando outra aba já salvou uma alteração na mesma rotina, copie seu rascunho antes de fechar e reabra a versão atual. Se o navegador não conseguir ler as rotinas, a página preserva os dados e bloqueia a criação nessa lista.
+
+Na demo, as escolhas ficam neste navegador. A configuração não dispara mensagens nem reprograma rotinas reais. Na [simulação da VSL](/agente-gestao-projetos), a confirmação pode atualizar a tarefa fictícia. Use dados fictícios. Reiniciar a demo apaga os agentes adicionados e todas as preferências de acompanhamento da apresentação.
+
+## Editar ou desativar um perfil
+
+Em **Agentes**, escolha **Editar** ao lado de um perfil personalizado. Altere nome e função ou desligue **Perfil ativo** e salve. A linha passa a mostrar **Desativado** e deixa de oferecer **Configurar**. As rotinas e suas escolhas anteriores voltam quando você reativa o perfil. Os gestores nativos de projetos e rotinas mantêm a identidade original. Não é possível rebatizá-los ou desativar o perfil.
+
+No painel, os donos da mesma empresa reencontram o catálogo e as rotinas ao abrir a página em outra sessão. Se alguém salvar primeiro, copie seu rascunho e recarregue a página antes de tentar de novo. A demo permanece isolada, com o catálogo oculto na prévia de colaborador.
+
+Se você trocar de conta ou empresa em outra aba, a próxima consulta de tarefas ou gravação no painel antigo pode exibir **A sessão mudou**. O painel esconde o catálogo, as opções de importação e os acompanhamentos. Recarregue a página antes de continuar. A troca não altera as rotinas nem apaga os registros locais. Quando o conflito for apenas de edição do catálogo, o formulário mantém o texto para você copiar.
+
+## Importar deste navegador
+
+Quando houver dados anteriores dessa conta e empresa, **Importar deste navegador** mostra os perfis e as rotinas disponíveis. Confira o conteúdo e clique em **Importar** ao lado do perfil desejado. A cópia ficará visível aos outros donos da empresa. Nenhuma informação é enviada para a importação antes da sua escolha.
+
+- A cópia de um perfil personalizado começa desativada. Reative o perfil e confira cada rotina.
+- As rotinas importadas começam desligadas. Nos gestores nativos, entram como cópias adicionais e preservam as rotinas atuais.
+- Uma importação repetida não duplica os dados. O original continua no navegador. Um nome ocupado impede a importação do perfil até resolver o conflito.
+- O cadastro não concede ferramentas, acesso ao Slack ou permissão para enviar mensagens.
+
+Implementação validada em ambiente local com banco descartável. A disponibilidade no ambiente publicado depende da migração e da homologação. Consulte a [referência da API](/api-operacoes#perfis-e-rotinas-de-agentes).
+
+## Catálogo de motores de IA
+
+Em **Motores de IA**, o superadmin global cadastra até 30 modelos de Anthropic, OpenAI e Google. Cada modelo tem nome interno, identificador e disponibilidade. É possível usar mais de um modelo do mesmo provedor e escolher o mesmo modelo para Planejamento, Conversa e Classificação. Pausar ou remover um modelo limpa as escolhas correspondentes. Disponibilizar novamente exige escolher as etapas de novo.
+
+No painel, o catálogo é compartilhado pela operação. Se outra pessoa já salvou uma alteração, recarregue e confira as escolhas antes de editar. Na demo, o catálogo continua restrito ao navegador. Use nomes e identificadores públicos nos dois ambientes.
+
+A seleção por etapa registra o planejamento. Os agentes em execução continuam usando a configuração geral. O link **Conexões** no painel abre a área de credenciais. Testar consulta o modelo com um exemplo fictício e pode gerar consumo. Salvar valida o acesso e pode substituir a chave. Usar no agente muda a conexão geral. Desconectar remove o registro do painel e preserva as variáveis do servidor.
+
+Implementação validada localmente com um provedor simulado. A migração do ambiente e a homologação com provedor real estão pendentes.
+
+## Confirmação de entrega no Slack
+
+A fila de rotinas, projetos e respostas consulta a instalação de novo antes do envio. Se o workspace deixar de pertencer à empresa ou o bot mudar durante a preparação, a fila interrompe a entrega. Uma confirmação só vale para a conversa de destino e precisa identificar a mensagem. Um envio incerto exige conferência antes de repetir o contato. Ver [acompanhamento de rotinas](/agente-gestao-rotinas).

@@ -1,0 +1,87 @@
+---
+title: "Engenharia dos cadastros de custos"
+description: "Implementação mensal e evolução de produtos e pacotes, dados financeiros dos colaboradores e composição mensal do rateio por empresa."
+---
+
+## Implementação autenticada de 23/12/2026
+
+A rota /configuracoes/custos exige dono. A migração 20261223204000 depende das esteiras e da geração editorial. A RPC monthly_costs no schema privado valida vínculo, referências da empresa e versão anterior. Cada competência tem sequência própria. A trava por empresa e mês serializa a escrita. Uma repetição com conteúdo e catálogo idênticos preserva a versão. Uma nova versão registra ator, data, motivo, parâmetros e fontes. A credencial de serviço não recebe permissão de update ou delete na tabela. Não enviar a folha para integrações, agentes, logs ou armazenamento do navegador.
+
+O contrato estrito está em src/lib/contracts/monthly-costs.ts. cost-allocation.ts distribui o intervalo simultâneo por pessoa e arredonda o acumulado. O sistema autenticado usa tempo declarado sem desconto adicional de expediente. O adaptador da demo mantém a janela de expediente anterior. monthly-costs.ts aplica a regra por oferta e calcula produtividade. O consumidor de valores individuais é somente a área do dono.
+
+Na suíte local `npm run test:sprint -- --core`, `project-contacts.spec.ts` salva uma competência fictícia e consulta a versão em sessões distintas. O Admin retorna ao início e recebe 403 em leitura e escrita. O dono de outra empresa consulta o próprio histórico vazio. A tentativa de gravar referências da empresa original recebe 400 e não cria versão. A resposta do dono usa `private, no-store`. A cobertura de teste não altera o contrato HTTP.
+
+### API de custos
+
+- `GET /api/operations/costs?month=2026-12` exige competência YYYY-MM. Retorna 200 com sources (people, products, offers, tasks e totais editorial) e versions, da mais recente à primeira. Cada versão registra version, recordedAt, reason, sheet e sources. Exemplo de mês sem registros tem versions igual a [].
+- `PUT /api/operations/costs` grava o mês e devolve o mesmo formato. Envie JSON com a revisão anterior, motivo e planilha completa. Valores monetários em centavos, percentuais em pontos-base. Exemplo fictício de uma competência inicial.
+
+```json
+{"revision":0,"reason":"Primeira apuração","sheet":{"month":"2026-12","capacityHours":400,"expenses":[{"type":"fixo","name":"Aluguel","person":null,"amount":600000,"basisPoints":null}],"options":[],"intervals":[],"productivity":null}}
+```
+
+Até mil custos, mil pacotes e três mil intervalos por versão. Pessoa e tarefa usam UUID da empresa. O mês das duas pontas deve coincidir. A mesma pessoa não pode duplicar intervalos da mesma tarefa. A remuneração base é única e demais origens usam pessoa, tipo e nome. Bônus sem valor apurado bloqueia o rateio. CPF e CNPJ ficam fora do contrato. Ambas as operações exigem sessão definitiva de dono, sem empresa recebida no corpo. Respostas privadas sem cache. Falhas com message e 400 dados inválidos ou vínculo estrangeiro, 401 sessão, 403 autorização, 409 revisão, 415 mídia e 503 indisponibilidade.
+
+Os testes project-contacts verificam as APIs, divisão de horas, capacidade excedida, escopo, referência anterior e produtividade. As seções seguintes conservam o plano de evolução para vigências, sincronização de pessoas e recorrência. Consulte a [operação atual](/configuracoes-custos).
+
+## Competências na apresentação
+
+`DemoCosts` monta o mesmo `CostWorkspace` da conta autenticada. Na apresentação, o AppRuntime intercepta localmente a leitura e a gravação de custos. O adaptador `demo-monthly-costs.ts` valida `costQuery`, `costWrite` e `costWorkspace`. Recusa a prévia, vínculos ausentes e meses divergentes. Como a RPC, compara a planilha e o catálogo normalizados com a última versão antes de conferir a revisão. Uma repetição idêntica devolve a versão já salva com motivo e horário originais. Mudanças de dados ou fontes exigem revisão atual e geram 409 em caso de conflito. Não há nova operação HTTP nem mudança no contrato do painel.
+
+`costLinks` associa IDs locais a UUIDs por tipo. Produtos usam o nome normalizado da oferta. As pessoas vêm do diretório fictício e as tarefas principais, inclusive arquivadas, usam os vínculos da esteira. Tarefas excluídas e a esteira de ofertas ficam fora do catálogo atual. A gravação sob `updateDemoPublication` preserva os dados e as fontes da versão em `costMonths`. O formulário de edição relê as fontes atuais ao abrir a competência. O histórico usa a cópia registrada. Os cálculos reutilizam `monthlyCosts`. A estimativa agregada `drCosts` continua independente.
+
+O mês da geração editorial usa `generatedAt` no horário de Brasília. O total inclui apenas tempo e contagens. Rascunhos anteriores sem data de geração ficam fora da apuração. A revisão incompleta deixa o esforço de consultoria parcial. Confira `tests/e2e/demo-costs.spec.ts` e `tests/unit/demo.test.ts` com transporte local.
+
+## Pontos de integração existentes
+
+- `src/app/(app)/configuracoes/page.tsx` concentra as configurações da empresa. Prever três seções de cliente nesse contexto, separadas do caixa interno em `/admin/financeiro`.
+- `src/lib/data/demo/demo-dr-operations.ts` contém ofertas com referências textuais de produto. Na versão autenticada, vincular a oferta ao produto por ID e associar as opções comerciais válidas. Não inferir o vínculo pela grafia do nome.
+- `src/lib/contracts/administrative-cost.ts` valida `monthlyStructureSchema` com `totalCents` e `capacityHours`. A demo recebe esse total manualmente. O objetivo é produzir o mesmo formato a partir dos cadastros autorizados, sem transportar detalhes da remuneração para as esteiras.
+
+## Modelo de dados proposto
+
+Usar IDs estáveis, organização obrigatória e referências que impeçam vínculos entre empresas. Valores monetários em centavos de real como premissa inicial. Validar contratos estritos com Zod no servidor e repetir invariantes essenciais no banco. Registrar vigência para preços e despesas, distinguindo validade comercial da data de edição.
+
+| Registro lógico | Campos essenciais | Regras |
+| --- | --- | --- |
+| Perfil de operação | Empresa, perfil padrão de afiliado ou produtor | Resolver a possibilidade de perfil misto antes de fixar a restrição no banco. |
+| Produto | Empresa, ID, nome, estado ativo | Preservar referências ao desativar. Um produto admite várias opções comerciais. |
+| Custo do produto | Produto, custo unitário, início e fim | Aplicável ao produtor. Valor desconhecido, zero confirmado e custo inaplicável ao afiliado são estados distintos. |
+| Pacote por nível | Produto, nível de oferta, quantidade de unidades | Quantidade inteira positiva. Permitir 3, 6, 9 e 12. Não limitar o catálogo a esses quatro valores. Evitar duplicatas da mesma combinação. |
+| CPA acordado | Pacote por nível, valor por venda, vigência | Para afiliado. Sem sobreposição de condições para a mesma opção. Não multiplicar o CPA pela quantidade de unidades. |
+| Colaborador e vínculos | ID interno da pessoa na empresa, provedor, workspace e ID externo | Reutilizar o vínculo existente quando confirmado. Impedir que a mesma identidade externa seja associada a duas pessoas na empresa. |
+| Remuneração e benefícios | Colaborador, tipo, valor mensal, vigência e nome do benefício quando aplicável | Uma remuneração base por período e vários benefícios. Valores não negativos. |
+| Regra de bônus | Colaborador, nome, percentual, vigência | Usar pontos-base inteiros, em que 250 representam 2,5%. Base, elegibilidade, limite e arredondamento aguardam definição. |
+| Custo fixo | Empresa, nome, valor mensal, primeira e última competência | Fim opcional e inclusivo. Versionar reajustes e impedir sobreposição para a mesma despesa. |
+| Composição mensal | Empresa, competência, versão, origens, subtotais, capacidade e estado de apuração | Cada origem entra uma vez por competência e versão. Conservar memória de cálculo restrita e total agregado para rateio. |
+
+Se houver registro de vendas no futuro, guardar a referência da condição comercial válida na data da venda. O cadastro de produtos, por si só, não informa volume vendido, receita realizada ou lucro.
+
+## Identidade e acesso
+
+**Slack.** O diretório em `src/lib/integrations/slack.ts` identifica usuários no workspace. Conforme `src/lib/integrations/CLAUDE.md`, a implementação atual não solicita `users:read.email` nem lê o e-mail. Verificar o acesso necessário e a eventual reautorização das instalações existentes. Preferir consulta sob demanda e exibição somente na área autorizada. Se o e-mail faltar ou mudar, conservar a identidade por workspace e usuário.
+
+**ClickUp.** O vínculo foi informado como parte do contexto operacional. A revisão do código local encontrou referências em exemplos e documentação, sem confirmar um conector de colaboradores ativo. Identificar a origem do cadastro, os IDs disponíveis e a regra de associação antes de sincronizar. Não unir pessoas automaticamente por nome ou e-mail. Uma pessoa com dois provedores deve gerar uma única remuneração.
+
+**Dados individuais.** Proposta inicial de acesso exclusivo ao dono com sessão definitiva e vínculo ativo na organização. Validar no servidor inclusive consultas diretas, listagens e exportações. Manter registros financeiros separados do diretório usado em tarefas e Squads. Restringir acesso no banco e evitar dados individuais em logs, analytics, armazenamento local, respostas a agentes e mensagens no Slack. Registrar autoria e data de alterações sem copiar valores para logs gerais.
+
+**CPF e CNPJ de colaboradores ficam excluídos** dos formulários, contratos, importações, persistência e histórico. Aceitar somente os campos previstos e descartar atributos externos desnecessários antes de persistir. Não adicionar campo genérico para documentos. O vínculo de colaborador não concede permissão de acesso ao painel.
+
+## Cálculo e integração com Ofertas
+
+1. Selecionar a competência da empresa e as versões vigentes de remuneração, benefícios e despesas. Não presumir proporcionalidade para admissões ou saídas no meio do mês.
+2. Somar remunerações, benefícios, bônus monetários apurados e custos fixos. Um percentual sem base e elegibilidade resolvidas deixa o cálculo parcial. Não publicar o subtotal como fechamento definitivo. Evitar somar a composição calculada ao total manual da mesma competência.
+3. Manter CPA e custo unitário fora do total administrativo. Para o produtor, o custo direto proposto por pacote é a quantidade multiplicada pelo custo unitário vigente. Para o afiliado, recuperar o CPA da opção comercial.
+4. Com composição completa e capacidade positiva, validar o agregado com `monthlyStructureSchema`. Para a versão autenticada, extrair a lógica pura de `allocateDemoDrCosts` em `src/lib/data/demo/demo-dr-costs.ts` sem depender de fixtures. A demo continua isolada.
+5. Preservar a regra atual de dividir o tempo simultâneo de uma pessoa entre tarefas ativas. O denominador é o maior valor entre capacidade e horas utilizadas. O arredondamento acumulado preserva centavos. Conferir que ofertas, tarefas sem oferta e saldo não atribuído somam o total. Se não houver horas utilizadas, todo o total permanece sem atribuição.
+6. Recalcular de forma idempotente. Mudanças futuras preservam competências anteriores. Se forem permitidas correções retroativas, criar nova versão com autoria e motivo, mantendo a anterior consultável por quem tem permissão.
+
+## Sequência de implementação e homologação
+
+| Etapa futura | Evidência esperada |
+| --- | --- |
+| Confirmar decisões de [Produto](/configuracoes-custos#decisoes-de-produto-em-aberto) e origem das identidades | Demonstrar dois perfis, dois níveis com o mesmo pacote e uma pessoa presente nos dois provedores. |
+| Criar contratos, migrações, camada de dados e autorização | Rejeitar quantidade fracionária, vigências sobrepostas, campos de documento, vínculo cruzado entre empresas e leitura financeira por perfil sem permissão. |
+| Implementar cadastros em Configurações | Testar e-mail indisponível, alteração de benefício, dois bônus, mudança de CPA e encerramento de despesa sem apagar histórico. |
+| Integrar composição e rateio | Reproduzir o exemplo de R&#36; 20.000 de Produto. Testar total zero, capacidade inválida, excesso de horas, simultaneidade, bônus pendente e repetição do cálculo sem duplicação. |
+| Liberar por empresa | Validar acesso revogado, restauração e reconciliação de uma competência antes de substituir a entrada manual. Bloquear publicação de totais incompletos. |

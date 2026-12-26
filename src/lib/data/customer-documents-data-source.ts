@@ -83,6 +83,7 @@ export async function uploadCustomerDocument(input: {
   }).select("*").single();
   if (error) {
     await supabase.storage.from(bucket).remove([storagePath]);
+    if (error.code === "PT409") throw new CustomerDocumentError("A pasta mudou durante o envio. Atualize e escolha outra pasta.", 409);
     throw error;
   }
   return publicDocument(data);

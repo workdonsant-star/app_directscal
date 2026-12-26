@@ -9,10 +9,11 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { type ChangeEvent, type FormEvent, useRef, useState, useEffect } from "react";
+import { type ChangeEvent, type FormEvent, useRef, useState } from "react";
 
 import { AvatarCropDialog } from "@/components/profile/avatar-crop-dialog";
 import { useAppRuntime } from "@/components/app-runtime";
+import { useSpecialistDirectory } from "@/components/admin/use-specialists";
 import { AdminStatusBadge } from "@/components/admin/admin-status-badge";
 import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -31,7 +32,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -71,7 +71,7 @@ function getInitials(name: string) {
 
 export function AdminSpecialistsWorkspace({ initialSpecialists }: { initialSpecialists: (AdminSpecialist & { archived: boolean })[] }) {
   const runtime = useAppRuntime();
-  const [specialists, setSpecialists] = useState(initialSpecialists);
+  const { specialists, reload, refreshFailed, checkAccess, accessNotice } = useSpecialistDirectory(initialSpecialists);
   const [saving, setSaving] = useState(false);
   const [cropSource, setCropSource] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("");
@@ -81,36 +81,20 @@ export function AdminSpecialistsWorkspace({ initialSpecialists }: { initialSpeci
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [profilePhotoError, setProfilePhotoError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [archivedIds, setArchivedIds] = useState(() => new Set(initialSpecialists.filter((item) => item.archived).map((item) => item.id)));
   const [showArchived, setShowArchived] = useState(false);
   const [specialistPendingDeletion, setSpecialistPendingDeletion] =
     useState<AdminSpecialist | null>(null);
   const profilePhotoInputRef = useRef<HTMLInputElement>(null);
 
-  const visibleSpecialists = specialists.filter((specialist) =>
-    showArchived
-      ? archivedIds.has(specialist.id)
-      : !archivedIds.has(specialist.id),
-  );
+  const visibleSpecialists = specialists.filter((specialist) => !!specialist.archived === showArchived);
+  const archivedCount = specialists.filter((specialist) => specialist.archived).length;
 
-  async function reload() {
-    const response = await runtime.request("/api/admin/specialists", { cache: "no-store" });
-    if (!response.ok) throw new Error("Não foi possível carregar os especialistas.");
-    const result = await response.json();
-    setSpecialists(result.specialists);
-    setArchivedIds(new Set(result.specialists.filter((item: { archived: boolean }) => item.archived).map((item: { id: string }) => item.id)));
-  }
-  useEffect(() => {
-    function refresh() { void reload().catch(() => setFeedback("Não foi possível atualizar os especialistas.")); }
-    window.addEventListener("focus", refresh);
-    const timer = window.setInterval(refresh, 60_000);
-    return () => { window.removeEventListener("focus", refresh); window.clearInterval(timer); };
-  }, []);
   async function persist(payload: object, creating = false) {
     if (saving) return false;
     setSaving(true);
     try {
       const response = await runtime.request("/api/admin/specialists", { method: creating ? "POST" : "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (!checkAccess(response)) return false;
       if (!response.ok) throw new Error((await response.json()).message);
       await reload();
       setFeedback("Alterações salvas.");
@@ -179,6 +163,8 @@ export function AdminSpecialistsWorkspace({ initialSpecialists }: { initialSpeci
     if (await persist({ id: specialistPendingDeletion.id, deleted: true })) setSpecialistPendingDeletion(null);
   }
 
+  if (accessNotice) return accessNotice;
+
   return (
     <div className="flex w-full flex-col gap-6">
       {cropSource ? <AvatarCropDialog source={cropSource} onCancel={() => setCropSource(null)} onError={() => setProfilePhotoError("Não foi possível recortar a foto.")} onApply={(avatarUrl) => { setProfilePhoto(avatarUrl); setCropSource(null); }} /> : null}
@@ -193,6 +179,9 @@ export function AdminSpecialistsWorkspace({ initialSpecialists }: { initialSpeci
         {showArchived ? "Especialistas arquivados" : "Especialistas"}
       </h1>
 
+      {refreshFailed && (
+        <p role="alert" className="text-sm text-destructive">Não foi possível atualizar os especialistas.</p>
+      )}
       {feedback ? (
         <p
           role="status"
@@ -213,7 +202,7 @@ export function AdminSpecialistsWorkspace({ initialSpecialists }: { initialSpeci
             {showArchived ? <ArchiveRestore aria-hidden="true" /> : <Archive aria-hidden="true" />}
             {showArchived
               ? "Voltar para ativos"
-              : `Arquivados (${archivedIds.size.toLocaleString("pt-BR")})`}
+              : `Arquivados (${archivedCount.toLocaleString("pt-BR")})`}
           </Button>
         </div>
 
@@ -304,7 +293,6 @@ export function AdminSpecialistsWorkspace({ initialSpecialists }: { initialSpeci
                           <Pencil aria-hidden="true" />
                           Editar perfil
                         </DropdownMenuItem>
-                        <DropdownMenuSeparator />
                         {showArchived ? (
                           <DropdownMenuItem onClick={() => restoreSpecialist(specialist)}>
                             <ArchiveRestore aria-hidden="true" />
@@ -316,7 +304,6 @@ export function AdminSpecialistsWorkspace({ initialSpecialists }: { initialSpeci
                             Arquivar
                           </DropdownMenuItem>
                         )}
-                        <DropdownMenuSeparator />
                         <DropdownMenuItem
                           variant="destructive"
                           onClick={() => setSpecialistPendingDeletion(specialist)}

@@ -105,7 +105,7 @@ export function SlackIntegrationSettings({
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="max-w-[70ch] text-sm text-muted-foreground">
               O app precisa de novas permissões para listar as pessoas do workspace e
-              conversar com elas. Reconecte para escolher responsáveis nos action points.
+              conversar com elas. Reconecte para escolher responsáveis nas rotinas.
             </p>
             <Button
               variant="outline"

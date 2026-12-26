@@ -26,7 +26,7 @@ export async function answerManualFollowupQuestion(input: {
 }) {
   const config = await getActiveAgentProvider();
   if (!config.model || !config.apiKey || !["anthropic", "openai", "gemini"].includes(config.provider)) {
-    throw new Error("Conecte um motor de IA para responder às dúvidas do Action Point.");
+    throw new Error("Conecte um motor de IA para responder às dúvidas da rotina.");
   }
   const sections = input.sections.slice(0, 12);
   const sources = [
@@ -39,8 +39,8 @@ export async function answerManualFollowupQuestion(input: {
   const used = [...new Set(result.sources.map(label => label.trim().toUpperCase()))].filter(label => label === "AP" || /^A(?:[1-9]|1[0-2])$/.test(label) && Number(label.slice(1)) <= sections.length);
   if (result.status === "insufficient_evidence" && result.answer.trim()) return escapeSlackText(result.answer.trim());
   if (result.status !== "answered" || !result.answer.trim() || used.length === 0) {
-    return "Não encontrei orientação suficiente no Action Point e no ativo vinculado para responder com segurança. Diga qual etapa está em dúvida para que a operação possa esclarecer.";
+    return "Não encontrei orientação suficiente na rotina e no ativo vinculado para responder com segurança. Diga qual etapa está em dúvida para que a operação possa esclarecer.";
   }
-  const cited = used.map(label => label === "AP" ? `Action Point ${input.title}` : `${input.assetTitle}, versão ${input.assetVersion}, ${sections[Number(label.slice(1)) - 1].heading_path}`);
+  const cited = used.map(label => label === "AP" ? `Rotina ${input.title}` : `${input.assetTitle}, versão ${input.assetVersion}, ${sections[Number(label.slice(1)) - 1].heading_path}`);
   return `${escapeSlackText(result.answer.trim())}\n\nFonte: ${cited.map(escapeSlackText).join("; ")}`;
 }

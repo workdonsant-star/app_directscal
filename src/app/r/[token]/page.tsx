@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
-import Image from "next/image";
+import { SymbachLogo } from "@/components/symbach-logo";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
@@ -12,7 +12,7 @@ import { getDiagnosticByResponseToken } from "@/lib/data/omdx-data-source";
 import { getResponseCookieName, hasDiagnosticDeadlinePassed } from "@/lib/data/omdx-production-rules";
 
 export const metadata: Metadata = {
-  title: "Responder Maturidade — Directscal",
+  title: "Responder Maturidade",
 };
 
 type PublicResponsePreviewPageProps = {
@@ -72,24 +72,7 @@ export default async function PublicResponsePreviewPage({
       <nav className="border-b bg-background">
         <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between gap-3 px-4">
           <div className="shrink-0">
-            <Image
-              src="/directscal-logo.svg"
-              alt="Directscal"
-              width={132}
-              height={28}
-              priority
-              className="dark:hidden"
-              style={{ height: "auto", width: "132px" }}
-            />
-            <Image
-              src="/directscal-logo-dark.svg"
-              alt="Directscal"
-              width={132}
-              height={28}
-              priority
-              className="hidden dark:block"
-              style={{ height: "auto", width: "132px" }}
-            />
+            <SymbachLogo />
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Badge variant="outline">Maturidade</Badge>

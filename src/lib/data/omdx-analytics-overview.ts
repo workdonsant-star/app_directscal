@@ -29,7 +29,7 @@ import type { Classification } from "@/lib/types";
 export type AnalyticsLayerKey = "diretoria" | "lideranca" | "time";
 
 // Progresso calculado pelo agente desde a última pesquisa. Ilustrativo até o agente
-// cruzar action points e vulnerabilidades em produção. Sem action points ou sem
+// cruzar rotinas e vulnerabilidades em produção. Sem rotinas ou sem
 // medição de adoção não há base: o card não mostra número.
 export type AnalyticsVerdictProgress =
   | { status: "calculado"; points: number; onTrack: number; total: number; adoption: number }

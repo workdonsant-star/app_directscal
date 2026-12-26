@@ -109,3 +109,7 @@ Atualização de 29/10/2026: após a aplicação manual da segunda migração, o
 
 
 As migrações `scheduled_manual_action_points` e `scheduled_manual_action_point_system_actor` foram aplicadas no OMDx em 05/11/2026. `supabase_manual_action_point_cron` ativa pg_cron/pg_net e agenda chamada assinada a cada cinco minutos; o segredo fica no Vault e a fila HTTP só recebe assinatura temporária. Aplicação desta última migração depende do deploy compatível. Elas adicionam dias/horário/início, slot único e autoria nula apenas para ocorrências automáticas; cadastros antigos continuam sem agenda até edição.
+
+As migrações google_meet_memory e google_meet_schedule separam dados e cron assinado de dez minutos. No OMDx, só google_meet_memory foi aplicada (20261223210614). A agenda permanece fora desta entrega. Ver mintlify/implementacao-memoria-organizacional.mdx.
+
+No OMDx, 20261223213502 symbach_sprint_operations_20261223 reúne os onze arquivos locais de 20261223190000 a 20261223204000. Confira e reconcilie o histórico antes de db push. Não reaplique o lote. Ensaio de RPCs com dados sintéticos encerrado por rollback, sem ativar envios ou agendas.

@@ -1,0 +1,319 @@
+---
+title: "Preparação para produção"
+description: "Implementação atual, dependências e testes de liberação por capacidade do Symbach."
+---
+
+**Revisão de 26 de dezembro de 2026.** Cruzamento do código local com a [visão de Produto](/evolucao-symbach). O esquema de operações foi verificado no OMDx. O aplicativo foi executado localmente. Os passos futuros abaixo são recomendações de engenharia. Os links de API descrevem as operações existentes.
+
+## Esteiras compartilhadas no servidor
+
+A página autenticada [Esteiras](/esteiras#esteiras-compartilhadas-no-servidor) usa a [API de operações](/api-operacoes) para participantes, etapas, preferências, produtos, ofertas, tarefas, comentários, anexos privados, propriedades compartilháveis, edição em lote, decisões protegidas, status de teste em Ads prontos e histórico. O ensaio de 23 de dezembro de 2026 usou duas sessões sintéticas no navegador, handlers HTTP e PostgreSQL embarcado. No Safari, uma sessão já cadastrada carregou Esteiras e o relatório gerencial no app local conectado ao OMDx. A implantação e a validação integral das integrações externas continuam pendentes.
+
+A migração `20261224003856_symbach_ad_status_offer_decisions_shared_fields.sql` foi aplicada no OMDx para uso pelo aplicativo local. A leitura confirmou a preservação da esteira e do item existentes. A validação de escrita, revogação de acesso, conflitos e compatibilidade usa um banco descartável. Confira o [formato do servidor](/arquitetura#leitura-das-esteiras-autenticadas) antes de publicar.
+
+A migração `20261224150602_work_field_groups.sql` foi aplicada ao OMDx. A leitura com e sem o novo cabeçalho preservou os dados existentes. A validação em banco descartável cobre [agrupamento por campo](/esteiras#agrupar-tarefas-por-campo), cópia de UUIDs, lote sem repetição, leitura anterior e autorização de configuração. Não foram criadas tarefas de teste no OMDx.
+
+A migração `20261224131900_work_schedule.sql` está aplicada no OMDx. A leitura da lista e do detalhe confirmou a presença do período e a preservação do prazo anterior. O teste em banco descartável cobre criação, horários inválidos, limpeza, histórico, preferências, leitura em outra sessão, envio manual e automático e reenvio com datas próprias de edição.
+
+A migração `20261224133043_work_task_links.sql` foi aplicada ao OMDx. A consulta confirmou o formato na lista e no detalhe sem gerar vínculos nos dados existentes. Em duas sessões de teste, confira o [vínculo entre tarefas](/esteiras#tarefas-relacionadas), a abertura do destino, a retirada de acesso, a preservação do rascunho e a desvinculação após arquivar o destino.
+
+A migração `20261224134041_work_lifecycle.sql` foi aplicada no OMDx. A leitura confirmou os registros existentes e a ausência de DELETE direto nas tabelas para service_role. O cenário de [menus das tarefas e esteiras](/esteiras#menus-das-tarefas-e-esteiras) usa apenas dados descartáveis para testar exclusão, cancelamento, duplicação, proteção de decisões, isolamento de campos e preservação de peças entregues.
+
+## Como repetir a validação dos 28 cartões
+
+Com Node.js 24, dependências do projeto instaladas e Chromium do Playwright disponível, rode `npm run test:sprint` na raiz. Para instalar o navegador, use `npx playwright install chromium`. O comando executa dois grupos em sequência, cada um com seu próprio servidor e banco descartável. Informa a pasta temporária das capturas de cada grupo. Use `-- --core` para repetir aquisição, metodologia, processos, contatos, relatório e custos ou `-- --pipelines` para Esteiras, Visão geral, Memória e Evolução. Não precisa de arquivo de ambiente. A sessão de teste usa contas sintéticas e portas locais aleatórias em 127.0.0.1.
+
+Na regressão local de 24 de dezembro, passaram os 8 cenários do grupo principal e os 35 das esteiras. O teste adicional de Memória usou captura simulada. O painel mantém os valores iniciais até fechar o formulário e o seletor de reações reutiliza o carregador do catálogo em português. Ambos preservam os contratos HTTP.
+
+| Cartões | Fluxo e referência |
+| --- | --- |
+| S01.02 a S01.05, S02.01, S02.02, S02.04, S02.05X | Em `/operacoes/esteiras`, valide participantes, oferta, tarefa, histórico, filtros, comentários, lote e anexos pela [API de operações](/api-operacoes). |
+| S02.06 e S03.06 | Em `/a/beta-teste`, valide erro, inscrição, autenticação e prevenção de duplicidade. A [aquisição](/api-beta) usa agendamento assistido. |
+| S03.01, S03.04X e S03.05X | Aplique as [nomenclaturas](/nomenclaturas) e acompanhe dez peças de Copy até Vídeo e a revisão em Ads prontos. A revisão não publica mídia. |
+| S03.03 | Verifique [rotinas](/agente-gestao-rotinas), versão publicada e consulta com os testes unitários. Falta realizar a homologação com instalação do Slack em workspace autorizado. |
+| S05.02, S05.03, S07.02 e S07.04 | Em `/admin/metodologia`, valide versões, acesso restrito e [geração editorial](/api-metodologia). Rejeite um rascunho e publique o outro no editor. |
+| S06.01, S06.03 e S06.04 | Em `/ativos-de-gestao/processos`, confira trecho, responsável, diagnóstico e referência no [mapa](/mapa-de-processos). A transcrição de reunião é sintética. |
+| S08.01 a S08.03 | Em `/agentes?agente=projetos`, agende e cancele um contato. Os testes de [projetos](/implementacao-agentes-operacionais) cobrem a conversa com transporte simulado. |
+| S09.01 | Em `/operacoes/relatorio`, confira o [relatório](/relatorios), a origem dos indicadores e um período vazio. |
+| S11.01 a S11.03 | Em `/configuracoes/custos`, confira o [rateio mensal e a produtividade](/configuracoes-custos) com horas e despesas declaradas. |
+
+O Playwright exercita o aplicativo Next.js e os handlers HTTP. O PostgreSQL embarcado usa as funções SQL das migrações com dependências anteriores reduzidas. O adaptador local atende apenas às consultas necessárias. PostgREST, consulta de CNPJ, fontes e provedores externos não são homologados por esse ensaio. Os testes unitários complementam o navegador com isolamento entre empresas, concorrência, fila, confirmações e eventos repetidos.
+
+No OMDx, a versão `20261223210614` corresponde a `google_meet_memory`, necessária para Processos. A versão `20261223213502` reúne as onze migrações de operações em um lote. Reconcilie o histórico antes de usar `db push` nesse ambiente para evitar reaplicação. Um ensaio transacional criou esteira, tarefa e comentário, verificou histórico e consultou Processos, Projetos, Relatório e Custos. O rollback descartou os dados de teste. Nenhum envio ou agenda foi ativado.
+
+Em bases novas, confira as dependências e aplique em ordem as 11 migrações de `20261223190000_shared_pipelines.sql` a `20261223204000_monthly_costs.sql` sobre as dependências existentes. Confira permissões e funções privadas com sessões do ambiente. Repita aquisição, Google, Meet e Slack com contas de teste autorizadas antes de ativar campanhas ou agendas. Não importe registros da apresentação.
+
+## Onde está o trabalho
+
+| Entrega | Evidência no repositório | Trabalho restante |
+| --- | --- | --- |
+| Entrada autenticada | `src/app/(app)/inicio/page.tsx`, `OperationsOverview` e snapshot de acesso em `src/lib/auth/access-snapshot.ts` | Conferir disponibilidade da RPC `app_private.get_user_access_snapshot`, vínculos, módulos e comportamento com uma fonte indisponível. Evitar cache compartilhado de dados da empresa. |
+| Maturidade, biblioteca e consulta | [Coletas e resultados](/implementacao-pesquisas), [ativos](/ativos-de-gestao) e [agente](/implementacao-agente) usam dados do servidor. | Conferir migrações no destino, login, entrega de relatórios, versão publicada, provedor de IA e recusa sem fonte. Testar isolamento entre duas empresas. |
+| Operação de ofertas | A aplicação usa `src/components/operations/`, rotas em `/api/operations` e funções privadas no PostgreSQL. A apresentação separada usa localStorage e IndexedDB. | Validar sessões, download e volume de anexos no ambiente de homologação. A distribuição de `scripts/demo/prepare.mjs` deve permanecer isolada. |
+| Projetos | Tarefas próprias e referências por ID às esteiras em [projetos compartilhados](/producao-symbach#projetos-compartilhados). A demo usa exemplos isolados. | Homologar a migração, os participantes e a importação em ambiente autorizado. |
+| Caixa interno | `src/app/(app)/admin/financeiro/page.tsx` exige sessão administrativa. `src/lib/finance/` trata CSV, conciliação, projeção e backup local em IndexedDB. | Para uso individual, testar recuperação do backup e acesso no dispositivo. Para uso compartilhado, definir permissão financeira, retenção, importação transacional por conta, auditoria e restauração no servidor. Manter separado dos dados de clientes. |
+
+## Cadastros financeiros da empresa
+
+[Produtos, colaboradores e custos fixos](/implementacao-configuracoes-custos) têm apuração mensal autenticada. O cadastro usa membros da empresa. Integração ClickUp e e-mail Slack continuam em avaliação.
+
+## Como colocar as esteiras em produção
+
+Ordem sugerida para o [piloto de Produto](/evolucao-symbach). Use os requisitos abaixo como roteiro de homologação. A [API de operações](/api-operacoes) descreve o escopo implementado. Não há migração das esteiras implícita nas migrações do Meet.
+
+### 1. Identidade e dados
+
+- Resolver sessão, organização e vínculo ativo no servidor a cada operação. Usar a camada `src/lib/data/`, contratos Zod em `src/lib/contracts/`, migrações Supabase versionadas e políticas de acesso por organização. Manter service role no servidor e conferir o escopo explicitamente em operações privilegiadas.
+- Persistir oferta, esteira, etapas ordenadas, participantes e tarefas com IDs estáveis. A tarefa precisa de origem, tipo, vínculo opcional à oferta, relação mãe e filha, responsáveis, datas, etapa, versão e arquivamento. Impedir referências cruzadas entre empresas.
+- Usar `pipeline-membership.ts` como vocabulário inicial de membro e líder. Aprovar uma matriz para leitura, criação, movimentação, gestão de campos, exclusão, custos e publicação. Ser líder em uma esteira não deve liberar outra automaticamente.
+- Separar definições de campos e valores das tarefas das preferências pessoais de abas, filtros, colunas e favorita. Vincular preferências a usuário, empresa e esteira. Validar leituras diretas por ID e edições em lote com um item fora do escopo.
+
+### 2. Execução e colaboração
+
+| Operação | Garantia a verificar |
+| --- | --- |
+| Criar ou editar | Validar o comando no servidor. Gravar alteração e evento com ator, instante e versão juntos. Em edição concorrente, rejeitar versão antiga e oferecer recarga. Lista, detalhe e Kanban devem ler a mesma tarefa. |
+| Transferir para edição | Preservar a identidade da peça e o vínculo com a copy. Registrar a transferência uma única vez por entrega. Repetir a operação após falha de rede e alternar entre envio individual e em grupo sem duplicar peças. |
+| Revisar Ads prontos | Derivar a fila das origens. Confirmar que devolver uma peça altera só aquela peça, que restaurar recupera a origem e que o histórico de publicação sobrevive ao arquivamento. |
+| Comentar e decidir | Associar autor à sessão e respostas ao comentário pai. Restringir edição e remoção ao autor conforme a regra da demo. Preservar respostas ao apagar texto. Registrar decisões com vínculo à tarefa e à oferta. |
+| Anexar arquivos | Guardar metadados e objetos privados por empresa, validar tamanho e formato e autorizar download. Testar remoção de acesso e limpeza de uploads interrompidos. Uma URL local do navegador não pode servir de referência compartilhada. |
+| Calcular indicadores | Reconstruir entradas e saídas de etapa pelos eventos. Comparar com `demo-dr-offer-summary.ts` e `demo-dr-costs.ts`. Versionar capacidade e custo em centavos por mês conforme `administrative-cost.ts`. Testar sobreposição de tarefas, ausência de oferta e capacidade excedida. |
+
+### 3. Configurações compartilhadas
+
+| Contrato em `src/lib/contracts/` | Mudança para uso pela equipe | Caso de aceite |
+| --- | --- | --- |
+| [nomenclature.ts](/implementacao-nomenclaturas) | Persistir e versionar regras por empresa e tipo. Reutilizar `evaluateName`. Se a sequência for automática, reservá-la na mesma transação da criação. | Duas criações simultâneas respeitam o escopo de numeração. Atualizar uma regra preserva nomes anteriores. |
+| [process-map.ts](/implementacao-mapa-de-processos) | Persistir entrevista, critérios, etapas e revisões com acesso restrito. Definir retenção do texto. Interpretação livre por IA exige avaliação separada. | Reabrir o mapa em outro dispositivo reproduz o cálculo e a fala de origem. |
+| [squads.ts](/implementacao-squads) | Persistir estrutura e alocações por empresa. Revalidar workspace e pessoa no Slack. Tratar desativação sem perder histórico. | Impedir chapter de outra tribo e preservar o quadro quando o diretório falhar. |
+| [local-agents.ts](/implementacao-agentes-operacionais) | Homologar a migração do catálogo por empresa e a importação explícita dos registros antigos. Permissões de execução independem do cadastro. | Criar um agente não dispara mensagens. Remover o vínculo bloqueia execuções posteriores. |
+
+Antes de migrar dados locais, decidir o que é pessoal e o que a empresa pode importar. Oferecer prévia, validação de versão, resolução de duplicatas e recuperação em caso de erro. Nunca importar exemplos da demo como registros de clientes.
+
+## Integrações que podem avançar separadamente
+
+### Google Meet e Memória
+
+1. Seguir a [referência de OAuth, escopos e sincronização](/implementacao-memoria-organizacional). Configurar o retorno em `/api/integrations/google-meet`, habilitar Calendar e Meet, validar domínio e aplicar `20261221170000_google_meet_memory.sql`. Manter `MEET_ENCRYPTION_KEY` estável por ambiente.
+2. Aplicar `20261224191548_memory_search.sql` e depois `20261226013500_meet_sync_guard.sql` antes de atualizar o servidor. Homologar primeiro a sincronização manual. Conferir vínculo do dono, reunião elegível, exclusão de eventos privados, repetição sem duplicatas, remoção de acesso e política de retenção. Desconectar durante o resumo e confirmar que a rodada antiga não grava o resultado nem marca sucesso após reconectar.
+3. Após deploy compatível, conferir URL de destino, Vault e `MEET_CRON_SECRET` antes de aplicar `20261221171000_google_meet_schedule.sql`. Monitorar respostas de `POST /api/internal/google-meet`, falhas e atraso da fila. O limite atual é dez conexões por rodada de dez minutos. Suspender a agenda se houver falhas recorrentes.
+4. A captura por microfone ou áudio de aba é outro fluxo. Manter `POST /api/transcription` limitado ao desenvolvimento. Uma versão pública requer autenticação, autorização, consentimento, cotas e regras de descarte antes de enviar áudio ao provedor.
+
+### Meta Ads
+
+- **Leitura implementada.** A DirectScal configura `PUBLIC_APP_URL`, `AUTH_SECRET`, `META_APP_ID`, `META_APP_SECRET` e, para login empresarial, `META_CONFIG_ID`. Registrar o callback exato. O dono autoriza a leitura. Testar recusa, conta vazia, paginação, expiração e desconexão conforme [GET e POST da Meta](/arquitetura#conexao-direta-com-a-meta).
+- **Teste local em 22/12/2026.** A [integração local](/arquitetura#consulta-da-meta-na-demo-local) reúne a autorização principal e uma adicional em cookies cifrados HttpOnly de até uma hora. A lista permite criar um anúncio real pausado em conjunto existente. Testes unitários e de navegador passaram com respostas simuladas. O fluxo depende das permissões da Meta e segue sem homologação real. O pacote de apresentação mantém a simulação de `demo-meta.ts`.
+- **Operação contínua proposta.** Persistir autorização cifrada por organização e conta, controlar validade, revogação e reconexão. Validar permissões de escrita com o provedor. Mapear peça, mídia, campanha, conjunto, anúncio e IDs externos. Exigir autorização sobre conta e orçamento. Registrar tentativas e consultar o resultado de uma falha ambígua antes de repetir.
+- **Medição proposta.** Importar resultados por conta, anúncio, período, moeda e fuso. Definir fonte de vendas e janela de atribuição. Conciliar com o provedor antes de usar retorno ou custo para decidir investimento.
+
+### Slack, rotinas e projetos
+
+[Rotinas](/implementacao-agentes-operacionais) já têm acompanhamento, eventos e registros no servidor. Conferir instalação, vínculo de pessoa, permissões e entrega de eventos. Para rotinas manuais recorrentes, validar a migração do cron, `CRON_SECRET` e Vault. Conferir uma ocorrência por horário de Brasília, inclusive após repetição. A agenda e o consumidor dos acordos versionados têm configuração própria. Validar público, janela e cotas antes de ativar contatos.
+
+O [agente de projetos](/agente-gestao-projetos) trabalha com uma versão da tarefa por contato autorizado. Antes da ativação, homologar identidade, escopos, janela, cotas, concorrência e entrega incerta em workspace isolado.
+
+### Google Drive
+
+Planejado. Definir autorização específica, pasta raiz por organização e modelos para ofertas, tarefas e levas. Salvar o ID externo por objeto e conferir permissões herdadas. Testar reconexão, pasta removida e reprocessamento sem duplicar diretórios. Não há operação HTTP do Symbach para esse fluxo nesta revisão.
+
+## Evidência de liberação
+
+- **Local, 22/12/2026.** Passaram 148 testes em 15 arquivos com o comando abaixo. A cobertura inclui regras da demo, caixa, processos, squads, nomenclaturas, Meta e Meet. Os testes de provedores usam simulações. A contagem não inclui testes de navegador, Slack real ou execução de cron remoto.
+
+```bash
+npx vitest run tests/unit/{cash-flow,demo*,google-meet*,meta-ads,nomenclature,process-map,squads}.test.ts
+```
+
+- **Antes do piloto.** Registrar revisão Git, ambiente, migrações aplicadas, configurações presentes sem valores secretos, resultado do build, tipos, lint, testes e roteiro de duas empresas. Verificar estados vazios, acesso revogado e recuperação de dados.
+- **Durante o piloto.** Liberar por empresa. Acompanhar erros, tempo de sincronização, fila pendente e duplicatas sem registrar tokens, áudios ou transcrições. Em falha de isolamento, suspender o acesso afetado. Em falha externa, interromper novos envios e reconciliar operações pendentes antes de retomar.
+- **Para concluir.** Registrar data, responsável, evidências de aceite e procedimento de reversão por capacidade. Atualizar a [matriz de Produto](/evolucao-symbach) após homologação. Esta revisão documental não cria ou altera APIs.
+
+## Evolução empresarial na demo
+
+**23 de dezembro de 2026.** O catch-all de apresentação atende `/demo/evolucao` com `secao` opcional entre `resultados`, `referencias`, `intervencoes`, `resumos` e `aprovacoes`. Uma seção desconhecida abre Resultados. [Roteiro de produto](/evolucao-symbach#evolucao-empresarial-na-demo).
+
+- `src/lib/contracts/demo-evolution.ts` valida o campo opcional `DemoState.evolution`. O store da demo salva no navegador e limpa no reinício. O bloqueio da prévia e a troca de empresa são simulações de interface, sem garantia de isolamento real.
+- `demo-evolution-model.ts` seleciona a revisão mais recente por indicador, mês e processo sem modificar o original. Registros anteriores sem mês pertencem a outubro de 2026. A variação relativa usa a referência selecionada como divisor. A comparação usa a medição original do segundo mês. O contrato Zod evolutionSelection valida processo, base e ate na URL. Os seletores PeriodPicker são os mesmos do painel. A simulação cobre setembro a novembro de 2026, sem novas operações HTTP. As taxas usam a amostra do indicador. A produtividade divide peças por horas. O cenário de comparação não grava alterações.
+- Intervenções usa a última decisão por caso. O campo opcional `approval` associa a decisão à empresa, à medição fictícia e à versão do modelo. Cada avanço confere esses identificadores e a etapa. A prévia usa sínteses separadas das fontes privadas e instruções fixas. Não há consulta a Processos, geração por IA, publicação ou mudança de API.
+- A fila local usa período e fuso como chave para uma gestora e agenda fixas. Datas UTC passam por Intl antes da seleção. A versão guarda síntese e registros na entrada da fila. Somente relatos confirmados somam peças. Perguntas usam palavras-chave e IDs da versão. Não há IA real.
+- A demo serializa gravações de Evolução com Web Locks no mesmo navegador e origem. Ela relê os dados locais dentro do bloqueio. Cada transição gera um UUID em `plan.revision`. Uma ação preparada em outra revisão é descartada. Planos legados sem revisão comparam o conteúdo salvo até a próxima transição. Sem Web Locks há releitura, sem garantia de exclusão mútua.
+- Ao abrir Aprovações ou consultar a ata, a demo relê o estado local. A consulta manual e as alterações usam `samePlan` para comparar a revisão ou, em objetivos antigos, o plano completo. A leitura fica associada à revisão consultada. Um novo objetivo preserva o acesso vigente e reinicia gastos e tentativas. O histórico de concessão guarda custo e vencimento no texto do evento. A seleção de orçamento exclui valores abaixo do consumo. Sem mudança no contrato Zod ou nas operações HTTP.
+- A validade conta desde o clique em **Permitir uma vez**. O temporizador atualiza a interface. A execução verifica o prazo novamente dentro do bloqueio. Uma tentativa que vence na fila não avança nem gasta créditos. O ensaio inclui concorrência, mudança de destinatário e revogação independente do acesso. A mudança se limita à demonstração, sem alteração de API.
+- A execução valida etapa, oferta, destino, custo, saldo, validade, acesso e estado no cliente. Uma transição consome a autorização e registra o histórico. A duração depende do relógio local. Não há executor remoto, credenciais, garantias transacionais ou entrega Slack.
+- O estado local `Incerto` admite apenas confirmação para `Entregue`. O período, o fuso e a data de criação identificam a versão. A transição exige acesso ativo e preserva fontes e síntese. Sem mudança de API ou envio externo.
+- `plan.receipt` guarda o UUID local, a chave da ação com etapa, oferta, destinatário e custo, a tentativa, a data, o custo e a confirmação. A perda simulada consome autorização e custo uma vez. `confirmDelivery` confere recibo, contexto, tentativa, acesso e estado ativo antes de concluir sem executar outra ação. Não comprova entrega externa, não coordena abas nem altera a API.
+- A demo continua isolada. A [versão autenticada](/evolucao-symbach#evolucao-empresarial-na-conta-autenticada) possui persistência e autorização no servidor via [API de operações](/api-operacoes). As etapas de aprovação continuam simuladas. Verificação local em `tests/e2e/demo-evolution.spec.ts`, com Chromium em temas claro e escuro.
+
+## Evolução empresarial autenticada
+
+A rota `/evolucao` exige sessão de dono e vínculo ativo. Os parâmetros de página `secao`, `processo`, `base` e `ate` preservam o recorte na URL. A [API de Evolução](/api-operacoes#evolucao-empresarial) continua sem parâmetros de consulta.
+
+- O servidor valida `evolutionSources` por fonte. Para Maturidade habilitada, `getEvolutionCollections` filtra relatórios autorizados da organização e seleciona a última coleta encerrada por mês de Brasília. A assinatura compara modelo e perguntas por dimensão. O navegador recebe apenas identificador da coleta, mês, nota, índice local do instrumento e grupos com respostas. A Biblioteca fornece título, versão vigente e mês de publicação da empresa. Uma falha retorna null para a fonte afetada.
+- `evolution-months.ts` aplica a última revisão por processo, indicador e mês sobre o histórico de produção. Decisões usam a data de registro em Brasília e não têm vínculo com processo. O contexto de comparação é transitório.
+- A migração `20261224190702_evolution_review_guide.sql` aplicada no OMDx cria `evolution_workspace`. Ela chama `company_evolution` para validar o vínculo e consultar o estado. A simulação do guia usa a trava de revisão da empresa e uma linha privada por organização. Repetições preservam data e autoria. O serviço pode inserir e ler, sem atualizar nem excluir. A tabela tem RLS sem políticas de cliente. Não há escrita na Biblioteca, nos questionários ou nas revisões do plano.
+- `nextEntry` calcula a validade e o custo no servidor. Negar exige retomada e nova autorização. A consulta à Memória depende de ação humana. A simulação não dispara integrações. Nenhuma migração adicional.
+- Resumos usa a [operação de simulação](/api-operacoes#relatorio-gerencial). A migração `20261224190142_digest_releases.sql` foi aplicada ao OMDx. A função privada `digest_release` valida os dois vínculos, serializa as mudanças por empresa, dono e destinatário e congela as evidências por período e fuso. As tabelas privadas têm RLS sem políticas para clientes. O serviço só altera as colunas de acesso e estado. As perguntas passam pelo servidor sem gravação no banco ou uso de provedor externo.
+- Para testar a separação dos fusos, imutabilidade e acesso, execute `project-contacts.test.ts`. O cenário de Resumos em `work-pipelines.spec.ts` verifica restauração, nova tentativa, perguntas e bloqueio da leitura em Resultados.
+- `evolution-months.test.ts` cobre cálculos, coletas, autorização e expiração. `work-pipelines.spec.ts` verifica acesso, persistência, comparação e retomada.
+
+### Ordem manual do Kanban
+
+Aplicada no OMDx para o app local a migração `20261224152211_work_card_order.sql`. Conferidas as contagens de esteiras, itens e visões, as permissões do escritor e a igualdade das leituras antiga e atual antes de criar ordens. As gravações de teste ocorreram em PostgreSQL descartável com duas sessões. A publicação do app permanece separada.
+
+### Controles de coluna
+
+Migração `20261224154032_work_stage_controls.sql` aplicada no OMDx para o app local. A leitura com o cabeçalho anterior e com o novo trouxe o mesmo conteúdo existente. As contagens de esteiras, visões, itens e eventos permaneceram iguais. Confirmado o acesso ao escritor pelo servidor e o bloqueio de chamadas diretas por authenticated. A redistribuição de itens e a restauração foram testadas no banco descartável.
+
+### Ações em lote
+
+A migração `20261224155547_work_bulk_actions.sql` foi aplicada no OMDx para uso com o app local. As contagens de tarefas e eventos permaneceram iguais. A função de escrita permite execução por service_role e bloqueia anon e authenticated. As exclusões, a reversão por conflito e as mudanças de status em origens diferentes foram exercitadas apenas no banco descartável. A ativação no banco não publica o aplicativo nem anúncios.
+
+### Opções de Tags e Categoria
+
+A migração `20261224161324_work_field_options.sql` foi aplicada ao OMDx para uso local. A leitura com e sem negociação de cores produziu o mesmo resultado para os dados existentes. As contagens de esteiras, tarefas e eventos permaneceram iguais. O servidor manteve acesso às funções, sem execução direta por anon ou authenticated. A renomeação e a exclusão de opções foram testadas em banco descartável.
+
+### Campos de arquivo
+
+A migração `20261224174002_work_file_fields.sql` foi aplicada ao OMDx para o app local. As contagens de anexos e tarefas permaneceram iguais. O leitor novo manteve os dados existentes e adicionou fieldFiles vazio. A RPC de anexos e a leitura do workspace permaneceram restritas ao servidor. Upload, download, revogação, duplicação e transferências foram testados no banco descartável. Antes da liberação externa, valide limites do transporte multipart e base64, memória e volume de cópias no ambiente escolhido.
+
+### Visualizações pessoais de Ads prontos
+
+A migração `20261224175018_work_ad_views` está aplicada no OMDx para o app local. Em duas sessões da mesma empresa, crie uma aba favorita em uma conta e confirme que a outra conserva as próprias abas. Ao recarregar, confira filtros e ordem das colunas. Mova uma edição de Vídeo e uma tarefa de Tráfego para Em teste. Verifique a conclusão em Vídeo e a etapa de Tráfego nas respectivas origens. Duas gravações com a mesma versão devem produzir um único sucesso.
+
+## Acesso por esteira em duas empresas
+
+Em 25/12/2026, o cenário `npm run test:sprint -- --pipelines --grep="acesso por esteira"` verificou [permissões](/acesso-e-permissoes) em Chromium com Auth.js sintético, Next.js local e PostgreSQL descartável. O ensaio começa após o vínculo com a empresa. Convite e aceite Google externos continuam pendentes.
+
+| Sessão | Resultado observado |
+| --- | --- |
+| Dono A | Criou X e Y, alterou a participação em X e releu as tarefas sem alteração de versão |
+| Membro A | Viu X e baixou o anexo. Y ficou ausente e a consulta direta retornou 403 |
+| Líder de X | Abriu o detalhe da tarefa em X |
+| Participante removido com o detalhe aberto | Recebeu 403 na leitura, edição, lote e download pelos IDs anteriores |
+| Dono B | Não viu X e recebeu 403 nas mesmas quatro operações |
+
+O teste usa as operações existentes de [Esteiras](/api-operacoes). Nenhuma mudança no contrato HTTP.
+
+## Projetos compartilhados
+
+O título vinculado usa `/operacoes/esteiras?esteira=ID&tarefa=ID`. O painel confere os dois IDs na lista autorizada e abre o mesmo editor da esteira, com detalhe, comentários e anexos. Ao fechar, remove o parâmetro da tarefa com `replaceState`. A navegação de volta ao projeto consulta os dados da origem. Sem mudança nos contratos HTTP, no banco ou nas permissões.
+
+Para tarefas próprias, o formulário mantém a tarefa aberta e a versão de origem durante a edição. Uma atualização concorrente preserva os campos e impede o envio desatualizado. A revogação do acesso ao projeto continua desmontando o formulário na próxima consulta.
+
+Em 25/12/2026, Chromium com sessões fictícias e PostgreSQL descartável validou a [operação de projetos](/evolucao-symbach#projetos-compartilhados). A [API](/api-operacoes#projetos-compartilhados) passou por importação repetida, conflito, aprovação concorrente, remoção de participante, isolamento entre empresas e perda de acesso à esteira. Reproduza com `npm run test:sprint -- --pipelines --grep="Iniciativas|Projetos compartilhados"`. Antes de liberar, revisar e aplicar `20261225150000_initiative_projects.sql` após as esteiras no ambiente autorizado e homologar com sessões reais.
+
+## Ensaio de duas empresas
+
+Em 25/12/2026, `npm run test:sprint -- --journey` passou nos dois sentidos com sessões Auth.js sintéticas, Next.js e PostgreSQL descartável. Cada empresa usou um dono, três líderes e cinco membros de esteira. O ensaio conferiu os papéis, a biblioteca publicada e os relatos confirmados de rotina por empresa. Transferência para edição, devolução e reenvio conservaram a peça, o histórico e o acesso autorizado ao anexo e ao comentário em nova sessão. Após remoção, a sessão anterior e a reemitida receberam 403, assim como a conta da outra empresa.
+
+A tela da empresa A foi conferida em Chromium claro a 1440 × 900 e a da B em escuro a 1024 × 768, na mesma máquina. Permanecem pendentes dois dispositivos físicos, entrada Google e uma ocorrência autorizada em Slack. Este ensaio não altera APIs do produto.
+
+## Verificação de versão do Beta
+
+### Candidata local de 26/12/2026
+
+A branch local `codex/symbach-beta-rc-20261226` parte de `12da188`. Inclui o painel, o código e o empacotamento da demo, dependências travadas, testes, migrações e documentação atual. Ficam fora o acervo privado importado, o aplicativo auxiliar de Mac e arquivos de ambiente locais. Para reproduzir, use um checkout limpo com histórico de `12da188`, Node 24, `npm ci`, `npm run build`, `npm run lint`, `npx tsc --noEmit` e `npm test`. O ensaio de retorno usa somente dados fictícios.
+
+**Conferência do OMDx em 26/12, somente leitura.** Há 129 arquivos locais e 103 registros no histórico remoto até `20261224210209`. Os 11 arquivos de `20261223190000` a `20261223204000` correspondem a trechos do lote `20261223213502` após normalizar espaços. Não repetir o lote. A consulta de metadados confirmou as colunas e os privilégios selecionados em 15 tabelas, 11 assinaturas com execução restrita e uma agenda manual ativa. A função de escrita anterior ainda não contém a regra de tarefa mãe. O histórico não contém as nove versões seguintes. A função de sessão consolidada segue ausente. A agenda automática do Meet não está instalada e deve permanecer separada. A coincidência de nomes de outras versões não atesta equivalência de esquema.
+
+Aplique em banco descartável os oito arquivos da tabela histórica abaixo e, por último, `20261226013500_meet_sync_guard.sql`. A lista de `tests/e2e/release-database.mjs` falha se uma versão posterior ficar de fora. Os comandos `npm run test:sprint -- --release` e `npm run test:sprint -- --rollback` passaram localmente. Foram preservados a conexão e o registro anterior do Meet. Outra empresa, conexão vencida e notas sem autorização foram recusadas. Repetir a importação manteve uma transcrição nova. A versão anterior leu o banco em modo restrito e sua escrita foi recusada. A retomada preservou a campanha e a reserva incerta. A prova usa esquema parcial e não permite concluir que o retorno é seguro no destino. Sem alteração de API HTTP.
+
+### Histórico de 25/12/2026
+
+Em 25/12/2026, a CLI da Vercel listou a versão de 06/11/2026, commit `12da188`, como a implantação de produção mais recente em estado pronto. Isso não confirma o tráfego do domínio nem inclui as alterações locais. A implantação anterior listada, de 05/11, aponta para `c83eb84`. O ensaio local abaixo usou o código de `12da188` com um esquema parcial. As duas implantações da Vercel continuam sem ensaio de reversão no destino.
+
+O histórico do OMDx terminava em `20261224210209`. Conferir os oito arquivos seguintes em ordem, sem reaplicar lotes antigos. Há migrações agrupadas e versões com nomes divergentes.
+
+| Versão local | Verificação por leitura |
+| --- | --- |
+| 20261224210511 · Ofertas da tarefa mãe | A função anterior de escrita existe. A assinatura não comprova a substituição do corpo. |
+| 20261225150000 · Projetos | Faltam as tabelas de iniciativas e a função de projetos. |
+| 20261225155538 · Agentes | Faltam os perfis por empresa e a função de edição. |
+| 20261225160647 · Agenda de projetos | A chave anterior está presente. Faltam a agenda e a função de horários. |
+| 20261225190000 · Campanhas | Falta a função de gravação atômica. |
+| 20261225205500 · Rotinas manuais | Falta a função de reserva. |
+| 20261225220000 · Catálogo de IA | Faltam o catálogo e as assinaturas de administração e conexão previstas. |
+| 20261225230000 · Guias de Evolução | Nova leitura por dono e empresa. Depende de Processos, geração editorial e versões da Biblioteca. Validada apenas no banco descartável. |
+
+Para repetir, executar `supabase/tests/beta-release-readiness.sql` em contexto autorizado de leitura com pg_cron. A consulta verifica assinaturas, privilégios, RLS e a agenda manual sem retornar contas, comandos de jobs ou mensagens. A agenda manual já estava ativa. Nas 24 horas anteriores à consulta, o cron registrou 288 execuções bem-sucedidas e nenhuma falha. Isso mede a execução SQL, sem confirmar HTTP, entrega Slack ou resposta. Não adicionar outro job.
+
+### Ensaio das oito migrações
+
+Em 25/12, a leitura dos metadados do OMDx confirmou as dez assinaturas anteriores usadas pelas migrações, com execução pelo servidor e sem execução por `anon` ou `authenticated`. Nas 13 tabelas verificadas, as colunas selecionadas e os privilégios exigidos na consulta estavam presentes. Isso não verifica tipos, conteúdo, todas as restrições nem equivalência entre os ambientes.
+
+Execute `npm run test:sprint -- --release` na raiz. O ensaio usa PGlite com uma base parcial e dados fictícios. Nenhum servidor é iniciado. A consulta lê uma tabela de jobs vazia no lugar do pg_cron. O teste cria um contato avulso com a função anterior e segue dois percursos.
+
+1. Em uma transação, aplica os oito arquivos, confere a substituição da função de escrita e a preservação dos registros. Depois do rollback, compara a função anterior, os metadados e os registros.
+2. Confirma uma migração por vez. Após cada commit, consulta tarefas e contatos pelo comando anterior como `service_role`. Verifica os dados de campanha, campos, tarefas, conexão fictícia, contato e tamanho da fila. Testa recusa de duplicata, cancelamento, papéis e acesso entre empresas.
+
+Os dois percursos passaram. O rollback cobre a transação aberta. Depois do commit, a prova cobre a leitura e o cancelamento antigos no banco local. O retorno de uma implantação inteira ainda exige ensaio da versão anterior e uma cópia isolada compatível com o destino. Sem mudança nas operações HTTP.
+
+### Retorno à versão anterior após novas gravações
+
+Em 25/12, `npm run test:sprint -- --rollback` passou com PostgreSQL descartável. O ensaio foi repetido com as oito migrações, incluindo a consulta de guias. O comando grava, pelas novas funções SQL, uma revisão de campanha, uma conexão fictícia sem chave e a reserva de uma rotina. Simula uma entrega incerta antes da troca de versão.
+
+O teste extrai o código de `12da188` pelo Git em uma pasta temporária e inicia o Next.js em loopback com as dependências locais. Usa sessões sintéticas, adaptador REST de teste, fontes locais e banco em modo de leitura. Simula a ausência de `get_user_access_snapshot`. O Chromium abriu a inscrição e exibiu o novo campo. As rotas administrativas anteriores mostraram a campanha, o modelo escolhido e a entrega incerta somente na empresa correspondente. Acesso administrativo sem sessão ou pelo dono foi recusado.
+
+A versão anterior grava a campanha em múltiplas chamadas. **Não liberar edição pelo código antigo.** No ensaio, o PostgreSQL recusou a primeira escrita com `25006` e o endpoint antigo respondeu 400. Campos e 17 visitas fictícias foram preservados. Depois de parar o servidor e o adaptador, o teste retomou a escrita pelas funções atuais. A edição válida passou, o formulário obsoleto e a nova reserva da entrega incerta retornaram `PT409`. A fila permaneceu vazia.
+
+A proteção de leitura vale para a conexão de teste. No destino, validar o bloqueio em todas as conexões da versão anterior, isolar os processos de envio e confirmar a compatibilidade das demais rotas antes de redirecionar tráfego. Se não houver essa garantia, manter os fluxos afetados indisponíveis até corrigir a versão atual. O ensaio não altera o cron, não verifica a distribuição da Vercel e não homologa Slack ou OAuth. Nenhuma operação HTTP do produto mudou.
+
+### Sessão e isolamento
+
+O OMDx tem a função de versão da sessão, mas falta `get_user_access_snapshot(uuid)`. Somente o código `PGRST202` permite consultas separadas por 60 segundos antes de nova tentativa. O servidor valida os dois resultados com o mesmo contrato Zod em `src/lib/auth/access-snapshot.ts`. Falhas de autorização e erros na consulta dos módulos interrompem o acesso. Sem mudança no contrato HTTP.
+
+O Chromium passou nas duas empresas fictícias com `npm run test:sprint -- --journey` e com `npm run test:sprint -- --journey --access-fallback`. A primeira execução usa a função SQL da migração e a segunda simula sua ausência. Ambas verificam sessões de teste, tarefa, anexo e recusa entre empresas. OAuth real, armazenamento externo e domínio publicado continuam pendentes.
+
+### Decisão de liberação
+
+Manter em ajuste até identificar a versão candidata, obter aceite e autorização, confirmar responsável e canal de suporte e ensaiar reversão numa cópia isolada. Validar login, revogação, leitura e gravação de tarefa e download com dois escopos. Acompanhar contagens de falhas por operação e versão, recusas inesperadas, duplicatas e fila de entregas incertas. Conferir a remoção de dados pessoais nos logs do destino antes do piloto. Essa inspeção permanece pendente.
+
+Em vazamento entre empresas, perda de gravação ou contato duplicado, interromper a expansão e suspender o fluxo afetado com o responsável. Preservar registros, anexos e reservas. Só redirecionar para uma implantação verificada contra o esquema vigente. Repetir os testes e reconciliar entregas incertas antes de retomar, sem reenvio automático ou reversão destrutiva de dados.
+
+## Ensaio de conta e publicação
+
+Execute `npm run test:sprint -- --account` em ambiente local. O Chromium compara controles em 375 e 1440 px nos dois temas. A solicitação de e-mail é interceptada. O PostgreSQL descartável recebe respostas e versões editoriais de duas empresas. Verifique 404 antes de publicar, PDF após publicação, recusa a terceiros e preservação da versão pública após novo rascunho. A validação externa de credenciais, e-mail e entrega em ambiente implantado continua pendente.
+
+## Ensaio do pacote e da administração
+
+O build Webpack do aplicativo em diretório isolado passou sem arquivos de ambiente. Em `/admin/especialistas`, `connection()` adia o acesso ao diretório para a requisição. A página verifica a sessão antes da leitura. O ensaio de conta confere o corpo HTTP e a navegação sem permissão, além do acesso administrativo. Sem alteração de contrato ou operação de API.
+
+A distribuição da apresentação foi gerada por `scripts/demo/prepare.mjs` em outra pasta. TypeScript, 29 testes e build Webpack passaram no pacote. Execute `npm run test:sprint -- --demo-evolution` na raiz do app para testar a demo de Evolução em Chromium. A execução das aprovações usa dados simulados. Uma compilação local não comprova a versão do ambiente remoto.
+
+## Conferência de agentes antes de liberar
+
+Inclua na comparação de versões as migrações locais `20261225155538_company_agent_profiles` e `20261225160647_project_contact_schedules`, nessa ordem. Confira uma tarefa com dois horários, silêncio entre eles, suspensão e recarga. O ensaio usa PostgreSQL descartável e transporte simulado. Uma atualização de catálogo deve suspender as autorizações das rotinas alteradas. A ativação de Slack e do agendador permanece separada.
+
+## Acesso do Admin após remoção de uma esteira
+
+Em 25/12/2026, o cenário `acesso por esteira` em `work-pipelines.spec.ts` passou com Chromium, PostgreSQL descartável e duas empresas. Na sessão Admin, a retirada da participação bloqueou as consultas e alterações da tarefa, lote e anexo com 403. A mesma sessão abriu e baixou o Playbook publicado da empresa com 200. A edição em lote continuou bloqueada com 403. O download pelo identificador na empresa vizinha retornou 404. A sessão já tinha vínculo ativo. O convite Google real ainda exige homologação. Nenhum contrato HTTP mudou.
+
+## Conta e entrega de relatórios
+
+A validação local usa duas empresas fictícias. O ensaio confere nome e foto após falha e nova tentativa, edição do nome comercial pelo dono e isolamento entre empresas. O editor administrativo permite reabrir um rascunho sem alterar a leitura do cliente. Os controles de Perfil e Empresa e os seis campos de análise foram comparados com a demo nos dois temas. O ensaio não cobre entrada Google externa nem entrega de e-mail.
+
+## Verificação de aprovações em Evolução
+
+Na S12.04, troque de dono com a proposta aberta, inclusive mantendo a revisão. Confira a recusa e o histórico inalterado. Após recarregar, autorize novamente e tente executar a mesma revisão duas vezes em paralelo. Espere um avanço, um débito e um conflito. A verificação local cobre ações simuladas. A liberação de ferramentas reais permanece pendente.
+
+### Isolamento da distribuição em desenvolvimento
+
+O empacotador substitui `local-services.ts` e `use-demo-followup.ts` antes de resolver as dependências. Mesmo em `next dev`, o pacote não lê a configuração de Meta ou transcrição nem consulta o recibo de acompanhamento do app completo. Sem alteração de API. Execute `npx vitest run tests/unit/demo-distribution.test.ts` para conferir as rotas e as opções de desenvolvimento.
+
+No ensaio local com opções fictícias habilitadas, o Chromium abriu Configurações da Meta, Memória e Ads prontos sem chamadas operacionais ou externas. O pacote passou por tipos, 29 testes e build Webpack. No app completo, o ensaio de Memória usou uma resposta de transcrição simulada. Se a distribuição voltar a tentar acessar um serviço, interrompa a entrega e mantenha a versão anterior até repetir esses testes.
+
+## Conferência administrativa dos geradores
+
+`npm run test:sprint -- --account --grep="Guia e geradores"` compara títulos e atalhos do guia e os campos de cinco briefings em 1440 px, nos dois temas. O teste verifica as rotas administrativas do guia e de Diagnósticos sem sessão e com perfis de duas empresas. O superadmin global usa `/admin/guia` e `/admin/geradores/[tipo]`. Na apresentação, os caminhos começam por `/demo/admin`.
+
+`GeneratorBriefingWorkspace` tem chave por tipo e mantém a revisão da seleção em memória. A revisão avança antes da validação de tamanho. Descarte resultados e falhas atrasados antes de atualizar a tela. O ensaio compara dois CSVs com médias 1,0 e 5,0, exporta um trecho revisado e recusa nota fora da escala. Sem alteração de API, banco ou contrato HTTP.
+
+## Registros de falhas do Beta
+
+Em 25/12/2026, a revisão local de S04.05 e S12.05 encontrou exceções encaminhadas diretamente ao console. O código agora registra mensagens fixas para distinguir a etapa de consulta, envio, indexação ou atualização. A regra de ESLint em `src` verifica chamadas diretas de `console.error`, `warn`, `info`, `debug`, `log`, `trace`, `dir` e `table` em TypeScript. Os testes `omdx-response-deadline` e `manual-action-point-followups` simulam falhas com detalhes privados e conferem a chamada completa. Sem mudança em contratos HTTP, auditorias de domínio ou persistência.
+
+Na homologação, use dados fictícios e confira os registros da aplicação, do framework e da hospedagem separadamente. Confira também URLs com parâmetros, exceções não tratadas e mensagens de bibliotecas. Interrompa a liberação se qualquer registro contiver credenciais, conteúdo de respostas ou dados pessoais. A validação local não cobre esses canais externos.
+
+### Consultas locais de Resumos na demo
+
+Em `/demo/evolucao?secao=resumos`, Reader confere a revisão de acesso e a versão lida antes de chamar `answerReport`. A pergunta normalizada inteira identifica uma categoria ou código. A contagem e as citações usam os mesmos registros da versão. O aviso de entrega repetida acompanha período, fuso, criação, estado e revisão de acesso. A tentativa repetida é apenas informativa. Sem alteração de API, contrato persistido, fila ou integração.

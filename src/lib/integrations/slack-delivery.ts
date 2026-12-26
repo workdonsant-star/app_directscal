@@ -1,7 +1,8 @@
 import "server-only";
+import { projectDisposition, prepareProjectContact, prepareProjectReply } from "./project-contacts";
 import { slackReplySchema } from "@/lib/contracts/slack-delivery";
 import { claimSlackDelivery, transitionSlackDelivery } from "@/lib/integrations/slack-delivery-store";
-import { getSlackInstallation, getSlackWorkspaceUser, postSlackMessage, SlackDeliveryError } from "@/lib/integrations/slack";
+import { getSlackInstallation, getSlackWorkspaceUser, openSlackDirectConversation, postSlackMessage, SlackDeliveryError, type SlackInstallation } from "@/lib/integrations/slack";
 import { completeSlackIdentity } from "@/lib/data/slack-identity-data-source";
 import { prepareSlackQuestion } from "@/lib/integrations/slack-question-service";
 import type { Json } from "@/lib/supabase/database.types";
@@ -13,12 +14,33 @@ export async function processSlackDelivery(id?: string) {
   const job = await claimSlackDelivery(id);
   if (!job) return false;
   const transition = (operation: Parameters<typeof transitionSlackDelivery>[2], value?: Json) => transitionSlackDelivery(job.id, job.lease_id, operation, value);
-  const installation = await getSlackInstallation(job.team_id, { allowEnvFallback: false }).catch(() => null);
-  if (!installation || installation.organizationId !== job.organization_id) {
-    await transition("falhar", { code: "instalacao_indisponivel", retryable: false });
-    return true;
-  }
+  const activeInstallation = async (previous?: SlackInstallation) => {
+    let current;
+    try {
+      current = await getSlackInstallation(job.team_id, { allowEnvFallback: false });
+    } catch {
+      await transition("falhar", { code: "instalacao_indisponivel", retryable: true });
+      return null;
+    }
+    if (!current || current.organizationId !== job.organization_id || current.teamId !== job.team_id ||
+        job.question.teamId !== current.teamId || (previous && previous.botUserId !== current.botUserId) ||
+        (previous && !current.botUserId && previous.botToken !== current.botToken)) {
+      await transition("falhar", { code: "instalacao_indisponivel", retryable: false });
+      return null;
+    }
+    return current;
+  };
+  const installation = await activeInstallation();
+  if (!installation) return true;
   const routine = job.question.kind === "rotina";
+  const project = job.question.kind === "projeto";
+  const outbound = routine || project;
+  let projectContext;
+  if (project) {
+    projectContext = await projectDisposition(job);
+    if (projectContext.disposition === "cancelar") { await transition("ignorar"); return true; }
+    if (projectContext.disposition === "adiar") { await deferRoutineContact(job, projectContext.availableAt); return true; }
+  }
   let context;
   if (routine) {
     context = await getRoutineContactDisposition(job);
@@ -29,7 +51,10 @@ export async function processSlackDelivery(id?: string) {
   if (!reply) {
     try {
       let prepared;
-      if (job.question.kind === "rotina" && context?.disposition === "enviar") {
+      if (job.question.kind === "projeto") {
+        if (projectContext?.disposition !== "enviar") throw new Error("Projeto sem contexto.");
+        prepared = await prepareProjectContact(job, installation, projectContext);
+      } else if (job.question.kind === "rotina" && context?.disposition === "enviar") {
         prepared = await prepareRoutineContact(job, installation, context);
       } else if (job.question.kind === "direct" && /^vincular\b/i.test(job.question.text.trim())) {
         const person = await getSlackWorkspaceUser(installation.botToken, job.question.userId);
@@ -37,7 +62,7 @@ export async function processSlackDelivery(id?: string) {
         prepared = { text: confirmed ? "Sua identidade no app e no Slack foi confirmada. Volte ao perfil e verifique a confirmação." : "Não foi possível confirmar este código. Gere um novo no seu perfil e envie nesta conversa privada. Um vínculo anterior precisa ser desvinculado pelo próprio perfil." };
       } else {
         if (job.question.kind === "rotina") throw new Error("Contato sem contexto.");
-        prepared = await prepareManualActionPointReply(job, installation) ?? await prepareRoutineReply(job, installation) ?? await prepareSlackQuestion(job.question, installation);
+        prepared = await prepareProjectReply(job, installation) ?? await prepareManualActionPointReply(job, installation) ?? await prepareRoutineReply(job, installation) ?? await prepareSlackQuestion(job.question, installation);
       }
       if (!prepared) { await transition("ignorar"); return true; }
       reply = slackReplySchema.parse(prepared);
@@ -49,19 +74,32 @@ export async function processSlackDelivery(id?: string) {
     // A persistência precisa terminar antes de qualquer tentativa de envio.
     await transition("preparar", reply as Json);
   }
-  if (routine) {
+  if (outbound) {
     const person = await getSlackWorkspaceUser(installation.botToken, job.question.userId);
     if (!person) { await transition("ignorar"); return true; }
-    const latest = await getRoutineContactDisposition(job, true);
+    if (job.reply) {
+      // Uma resposta recuperada só pode seguir para a mesma DM que foi preparada.
+      try {
+        const channel = await openSlackDirectConversation(installation.botToken, job.question.userId);
+        if (channel !== reply.channel) throw new SlackDeliveryError("contexto_indisponivel", false);
+      } catch (error) {
+        const failure = error instanceof SlackDeliveryError ? error : new SlackDeliveryError("contexto_indisponivel", true);
+        await transition("falhar", { code: failure.code, retryable: failure.retryable, retryAfter: failure.retryAfter });
+        return true;
+      }
+    }
+    const latest = project ? await projectDisposition(job, true) : await getRoutineContactDisposition(job, true);
     if (latest.disposition === "cancelar") { await transition("ignorar"); return true; }
     if (latest.disposition === "adiar") { await deferRoutineContact(job, latest.availableAt); return true; }
   }
-  const channel = routine ? reply.channel : job.question.channel;
-  if (!channel || (routine && !channel.startsWith("D"))) throw new Error("Conversa privada indisponível.");
+  const channel = outbound ? reply.channel : job.question.channel;
+  if (!channel || (outbound && !channel.startsWith("D"))) throw new Error("Conversa privada indisponível.");
+  const current = await activeInstallation(installation);
+  if (!current) return true;
   await transition("enviar");
   let delivered;
   try {
-    delivered = await postSlackMessage(installation.botToken, { channel, threadTs: job.question.kind === "rotina" ? undefined : job.question.threadTs, clientMsgId: job.id, text: reply.text, blocks: reply.blocks });
+    delivered = await postSlackMessage(current.botToken, { channel, threadTs: job.question.kind === "rotina" || job.question.kind === "projeto" ? undefined : job.question.threadTs, clientMsgId: job.id, text: reply.text, blocks: reply.blocks });
     if (delivered.channel !== channel || !/^\d+\.\d+$/.test(delivered.ts)) throw new SlackDeliveryError("envio_sem_confirmacao", false, true);
   } catch (error) {
     const failure = error instanceof SlackDeliveryError ? error : new SlackDeliveryError("envio_sem_confirmacao", false, true);

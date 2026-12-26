@@ -1,4 +1,5 @@
 import {
+  companyLogoSchema,
   profileSettingsDataSchema,
   type AuthUser,
   type ProfileSettingsData,
@@ -106,7 +107,7 @@ const commercialFieldMap = {
   position: "cargo",
   socialName: "nome_fantasia",
   website: "website",
-} as const satisfies Record<keyof UpdateProfileCommercialInput, string>;
+} as const satisfies Record<Exclude<keyof UpdateProfileCommercialInput, "logoUrl">, string>;
 
 export function mergeProfileCommercialValues(
   fieldValues: Json,
@@ -127,6 +128,11 @@ export function mergeProfileCommercialValues(
     } else {
       delete nextValues[fieldKey];
     }
+  }
+
+  if (input.logoUrl !== undefined) {
+    if (input.logoUrl) nextValues.logo_empresa = input.logoUrl;
+    else delete nextValues.logo_empresa;
   }
 
   return nextValues;
@@ -190,9 +196,10 @@ export async function updateProfileCommercialData(
 
 export async function updateOrganizationPersonPosition(
   userId: string,
+  organizationId: string,
   position: UpdateProfileCommercialInput["position"],
 ) {
-  if (!isUuid(userId)) {
+  if (!isUuid(userId) || !isUuid(organizationId)) {
     throw new Error("Não foi possível localizar seu perfil na empresa.");
   }
 
@@ -203,6 +210,8 @@ export async function updateOrganizationPersonPosition(
     .from("organization_people")
     .update({ position: position ?? "Liderança" })
     .eq("auth_user_id", userId)
+    .eq("organization_id", organizationId)
+    .eq("status", "ativo")
     .select("id")
     .limit(1)
     .maybeSingle<{ id: string }>();
@@ -257,6 +266,7 @@ export function buildProfileSettingsData({
         values.faturamento_ultimo_trimestre,
       ),
       legalNature: valueOrNull(values.natureza_juridica),
+      logoUrl: companyLogoSchema.safeParse(values.logo_empresa).data ?? null,
       officialName,
       position: valueOrNull(values.cargo) ?? valueOrNull(lead?.role),
       registeredAddress: valueOrNull(values.endereco_registrado),
@@ -328,11 +338,14 @@ async function getOrganization(
 async function getOrganizationPersonByUser(
   supabase: Supabase,
   userId: string,
+  organizationId: string,
 ) {
   const { data, error } = await supabase
     .from("organization_people")
     .select("position")
     .eq("auth_user_id", userId)
+    .eq("organization_id", organizationId)
+    .eq("status", "ativo")
     .limit(1)
     .maybeSingle<OrganizationPersonProfileRow>();
 
@@ -359,27 +372,6 @@ async function getLatestLeadByOrganization(
   return data;
 }
 
-export async function getSidebarCompanyName(
-  user: AuthUser,
-  organizationId: string | null,
-): Promise<string> {
-  const supabase = maybeCreateSupabaseAdminClient();
-  if (!isUuid(user.id) || !supabase) return user.company;
-
-  const [userLead, organizationLead] = await Promise.all([
-    getLatestLeadByUser(supabase, user.id),
-    organizationId ? getLatestLeadByOrganization(supabase, organizationId) : null,
-  ]);
-  const lead = userLead ?? organizationLead;
-  if (!lead) return user.company;
-
-  const values = jsonToStringRecord(lead.field_values);
-  return formatCompanyDisplayName(valueOrNull(values.nome_fantasia))
-    ?? valueOrNull(values.razao_social)
-    ?? valueOrNull(lead.company_name)
-    ?? user.company;
-}
-
 export async function getProfileSettingsData(
   user: AuthUser,
 ): Promise<ProfileSettingsData> {
@@ -389,22 +381,26 @@ export async function getProfileSettingsData(
     return buildProfileSettingsData({ user });
   }
 
-  const [userLead, primaryOrganizationId, organizationPerson] = await Promise.all([
+  const [userLead, primaryOrganizationId] = await Promise.all([
     getLatestLeadByUser(supabase, user.id),
     getPrimaryOrganizationId(supabase, user.id),
-    getOrganizationPersonByUser(supabase, user.id),
   ]);
   const organizationId =
     userLead?.organization_id ?? primaryOrganizationId;
-  const [organization, organizationLead] = await Promise.all([
+  const [organizationPerson, organization, organizationLead] = await Promise.all([
+    organizationId ? getOrganizationPersonByUser(supabase, user.id, organizationId) : Promise.resolve(null),
     organizationId ? getOrganization(supabase, organizationId) : Promise.resolve(null),
-    !userLead && organizationId
+    organizationId
       ? getLatestLeadByOrganization(supabase, organizationId)
       : Promise.resolve(null),
   ]);
   const lead = userLead ?? organizationLead;
 
   const profile = buildProfileSettingsData({ lead, organization, user });
+  if (organizationLead) {
+    const values = jsonToStringRecord(organizationLead.field_values);
+    profile.companyDetails.logoUrl = companyLogoSchema.safeParse(values.logo_empresa).data ?? null;
+  }
 
   return organizationPerson
     ? {

@@ -36,3 +36,5 @@ A visualização explícita `?exemplo=uso` também mostra o Analytics completo e
 
 
 Downloads por [id] exigem publicação: relatório recebe as seis seções editoriais aprovadas; Action Points usa o mesmo recorte deduplicado do painel e nega rascunhos. As rotas continuam autenticadas e bloqueiam superadmin global.
+
+O log de indisponibilidade dos indicadores de uso contém apenas a operação, sem detalhes da organização.

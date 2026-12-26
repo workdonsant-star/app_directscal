@@ -1,6 +1,7 @@
 "use client";
 
 import { useAppRuntime } from "@/components/app-runtime";
+import { AppPageHeader } from "@/components/app-page-header";
 
 import { Check, Loader2, Plus, Search, UsersRound } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -89,16 +90,18 @@ export function OrganizationStructureSettings({ sectors, inlineActions = false }
 
   const visibleUsers = users.filter((user) => `${user.name} ${user.position ?? ""}`.toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR")));
   const selected = users.find((user) => user.userId === draft.slackUserId);
-  const Heading = inlineActions ? "h2" : "h1";
+  const description = "Selecione as pessoas do Slack e defina o setor que cada uma lidera. O cargo é opcional.";
   const addButton = <Button type="button" variant={inlineActions ? "outline" : "default"} onClick={openDrawer}><Plus aria-hidden="true" />Adicionar setor</Button>;
 
   return (
     <section className="grid min-w-0 gap-5">
       {inlineActions ? <div>{addButton}</div> : <AppTopbarActionsPortal>{addButton}</AppTopbarActionsPortal>}
-      <div>
-        <Heading className="font-heading text-ui-page">Setores e lideranças</Heading>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Selecione as pessoas do Slack e defina o setor que cada uma lidera. O cargo é opcional.</p>
-      </div>
+      {inlineActions ? (
+        <div>
+          <h2 className="font-heading text-ui-page">Setores e lideranças</h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>
+        </div>
+      ) : <AppPageHeader title="Setores e lideranças" description={description} />}
       {notice && !isOpen ? <p role="status" className={cn("text-sm", notice.error && "text-destructive")}>{notice.message}</p> : null}
       <Table variant="operational" className="min-w-[640px]">
         <TableHeader><TableRow><TableHead>Setor</TableHead><TableHead>Liderança</TableHead><TableHead>Cargo</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>

@@ -1,0 +1,16 @@
+---
+title: "Implementação de Pesquisas"
+description: "Rotas HTTP, ativação no Supabase, envio público e exportação de respostas."
+---
+
+As [regras da coleta](/pesquisas) definem os públicos, o acesso e o encerramento. A página autenticada `/omdx/diagnosticos` é a entrada de gestão. O formulário público fica em `/r/[token]`.
+
+| Etapa | Entrada | Responsabilidade |
+| --- | --- | --- |
+| Criar | `POST /api/omdx/diagnostics` | Valida o contrato de criação e a sessão, resolve a organização principal e associa as lideranças ativas |
+| Ativar | `POST /api/omdx/diagnostics/[id]/activate` | Verifica o prazo e chama a função `app_private.activate_diagnostic_with_links` para ativar a coleta e preparar seus links |
+| Responder | `POST /api/omdx/responses` | Recebe a resposta a partir do contexto do link público |
+| Encerrar | `POST /api/omdx/diagnostics/[id]/close` | Encerra a coleta pelo fluxo autenticado |
+| Exportar | `GET /omdx/[id]/respostas` | Retorna o CSV de respostas concluídas para quem tem acesso à pesquisa |
+
+Os handlers ficam em `src/app/api/omdx/` e os contratos em `src/lib/contracts/`. Para verificar mudanças, cubra a matriz de papéis, a distribuição de links por grupo e setor, o bloqueio após encerramento e o acesso ao CSV.

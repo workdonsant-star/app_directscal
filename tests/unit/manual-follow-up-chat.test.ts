@@ -32,7 +32,7 @@ describe("conversa do Action Point manual", () => {
     const answer = await answerManualFollowupQuestion(input);
 
     expect(answer).toContain("Revise semanalmente");
-    expect(answer).toContain("Fonte: Action Point Matriz de direitos de decisão; Matriz de decisões, versão 2, Alçadas");
+    expect(answer).toContain("Fonte: Rotina Matriz de direitos de decisão; Matriz de decisões, versão 2, Alçadas");
     expect(generateGroundedAnswer).toHaveBeenCalledWith("openai", "modelo-ficticio", input.question, [], [], "chave-ficticia", expect.objectContaining({
       user: expect.stringContaining("Cada decisão deve ter decisor e prazo registrados."),
     }));

@@ -86,7 +86,7 @@ export async function writeAdminRoutine(companyId: string, actorUserId: string, 
   }
   const workspace = await getAdminRoutineWorkspace(companyId, actorUserId);
   const action = workspace.actions.find(item => item.diagnosticId === input.diagnosticId && item.actionPointId === input.actionPointId);
-  if (!action) throw new AssetAdherenceError("Selecione um action point publicado nesta empresa.", 409);
+  if (!action) throw new AssetAdherenceError("Selecione uma rotina publicada nesta empresa.", 409);
   const assignee = await resolveAssignee(organizationId, input.assigneeUserId);
   const db = createSupabaseAdminClient().schema("app_private");
   if (input.operation === "transferir") {

@@ -54,6 +54,11 @@ describe("buildProfileSettingsData", () => {
       razao_social: "EMPRESA LTDA",
       tamanho_empresa: "51-200 pessoas",
     });
+    const logo = "data:image/png;base64,iVBORw0KGgo=";
+    expect(mergeProfileCommercialValues({ logo_empresa: logo }, input)).toMatchObject({ logo_empresa: logo });
+    expect(mergeProfileCommercialValues({}, { ...input, logoUrl: logo })).toMatchObject({ logo_empresa: logo });
+    expect(mergeProfileCommercialValues({ logo_empresa: logo }, { ...input, logoUrl: null })).not.toHaveProperty("logo_empresa");
+    expect(updateProfileCommercialInputSchema.safeParse({ ...input, logoUrl: "data:image/svg+xml;base64,AAAA" }).success).toBe(false);
   });
 
   it("uses the authenticated user identity instead of the mock profile", () => {

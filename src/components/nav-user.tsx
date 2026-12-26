@@ -13,7 +13,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -22,7 +21,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { ChevronsUpDownIcon, LogOutIcon, Monitor, Moon, Sun, UserRound } from "lucide-react";
+import { LogOutIcon, Monitor, Moon, Sun, UserRound } from "lucide-react";
 
 function getInitials(name: string) {
   return name
@@ -38,7 +37,6 @@ export function NavUser({
 }: {
   user: {
     avatar?: string;
-    company: string;
     id: string;
     initials: string;
     name: string;
@@ -91,26 +89,20 @@ export function NavUser({
           <DropdownMenuTrigger
             aria-label={`Abrir menu de ${displayName}`}
             render={
-              <SidebarMenuButton size="lg" className="p-0! transition-none hover:bg-transparent! hover:text-sidebar-foreground! data-open:hover:bg-transparent! data-open:hover:text-sidebar-foreground!" />
+              <SidebarMenuButton size="lg" className="h-8 gap-2 px-2 py-0 transition-none" />
             }
           >
-            <Avatar className="size-8 rounded-full">
+            <Avatar className="size-5 rounded-full">
               <AvatarImage src={displayAvatar} alt={displayName} />
-              <AvatarFallback className="rounded-full">
+              <AvatarFallback className="rounded-full text-xs">
                 {displayInitials}
               </AvatarFallback>
             </Avatar>
-            <div className="grid min-w-0 flex-1 grid-rows-[17.5px_16px] text-left text-sm">
-              <span className="truncate font-medium leading-[17.5px]">{displayName}</span>
-              <span className="truncate text-xs text-muted-foreground">
-                {user.company}
-              </span>
-            </div>
-            <ChevronsUpDownIcon className="ml-auto size-4" />
+            <span className="min-w-0 flex-1 truncate text-left text-sm">{displayName}</span>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="min-w-56 rounded-lg"
-            side={isMobile ? "bottom" : "right"}
+            side={isMobile ? "top" : "right"}
             align="end"
             sideOffset={4}
           >
@@ -118,12 +110,10 @@ export function NavUser({
               <UserRound aria-hidden="true" className="size-4" />
               Meu perfil
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
             <DropdownMenuItem closeOnClick={false} onClick={() => setTheme(nextTheme(themeChoice))}>
               {themeChoice === "system" ? <Monitor aria-hidden="true" /> : themeChoice === "light" ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
               Tema: {themeChoice === "system" ? "Sistema" : themeChoice === "light" ? "Claro" : "Escuro"}
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
             <DropdownMenuItem
               disabled={isSigningOut}
               onClick={handleSignOut}

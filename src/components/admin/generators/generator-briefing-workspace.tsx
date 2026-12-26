@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy, Download } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +27,7 @@ export function GeneratorBriefingWorkspace({ kind }: { kind: GeneratorKind }) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [copyState, setCopyState] = useState<"idle" | "done" | "error">("idle");
   const [analysis, setAnalysis] = useState<GeneratorAnalysis | null>(null);
+  const csvRevision = useRef(0);
   const [csvName, setCsvName] = useState<string | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
   const [draft, setDraft] = useState<DiagnosticDraftSection[] | null>(null);
@@ -43,6 +44,7 @@ export function GeneratorBriefingWorkspace({ kind }: { kind: GeneratorKind }) {
 
   async function importCsv(file: File | undefined) {
     if (!file) return;
+    const revision = ++csvRevision.current;
     setCsvError(null);
     setAnalysis(null);
     setDraft(null);
@@ -52,10 +54,13 @@ export function GeneratorBriefingWorkspace({ kind }: { kind: GeneratorKind }) {
       return;
     }
     try {
-      const result = analyzeMaturityResponsesCsv(await file.text());
+      const text = await file.text();
+      if (revision !== csvRevision.current) return;
+      const result = analyzeMaturityResponsesCsv(text);
       setAnalysis(result);
       setCsvName(file.name);
     } catch (error) {
+      if (revision !== csvRevision.current) return;
       setCsvError(error instanceof Error ? error.message : "Não foi possível ler o CSV.");
     }
   }
@@ -135,7 +140,7 @@ export function GeneratorBriefingWorkspace({ kind }: { kind: GeneratorKind }) {
               </div>
               {analysis ? (
                 <div className="space-y-5">
-                  <p className="text-sm text-foreground">{csvName}: {analysis.totalResponses} respostas completas, {analysis.dimensions.length} dimensões, média geral <span className="tabular-nums font-medium">{formatScore(analysis.score)}</span>.</p>
+                  <p className="text-sm text-foreground">{csvName}: {analysis.totalResponses} {analysis.totalResponses === 1 ? "resposta completa" : "respostas completas"}, {analysis.dimensions.length} {analysis.dimensions.length === 1 ? "dimensão" : "dimensões"}, média geral <span className="tabular-nums font-medium">{formatScore(analysis.score)}</span>.</p>
                   <div className="grid gap-3 sm:grid-cols-3">
                     {(["fundador", "lideranca", "operacao"] as const).map((group) => (
                       <div key={group} className="rounded-lg border border-border p-4">

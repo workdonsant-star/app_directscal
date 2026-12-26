@@ -1,0 +1,50 @@
+---
+title: "Implementação de Squads"
+description: "Diretório, validação dos vínculos e persistência por empresa do quadro."
+---
+
+[Squads](/squads) está implementado como editor compartilhado por empresa. A página de servidor em `/ativos-de-gestao/squads` exige sessão de dono fora de aquisição e convite. Resolve a empresa primária autorizada antes de consultar a instalação ativa do Slack e listar pessoas, inclusive convidados. O cliente recebe identificador composto de workspace e usuário, nome e cargo. A consulta ocorre ao abrir a página. Falhas preservam o quadro e exibem um aviso.
+
+## Dados
+
+`src/lib/contracts/squads.ts` valida o quadro inteiro com Zod. Tribos, squads, chapters e guildas têm IDs únicos preservados ao renomear. Squads e chapters referenciam a tribo. Cada alocação aponta para uma pessoa, uma squad e um chapter opcional da mesma tribo. Guildas referenciam pessoas alocadas sem repetição. O charter pertence à squad e aceita até 2.000 caracteres.
+
+`SharedSquads` lê a chave antiga `symbach:squads:v1:{empresa}:{usuário}` em localStorage apenas na revisão zero. Importar exige ação do dono e não apaga a chave. Falha mantém a edição em memória para nova tentativa ou download. A revisão impede sobrescrita por uma aba antiga. Em `/demo/ativos-de-gestao/squads`, `DemoState.squadBoard` aceita somente IDs de `demoDrPipelinePeople`. O reset remove o quadro personalizado.
+
+## Quadro livre
+
+Cada tribo ou squad pode guardar uma posição em coordenadas do quadro. Tribos aceitam também largura e altura, com mínimos de 300 e 180. `layoutSquads` calcula posições ausentes em quadros antigos. `shiftGroup` desloca uma tribo e seus filhos pelo vínculo de ID, independentemente da sobreposição visual. Mover uma squad não altera sua tribo.
+
+Os formulários de chapter e guilda usam as pessoas alocadas. O chapter filtra por tribo e aplica a seleção com `setChapterMembers`, preservando a squad e as guildas. A guilda usa a lista de IDs de pessoas. A criação exige uma seleção. Grupos que ficam vazios continuam editáveis no topo.
+
+`squad-overlays.tsx` deriva os contornos SVG das posições das squads e da ordem das pessoas. A tribo usa fundo opaco e os contornos SVG não têm preenchimento. A máscara une as áreas de participantes próximos, sem interceptar cliques. O contrato ignora posições antigas de chapters e guildas e preserva as associações.
+
+A câmera aplica translação e escala. O quadro converte a posição do ponteiro para coordenadas locais e grava o movimento ao soltar. Câmera e histórico de até 40 alterações ficam na sessão do componente. A demo e o app usam o mesmo editor.
+
+## Validação e limites
+
+Execute `npm run test -- tests/unit/squads.test.ts`. Na demo, mova uma pessoa entre tribos, recarregue e tente excluir a squad ocupada. Confira o charter e o bloqueio da exclusão. Em ambiente autorizado, confira a listagem do workspace e o redirecionamento de contas sem permissão.
+
+## API autenticada
+
+A migração `20261223231437_work_squads.sql` foi validada em banco descartável e aplicada no OMDx. A RPC privada `work_squads_board` exige dono e serializa gravações por empresa. A tabela privada mantém a última revisão, quadro, autor e instante. O serviço valida novos participantes no diretório ativo, sem copiar perfis, escrever no Slack ou conceder acesso. Vínculos já salvos podem ser mantidos com o diretório indisponível.
+
+GET e PUT em `/api/operations/squads` não recebem parâmetros de consulta. Exigem sessão Auth.js definitiva de dono da empresa primária, sem aquisição ou convite. A resposta privada sem cache usa `squadSnapshot` em `src/lib/contracts/squads.ts`. A empresa e o ator vêm da sessão.
+
+**GET** retorna 200 e o cabeçalho `X-Squad-Scope` para conferir se a sessão continua a mesma. A revisão zero não cria registros. Exemplo de resposta inicial.
+
+```json
+{"revision":0,"board":{"tribes":[],"squads":[],"chapters":[],"guilds":[],"assignments":[]}}
+```
+
+**PUT** requer o valor de `X-Squad-Scope` da leitura e Content-Type application/json. Envie a revisão lida e o quadro completo. A resposta 200 devolve o quadro com a revisão incrementada. Exemplo de primeira gravação.
+
+```json
+{"revision":0,"board":{"tribes":[{"id":"t1","name":"Editorial"}],"squads":[],"chapters":[],"guilds":[],"assignments":[]}}
+```
+
+Ambos retornam 400 para parâmetros inválidos, 401 sem sessão, 403 sem acesso, 409 para contexto divergente e 503 em indisponibilidade. PUT também retorna 400 para quadro inválido ou novas pessoas fora do diretório, 409 para revisão vencida ou Slack desconectado ao inserir pessoas, 413 acima de 1.000.000 bytes e 415 sem JSON. Erros têm o campo `message`.
+
+## Ensaio isolado de 25/12/2026
+
+Execute `npm run test:sprint -- --pipelines --grep="Squads"`. O runner troca o destino do Slack na cópia temporária do adaptador. O diretório local de A retorna uma pessoa ativa e outra inativa. B fica sem instalação. O cenário verifica que dois donos de A leem a revisão gravada e que a composição não altera a lista de contas e esteiras. Admin recebe 403, escopo de A na sessão B e revisão antiga recebem 409. A consulta por ID e a inclusão de pessoa inativa recebem 400. A inclusão sem conexão recebe 409. Sem alteração de API ou contrato. A autenticação e o diretório externos não foram exercitados.

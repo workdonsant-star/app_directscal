@@ -1,0 +1,40 @@
+---
+title: "Implementação do mapa de processos"
+description: "Contrato, autorização e persistência individual do mapa."
+---
+
+A rota `/ativos-de-gestao/processos` resolve a sessão no servidor em `[area]/page.tsx`. Exige `canManageOrganization`, ausência de aquisição ou convite pendente na sessão e empresa primária. Sem sessão, redireciona para a entrada. Sem autorização ou empresa, retorna à biblioteca no contexto do cliente.
+
+`SavedProcesses` usa a [API de operações](/api-operacoes) e a migração 20261223200000 após a de Memória. O antigo LocalProcesses fica sem migração automática. A RPC process_workspace valida o dono, bloqueia a linha por organização e usuário e compara revision. O histórico process_diagnoses mantém evidências e cópia do mapa por versão, inclusive a transcrição. A remoção do vínculo elimina o espaço individual por cascata. Testes process-workspace cobrem adulteração, isolamento, conflito e revisão em PostgreSQL local e fluxo autenticado no navegador.
+
+`ProcessMapper` compartilha a interface com `/demo/ativos-de-gestao/processos`. O campo opcional `processMaps` do estado da demo distingue ausência (exemplo inicial) de lista vazia (último mapa excluído).
+
+A raiz mostra a tabela. O parâmetro local `?processo=<id>` abre a página do processo, inclusive após recarga. IDs ausentes ou desconhecidos mostram a lista. `ProcessTable` usa `Table variant="operational"`, como o Gestor de projetos. O clique na linha e a ativação do botão de nome atualizam o histórico do navegador com o ID lido por `useSearchParams`. A criação seleciona o novo mapa. O breadcrumb volta à raiz e excluir substitui o endereço atual pela raiz. As contagens vêm de `assessStage` e não alteram o contrato de armazenamento.
+
+## Contrato e testes
+
+`src/lib/contracts/process-map.ts` valida nomes de até 120 caracteres, IDs únicos por lista e ao menos uma etapa por processo. A ordem do array define a sequência. Cada etapa inclui responsável, entrada, entrega e cinco respostas booleanas anuláveis. A função pura `assessStage` calcula o resultado conforme as [regras de produto](/mapa-de-processos). O resultado não é persistido.
+
+Execute `npx vitest run tests/unit/process-map.test.ts` para verificar bloqueios, respostas incompletas, revisão, automação, integridade e restauração da demo. Não houve alteração de operação HTTP, banco de dados ou integração externa.
+
+## Fluxograma por responsável
+
+`ProcessFlow` agrupa as raias por `owner` na ordem da primeira ocorrência. Valores vazios usam **Sem responsável**. Os botões abrem o editor compartilhado e as conexões SVG seguem a ordem de `stages`. Para `review === true`, o fluxo aprovado segue adiante e o retorno tracejado aponta para a própria etapa. Não há ramificações personalizadas persistidas.
+
+`assessStage` determina o destaque de automação. `cursorExample` usa entrada e entrega para gerar texto local no editor. A sugestão aparece também na primeira raia quando a primeira etapa é automatizável, ocupa a raia sozinha e há espaço no diagrama. Sem mudança no contrato Zod, nas permissões ou nas APIs. Para validar, altere a ordem em Etapas e confira as conexões em Fluxograma.
+
+## Entrevista e impacto
+
+O contrato aceita descrição de até 400 caracteres, transcrição de até 60 mil e, por etapa, trecho de até 6 mil, proposta de até 240, volume mensal inteiro positivo e minutos inteiros atuais positivos e projetados não negativos. Os campos são opcionais para leitura de mapas antigos.
+
+`interviewStages` reconhece uma fala por linha, ignora perguntas e lê o prefixo antes dos dois-pontos. No sistema autenticado, reviewInterview limpa o responsável e exige confirmação. A primeira frase nomeia a atividade. Frases iniciadas por Recebo, Entrego e Proponho fornecem dados adicionais. Os critérios e números dependem das expressões explícitas do [exemplo guiado](/mapa-de-processos). Informações omitidas exigem revisão. A geração por modelo e a transcrição de áudio não estão implementadas.
+
+`processImpact` soma minutos mensais das linhas comparáveis, mantendo bloqueios humanos sem redução. `ProcessDiagnosis` calcula a redução relativa e destaca a maior diferença positiva. As projeções são informadas, sem taxas presumidas. Para validar a persistência, altere a edição de 45 para 40 minutos, confira 75 horas de ganho mensal e recarregue o detalhe. Nenhuma operação HTTP foi criada ou alterada.
+
+## Entrevistas da apresentação
+
+`demo-processes.ts` fornece os mesmos exemplos a Memória e Processos. recordedMeetingSchema valida as duas entrevistas. O seletor usa processWorkspace.shape.meetings e a leitura usa processText sobre uma lista fechada. Nenhuma gravação do navegador ou reunião real é importada. reviewInterview mantém a linha original em excerpt, limpa o responsável e deixa cada proposta em revisão. reviewQuestions sinaliza diferenças de tempo, volume ou responsável para nomes iguais.
+
+DemoProcesses e SavedProcesses reutilizam ProcessMapper e ProcessReference. A gravação local de referência valida processCommand, compara o mapa e a revisão do histórico sob updateDemoPublication e guarda uma cópia do mapa em processDiagnoses. A versão é sequencial por mapa. O valor ausente permanece nulo. Na apresentação, authorizeDemoIntervention valida o comando release, a revisão e o diagnóstico local. demoInterventions guarda IDs, proposta e referência. Repetir a proposta na mesma medição com outra referência gera conflito. Não houve mudança nas operações HTTP, nas tabelas nem nas permissões do painel.
+
+Verifique com `npm run test:sprint -- --core-operations --grep=entrevistas` e `npx vitest run tests/unit/demo.test.ts`.

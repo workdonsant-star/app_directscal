@@ -1,4 +1,5 @@
 import "server-only";
+import { catalogSchema, type CatalogSnapshot, type ConnectionVersions } from "@/lib/contracts/ai-catalog";
 
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -63,11 +64,13 @@ export async function getAgentProviderOverview() {
     const configured = Boolean(row?.sealed_key || envKey(provider));
     return {
       provider,
+      revision: row?.revision ?? null,
       name: agentProviderDefaults[provider].name,
       model: row?.model ?? (legacy.provider === provider ? legacy.model : null) ?? agentProviderDefaults[provider].model,
       configured,
       keySource: row?.sealed_key ? "painel" as const : envKey(provider) ? "servidor" as const : null,
-      selected: row?.selected ?? (current.every(item => !item.selected) && legacy.provider === provider),
+      selected: Boolean(row?.selected || (current.every(item => !item.selected) &&
+        legacy.provider === provider && (!row || row.model === legacy.model))),
     };
   });
 }
@@ -111,8 +114,9 @@ export async function verifyAgentProvider(provider: AgentProvider, model: string
 }
 
 export async function testAgentProvider(provider: AgentProvider, model: string, submittedKey?: string) {
-  await verifyAgentProvider(provider, model, submittedKey);
   const apiKey = submittedKey?.trim() || await resolveKey(provider);
+  if (!apiKey) throw new Error("Informe uma chave de API para conectar este provedor.");
+  await verifyAgentProvider(provider, model, apiKey);
   const answer = await generateGroundedAnswer(provider, model, "Qual é a cor do marcador de teste?", [{
     label: "S1", chunkId: "teste", assetId: "teste", versionId: "teste", assetType: "sop",
     title: "Teste de conexão", headingPath: "Teste", content: "O marcador de teste é azul.",
@@ -124,24 +128,31 @@ export async function testAgentProvider(provider: AgentProvider, model: string, 
   }
 }
 
-export async function saveAgentProvider(input: {
-  actorId: string; provider: AgentProvider; model: string; apiKey?: string; select?: boolean;
-}) {
-  const model = input.model.trim();
-  await verifyAgentProvider(input.provider, model, input.apiKey);
-  const { error } = await createSupabaseAdminClient().schema("app_private")
-    .rpc("save_agent_provider_connection", {
-      p_actor_user_id: input.actorId,
-      p_provider: input.provider,
-      p_model: model,
-      p_sealed_key: input.apiKey?.trim() ? sealKey(input.provider, input.apiKey.trim()) : null,
-      p_select: Boolean(input.select),
-    });
+export async function adminAiCatalog(actor: string, input: CatalogSnapshot | null = null) {
+  const { data, error } = await createSupabaseAdminClient().schema("app_private")
+    .rpc("admin_ai_catalog", { p_actor: actor, p_input: input });
   if (error) throw error;
+  return catalogSchema.parse(data);
 }
 
-export async function disconnectAgentProvider(provider: AgentProvider) {
+export async function changeAgentConnection(input: {
+  actorId: string; provider: AgentProvider; versions: ConnectionVersions;
+} & ({ remove: true } | { remove: false; model: string; apiKey?: string; select?: boolean })) {
+  const current = await rows();
+  if (providers.some(provider => (current.find(row => row.provider === provider)?.revision ?? null) !== input.versions[provider])) {
+    throw new Error("Catálogo alterado", { cause: "PT409" });
+  }
+  if (!input.remove) {
+    const key = input.apiKey || await resolveKey(input.provider, current);
+    if (!key) throw new Error("Informe uma chave de API para conectar este provedor.");
+    await verifyAgentProvider(input.provider, input.model, key);
+  }
   const { error } = await createSupabaseAdminClient().schema("app_private")
-    .from("agent_provider_connections").delete().eq("provider", provider);
+    .rpc("change_agent_connection", {
+      p_actor: input.actorId, p_provider: input.provider, p_versions: input.versions,
+      p_remove: input.remove, p_model: input.remove ? null : input.model,
+      p_sealed_key: !input.remove && input.apiKey ? sealKey(input.provider, input.apiKey) : null,
+      p_select: !input.remove && Boolean(input.select),
+    });
   if (error) throw error;
 }

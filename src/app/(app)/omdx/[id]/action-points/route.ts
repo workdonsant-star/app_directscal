@@ -35,7 +35,7 @@ export async function GET(
   const session = await getCurrentAuthSession();
 
   if (!session) {
-    return new Response("Sessão necessária para baixar os action points.", {
+    return new Response("Sessão necessária para baixar as rotinas.", {
       status: 401,
     });
   }
@@ -53,13 +53,13 @@ export async function GET(
 
   const publication = await getAdminDeliveryPublication(id);
   if (publication?.status !== "publicada" || !publication.publishedAt) {
-    return new Response("Action points ainda não publicados.", { status: 404 });
+    return new Response("Rotinas ainda não publicadas.", { status: 404 });
   }
   const sourcePlan = await getDiagnosticActionPlan(id);
   const plan = sourcePlan ? buildPublishedActionPlan(sourcePlan, publication, adminActionPointTemplates) : null;
 
   if (!plan) {
-    return new Response("Action points indisponíveis para este diagnóstico.", {
+    return new Response("Rotinas indisponíveis para este diagnóstico.", {
       status: 409,
     });
   }

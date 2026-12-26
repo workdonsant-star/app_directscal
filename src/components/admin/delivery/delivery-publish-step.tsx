@@ -18,7 +18,7 @@ export function DeliveryPublishStep() {
           Publicação da entrega
         </h2>
         <p className="max-w-3xl text-sm text-muted-foreground">
-          Confirme a autoria e o conteúdo antes de disponibilizar relatório e action points ao cliente. A checklist de requisitos fica na lateral, em todas as etapas.
+          Confirme a autoria e o conteúdo antes de disponibilizar relatório e rotinas ao cliente. A checklist de requisitos fica na lateral, em todas as etapas.
         </p>
       </section>
 
@@ -43,7 +43,7 @@ export function DeliveryPublishStep() {
           <div>
             <h4 className="font-heading text-base font-bold">Plano de ação</h4>
             <p className="mt-1 text-sm text-muted-foreground">
-              {selectedActionPointIds.size} action points selecionados para a página Action Points do cliente.
+              {selectedActionPointIds.size} rotinas selecionadas para a página Rotinas do cliente.
             </p>
             <ul className="mt-3 space-y-3">
               {adminActionPointTemplates.filter(item => selectedActionPointIds.has(item.id)).map(item => <li key={item.id} className="space-y-1">

@@ -1,0 +1,23 @@
+---
+title: "Rotinas e Action Points"
+description: "Origem das ações, acompanhamento de execução e dependências do Slack."
+---
+
+**Estado** · Implementado no repositório. O acompanhamento automático depende de agenda, responsável e integração configurados.
+
+## Entradas e regras
+
+- **Ações publicadas em uma entrega.** A operação seleciona ações ligadas ao diagnóstico. Ao abrir a página com uma coleta selecionada, o painel e o download mantêm o contexto dessa coleta.
+- **Ações cadastradas pela operação.** Podem aparecer na visão geral da empresa. Ações recorrentes exigem dias e horário em Brasília para entrar na agenda automática.
+- Uma ação pode ter responsável, prazo, etapa e histórico. A atribuição e o acompanhamento pelo Slack dependem da conexão e da pessoa elegível na organização.
+- Quando existem relatos de execução, o painel distingue respostas confirmadas, pendências e ausência de medição. O relato confirmado registra a declaração da pessoa. A evidência verificada depende da revisão prevista no acordo.
+
+## Critérios de aceite
+
+- A seleção de uma coleta mantém a lista e o download vinculados à mesma entrega.
+- Um cadastro manual sem histórico aparece com ausência de medição.
+- Uma ação recorrente sem horário fica fora da agenda automática.
+
+Consulte [Acesso e permissões](/acesso-e-permissoes) para entender a relação entre papéis do painel e identidades no Slack.
+
+O [agente de gestão de rotinas](/agente-gestao-rotinas) acompanha essas práticas pelo Slack, interpreta os relatos dos líderes e atualiza o registro de acompanhamento correspondente.

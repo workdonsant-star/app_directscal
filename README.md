@@ -1,6 +1,8 @@
-# Directscal Maturidade
+# CloudScal
 
-Aplicação Next.js para o módulo **Maturidade** da Directscal.
+**CloudScal** é o sistema da **DirectScal**. Esta aplicação Next.js inclui o módulo **Maturidade**.
+
+OMDx é a nomenclatura anterior. Rotas `/omdx`, APIs, identificadores persistidos e nomes técnicos permanecem compatíveis; novos textos de produto usam CloudScal.
 
 Nesta fase, o produto mantém a interface Maturidade com dados mockados, mas já possui a fundação de produção para Supabase: migrations versionadas, Auth.js com Supabase Adapter, JWT para RLS, route handlers de mutação e testes iniciais. A autenticação principal usa Google OAuth com allowlist corporativa por variável de ambiente.
 

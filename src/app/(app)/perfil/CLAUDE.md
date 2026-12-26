@@ -8,7 +8,7 @@ Página autenticada para editar os dados pessoais do usuário.
 - Permitir ajuste persistido do nome e da foto do usuário.
 - Exibir e-mail bloqueado.
 - Exibir `Posição na empresa` na seção Dados pessoais, preservando sua edição persistida no lead de aquisição.
-- O card não repete o título da rota nem exibe o cabeçalho `Dados pessoais`; começa diretamente pelo bloco da foto.
+- O `AppPageHeader` apresenta Perfil e uma descrição breve. O card não repete o título da rota nem exibe o cabeçalho `Dados pessoais`; começa diretamente pelo bloco da foto.
 - Trocar senha existente por endpoint autenticado.
 - Não exibir nome fantasia, CNPJ, dados cadastrais ou informações comerciais; esses campos pertencem a `/configuracoes`.
 
@@ -28,3 +28,7 @@ A09: página resolve status da própria identidade Slack em paralelo ao perfil, 
 
 
 A14: servidor resolve hasCustomerPassword com JWT próprio e injeta passwordEnabled; segurança é real, sem criação de senha para conta Google-only.
+
+O título da página identifica o Symbach. A descrição de Perfil e o alinhamento da ação de salvar seguem /demo/perfil. As credenciais disponíveis dependem da conta.
+
+A página fornece o escopo pessoal para nome/foto e o escopo com empresa para posição. A chave do formulário acompanha o segundo, evitando reutilizar campos entre vínculos.

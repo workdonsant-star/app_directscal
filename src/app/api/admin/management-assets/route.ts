@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: error.message }, { status: error.status });
     }
 
-    console.error("[management-assets] create failed", error);
+    console.error("[management-assets] create failed");
     return NextResponse.json(
       { message: "Não foi possível criar o ativo." },
       { status: 500 },

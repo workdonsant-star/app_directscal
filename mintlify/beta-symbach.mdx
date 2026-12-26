@@ -1,0 +1,70 @@
+---
+title: "Inscrição no Beta"
+description: "Qualificação, criação de conta e agendamento assistido por campanha."
+---
+
+## Percurso
+
+A campanha ativa em `/a/[slug]` apresenta a proposta do Beta. A pessoa escolhe e-mail ou Google, completa os dados exigidos pela campanha, indica o fluxo de interesse e escolhe manhã, tarde ou um período a combinar no horário de Brasília.
+
+A confirmação indica que a conta foi criada e informa a preferência registrada. A equipe ainda avalia a participação. O cadastro não reserva horário nem envia convites. Se o login automático por senha falhar depois da criação, use o link para entrar com a conta criada. Em caso de e-mail já cadastrado, use a entrada ou recupere a senha.
+
+## Atendimento assistido
+
+Em **Admin → Leads**, abra a inscrição e confira a campanha, a origem, o foco e o período. A equipe verifica a agenda e combina a conversa com a pessoa antes de criar o convite. A indicação de agendamento no cadastro representa a solicitação inicial. O sistema ainda não acompanha uma confirmação externa.
+
+## Recuperar o acesso depois da inscrição
+
+Se a confirmação oferecer **Entrar com a conta criada**, a inscrição já está salva. Use o e-mail e a senha do cadastro para abrir a Visão geral. A equipe continua com a mesma preferência de horário. Repetir o cadastro com o mesmo e-mail gera um aviso de duplicidade.
+
+## Validação local
+
+Na campanha descartável `/a/beta-teste`, simule o clique no anúncio abrindo o link de campanha. Tente um CNPJ inválido, corrija o campo usando o cadastro fictício do laboratório, selecione Copy e Vídeo e Tarde e conclua com e-mail de teste. Verifique a sessão de cliente, confira o lead e repita a inscrição. O resultado esperado é uma só conta por e-mail e uma indicação de duplicidade na segunda tentativa.
+
+A suíte local verificou os dois tamanhos, 375 e 1440 px, com a API de cadastro, Auth.js e PostgreSQL embarcado. A consulta de CNPJ e o transporte do Supabase foram substituídos no laboratório. A autorização Google real, a consulta externa e o painel administrativo integrado ao Supabase de homologação continuam pendentes. Consulte a [referência de aquisição](/api-beta).
+
+Em 25/12/2026, o teste local conferiu a lista e o detalhe em **Admin → Leads** após uma inscrição por e-mail em cada tamanho de tela. A segunda tentativa com o mesmo e-mail manteve uma linha. O foco e o horário permaneceram após recarregar. O cliente foi redirecionado ao tentar consultar a ficha administrativa. A origem exibida veio do cadastro da campanha. A presença de parâmetros UTM no endereço não comprova atribuição de mídia.
+
+## Editar uma campanha de aquisição
+
+Em **Admin → Campanhas**, o superadmin global cria ou configura um link e seus campos no mesmo formulário da demo. Escolha o módulo, preencha nome, origem e slug e salve. O painel conserva o total de visitas. A demo guarda o exemplo apenas no navegador.
+
+Se outra pessoa salvar antes, o painel avisa e mantém o rascunho aberto. Copie os ajustes que pretende manter, cancele e reabra a campanha atualizada antes de reaplicá-los. Criar com link repetido não substitui a campanha existente. Uma falha ao trocar os campos preserva o formulário anterior.
+
+Fluxo validado localmente com duas contas globais fictícias. A disponibilização no painel depende da migração e de homologação. Salvar a configuração não compra mídia nem dispara convites.
+
+## Abrir um relatório pela fila de entregas
+
+O superadmin global abre **Operação → Criar relatório** e escolhe o cliente. O seletor de diagnóstico lista apenas as coletas encerradas e elegíveis daquele cliente. Ao trocar de empresa, confira a nova seleção antes de continuar. A ação abre a edição do relatório. A publicação é uma etapa separada.
+
+Na validação local, uma empresa tinha especialista atribuído e a outra não. Cada uma mostrou seu diagnóstico. O cliente foi redirecionado ao tentar abrir a fila pelo endereço direto. A demo usa exemplos locais no mesmo componente.
+
+## Especialista principal da empresa
+
+Na operação da empresa, o superadmin global escolhe um especialista ativo ou **Sem especialista** e usa **Salvar atribuição**. O principal é sugerido para novas entregas. A revisão já salva conserva sua própria atribuição. A consulta das entregas no Slack é separada e a troca de especialista não dispara mensagens.
+
+Ao receber um aviso de conflito, confira sua seleção e recarregue a página para consultar a versão gravada antes de decidir o que manter. Na demo, o cenário fica no navegador. A seleção volta após recarregar e a fila reflete o estado da revisão. O navegador usa Web Locks quando disponível para coordenar alterações entre abas.
+
+O laboratório local conferiu duas empresas, acesso negado ao cliente, atribuição, retirada, reabertura e conflito. As entregas no Slack usaram uma lista vazia simulada.
+
+## Diagnósticos em PDF
+
+Em **Empresas → Diagnósticos → Enviar PDF**, o superadmin global informa o título e seleciona o arquivo de até 10 MB. Um arquivo com conteúdo incompatível mostra um aviso no formulário. Selecione outro arquivo para corrigir. **Enviar e publicar** disponibiliza o diagnóstico em **Diagnósticos** para a empresa escolhida.
+
+A lista acompanha a recarga. Ao excluir, cancelar a confirmação mantém o documento. Confirmar retira o arquivo da lista do cliente e impede novos downloads pelo endereço anterior. Cópias já baixadas continuam com quem as recebeu.
+
+O fluxo foi verificado localmente em duas empresas fictícias, com objetos em memória e metadados no PostgreSQL descartável. A demo usa o mesmo formulário e guarda o PDF no navegador. A homologação do armazenamento remoto continua pendente.
+
+## Testar a inscrição na demo
+
+A simulação usa somente a identidade fictícia indicada no formulário. O registro fica no navegador. A demo não cria conta, consulta serviços externos nem envia convites.
+
+1. Abra `/demo/a/beta-teste`. Para ensaiar a recuperação, marque **Simular falha na entrada automática** antes de clicar em **Conhecer o Beta**.
+2. Continue com e-mail. Copie os dados de exemplo da tela. Para testar a correção, digite 14 algarismos iguais no CNPJ e depois substitua pelo exemplo.
+3. Selecione **Copy e Vídeo** e **Tarde**. Complete a etapa de senha com o exemplo exibido. Confira a origem e o período na confirmação. A preferência usa o horário de Brasília. Nenhuma reunião foi marcada.
+4. Se simulou a falha, entre com a conta de teste em vez de refazer o cadastro. Confira a inscrição em `/demo/admin/leads` no mesmo navegador.
+5. Repita a inscrição pelo Google simulado. Deve aparecer um aviso de duplicidade. Use **Reiniciar inscrição de teste** para remover apenas essa inscrição.
+
+## Conferir falhas durante o piloto
+
+Ao pedir suporte, informe a tela, a ação e o horário aproximado. Evite incluir respostas de pesquisas, conversas, documentos ou links de acesso. Na validação local, falhas de gravação da pesquisa e de leitura ou análise de uma conversa registraram apenas a operação que falhou. A [verificação de produção](/producao-symbach) inclui conferir os registros da hospedagem antes de liberar o piloto.

@@ -82,7 +82,7 @@ Na tabela de empresas, o link do nome cobre visualmente a linha inteira para abe
 
 `ManagementAssetsWorkspace` usa tabela operacional com seleção de até 200 ativos, ação individual de editar e exclusão com confirmação explícita. Editar cria a próxima versão em rascunho quando não há uma aberta; o rascunho é publicado diretamente. `ManagementAssetsBulkEditDialog` altera um campo por operação: autor (especialista atribuído, ou Directscal), categoria ou líder responsável. Metadados são comuns às versões; a edição em massa não altera conteúdo nem cria versões. Ativos arquivados precisam ser restaurados antes da edição. Exclusão definitiva individual ou em massa remove também versões, escopos e índice de busca; a seleção e os erros permanecem visíveis em caso de falha.
 
-A tabela administrativa reutiliza `Table variant="operational"` e o `AssetCheckbox` da biblioteca do cliente: seleção em margem de 32px, visível no hover, foco, toque e quando marcada, com estado parcial no cabeçalho.
+A tabela administrativa reutiliza `Table variant="operational"` e o `AssetCheckbox` da biblioteca do cliente: seleção na margem externa, visível apenas no hover do próprio seletor, foco, toque e quando marcada, com estado parcial no cabeçalho. TableSelectionBar acompanha o primeiro ativo marcado ou o seletor geral. listOnly preserva o alinhamento da primeira coluna.
 
 - useSpecialists lê o snapshot do servidor via SpecialistsProvider; /api/admin/specialists atualiza em foco e a cada minuto visível. Seletores da operação, empresa e entrega não consultam a lista fixa de demonstração. Edição de especialista não concede acesso ao painel.
 
@@ -118,7 +118,7 @@ C2 (26/10/2026): AdminCompanyDetail inclui SlackDeliveriesPanel, sob demanda, us
 
 Todos os consumidores de `useAdminDataSnapshot` exigem snapshot do servidor: Campanhas, Empresas, Leads, detalhe de Lead e Módulos. O hook não busca ao montar, acompanha novos snapshots do servidor e conserva o último confirmado em erro de atualização; respostas antigas não sobrescrevem uma requisição mais nova.
 
-`SpecialistsProvider` recebe diretório real do servidor em Operação, detalhe da empresa e layout da entrega. `useSpecialists` exige esse provider e não começa com lista vazia. Um único listener de foco e timer por provider atualiza os consumidores; não há fetch redundante na montagem. A atualização mantém os dados anteriores em falha e só roda com a página visível. Especialistas mantém sua página própria com snapshot inicial.
+`SpecialistsProvider` recebe diretório real do servidor em Operação, detalhe da empresa e layout da entrega. `useSpecialists` exige esse provider e não começa com lista vazia. Um único listener de foco e timer por provider atualiza os consumidores; não há fetch redundante na montagem. A página Especialistas e o provider usam useSpecialistDirectory. Atualize em foco, retorno à aba e a cada minuto visível. Preserve os dados apenas em falha temporária. Respostas 401 e 403 de consulta ou gravação ocultam a superfície afetada e interrompem as atualizações. Uma leitura antiga não pode restaurar o diretório. A página também deriva arquivados da mesma lista. O menu de ações mantém superfície contínua.
 
 ## Transporte compartilhado com a demo
 
@@ -131,3 +131,33 @@ Na rota real, `AdminCompanyReportsWorkspace` é a fronteira de cliente que cria 
 
 O formulário `AdminCompanyActionPointForm` configura frequência, dias e horário de Brasília. Quinzenal alterna semanas a partir da data inicial; mensal usa os dias escolhidos na primeira semana do mês. A lista mostra a programação para revisão.
 O horário recorrente usa seletores de hora e minuto em intervalos de cinco minutos, alinhados ao Supabase Cron. Horários antigos fora dessa grade continuam visíveis na edição e exigem ajuste antes de salvar.
+
+`finance/` reúne o caixa interno da DSC em abas de visão geral, fluxo diário, extratos, planejamento e ajustes. A importação e o backup usam arquivos locais. O shell, controles e tokens são do CloudScal. Ver `finance/CLAUDE.md`.
+
+No Beta, qualifyBeta acrescenta dois seletores ao formulário progressivo. BetaConfirmation exibe a preferência e um link de acesso sem prometer horário reservado.
+
+MethodLibrary reutiliza categorias e editor dos ativos em /admin/metodologia. Só publica revisão salva. Versões anteriores usam RichTextView em leitura.
+
+## Intervenções editoriais
+
+Processos compartilha somente a proposta e a referência autorizadas com os IDs de empresa e diagnóstico. GET/POST /api/admin/methods/drafts exigem superadmin. A RPC editorial_generation gera um ativo por intervenção com modelo publicado, registra esforço e arquiva rejeições. Preserve a publicação individual no editor. Ver mintlify/api-metodologia.mdx.
+
+## Gestor de projetos autenticado
+
+/agentes?agente=projetos usa GET/POST /api/operations/project-contacts para o dono. O agendador de rotinas e a fila Slack compartilham as cotas. A migração 20261223202000 exige confirmação na thread e valida versão e permissão. Não ligar os testes a um Slack real. Ver mintlify/implementacao-agentes-operacionais.mdx e testes project-contacts.
+
+Na biblioteca metodológica, mantenha “Novo modelo” desabilitado até a hidratação do cliente. A primeira interação abre o editor sem navegar. O teste method-catalog cobre criação, publicação, revisão e recuperação da versão anterior.
+
+EditorialGeneration recebe o mesmo sinal de hidratação da biblioteca. Atualizar intervenções só aceita o primeiro clique quando pode executar a consulta.
+
+Campanhas mantém o mesmo drawer no painel e na demo. Durante o envio, bloqueie alterações e fechamento. Em conflito, atualize a lista por notifyAdminDataChanged, mantenha o rascunho e anuncie o erro no rodapé visível. Reabrir parte do registro mais recente carregado.
+
+AdminCompanyDetail adota a atribuição restaurada quando não há edição em andamento. Uma seleção local pendente mantém a versão de origem para que a gravação obsoleta resulte em conflito. Só confirme a gravação após validar o especialista e a nova versão com companySpecialistAssignmentSchema.
+
+AdminCompanyReportsWorkspace identifica a tela pela empresa e compartilha CustomerDocumentsWorkspace com a demo. A lista acompanha a fonte restaurada ou atualizada. Após o envio, valide customerDocumentSchema e deduplique por ID. Exija ok na retirada. O aviso de arquivo inválido fica no diálogo e é limpo na troca do arquivo.
+
+O botão de teste de rotina envia a revisão e o último ciclo da linha exibida. Em 409, atualiza os dados sem repetir o envio. Mantenha o formulário compartilhado com a demo.
+
+AiCatalogWorkspace é compartilhado com a demo. AdminAiCatalog persiste o planejamento com PATCH. AdminAiProvidersWorkspace fica em ?conexoes=1 e exige as três revisões para trocar a seleção, salvar ou remover a conexão.
+
+MethodLibrary compartilha a lista, o editor e as versões com a apresentação. Com saveDemo, os comandos seguem para o catálogo local e EditorialGeneration usa request e href do AppRuntime para consultar a fila local e abrir o editor da demo. No painel, mantenha a gravação na API e a sessão definitiva.

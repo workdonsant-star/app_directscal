@@ -6,7 +6,8 @@ import { CompanyAssignmentError, saveCompanySpecialistAssignment } from "@/lib/d
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getCurrentAuthSession();
   if (!session) return NextResponse.json({ message: "Entre para continuar." }, { status: 401 });
-  if (session.user.role !== "superadmin") return NextResponse.json({ message: "Acesso restrito ao superadmin." }, { status: 403 });
+  if (session.user.role !== "superadmin" || session.acquisition || session.leadershipInvitation ||
+    session.token !== "authjs:" + session.user.id) return NextResponse.json({ message: "Acesso restrito ao superadmin." }, { status: 403 });
   const input = companySpecialistInputSchema.safeParse(await request.json().catch(() => null));
   if (!input.success) return NextResponse.json({ message: "Revise a atribuição." }, { status: 400 });
   try {

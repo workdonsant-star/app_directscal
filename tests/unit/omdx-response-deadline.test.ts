@@ -12,7 +12,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-10-19T03:00:00Z"));
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 function mockTables(deadline: string | null) {
   from.mockImplementation((table: string) => {
@@ -63,7 +63,9 @@ describe("public response deadline", () => {
   it("não confirma nem grava cookie quando a transação falha", async () => {
     mockTables(null);
     rpc.mockResolvedValueOnce({data:null,error:{code:"XX000",message:"detalhe privado do banco"}});
-    const response=await submit();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await submit();
+    expect(log).toHaveBeenCalledExactlyOnceWith("[omdx/responses] atomic submission failed");
     expect(response.status).toBe(500);
     expect(response.headers.get("set-cookie")).toBeNull();
     expect(await response.text()).not.toContain("detalhe privado");

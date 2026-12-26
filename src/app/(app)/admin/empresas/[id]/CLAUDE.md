@@ -24,3 +24,5 @@ C2: Entregas no Slack usa SlackDeliveriesPanel com a API por empresa. Falha conf
 Contexto e diretório de especialistas são carregados em paralelo após autorização. SpecialistsProvider evita que o seletor e o nome atribuído comecem vazios.
 
 A aba Diagnósticos lista os PDFs finais enviados à empresa e oferece `Enviar PDF`. O envio usa o armazenamento privado de documentos e deixa o arquivo disponível imediatamente na área Diagnósticos do cliente. A preparação e formatação do PDF acontecem fora desta tela.
+
+A falha de indicadores mantém os demais dados da página. O log identifica a operação sem incluir a empresa ou o erro do provedor.

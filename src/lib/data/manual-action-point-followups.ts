@@ -1,4 +1,5 @@
 import "server-only";
+import type { ManualFollowupInput } from "@/lib/contracts/admin-company-action-points";
 
 import { randomUUID } from "node:crypto";
 import { generateManualFollowupQuestion } from "@/lib/agent/follow-up/manual-follow-up-question-provider";
@@ -18,34 +19,46 @@ import { fetchSlackActionPointThread, getSlackBotTokenForOrganization, getSlackB
 import { escapeSlackText } from "@/lib/integrations/slack-format";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
-export async function startManualActionPointFollowup(companyId: string, actorId: string | null, actionPointId: string, scheduledSlot?: string) {
+export async function startManualActionPointFollowup(companyId: string, actorId: string | null, actionPointId: string, intent: string | ManualFollowupInput) {
+  const scheduledSlot = typeof intent === "string" ? intent : null;
+  const conflict = "A rotina ou o acompanhamento mudou. Atualize a página e confira o último envio.";
   const organizationId = routineOrganizationId(companyId);
   const db = createSupabaseAdminClient();
   const { data: point, error } = await db.schema("app_private").from("admin_company_action_points").select("*").eq("organization_id", organizationId).eq("id", actionPointId).maybeSingle();
-  if (error) throw new AdminCompanyActionPointError("Não foi possível consultar o action point.", 500);
-  if (!point) throw new AdminCompanyActionPointError("Action point não encontrado.", 404);
-  if (scheduledSlot && dueManualActionPointSlot(point, new Date()) !== scheduledSlot) throw new AdminCompanyActionPointError("O horário deste action point mudou.", 409);
+  if (error) throw new AdminCompanyActionPointError("Não foi possível consultar a rotina.", 500);
+  if (!point) throw new AdminCompanyActionPointError("Rotina não encontrada.", 404);
+  if (typeof intent !== "string" && (intent.actionPointId !== point.id || intent.expectedUpdatedAt !== point.updated_at)) {
+    throw new AdminCompanyActionPointError(conflict, 409);
+  }
+  if (scheduledSlot && dueManualActionPointSlot(point, new Date()) !== scheduledSlot) throw new AdminCompanyActionPointError("O horário desta rotina mudou.", 409);
+  const [uncertain, previous, scheduled, latest] = await Promise.all([
+    db.schema("app_private").from("manual_action_point_followups").select("id").eq("action_point_id", point.id).eq("organization_id", organizationId).eq("status", "incerto").limit(1).maybeSingle(),
+    db.schema("app_private").from("manual_action_point_followups").select("question").eq("action_point_id", point.id).eq("organization_id", organizationId).in("status", ["enviado", "respondido"]).order("created_at", { ascending: false }).limit(5),
+    scheduledSlot ? db.schema("app_private").from("manual_action_point_followups").select("id").eq("action_point_id", point.id).eq("scheduled_slot", scheduledSlot).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    scheduledSlot ? { data: null, error: null } : db.schema("app_private").from("manual_action_point_followups")
+      .select("id,status").eq("organization_id", organizationId).eq("action_point_id", point.id)
+      .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (uncertain.error || previous.error || scheduled.error || latest.error) throw new AdminCompanyActionPointError("Não foi possível verificar os envios anteriores.", 500);
+  if (scheduled.data) throw new AdminCompanyActionPointError("Esta ocorrência já foi preparada.", 409);
+  if (uncertain.data) throw new AdminCompanyActionPointError("Há um envio incerto. Verifique a conversa no Slack antes de iniciar outro teste.", 409);
+
+  if (typeof intent !== "string" && ((latest.data?.id ?? null) !== intent.previousFollowupId ||
+      latest.data?.status === "preparado" || latest.data?.status === "enviando")) {
+    throw new AdminCompanyActionPointError(conflict, 409);
+  }
   const [installation, asset, provider] = await Promise.all([
     getSlackBotTokenForOrganization(organizationId),
     db.from("management_assets").select("id,title,status,archived_at,current_published_version_id").eq("id", point.asset_id).eq("organization_id", organizationId).maybeSingle(),
     getActiveAgentProvider(),
   ]);
   if (!installation || installation.teamId !== point.slack_team_id) throw new AdminCompanyActionPointError("Reconecte o Slack da empresa antes do teste.", 409);
-  if (!asset.data || asset.error || asset.data.status !== "publicado" || asset.data.archived_at || asset.data.current_published_version_id !== point.asset_version_id) throw new AdminCompanyActionPointError("O ativo publicado mudou. Revise o action point antes do teste.", 409);
+  if (!asset.data || asset.error || asset.data.status !== "publicado" || asset.data.archived_at || asset.data.current_published_version_id !== point.asset_version_id) throw new AdminCompanyActionPointError("O ativo publicado mudou. Revise a rotina antes do teste.", 409);
   if (!provider.apiKey || !provider.model || !["anthropic", "openai", "gemini"].includes(provider.provider)) throw new AdminCompanyActionPointError("Conecte e selecione um motor de IA antes do teste.", 409);
   try { await verifyAgentProvider(provider.provider as "anthropic" | "openai" | "gemini", provider.model, provider.apiKey); }
   catch { throw new AdminCompanyActionPointError("O motor de IA não respondeu ao teste de conexão. Revise a configuração antes de enviar.", 409); }
   const person = await getSlackWorkspaceUser(installation.botToken, point.slack_user_id, true).catch(() => null);
   if (!person) throw new AdminCompanyActionPointError("O líder não está ativo no Slack. Revise o cadastro.", 409);
-
-  const [uncertain, previous, scheduled] = await Promise.all([
-    db.schema("app_private").from("manual_action_point_followups").select("id").eq("action_point_id", point.id).eq("organization_id", organizationId).eq("status", "incerto").limit(1).maybeSingle(),
-    db.schema("app_private").from("manual_action_point_followups").select("question").eq("action_point_id", point.id).eq("organization_id", organizationId).in("status", ["enviado", "respondido"]).order("created_at", { ascending: false }).limit(5),
-    scheduledSlot ? db.schema("app_private").from("manual_action_point_followups").select("id").eq("action_point_id", point.id).eq("scheduled_slot", scheduledSlot).maybeSingle() : Promise.resolve({ data: null, error: null }),
-  ]);
-  if (uncertain.error || previous.error || scheduled.error) throw new AdminCompanyActionPointError("Não foi possível verificar os envios anteriores.", 500);
-  if (scheduled.data) throw new AdminCompanyActionPointError("Esta ocorrência já foi preparada.", 409);
-  if (uncertain.data) throw new AdminCompanyActionPointError("Há um envio incerto. Verifique a conversa no Slack antes de iniciar outro teste.", 409);
 
   const id = randomUUID();
   let question: string;
@@ -61,9 +74,16 @@ export async function startManualActionPointFollowup(companyId: string, actorId:
     throw new AdminCompanyActionPointError("O motor de IA não conseguiu preparar a pergunta. Tente novamente antes de enviar.", 500);
   }
   const runs = db.schema("app_private").from("manual_action_point_followups");
-  const inserted = await runs.insert({ id, action_point_id: point.id, organization_id: organizationId, asset_version_id: point.asset_version_id, slack_team_id: point.slack_team_id, slack_user_id: point.slack_user_id, title: point.title, action: point.action, question, status: "preparado", scheduled_slot: scheduledSlot ?? null, started_by: scheduledSlot ? null : actorId });
-  if (inserted.error?.code === "23505") throw new AdminCompanyActionPointError("Já há um acompanhamento aberto para este action point.", 409);
-  if (inserted.error) throw new AdminCompanyActionPointError("Não foi possível preparar o acompanhamento.", 500);
+  const inserted = await db.schema("app_private").rpc("reserve_manual_followup", {
+    p_id: id, p_org: organizationId, p_actor: actorId, p_point: point.id,
+    p_updated_at: point.updated_at, p_slot: scheduledSlot, p_question: question,
+    p_previous: typeof intent === "string" ? null : intent.previousFollowupId,
+  });
+  const code = inserted.error?.code;
+  if (code === "PT403") throw new AdminCompanyActionPointError("Acesso restrito à operação.", 403);
+  if (code === "PT404") throw new AdminCompanyActionPointError("Rotina não encontrada.", 404);
+  if (code === "PT409" || code === "23505") throw new AdminCompanyActionPointError(conflict, 409);
+  if (inserted.error || inserted.data !== id) throw new AdminCompanyActionPointError("Não foi possível preparar o acompanhamento.", 500);
   const changed = await runs.update({ status: "enviando", updated_at: new Date().toISOString() }).eq("id", id).eq("status", "preparado").select("id").maybeSingle();
   if (changed.error || !changed.data) throw new AdminCompanyActionPointError("Não foi possível reservar o envio.", 500);
   let channel: string;
@@ -72,8 +92,13 @@ export async function startManualActionPointFollowup(companyId: string, actorId:
     await runs.update({ status: "falhou", error_code: "conversa_indisponivel", updated_at: new Date().toISOString() }).eq("id", id).eq("status", "enviando");
     throw new AdminCompanyActionPointError("Não foi possível abrir a conversa privada com o líder.", 409);
   }
+  const current = await getSlackBotTokenForOrganization(organizationId).catch(() => null);
+  if (!current || current.teamId !== installation.teamId || current.botToken !== installation.botToken) {
+    await runs.update({ status: "falhou", error_code: "instalacao_indisponivel", updated_at: new Date().toISOString() }).eq("id", id).eq("status", "enviando");
+    throw new AdminCompanyActionPointError("Não foi possível confirmar a conexão com o Slack. Revise a instalação antes de iniciar outro teste.", 409);
+  }
   try {
-    const sent = await postSlackMessage(installation.botToken, { channel, text: question, clientMsgId: id });
+    const sent = await postSlackMessage(current.botToken, { channel, text: question, clientMsgId: id });
     const saved = await runs.update({ status: "enviado", channel_id: sent.channel, message_ts: sent.ts, updated_at: new Date().toISOString() }).eq("id", id).eq("status", "enviando").select("id").maybeSingle();
     if (saved.error || !saved.data) throw new Error("Envio confirmado sem persistência.");
     return { id, status: "enviado" as const };
@@ -101,7 +126,7 @@ export async function prepareManualActionPointReply(job: SlackDeliveryJob, insta
   } else {
     const recent = await base().eq("status", "enviado").gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()).order("created_at", { ascending: false }).limit(2);
     if (recent.error) throw new Error("Não foi possível identificar o acompanhamento.");
-    return recent.data?.length ? { text: "Para registrar o andamento de um Action Point, responda na thread da pergunta correspondente. Assim mantenho o contexto da ação correta." } : null;
+    return recent.data?.length ? { text: "Para registrar o andamento de uma rotina, responda na thread da pergunta correspondente. Assim mantenho o contexto da ação correta." } : null;
   }
   if (error) throw new Error("Não foi possível identificar o acompanhamento.");
   if (!run) return null;
@@ -126,7 +151,7 @@ export async function prepareManualActionPointReply(job: SlackDeliveryJob, insta
       if (!confirmed.data) return { text: "A proposta mudou ou já foi confirmada. Nenhum novo registro foi criado." };
       const changed = await db.from("manual_action_point_followups").update({ status: "respondido", updated_at: new Date().toISOString() }).eq("id", run.id).eq("status", "enviado");
       if (changed.error) throw new Error("Não foi possível atualizar o acompanhamento.");
-      return { text: "Resumo confirmado e registrado no Action Point. Sua confirmação valida o relato, mas não comprova sozinha a execução da prática." };
+      return { text: "Resumo confirmado e registrado na rotina. Sua confirmação valida o relato, mas não comprova sozinha a execução da prática." };
     }
     if (!decision[3]?.trim()) return { text: `Para corrigir, envie corrigir ${latest.data.id}: seguido do relato completo corrigido.` };
     replyText = decision[3].trim();
@@ -145,15 +170,15 @@ export async function prepareManualActionPointReply(job: SlackDeliveryJob, insta
         await fetchSlackActionPointThread(installation.botToken, job.question.channel, run.message_ts!, job.question.ts),
         { userId: job.question.userId, botUserId, currentTs: job.question.ts, rootTs: run.message_ts! },
       );
-    } catch (error) {
-      console.error("[manual-followup] thread read failed", error instanceof Error ? error.name : "unknown");
+    } catch {
+      console.error("[manual-followup] thread read failed");
       return { text: "Não consegui ler esta conversa agora. Nenhum relato foi registrado. Tente novamente nesta thread em alguns minutos." };
     }
     if (!directQuestion) {
       try {
         extracted = await extractManualFollowupReport({ title: run.title, action: run.action, question: run.question, history, reply: replyText });
       } catch (error) {
-        console.error("[manual-followup] analysis failed", error instanceof Error ? error.name : "unknown");
+        console.error("[manual-followup] analysis failed");
         const missingModel = error instanceof Error && error.message === "Selecione um modelo de IA antes de registrar o relato.";
         return { text: missingModel
           ? "O motor de IA deste acompanhamento não está selecionado. Nenhum relato foi registrado; a operação precisa configurar o motor antes de continuar."
@@ -181,9 +206,9 @@ export async function prepareManualActionPointReply(job: SlackDeliveryJob, insta
     const point = await db.from("admin_company_action_points")
       .select("reason,action,continuity,asset_id,asset_version_id")
       .eq("id", run.action_point_id).eq("organization_id", run.organization_id).maybeSingle();
-    if (point.error) throw new Error("Não foi possível consultar o Action Point.");
+    if (point.error) throw new Error("Não foi possível consultar a rotina.");
     if (!point.data || point.data.asset_version_id !== run.asset_version_id || point.data.action !== run.action) {
-      return { text: `O Action Point ${escapeSlackText(run.title)} mudou desde esta pergunta. Peça à operação o acordo atual antes de executar.` };
+      return { text: `A rotina ${escapeSlackText(run.title)} mudou desde esta pergunta. Peça à operação o acordo atual antes de executar.` };
     }
     const publicDb = createSupabaseAdminClient();
     const asset = await publicDb.from("management_assets")
@@ -191,17 +216,17 @@ export async function prepareManualActionPointReply(job: SlackDeliveryJob, insta
       .eq("id", point.data.asset_id).eq("organization_id", run.organization_id).maybeSingle();
     if (asset.error) throw new Error("Não foi possível consultar o ativo vinculado.");
     if (!asset.data || asset.data.status !== "publicado" || asset.data.archived_at || asset.data.current_published_version_id !== run.asset_version_id) {
-      return { text: "O ativo vinculado mudou ou deixou de estar publicado. Peça à operação que revise este Action Point." };
+      return { text: "O ativo vinculado mudou ou deixou de estar publicado. Peça à operação que revise esta rotina." };
     }
     const [version, chunks] = await Promise.all([
       publicDb.from("management_asset_versions").select("id,version_number,review_status,content").eq("id", run.asset_version_id).eq("asset_id", asset.data.id).eq("organization_id", run.organization_id).maybeSingle(),
       publicDb.from("management_asset_chunks").select("heading_path,content").eq("asset_id", asset.data.id).eq("version_id", run.asset_version_id).eq("organization_id", run.organization_id).order("ordinal", { ascending: true }).limit(12),
     ]);
     if (version.error || chunks.error) throw new Error("Não foi possível consultar a versão publicada do ativo.");
-    if (!version.data || version.data.review_status !== "publicado") return { text: "A versão vinculada do ativo não está disponível. Peça à operação que revise este Action Point." };
+    if (!version.data || version.data.review_status !== "publicado") return { text: "A versão vinculada do ativo não está disponível. Peça à operação que revise esta rotina." };
     const document = richTextDocumentSchema.safeParse(version.data.content);
     const sections = (chunks.data?.length ? chunks.data : document.success ? buildManagementAssetChunks({ title: asset.data.title, content: document.data }).map(chunk => ({ heading_path: chunk.headingPath, content: chunk.content })) : []).slice(0, 12);
-    if (!sections.length) return { text: "O ativo vinculado não tem conteúdo consultável. Peça à operação que revise este Action Point." };
+    if (!sections.length) return { text: "O ativo vinculado não tem conteúdo consultável. Peça à operação que revise esta rotina." };
     return { text: await answerManualFollowupQuestion({
       question: replyText, title: run.title, reason: point.data.reason, action: run.action, continuity: point.data.continuity,
       assetTitle: asset.data.title, assetVersion: version.data.version_number, sections,
@@ -246,5 +271,5 @@ export async function prepareManualActionPointReply(job: SlackDeliveryJob, insta
       reportId = duplicate.data.id;
     }
   }
-  return { text: `Entendi seu relato sobre ${escapeSlackText(run.title)} como ${reportLabels[report.status]}. Resumo proposto: ${escapeSlackText(report.summary)}. Se estiver correto, responda confirmar ${reportId}. Para ajustar, envie corrigir ${reportId}: seguido do relato completo corrigido. O resumo só aparecerá no Action Point após sua confirmação.` };
+  return { text: `Entendi seu relato sobre ${escapeSlackText(run.title)} como ${reportLabels[report.status]}. Resumo proposto: ${escapeSlackText(report.summary)}. Se estiver correto, responda confirmar ${reportId}. Para ajustar, envie corrigir ${reportId}: seguido do relato completo corrigido. O resumo só aparecerá na rotina após sua confirmação.` };
 }

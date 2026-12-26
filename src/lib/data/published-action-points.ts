@@ -21,7 +21,7 @@ const empty: PublishedActionPoints = {
 };
 
 /**
- * Action points do cliente: a seleção que o gestor Directscal publicou na
+ * Rotinas do cliente: a seleção que o gestor Directscal publicou na
  * entrega mais recente dos diagnósticos que a sessão pode ver. Entregas não
  * publicadas e diagnósticos fora do escopo da sessão não aparecem.
  */

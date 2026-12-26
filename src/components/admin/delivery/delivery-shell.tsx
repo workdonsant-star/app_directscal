@@ -34,7 +34,7 @@ const stepGroups: Array<{
     label: "Produzir",
     steps: [
       { key: "relatorio", label: "Relatório" },
-      { key: "action-points", label: "Action points" },
+      { key: "action-points", label: "Rotinas" },
       { key: "ativos", label: "Criação dos ativos" },
     ],
   },
@@ -282,7 +282,7 @@ export function DeliveryShell({ children }: { children: ReactNode }) {
                 Relatório preenchido
               </ReadinessItem>
               <ReadinessItem complete={draft.actionPointsComplete} href={`${basePath}/action-points`}>
-                Action points selecionados
+                Rotinas selecionadas
               </ReadinessItem>
             </ul>
           </section>

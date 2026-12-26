@@ -23,6 +23,7 @@ type AvatarCropDialogProps = {
   onCancel: () => void;
   onError: () => void;
   source: string;
+  shape?: "circle" | "square";
 };
 
 type ImageSize = {
@@ -48,8 +49,10 @@ function getCropGeometry(
   imageSize: ImageSize,
   zoom: number,
   position: Position,
+  shape: "circle" | "square",
 ) {
-  const baseScale = Math.max(
+  const scaleImage = shape === "square" ? Math.min : Math.max;
+  const baseScale = scaleImage(
     cropViewportSize / imageSize.width,
     cropViewportSize / imageSize.height,
   );
@@ -76,6 +79,7 @@ export function AvatarCropDialog({
   onCancel,
   onError,
   source,
+  shape = "circle",
 }: AvatarCropDialogProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
@@ -120,7 +124,7 @@ export function AvatarCropDialog({
       return;
     }
 
-    const geometry = getCropGeometry(imageSize, zoom, position);
+    const geometry = getCropGeometry(imageSize, zoom, position, shape);
     const outputScale = avatarOutputSize / cropViewportSize;
     const destinationX =
       ((cropViewportSize - geometry.renderedWidth) / 2 +
@@ -135,15 +139,11 @@ export function AvatarCropDialog({
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = "high";
     context.save();
-    context.beginPath();
-    context.arc(
-      avatarOutputSize / 2,
-      avatarOutputSize / 2,
-      avatarOutputSize / 2,
-      0,
-      Math.PI * 2,
-    );
-    context.clip();
+    if (shape === "circle") {
+      context.beginPath();
+      context.arc(avatarOutputSize / 2, avatarOutputSize / 2, avatarOutputSize / 2, 0, Math.PI * 2);
+      context.clip();
+    }
     context.drawImage(
       image,
       destinationX,
@@ -152,12 +152,12 @@ export function AvatarCropDialog({
       geometry.renderedHeight * outputScale,
     );
     context.restore();
-  }, [imageSize, onError, position, zoom]);
+  }, [imageSize, onError, position, shape, zoom]);
 
   function updateZoom(nextZoom: number) {
     if (!imageSize) return;
 
-    const nextGeometry = getCropGeometry(imageSize, nextZoom, position);
+    const nextGeometry = getCropGeometry(imageSize, nextZoom, position, shape);
     setZoom(nextZoom);
     setPosition(nextGeometry.position);
   }
@@ -190,7 +190,7 @@ export function AvatarCropDialog({
       getCropGeometry(imageSize, zoom, {
         x: current.x + deltaX,
         y: current.y + deltaY,
-      }).position,
+      }, shape).position,
     );
   }
 
@@ -213,7 +213,7 @@ export function AvatarCropDialog({
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
       <DialogContent className="max-h-[calc(100svh-2rem)] max-w-lg overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Ajustar foto</DialogTitle>
+          <DialogTitle>{shape === "square" ? "Ajustar logo" : "Ajustar foto"}</DialogTitle>
           <DialogDescription>
             Arraste a imagem para reposicionar e use o controle para ajustar o
             enquadramento.
@@ -222,8 +222,8 @@ export function AvatarCropDialog({
 
         <div className="grid gap-5">
           <div
-            aria-label="Área de recorte da foto"
-            className={`relative mx-auto aspect-square w-full max-w-80 touch-none overflow-hidden rounded-full border bg-muted select-none ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
+            aria-label={shape === "square" ? "Área de recorte do logo" : "Área de recorte da foto"}
+            className={`relative mx-auto aspect-square w-full max-w-80 touch-none overflow-hidden border bg-muted select-none ${shape === "square" ? "rounded-lg" : "rounded-full"} ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
             onPointerCancel={endDrag}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -231,7 +231,7 @@ export function AvatarCropDialog({
           >
             <canvas
               ref={canvasRef}
-              aria-label="Prévia da foto recortada"
+              aria-label={shape === "square" ? "Prévia do logo recortado" : "Prévia da foto recortada"}
               className="block size-full"
               height={avatarOutputSize}
               role="img"
@@ -245,7 +245,7 @@ export function AvatarCropDialog({
               Zoom
             </span>
             <input
-              aria-label="Zoom da foto"
+              aria-label={shape === "square" ? "Zoom do logo" : "Zoom da foto"}
               className="h-2 w-full cursor-pointer accent-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               disabled={!imageSize}
               max={maximumZoom}

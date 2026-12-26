@@ -144,7 +144,7 @@ function CoverPage({ plan }: { plan: DiagnosticActionPlan }) {
 
       <View style={styles.coverMain}>
         <Text style={styles.coverKicker}>Plano de ação</Text>
-        <Text style={styles.coverTitle}>Action points Maturidade</Text>
+        <Text style={styles.coverTitle}>Rotinas Maturidade</Text>
         <Text style={styles.coverSubtitle}>
           Resultados, leitura da pesquisa e plano RACI
         </Text>
@@ -183,7 +183,7 @@ function CoverPage({ plan }: { plan: DiagnosticActionPlan }) {
           caption={plan.weakestDimension.shortName}
         />
         <Metric
-          label="Action points"
+          label="Rotinas"
           value={plan.actionPoints.length.toString()}
           caption="Plano RACI"
         />
@@ -335,7 +335,7 @@ function ActionPointsPage({ plan }: { plan: DiagnosticActionPlan }) {
     <Page size="A4" style={styles.page}>
       <ReportHeader plan={plan} section="Plano de ação RACI" />
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Action points priorizados</Text>
+        <Text style={styles.sectionTitle}>Rotinas priorizadas</Text>
         <Text style={styles.sectionText}>
           A seleção e a ordem das ações correspondem à publicação aprovada pela Directscal.
         </Text>
@@ -395,7 +395,7 @@ function AnnexPage({ plan }: { plan: DiagnosticActionPlan }) {
         <Text style={styles.sectionTitle}>Evidências usadas no plano</Text>
         <Text style={styles.sectionText}>
           Cada bloco mostra os scores por camada e as perguntas críticas que
-          orientaram a geração dos action points.
+          orientaram a geração das rotinas.
         </Text>
       </View>
       {plan.dimensions.map((dimension) => (
@@ -415,7 +415,7 @@ export function OmdxActionPlanDocument({
     <Document
       author="Directscal"
       subject="Plano de ação de Maturidade"
-      title={`Action points Maturidade — ${plan.diagnostic.company}`}
+      title={`Rotinas Maturidade — ${plan.diagnostic.company}`}
     >
       <CoverPage plan={plan} />
       <ResultsPage plan={plan} />

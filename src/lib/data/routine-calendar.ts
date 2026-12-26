@@ -1,3 +1,4 @@
+import type { AgentRoutine } from "@/lib/contracts/local-agents";
 import type { AdherenceRule } from "@/lib/contracts/asset-adherence";
 
 type LocalDate = { year: number; month: number; day: number };
@@ -12,8 +13,8 @@ function dateFromEpoch(at: number): LocalDate {
 }
 function epoch(date: LocalDate) { return Date.UTC(date.year, date.month - 1, date.day); }
 function key(date: LocalDate) { return `${date.year}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`; }
-export function localRoutineInstant(date: LocalDate, hour: number, timeZone = "America/Sao_Paulo") {
-  const target = epoch(date) + hour * 3_600_000;
+export function localRoutineInstant(date: LocalDate, hour: number, timeZone = "America/Sao_Paulo", minute = 0) {
+  const target = epoch(date) + hour * 3_600_000 + minute * 60_000;
   let instant = target;
   for (let step = 0; step < 4; step++) {
     const parts = localParts(new Date(instant), timeZone);
@@ -49,4 +50,24 @@ export function currentRoutineOpportunity(rule: Pick<AdherenceRule, "schedule" |
   const opensAt = new Date(Math.max(start.getTime(), Date.parse(rule.createdAt)));
   if (opensAt > due || opensAt > at) return null;
   return { opportunityKey: `calendario:${cadence}:${key(dateFromEpoch(first))}`, opensAt: opensAt.toISOString(), dueAt: due.toISOString() };
+}
+
+export function nextProjectContact(routine: Pick<AgentRoutine, "active" | "days" | "times">, now: Date, exceptions: readonly string[] = []) {
+  if (!routine.active || !Number.isFinite(now.getTime())) return null;
+  const zone = "America/Sao_Paulo";
+  const today = epoch(localParts(now, zone));
+  const times = [...routine.times].sort();
+  const skip = new Set(exceptions);
+  for (let offset = 0; offset <= 7 * (1 + skip.size); offset++) {
+    const day = today + offset * dayMs;
+    if (!routine.days.includes((new Date(day).getUTCDay() + 6) % 7)) continue;
+    const date = dateFromEpoch(day);
+    if (skip.has(key(date))) continue;
+    for (const time of times) {
+      const [hour, minute] = time.split(":").map(Number);
+      const slot = localRoutineInstant(date, hour, zone, minute);
+      if (slot > now) return slot;
+    }
+  }
+  return null;
 }

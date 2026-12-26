@@ -1,0 +1,60 @@
+---
+title: "Ativos de gestão"
+description: "Biblioteca por categoria, ciclo editorial e critérios para liberar conteúdo ao cliente."
+---
+
+**Estado** · Implementado no repositório
+
+## Biblioteca
+
+O dono e os admins da empresa acessam Biblioteca em Ativos de gestão pela navegação principal da sidebar. Para o dono, Coletas e Relatórios estão em Configurações. Admins da empresa acessam essas duas páginas pela navegação principal, conforme suas permissões. Biblioteca abre uma lista compacta com a aba Todos e as demais categorias. O dono administra categorias pelo botão + e pelo menu da aba ativa. A busca filtra o conteúdo da aba selecionada.
+
+Os atalhos Playbooks e Nomenclaturas ficam abaixo de Biblioteca na sidebar. Playbooks reúne os ativos do tipo playbook. Nomenclaturas apresenta o editor com a coluna Nomes prontos para quem pode configurá-las e reúne ativos e arquivos da categoria Nomenclaturas, quando cadastrada. Na demonstração, os atalhos usam apenas o acervo local.
+
+O dono também pode organizar a equipe no quadro de [Squads](/squads).
+
+Consulte o editor local e a geração de nomes na demo em [Nomenclaturas](/nomenclaturas).
+
+A biblioteca reúne SOPs, playbooks, materiais de governança e matrizes RACI por categoria. A empresa também pode receber arquivos PDF ou DOCX enviados pela DirectScal. Os documentos do editor têm leitura e exportação em Markdown. Arquivos recebidos são baixados no formato enviado.
+
+Na aplicação autenticada e na demo, Biblioteca, Playbooks, Nomenclaturas e leitura individual usam a capa neutra do sistema. Breadcrumb, título e resumo ficam alinhados à coluna do conteúdo. O sumário e Baixar MD acompanham a margem da página. Os metadados ficam organizados em duas linhas, com fonte de interface, maior espaçamento vertical e foto do líder responsável. Quando a foto não está disponível, são apresentadas as iniciais. Os parágrafos têm entrelinha de 24px e as seções são separadas pelo espaçamento. Ao editar, as ações Cancelar e Salvar atualização ocupam o cabeçalho.
+
+Na leitura, **Consultar agente** abre um chat flutuante no canto inferior direito, com o ativo como contexto. É possível enviar perguntas, consultar fontes e avaliar as respostas dentro da mesma página. Fechar e reabrir conserva a conversa enquanto o leitor permanece montado. Ver [Agente de consulta](/agente-de-consulta).
+
+## Organizar ativos em lote
+
+Na Biblioteca e em Playbooks, o dono pode marcar documentos pelo seletor na margem esquerda. Passe o ponteiro sobre essa margem ou use Tab e Espaço. O seletor do cabeçalho marca todos os documentos do filtro. A barra acompanha a seleção sem deslocar a tabela. Arquivos PDF e DOCX ficam fora do lote.
+
+Escolha o novo tipo, a categoria ou ambos e clique em **Aplicar alterações**. Uma falha mantém os itens selecionados. Mudar a busca ou o filtro limpa a seleção. O limite é de mil documentos por alteração. Na administração das entregas, a seleção aceita até 200 ativos e oferece ações próprias da equipe DirectScal.
+
+## Regras de publicação
+
+- A operação pode editar o rascunho e publicar diretamente quando título, resumo, liderança responsável e conteúdo estiverem completos. Enquanto o rascunho é editado, a versão publicada vigente continua disponível.
+- A publicação cria uma versão. O dono pode editar um ativo publicado no painel da empresa e efetivar a atualização ao salvar.
+- O arquivamento retira o conteúdo da consulta vigente. O [agente de consulta](/agente-de-consulta) usa as versões publicadas disponíveis para a empresa.
+- O dono pode organizar as categorias. A chave da pasta é preservada ao renomear. A exclusão de pasta com documentos exige um destino e move os documentos na mesma operação.
+
+## Critérios de aceite
+
+- Ao abrir Biblioteca, a navegação principal permanece disponível. Para o dono, Coletas e Relatórios aparecem apenas em Configurações, cuja navegação permanece disponível ao visitar essas páginas. Admins conservam os atalhos no menu principal. Os destinos e permissões existentes são preservados.
+- Uma alteração em rascunho fica restrita ao fluxo editorial até a publicação.
+- Após publicar, a leitura e o Markdown apresentam a nova versão ao público autorizado. Admins da empresa podem ler e baixar.
+- Se outra aba publicar primeiro, o editor mantém o texto local e avisa sobre o conflito. Copie suas alterações antes de recarregar. Cancelar com alterações exige confirmação.
+- Renomear uma pasta preserva seu endereço. Excluir uma pasta com documentos preserva os arquivos na categoria de destino.
+
+## Transferir documentos ao excluir uma categoria
+
+Na aba da categoria, o dono escolhe **Opções → Excluir categoria**. A contagem inclui ativos publicados, rascunhos, arquivados e arquivos PDF e DOCX da pasta. O total pode superar o número de itens visíveis. A empresa continua sem acesso ao conteúdo de rascunhos e arquivados.
+
+- Se a consulta falhar, use **Tentar novamente**. A confirmação fica desabilitada até a contagem terminar.
+- Se houver documentos, escolha outra categoria ou **Criar nova categoria** e informe um nome. **Transferir e excluir** abre a pasta de destino. A operação preserva os documentos, os arquivos originais e as permissões.
+- Uma pasta vazia pode ser excluída sem destino. O servidor confere novamente a quantidade ao confirmar.
+- Relatórios de diagnóstico ficam fora da transferência. Renomear a pasta mantém o endereço.
+
+A demonstração mantém as mudanças no navegador. No aplicativo autenticado, elas ficam disponíveis para a empresa. Consulte a [implementação e os contratos HTTP](/arquitetura#categorias-e-arquivos-privados).
+
+## Conferência local de acesso
+
+Em 25/12/2026, a Biblioteca preservou a seleção após falha de lote, recusou uma edição antiga e reabriu a revisão publicada do Playbook. Na exclusão da categoria, os documentos foram preservados na pasta de destino. O link de um arquivo privado exigiu nova autorização ao encerrar a sessão. A empresa B não conseguiu baixar o arquivo de A pela mesma URL. Consulte o [ensaio de engenharia](/arquitetura).
+
+Em Evolução empresarial, **Simular publicação do guia** não cria uma versão na Biblioteca. A indicação **Simulação registrada** também vale para simulações antigas. Quando a operação gera um documento para uma intervenção compartilhada em Processos, o dono que a enviou acompanha o estado em Evolução. Só uma versão publicada e vigente oferece um link para leitura. Abrir outro rascunho mantém a versão anterior disponível até a nova publicação. A revisão editorial continua na administração. A leitura de Playbooks publicados pelo Admin da empresa permanece disponível.

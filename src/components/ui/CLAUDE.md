@@ -34,8 +34,8 @@ Esta pasta contém os **primitives do shadcn/ui** — botões, cards, tabelas, s
 | Card | `card.tsx` | sem borda, ring ou sombra: delimita pelo fundo `bg-card` contra o canvas (ver `docs/tokens-de-cor.md`) |
 | Badge | `badge.tsx` | use para status discretos; status complexos têm wrapper em `omdx/status-badge.tsx` |
 | Breadcrumb | `breadcrumb.tsx` | usado na topbar limpa do shell autenticado |
-| Table | `table.tsx` | `variant="operational"` obrigatório em tabelas novas: cabeçalho de 44px, raio de 5px, linhas de 55px com divisórias finas, sem contorno externo ou fundo no hover; a variante operacional é o padrão de todos os consumidores; `default` é apenas uma opção explícita |
-| Sidebar | `sidebar.tsx` | API extensa; abaixo de 1280px inicia na variante existente de ícones; em larguras maiores inicia expandida e continua colapsável |
+| Table | `table.tsx` | `variant="operational"` obrigatório em tabelas novas: cabeçalho de 44px, raio de 5px, linhas de 55px com divisórias finas, sem contorno externo ou fundo no hover; a variante operacional é o padrão de todos os consumidores; `density="compact"` usa a apresentação de lista das Esteiras e Biblioteca; `default` é apenas uma opção explícita |
+| Sidebar | `sidebar.tsx` | 256px expandida, 48px recolhida e 288px no painel mobile; abaixo de 1280px inicia na variante de ícones no desktop; em larguras maiores inicia expandida e continua colapsável |
 | Collapsible | `collapsible.tsx` | primitive base-ui instalado pelo bloco `sidebar-07` |
 | DropdownMenu | `dropdown-menu.tsx` | menu base-ui; trigger via `render`; não modal por padrão para preservar a scrollbar da página |
 | Dialog | `dialog.tsx` | modal central base-ui para confirmações e decisões curtas |
@@ -108,3 +108,20 @@ O padrão das Dimensões é aplicado por omissão em `Table`, incluindo document
 - Painéis Sheet laterais (esquerda/direita) compartilham o acabamento do shell: raio rounded-2xl (20px), recuo de 8px em relação à janela e altura automática entre os recuos. Overflow fica recortado pela superfície para preservar cantos durante rolagem; cada consumidor mantém sua área interna rolável. Largura máxima de viewport menos 16px, inclusive em consumidores com largura própria. Mudança global deliberada para uniformizar os painéis laterais. Sheets de cima/baixo preservam geometria existente.
 
 - `CardTitle`, `DialogTitle` e `SheetTitle` usam `font-heading text-ui-title` (16/24, 700). Tipografia em `docs/tokens-de-tipografia.md`.
+
+
+`Input` e os demais campos de texto (inputs, textareas e áreas editáveis) não usam o anel azul de foco: o foco é uma borda neutra (`foreground` a ~20%). A regra global fica no fim de `globals.css`, fora de `@layer`, para valer sobre utilitárias `ring-ring` locais. Botões, abas e demais controles mantêm o anel de foco.
+
+- `SheetContent` aceita `overlayClassName` para o consumidor ajustar o fundo (usado pela animação de abertura da tarefa na demo). Sem a prop, o fundo continua igual.
+
+## Seleção múltipla opcional
+
+TableSelectionCheckbox usa o input nativo com desenho compartilhado em table-selection.module.css para uniformizar Chrome e Safari. O contorno interno de 1,5 px e o raio de 32% acompanham as variantes de 16 e 14 px. Em cores forçadas, preserve a aparência do sistema.
+
+Combine TableSelectionCheckbox e TableSelectionBar de table-selection.tsx com Table operacional. Use selectionGutter em Table para aproveitar a margem externa existente de 24 px ou 32 px em desktop, sem deslocar a tabela. Posicione o seletor na primeira célula com relative ou sticky left-0, inclusive no cabeçalho. O seletor fica à esquerda, fora da célula. Restrinja o hover ao label externo do próprio checkbox. Preserve foco visível e estados marcado ou parcial. Em toque, preserve o acesso direto. Passe à barra a referência do primeiro checkbox marcado ou do seletor geral. A barra acompanha a célula sem cobrir o cabeçalho. table-selection.module.css anima opacidade e transformação em até 210 ms, com a área de clique fixa e respeito a prefers-reduced-motion. O domínio controla IDs, filtros e ações.
+
+Em tabelas dentro de painéis com transform e rolagem própria, TableSelectionBar inline posiciona as ações acima do cabeçalho, sem participar da altura do conteúdo. O modo padrão continua fixo junto à seleção. TableSelectionCheckbox compact usa controle de 14 px e área de 24 px para caber na margem do painel.
+
+Table centraliza a coluna de identificação fixa em table.module.css. observeIdentityColumn acompanha a largura da tabela, do contêiner e das duas primeiras colunas. Uma coluna separada de checkbox fica antes do nome. O efeito de 2,5 rem só aparece com rolagem horizontal positiva e não captura eventos. Preserve linhas de grupo com colSpan.
+
+TableSelectionBar resolve o seletor em uma microtarefa após o commit do React. A barra pode preceder a tabela e os refs de callback das linhas são renovados a cada seleção. Cancele a instalação pendente e remova os observadores no cleanup. A margem vertical é de 6 px quando há espaço.

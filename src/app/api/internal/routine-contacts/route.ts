@@ -1,3 +1,4 @@
+import { scheduleProjects } from "@/lib/integrations/project-contacts";
 import { timingSafeEqual } from "node:crypto";
 import { scheduleRoutineContacts, scheduleRoutineReminders } from "@/lib/data/routine-contact-data-source";
 export const runtime = "nodejs";
@@ -10,7 +11,7 @@ export async function POST(request: Request) {
   try {
     const contacts = await scheduleRoutineContacts();
     const reminders = await scheduleRoutineReminders();
-    return Response.json({ ...contacts, reminders }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ ...contacts, reminders, projects: await scheduleProjects() }, { headers: { "Cache-Control": "no-store" } });
   }
   catch { return Response.json({ message: "Agendamento indisponível. As rotinas existentes foram preservadas." }, { status: 503 }); }
 }

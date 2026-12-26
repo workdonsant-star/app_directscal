@@ -1,3 +1,4 @@
+import { blockToPlainText } from "@/lib/data/rich-text";
 import type { AdminDeliveryReportDraft } from "@/lib/contracts/admin-operations";
 import { managementAssetDocumentSchema, diagnosticActionPlanSchema, type DiagnosticReport, type RichTextBlock } from "@/lib/contracts";
 import { buildAnalyticsExampleReports } from "@/lib/data/analytics-example";
@@ -87,19 +88,29 @@ export function normalizeDemoText(text: string) {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-export function answerDemoQuestion(question: string) {
+export function answerDemoQuestion(question: string, assets = demoAssets) {
   const query = normalizeDemoText(question);
   const tokens = query.split(/\W+/).filter(token => token.length > 3 && !["como", "para", "qual", "quem", "devo", "sobre", "fazer", "funciona", "quais", "preciso"].includes(token));
-  const matches = demoAssets.map(asset => {
-    const text = normalizeDemoText(`${asset.title} ${asset.summary}`);
-    return { asset, score: tokens.filter(token => text.includes(token)).length };
+  const matches = assets.flatMap(asset => {
+    let section = asset.title;
+    const metadata = normalizeDemoText(`${asset.title} ${asset.summary ?? ""}`);
+    return asset.content.content.flatMap((block, index) => {
+      const text = blockToPlainText(block).trim();
+      if (block.type === "heading") {
+        section = text || asset.title;
+        return [];
+      }
+      if (!text) return [];
+      const passage = normalizeDemoText(`${section} ${text}`);
+      const score = tokens.reduce((sum, token) => sum + (metadata.includes(token) ? 2 : 0) + (passage.includes(token) ? 1 : 0), 0);
+      return [{ asset, score, section, text, index }];
+    });
   }).sort((a, b) => b.score - a.score);
   const match = matches[0];
   if (!match?.score) return { text: "Não encontrei uma orientação publicada para essa pergunta no acervo da Vertex. Você pode perguntar sobre uma das rotinas da biblioteca ou encaminhar a dúvida ao consultor responsável.", assetId: null };
-  const category = demoBoard.categories.find(c => c.id === match.asset.id)!;
   return {
-    text: `${match.asset.title}: ${match.asset.operationalOwner} coordena esta rotina. ${category.actionPoints.map(point => `${point.name} (${point.frequency.toLowerCase()}).`).join(" ")} Registre decisões, responsáveis e impedimentos. Se não conseguir executar, informe o motivo para revisão do consultor.`,
-    assetId: match.asset.id,
+    text: match.text.length > 1800 ? match.text.slice(0, 1799) + "…" : match.text,
+    assetId: match.asset.id, section: match.section, index: match.index,
   };
 }
 

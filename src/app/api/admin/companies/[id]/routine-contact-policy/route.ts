@@ -7,7 +7,7 @@ type Context = { params: Promise<{ id: string }> };
 async function auth() {
   const session = await getCurrentAuthSession();
   if (!session) return Response.json({ message: "Entre para continuar." }, { status: 401, headers });
-  if (session.user.role !== "superadmin" || session.acquisition || session.leadershipInvitation) return Response.json({ message: "Acesso restrito à operação DirectScal." }, { status: 403, headers });
+  if (session.user.role !== "superadmin" || session.token !== "authjs:" + session.user.id || session.acquisition || session.leadershipInvitation) return Response.json({ message: "Acesso restrito à operação DirectScal." }, { status: 403, headers });
   return session;
 }
 function failure(error: unknown) { return Response.json({ message: error instanceof AssetAdherenceError ? error.message : "Não foi possível acessar a configuração." }, { status: error instanceof AssetAdherenceError ? error.status : 500, headers }); }

@@ -33,7 +33,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     });
     return NextResponse.json({ document }, { status: 201 });
   } catch (error) {
-    console.error("[customer documents] upload failed", error);
+    console.error("[customer documents] upload failed");
     return NextResponse.json({ message: error instanceof CustomerDocumentError ? error.message : "Não foi possível enviar o arquivo." }, { status: error instanceof CustomerDocumentError ? error.status : 500 });
   }
 }

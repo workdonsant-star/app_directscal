@@ -1,8 +1,7 @@
 import { z } from "zod";
 
 import type { AssetQuestionCitation, ManagementAssetType } from "@/lib/contracts";
-import { getManagementAssetHref } from "@/lib/data/management-asset-routes";
-import { slugifyHeading } from "@/lib/data/rich-text";
+import { getManagementAssetCitationHref } from "@/lib/data/management-asset-routes";
 
 // Regras puras do agente: quais trechos contam como evidência, como o modelo
 // recebe as fontes e como a saída vira resposta citada ou recusa.
@@ -128,11 +127,6 @@ export function buildRetrievalQuery(question: string, history: ConversationTurn[
 }
 
 export function buildCitation(source: RetrievedChunk): AssetQuestionCitation {
-  const baseHref =
-    getManagementAssetHref(source.assetType, source.assetId) ??
-    `/ativos-de-gestao`;
-  const sectionTitle = source.headingPath.split(" › ").at(-1) ?? source.headingPath;
-
   return {
     chunkId: source.chunkId,
     assetId: source.assetId,
@@ -142,10 +136,7 @@ export function buildCitation(source: RetrievedChunk): AssetQuestionCitation {
     section: source.headingPath,
     versionNumber: source.versionNumber,
     publishedAt: source.publishedAt,
-    href:
-      sectionTitle === source.title
-        ? baseHref
-        : `${baseHref}#${slugifyHeading(sectionTitle)}`,
+    href: getManagementAssetCitationHref(source.assetType, source.assetId, source.title, source.headingPath),
   };
 }
 

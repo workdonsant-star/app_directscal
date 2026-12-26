@@ -179,7 +179,7 @@ export function OmdxEditorialReportDocument({ report, editorial, example = false
     <ReportPage report={report} section="Implementações e conclusão">
       <Text style={styles.h2} minPresenceAhead={45}>Linha do tempo de implementações</Text>
       <Paragraphs text={editorial.recommendations} />
-      <Text style={styles.note}>As ações e os prazos aprovados estão disponíveis em Action Points desta coleta.</Text>
+      <Text style={styles.note}>As ações e os prazos aprovados estão disponíveis em Rotinas desta coleta.</Text>
       <Text style={styles.h3} minPresenceAhead={45}>A estrutura necessária para o próximo estágio</Text>
       <Paragraphs text={editorial.conclusion} />
       <Text style={styles.source}>Emitido em {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(report.generatedAt))} · Directscal</Text>

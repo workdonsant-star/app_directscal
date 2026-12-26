@@ -13,7 +13,7 @@ function failure(error: unknown) {
 export async function GET(request: Request, { params }: Context) {
   const session = await getCurrentAuthSession();
   if (!session) return NextResponse.json({ message: "Entre para continuar." }, { status: 401, headers });
-  if (session.user.role !== "superadmin" || session.acquisition || session.leadershipInvitation) return NextResponse.json({ message: "Acesso restrito à operação DirectScal." }, { status: 403, headers });
+  if (session.user.role !== "superadmin" || session.token !== "authjs:" + session.user.id || session.acquisition || session.leadershipInvitation) return NextResponse.json({ message: "Acesso restrito à operação DirectScal." }, { status: 403, headers });
   try {
     const { id } = await params;
     return NextResponse.json(new URL(request.url).searchParams.get("directory") === "1"
@@ -25,7 +25,7 @@ export async function GET(request: Request, { params }: Context) {
 export async function POST(request: Request, { params }: Context) {
   const session = await getCurrentAuthSession();
   if (!session) return NextResponse.json({ message: "Entre para continuar." }, { status: 401, headers });
-  if (session.user.role !== "superadmin" || session.acquisition || session.leadershipInvitation) return NextResponse.json({ message: "Acesso restrito à operação DirectScal." }, { status: 403, headers });
+  if (session.user.role !== "superadmin" || session.token !== "authjs:" + session.user.id || session.acquisition || session.leadershipInvitation) return NextResponse.json({ message: "Acesso restrito à operação DirectScal." }, { status: 403, headers });
   const input = adminRoutineWriteSchema.safeParse(await request.json().catch(() => null));
   if (!input.success) return NextResponse.json({ message: "Revise a origem, o responsável e os campos da rotina." }, { status: 400, headers });
   try {

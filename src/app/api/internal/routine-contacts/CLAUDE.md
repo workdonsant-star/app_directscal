@@ -4,3 +4,7 @@ POST sem payload percorre até 25 rotinas de políticas ativadas explicitamente.
 
 
 A07: resposta inclui reminders com checked/ensured/failed. Segundo lote justo limitado a 25 ciclos; um único lembrete após 24h, mesma janela/cota. Relato/proposta/intervenção cancela e conversa recente adia. Não publica mensagens nem faz escalonamento automático por DM.
+
+## Gestor de projetos autenticado
+
+/agentes?agente=projetos usa GET/POST /api/operations/project-contacts para o dono. O agendador de rotinas e a fila Slack compartilham as cotas. A migração 20261223202000 exige confirmação na thread e valida versão e permissão. Não ligar os testes a um Slack real. Ver mintlify/implementacao-agentes-operacionais.mdx e testes project-contacts.

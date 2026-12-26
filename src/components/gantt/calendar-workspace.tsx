@@ -346,7 +346,7 @@ export function CalendarWorkspace({
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <CalendarDays className="size-4 text-muted-foreground" />
-            <h1 className="text-base font-bold">Agenda de action points</h1>
+            <h1 className="text-base font-bold">Agenda de rotinas</h1>
           </div>
           <p className="mt-1 max-w-[70ch] truncate text-sm text-muted-foreground">
             {sourceLabel ?? "Plano semanal de estruturação da operação"}
@@ -522,7 +522,7 @@ export function CalendarWorkspace({
           {visibleEvents.length === 0 ? (
             <div className="pointer-events-none absolute inset-x-20 top-32 z-10 flex justify-center">
               <div className="rounded-lg bg-card px-4 py-3 text-center">
-                <p className="text-sm font-medium">Nenhum action point nesta semana</p>
+                <p className="text-sm font-medium">Nenhuma rotina nesta semana</p>
                 <p className="mt-1 text-xs text-muted-foreground">Navegue para outro período ou ajuste o filtro.</p>
               </div>
             </div>
@@ -539,7 +539,7 @@ export function CalendarWorkspace({
         <DialogContent>
           <DialogHeader className="pr-8">
             <DialogTitle>{selectedEvent?.title}</DialogTitle>
-            <DialogDescription>Detalhes do action point e critérios de acompanhamento.</DialogDescription>
+            <DialogDescription>Detalhes da rotina e critérios de acompanhamento.</DialogDescription>
           </DialogHeader>
           {selectedEvent ? <EventDetails event={selectedEvent} /> : null}
           <DialogClose

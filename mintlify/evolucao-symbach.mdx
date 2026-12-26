@@ -1,0 +1,181 @@
+---
+title: "Evolução do Symbach"
+description: "O que cada pessoa consegue fazer hoje, onde o trabalho fica salvo e como reconhecer uma entrega completa."
+---
+
+**Posição em 26 de dezembro de 2026.** A operação de uma oferta já pode ser demonstrada da criação à análise de anúncios. A equipe compartilha tarefas, arquivos, decisões e histórico conforme as permissões de cada esteira. Em desenvolvimento local, há um teste de criação pausada na Meta com provedor simulado nos testes. A veiculação real continua pendente.
+
+Esta leitura considera a candidata local do Beta. A verificação do Meet com dados fictícios confirmou que uma conexão antiga não encerra a sincronização e que a mesma reunião não é importada duas vezes. A proteção ainda depende de migração no ambiente de destino. **Servidor** indica que existe implementação no aplicativo. **Local** indica que o navegador guarda o trabalho, mesmo quando a página exige login. **Demo** usa exemplos reiniciáveis. **Planejado** indica uma capacidade ainda sem fluxo completo. A implantação de cada versão deve ser verificada por ambiente em [Preparação para produção](/producao-symbach).
+
+Na apresentação distribuída, os perfis da Meta e as conversas da VSL são fictícios. Em Memória, você pode buscar e abrir exemplos, sem gravar reuniões. Essas regras valem mesmo ao iniciar o pacote em desenvolvimento. Consulte a [verificação da distribuição](/producao-symbach#isolamento-da-distribuicao-em-desenvolvimento).
+
+## Esteiras compartilhadas no servidor
+
+A página autenticada [Esteiras](/esteiras#esteiras-compartilhadas-no-servidor) usa a [API de operações](/api-operacoes) para participantes, etapas, preferências, produtos, ofertas, tarefas, checklist, comentários, reações, anexos privados, propriedades compartilháveis, edição em lote, decisões protegidas, status de teste em Ads prontos e histórico. A conclusão de Copywriting cria as edições por [leva ou peça](/esteiras#copy-video-e-ads-prontos). VSL também admite entrega automática. O ensaio de 23 de dezembro de 2026 usou duas sessões sintéticas no navegador, handlers HTTP e PostgreSQL embarcado. No Safari, uma sessão já cadastrada carregou Esteiras e o relatório gerencial no app local conectado ao OMDx. A implantação e a validação integral das integrações externas continuam pendentes.
+
+## Da oferta ao anúncio
+
+Exemplo fictício para reproduzir em `/demo/operacoes/esteiras`. Uma líder acompanha a oferta Atlas. As esteiras iniciais são Ofertas, Copywriting, Vídeo, DevOps, Contingência e Tráfego. A equipe prepara uma leva de dez criativos. Cada etapa abaixo descreve uma ação que pode ser testada hoje e o resultado esperado.
+
+| Etapa na demo | O que conferir |
+| --- | --- |
+| Abrir Ofertas e escolher Atlas Essencial | A página reúne tarefas vinculadas, responsáveis, tempo de execução, decisões e custos. Mudar o vínculo de uma tarefa muda os indicadores da oferta. |
+| Criar uma leva em Copywriting | Vincular a oferta, preencher campos comuns e revisar as peças. Uma regra de nome ativa usa os campos fornecidos. A sequência ainda depende de entrada manual. |
+| Organizar o trabalho | Editar prazo, prioridade ou responsável na Lista e conferir o mesmo cartão no Kanban. Usar filtros, agrupamento, seleção em lote e campos compartilhados. A visibilidade de um campo pode variar por visualização. |
+| Enviar para Vídeo | Concluir duas peças no modo individual. Mudar para envio da tarefa inteira e concluir a mãe. Só as oito restantes devem seguir juntas. A entrega de VSL tem regras próprias. |
+| Revisar Ads prontos | Conferir a peça e as conversas de origem. Devolver uma peça para Ajuste preserva as demais. Excluir afeta a origem. Arquivar permite restaurar. |
+| Acompanhar Tráfego | Marcar o resultado do teste do criativo e conferir o funil na oferta. Registrar uma decisão e voltar à tarefa pelo vínculo da decisão. |
+| Simular Meta Ads | Selecionar perfil, conta e modelo. Conferir duplicatas e histórico. Os números são simulados e a ação não cria anúncio nem gera gasto na Meta. |
+
+[Esteiras operacionais](/esteiras) detalha os modos de envio, comentários, reações, arquivamento, visualizações e cálculos. Na demo, o perfil local representa o autor e os participantes representam a equipe. Recarregar a página testa a persistência no mesmo navegador. Para aceitar colaboração real, uma segunda pessoa autorizada precisa abrir a tarefa em outro dispositivo e ver a mesma alteração com autoria correta.
+
+## Capacidades por área
+
+| Área e público | Estado e alcance atual | Critério para avançar |
+| --- | --- | --- |
+| Visão geral da empresa | **Servidor** em `/inicio`. Cliente e admin veem indicadores das esteiras acessíveis, rotinas, execuções e consultas autorizadas. O dono configura a capacidade mensal. A falha de uma fonte permite aproveitar a outra. | Comparar com [Rotinas](/rotinas) na mesma empresa e conferir uma empresa sem registros. |
+| [Maturidade](/pesquisas), [relatórios](/relatorios) e [biblioteca](/ativos-de-gestao) | **Servidor** para coletas, resultados e versões publicadas. A operação edita ativos. O dono organiza categorias. | Confirmar que o destinatário vê o relatório certo e que o [assistente](/agente-de-consulta) só cita versões publicadas da empresa. |
+| Iniciativas | **Servidor em teste local** em `/iniciativas`, com cópia opcional no navegador. O projeto reúne tarefas, bloqueios, aprovações e atividade. Consultar agente mostra uma prévia baseada nas tarefas. | Aprovar após conferir critérios deve concluir a tarefa. Resolver um bloqueio deve manter a execução. Definir como projetos e ofertas se relacionam antes de compartilhar tarefas. |
+| [Nomenclaturas](/nomenclaturas) | O editor local permite aplicar uma versão à empresa para uso nas esteiras autenticadas. | Homologar com dados autorizados em ambiente isolado. |
+| [Processos](/mapa-de-processos) | Mapas e medições do dono no servidor com acesso individual. | Homologar com dados autorizados em ambiente isolado. |
+| [Squads](/squads) | **Servidor** para leitura do diretório Slack e quadro versionado por empresa, exclusivo dos donos. | Outro gestor autorizado deve recuperar a mesma estrutura. Uma alocação não deve conceder acesso ao painel. |
+| [Agentes](/agentes) | Rotinas e contatos autorizados de projetos no servidor. Perfis e rotinas por empresa validados no banco descartável. | Homologar com dados autorizados em ambiente isolado. |
+| [Memória](/memoria-organizacional) | **Servidor** para o dono conectar Meet, sincronizar, buscar falas e consultar notas. **Demo** para exemplos. Gravação com envio à Groq restrita ao desenvolvimento local. | Homologar uma reunião elegível e outra privada. Conferir visibilidade, duplicação e desconexão. As notas não criam tarefas. |
+| [Meta Ads](/acesso-e-permissoes#meta-ads-no-sistema-autenticado) | **Servidor** para o dono autorizar leitura e listar contas temporariamente. **Demo distribuída** para simulação. **Local** para [trocar contas e criar anúncios pausados](/esteiras#indicadores-de-midia) com a API real. | Homologar leitura com conta real autorizada. Aprovar separadamente regras de publicação, limites de gasto e atribuição de resultados. |
+| [Configurações de custos](/configuracoes-custos) | Custos e produtividade por competência, com versões no servidor e acesso do dono. | Homologar com dados autorizados em ambiente isolado. |
+| Google Drive | **Planejado** para escolher pasta raiz e criar pastas de ofertas e tarefas. Login Google e conexão Meet não habilitam essa automação. | Definir modelos de pasta, acesso e comportamento ao renomear ou reenviar a mesma tarefa. |
+
+## Dois usos diferentes de valores financeiros
+
+**Custo da oferta** · Na demo, a operação distribui o custo administrativo mensal conforme capacidade e trabalho realizado. A soma das ofertas, tarefas sem oferta e saldo não atribuído deve fechar o mês. Esse cálculo não movimenta o caixa.
+
+**Caixa da DSC** · Em `/admin/financeiro`, o superadmin global importa extratos CSV, confere lançamentos, categoriza, projeta recorrências e simula despesas contra a reserva mínima. Os dados ficam neste navegador por conta. Para conferir, importar períodos sobrepostos, verificar que lançamentos não dobram e testar a restauração em ambiente separado. Restaurar substitui o caixa local. Não há sincronização bancária.
+
+## Primeira entrega sugerida para a equipe
+
+Começar com uma oferta, duas pessoas e uma peça. A primeira cria e envia para edição. A segunda devolve para ajuste. Ambas devem enxergar a decisão e o histórico, inclusive após entrar de outro dispositivo. Uma pessoa de outra empresa deve ficar sem acesso. Esse piloto permite validar a operação antes de habilitar gastos externos. A [sequência técnica](/producao-symbach) identifica as dependências e as evidências de aceite.
+
+## Evolução empresarial na demo
+
+**23 de dezembro de 2026 · Demonstração local.** Abra Evolução empresarial na sidebar da demo como dono. As cinco abas usam exemplos fictícios. A prévia de colaborador restringe o acesso. Reiniciar demo restaura os exemplos de toda a apresentação.
+
+Em **Resultados**, escolha os meses de referência e comparação entre setembro e novembro de 2026. A URL conserva a aba, os meses e o processo ao recarregar. Outubro e novembro são a seleção inicial. O mês de comparação precisa ser posterior à referência. Fora da amostra, a tela informa a falta de dados.
+
+Para conferir setembro e outubro, escolha Vídeo. O volume passa de 16 para 20 peças e o esforço de 64 para 80 horas. A produtividade permanece em 0,25 peça por hora. Setembro não tem coleta de maturidade. A análise operacional continua disponível. Os ajustes em **Linha de base** afetam somente a referência do mês e processo escolhidos. A medição original usada como comparação continua intacta.
+
+| Aba | Roteiro de revisão | Resultado esperado |
+| --- | --- | --- |
+| Linha de base | Selecione Copy ou Vídeo, revise o volume de outubro e abra o histórico. Registre uma projeção ou marque uma referência como indisponível. | Valor, unidade, fonte, amostra e limite acompanham a referência. A, B, C e D indicam medição, reconstrução, triangulação e declaração. Esforço soma horas trabalhadas e lead time inclui espera. Projeção fica fora dos resultados. |
+| Intervenções | Compare falta de referência, responsabilidade indefinida e falta de recursos. Troque de método, aprove, rejeite ou peça esclarecimento. | A escolha fica no histórico. Falta de capacidade exclui o SOP. Relato isolado exige aprofundamento. Lumen Health não exibe dados da Vertex. Aprove a intervenção e escolha **Preparar proposta**. A prévia mostra uma síntese autorizada, o modelo, o indicador, o limite e a pergunta pendente. Só a aprovação da proposta cria o rascunho simulado. Revogar, rejeitar ou pedir esclarecimento fecha a prévia e mantém o histórico. |
+| Resultados | Compare outubro e novembro antes de alterar a referência. Simule a publicação do guia e leia o resumo como gestora. Alterne os cenários. | Em Copy, 40 para 50 peças e 100 para 150 horas dão 25% mais volume e 16,67% menos peças por hora. As atas registram intervenções sem atribuir causa. O guia não altera a pesquisa. Falta de dados, base zero, amostra, equipe, instrumento e grupos incompatíveis suspendem comparações afetadas. |
+| Resumos | Compare os relatos de novembro em São Paulo e UTC, depois o dia 15. Agende, simule a entrega, repita e leia como gestora. Pergunte sobre bloqueios e revogue o acesso. | Há 14 ou 17 peças confirmadas conforme o fuso, sem registros no dia 15. O resumo de relatos tem escopo distinto da produção mensal. A versão permanece única. A revogação bloqueia a fila, a leitura, as perguntas e o resumo mensal. |
+| Aprovações | Autorize uma consulta à ata, execute, interrompa e recarregue. Retome e altere o destinatário. Teste validade de cinco segundos, orçamento, negativa, revogação e cancelamento. | A etapa confirmada persiste. Cada ação exige nova autorização. O custo é simulado e nenhuma mensagem é enviada. |
+
+Em **Resumos**, escolha **Simular entrega incerta** depois de agendar. A gestora não pode ler nem perguntar enquanto a entrega estiver sem confirmação. O dono pode conferir a prévia e simular a confirmação do recebimento original. Revogar acesso suspende também essa confirmação.
+
+Em **Aprovações**, selecione uma validade de 15 minutos, 5 minutos ou 5 segundos. O prazo começa quando você clica em **Permitir uma vez**. Ao vencer, a tela volta a pedir autorização. **Revogar autorização** retira apenas a permissão da etapa atual. **Revogar acesso** impede novas autorizações e a consulta à ata. O bloqueio continua ao cancelar e iniciar outro objetivo. Use **Restaurar acesso** e autorize novamente a ação desejada.
+
+O histórico das novas autorizações mostra a ação, o destinatário quando há envio, o limite de créditos e o vencimento em horário de Brasília. Revogar a autorização conserva esse registro. Depois de gastar dois créditos, o seletor de orçamento deixa de oferecer o limite de um crédito.
+
+Se a proposta mudar em outra aba, o Symbach descarta o clique feito na versão anterior e mostra a versão atual. Confira a oferta, o destinatário e o custo antes de prosseguir. Uma tentativa desatualizada não consome créditos. A demonstração usa dados fictícios no navegador.
+
+Em **Aprovações**, execute a consulta e o preparo do briefing. Autorize a terceira etapa e escolha **Simular perda de confirmação**. Interrompa e recarregue. Retome e confirme o recebimento simulado. A mesma tentativa aparece no comprovante e o consumo permanece em quatro créditos. A revogação bloqueia a confirmação e o cancelamento encerra o objetivo.
+
+Consulte a [implementação e limites da demo](/producao-symbach#evolucao-empresarial-na-demo).
+
+### Revisar a decisão sobre uma intervenção
+
+Na demo, abra **Intervenções**, escolha a vulnerabilidade e registre uma decisão. Na tabela, **Ver evidência** mostra a evidência fictícia e o perfil no momento da decisão. Decisões antigas sem esse registro continuam legíveis. A proposta editorial mostra a síntese autorizada, sem o texto da entrevista nem o nome do autor da decisão.
+
+Ao trabalhar em duas abas, a decisão e a etapa editorial precisam continuar iguais às que estavam visíveis no momento do clique. Se outra aba rejeitar ou revogar a aprovação antes da gravação, confira o aviso e o histórico atualizado antes de decidir novamente. Uma mudança em outro problema não invalida a escolha. Trocar para uma empresa sem acesso oculta as evidências e a proposta.
+
+### Conferir uma correção na demo
+
+Em **Linha de base**, revise o volume de Copy e recarregue a página. O histórico distingue a referência inicial de cada ajuste manual, com data, valor, nome do perfil fictício no momento da gravação, confiabilidade, fonte, amostra e limite. Renomear o perfil preserva as atribuições anteriores. Versões antigas sem autor aparecem como **Autoria não registrada**.
+
+Se outra aba salvar o mesmo indicador antes de você, confira o aviso e o histórico. Copie o rascunho se quiser reaproveitá-lo e reabra a referência para revisar o valor atualizado. Selecionar **Indisponível** oculta valor, amostra e fonte. Voltar a uma classificação antes de salvar recupera os campos digitados. Ao salvar como indisponível, o valor fica ausente da comparação.
+
+Em **Resultados** da demo, **Base zero** simula 0% de retrabalho só quando existe uma referência em outubro. Se você marcou a referência de Copy como indisponível, a tabela mantém **Dados ausentes** e continua comparando prazos. Vídeo conserva seus próprios valores. **Outro instrumento** suspende a comparação da pesquisa e mantém a produtividade por hora.
+
+## Evolução empresarial na conta autenticada
+
+O dono acessa `/evolucao`. As cinco abas trabalham com a empresa da sessão. A URL conserva a aba, o processo e os dois meses ao recarregar. Por exemplo, `/evolucao?secao=resultados&processo=Copy&base=2026-10&ate=2026-11` compara outubro e novembro. A página não importa as empresas, os exemplos ou as datas da demo.
+
+- **Resultados** compara dois meses de Copy ou Vídeo. Cada tarefa de Copywriting ou Vídeo entra no mês da primeira conclusão, em Brasília. O percentual no prazo usa apenas tarefas com prazo nessa conclusão. Retrabalho considera passagem por Ajuste até a primeira conclusão. Lead time mede o intervalo desde a criação, incluindo espera. Produtividade divide volume pelas horas de esforço informadas. A tabela mostra as amostras, unidades, fontes e limites. Uma base zero ou ausente impede a variação daquele indicador. Amostras diferentes ou mudança de equipe suspendem a comparação operacional. O contexto selecionado vale apenas para a leitura atual. **Base zero** simula retrabalho inicial de 0% quando há medição. **Dados ausentes** simula um mês final sem esforço informado e suspende a produtividade. Voltar a **Períodos comparáveis** recupera as medições originais. Prazo e retrabalho exigem volume positivo nos dois meses para calcular a variação.
+  - O resumo destaca quando o volume cresce e a produtividade cai. De 40 para 50 peças com esforço de 100 para 150 horas, o volume cresce 25% e a produtividade cai 16,67%. Projeções ficam fora do cálculo. Decisões do mês final abrangem a empresa e não comprovam implantação.
+  - Em **Estrutura implantada**, o dono acompanha as intervenções que compartilhou em Processos. A lista inclui todos os meses e identifica a proposta e a data do diagnóstico. Sem documento aparece **Pendente**. Rascunhos e documentos em revisão mostram apenas o estado editorial. **Publicado** abre a versão vigente da Biblioteca com título, número e data de publicação. Recarregue para conferir uma troca de versão. A recusa de um rascunho e o arquivamento retiram o link e mostram **Arquivado**. A demo usa um documento fictício local.
+  - **Simular publicação do guia** continua independente da lista. O estado **Simulação registrada** e a data da simulação são compartilhados pelos donos da empresa e permanecem após recarregar. O botão fica desabilitado. A simulação não cria um ativo, não altera a pesquisa e não consome uma autorização do plano. A lista mensal complementa os guias com outras versões vigentes publicadas no mês final. A reavaliação usa a última coleta encerrada de cada mês, quando Maturidade está habilitada. Exige o mesmo instrumento e os mesmos grupos respondentes. Mudança de equipe também suspende a reavaliação. Uma fonte indisponível não impede a consulta às demais.
+- **Linha de base** permite revisar um mês por vez, inclusive o mês de comparação. A última revisão do indicador substitui a medição automática na leitura. Escolha a confiabilidade antes de informar valor, amostra, fonte e eventual limite. Selecione **Indisponível** para ocultar os campos de evidência e retirar o valor da comparação sem apagar as revisões anteriores. O histórico mostra **Você** ou **Outro dono** conforme a conta que abre a tela. Se outra pessoa salvar primeiro, o painel conserva o rascunho no formulário e recusa a gravação desatualizada. Copie o rascunho antes de recarregar para conferir a revisão atual. Registrar ou Revisar abre o histórico do indicador e a medição original quando disponível. A projeção é registrada separadamente.
+- **Intervenções** requer evidência para registrar uma decisão. Cada problema tem seu próprio rascunho de evidência, orientações e histórico. Os critérios sugeridos ajudam a avaliar a ação. Um relato isolado permite apenas pedir esclarecimento. Falta de recursos exclui o SOP. A aprovação não gera ativo nem comprova causalidade.
+- **Resumos** incorpora o relatório gerencial do dono e separa fatos de produção dos relatos. Alterar a frequência salva uma preferência. O dono também pode [simular a entrega e a leitura por gestor](/relatorios#resumos-em-evolucao-empresarial) por dia ou mês. Revogar o acesso suspende a leitura simulada em Resultados e Resumos. A revogação também oculta o conteúdo do resumo mensal em Resultados. O relatório individual continua disponível.
+- Se você trocar de conta ou empresa em outra aba, a próxima consulta ou gravação na tela antiga bloqueia a operação e oculta o conteúdo de Evolução. Clique em **Recarregar**, confira a empresa e revise a proposta antes de decidir. A autorização vale apenas para quem a concedeu. Duas tentativas simultâneas de executar a mesma etapa consomem o orçamento uma única vez.
+- **Aprovações** simula três etapas para uma oferta ativa e um integrante da empresa. A tabela mostra as etapas, a proposta, o destino e os créditos. Cada execução consome uma autorização individual válida por 15 minutos por padrão, com opções de cinco minutos ou cinco segundos. Os custos simulados são 1, 1 e 2 unidades. Se o saldo não cobrir a próxima etapa, a autorização e a execução ficam bloqueadas. O dono pode revisar o orçamento antes de autorizar novamente. Alterar o destinatário ou orçamento, pausar, negar, revogar ou registrar outra revisão exige nova autorização. Negar pausa o plano. Retomar preserva o consumo e as etapas concluídas. Depois da primeira etapa, Consultar ata abre uma busca manual na Memória pelo nome da oferta. É possível cancelar e iniciar outro plano. Não há execução externa, leitura automática de atas ou envio de briefing.
+
+### Revisar uma proposta na Central de aprovações
+
+Se a execução simulada ficar sem confirmação, clique em **Recarregar** e confira o histórico e o consumo antes de tentar novamente. Uma resposta perdida pode ocorrer depois de a etapa já ter sido registrada. Se a etapa avançou, confira a proposta seguinte. Se permaneceu na mesma etapa, confira se a autorização continua válida. Se o destinatário perdeu o acesso, interrompa o objetivo e reveja o destino.
+
+O plano começa com cinco créditos por padrão. Antes de iniciar, confira a oferta, o destinatário e o limite. Com o plano aberto, **Interromper**, **Retomar** e **Cancelar objetivo** ficam ao lado do título. A tabela mostra as etapas. Logo abaixo, confira os créditos consumidos e as tentativas simuladas do objetivo.
+
+Na Central de aprovações, escolha um, cinco ou dez créditos ou use **Personalizar** para definir um limite inteiro de até dez mil. O limite mínimo é o que já foi consumido. Na conta autenticada, confirme as mudanças em **Salvar alterações**. Enquanto houver alterações por salvar, a proposta não pode ser autorizada nem executada.
+
+- Trocar a oferta reinicia as etapas e retira o atalho para a ata anterior. O consumo e as tentativas do objetivo continuam registrados.
+- Mudar somente o orçamento ou o destinatário preserva a etapa atual. Toda alteração salva exige nova autorização.
+- Abra um evento no histórico para conferir a etapa, o estado, o consumo e o destinatário daquela revisão.
+
+Por exemplo, se você consultar a ata da primeira oferta e trocar de oferta, verá a consulta novamente como próxima etapa, com um crédito já consumido. A simulação de revogação de acesso da demo não altera permissões na empresa.
+
+
+Para validar, revise o volume de um mês, recarregue a aba e confira a fonte no histórico. Pause o plano depois da primeira etapa e retome em outra sessão de dono. O consumo deve permanecer e a próxima etapa exige nova autorização. Veja a [API de operações](/api-operacoes).
+
+## Proteção do cadastro local de Iniciativas
+
+Em `/iniciativas`, se a lista salva não puder ser lida com segurança, o Symbach exibe um aviso e bloqueia a criação de iniciativas para preservar a cópia no navegador. Confira o acesso ao armazenamento e a versão da aplicação antes de tentar novamente. Evite limpar os dados do site. Se houver falha ao salvar, mantenha o formulário aberto e copie o rascunho antes de recarregar.
+
+Em 25/12/2026, o [ensaio local](/arquitetura) verificou recuperação após restaurar uma cópia válida. Os cadastros continuam separados por usuário e empresa. Importação, colaboração entre contas e vínculo com esteiras permanecem pendentes.
+
+## Painel de Projetos em Iniciativas
+
+Em `/iniciativas`, busque pelo nome ou responsável e use **Nova iniciativa** para cadastrar. A busca também filtra os indicadores, os marcos e a carga por responsável. **Rodando** reúne os projetos em aberto, inclusive planejados e pausados. **Precisa de ação** mostra projetos em aberto pausados, com prazo vencido ou com tarefas bloqueadas. **Concluídos** separa as entregas encerradas.
+
+O período de 14 ou 30 dias controla os próximos marcos. Cada ponto representa um prazo cadastrado. Selecione o ponto ou o projeto na lista ou na linha do tempo e use **Abrir projeto** para acessar as tarefas. A carga considera apenas projetos em aberto com responsável.
+
+**No prazo** considera os projetos em aberto com data definida. O atraso médio usa os dias corridos desde o vencimento apenas dos atrasados. O traço indica ausência de medição. O painel conta bloqueios das tarefas próprias dos projetos compartilhados. O resumo destaca a primeira tarefa bloqueada e o motivo registrado. Resolva o bloqueio no detalhe do projeto.
+
+**Entregas da semana** mostra quantas tarefas com prazo de segunda a sexta da semana atual já foram entregues. O dia de referência é o do navegador. A tarefa própria conta como entregue após aprovação. A vinculada segue a etapa de conclusão da esteira. Se dois projetos compartilharem a mesma tarefa, ela conta uma vez. A busca e as permissões limitam a contagem. Tarefas sem prazo, de fim de semana ou apenas de demonstração ficam fora.
+
+Por exemplo, uma tarefa própria aprovada e um vídeo em produção vinculado a dois projetos aparecem como **1 / 2**. Quem pode ver apenas a tarefa própria vê **1 / 1**. Sem prazos na semana, o painel mostra um traço. Se a consulta falhar, o painel informa o erro e deixa a medição indisponível.
+
+O painel usa o mesmo componente de `/demo/projetos`. Marque **Salvar somente neste navegador** para manter um cadastro local por usuário e empresa. Veja a [arquitetura](/arquitetura#armazenamento-de-iniciativas).
+
+Se outra aba alterar o mesmo projeto durante a edição, o formulário preserva seu texto e bloqueia o salvamento. Copie as alterações antes de fechar e reabra o projeto para consultar a versão atual. O rascunho fica disponível somente enquanto o formulário estiver aberto.
+
+Na prévia de tarefas, registrar a resolução mantém a tarefa em acompanhamento. Aprovar exige conferir todos os critérios e conclui a tarefa. Cada decisão aparece uma vez em **Atividade** e a prévia reinicia ao recarregar.
+
+## Projetos compartilhados
+
+Implementados e testados localmente em 25/12/2026. A implantação continua pendente. Em **Nova iniciativa**, o projeto começa visível só para quem o criou. Em **Participantes**, o criador inclui ou remove pessoas da empresa. O responsável escrito no cadastro não concede acesso. Ao remover alguém, a próxima consulta pelo link é recusada.
+
+- Use **Nova tarefa** para atribuir trabalho a um participante e definir os critérios. Participantes podem registrar e resolver bloqueios. A resolução mantém a tarefa em andamento. Só o criador do projeto pode aprovar uma entrega sem bloqueio, após conferir todos os critérios e registrar evidência. Confira a decisão em **Atividade**.
+- Use **Vincular tarefa** para acompanhar trabalho existente. Selecione o título para abrir a tarefa original no editor da esteira. O nome da esteira abre o quadro. Ao voltar ao projeto, o título e a etapa acompanham a origem. Desvincular preserva a tarefa. Compartilhar o link não concede acesso à esteira.
+- Para um cadastro deste navegador, abra o resumo e confirme **Importar projeto**. Apenas o cadastro é copiado. As tarefas de exemplo ficam de fora. A lista oculta a cópia local enquanto reconhece a importação. Repetir o mesmo pedido conserva um projeto.
+
+Veja a [preparação técnica](/producao-symbach#projetos-compartilhados).
+
+Se outra pessoa bloquear a tarefa enquanto você escreve a evidência de entrega, o formulário mantém o texto e desabilita a aprovação. Copie o rascunho e reabra a tarefa para conferir a alteração. Se você trocar de conta ou empresa em outra aba, a próxima verificação da sessão esconde os projetos anteriores e fecha o formulário. Recarregue a página para atualizar a conta em toda a navegação. As cópias locais continuam disponíveis quando você volta à conta e empresa de origem.
+
+## Conta e diagnóstico · 25/12/2026
+
+A [solicitação de recuperação](/acesso-e-permissoes#solicitar-recuperação) passou a compartilhar os controles da demo. O [ensaio local](/producao-symbach#ensaio-de-conta-e-publicação) cobre as três categorias de link, expiração, reabertura da resposta, leitura do relatório e privacidade da revisão seguinte. Sem mudança de API.
+
+## Guia de operação e geradores
+
+Na administração global, o Guia de operação oferece atalhos para Empresas, Especialistas e Operação. Os cinco geradores preparam briefings de contratos, diagnósticos, documentos gerais, propostas e SOPs. A demo usa os mesmos formulários com dados locais.
+
+Em **Diagnósticos**, selecione o CSV de respostas de Pesquisas, confira as médias e escolha **Gerar rascunho**. Edite as seções e baixe o Markdown antes de trocar de arquivo ou de formulário. A nova seleção descarta a análise e o rascunho anteriores. Somente o último CSV selecionado pode fornecer as notas, mesmo que o anterior termine de carregar depois. Um arquivo inválido exibe o erro e deixa a análise vazia. O processamento ocorre no navegador e não publica o diagnóstico.
+
+### Conferir a leitura do mês
+
+Na aba **Resultados**, o período aparece à esquerda em **Resumo mensal**. O botão de leitura à direita permite ao dono conferir as fontes, o volume e as horas apresentados ao gestor. No cenário local de 40 peças em 100 horas e 50 em 150, o resumo mostra aumento de 25% no volume e queda de 16,67% na produtividade. Intervenções aprovadas e questões em aberto aparecem separadamente. A comparação não demonstra a causa da variação.
+
+Ao revogar o gestor em **Resumos**, volte a **Resultados**. O período continua visível e o acesso ao conteúdo mensal fica suspenso. Na aba **Resumos**, o dono continua consultando o relatório individual e sua frequência. A leitura é simulada, sem entrega externa.

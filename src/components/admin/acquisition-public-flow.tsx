@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { signIn, signOut } from "next-auth/react";
+import { BetaConfirmation } from "./acquisition-beta-confirmation";
+import { qualifyBeta } from "@/lib/contracts/acquisition-beta";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -20,6 +22,7 @@ import type {
 } from "@/lib/types";
 
 type AcquisitionPublicFlowProps = {
+  beta?: boolean;
   campaign: AcquisitionCampaign | null;
   initialAuthError?: string | null;
   selectedModule: AdminModule | null;
@@ -85,11 +88,13 @@ function sortedFields(fields: AcquisitionFormField[]) {
 
 export function AcquisitionPublicFlow({
   campaign,
+  beta = false,
   initialAuthError = null,
   selectedModule,
   slug,
 }: AcquisitionPublicFlowProps) {
   const router = useRouter();
+  const [confirmation, setConfirmation] = useState<{ period: string; signedIn: boolean }>();
   const fields = useMemo(
     () =>
       campaign
@@ -103,6 +108,8 @@ export function AcquisitionPublicFlow({
   const [step, setStep] = useState<AcquisitionStep>("choice");
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const [isRegisterSubmitting, setIsRegisterSubmitting] = useState(false);
+
+  if (confirmation) return <BetaConfirmation {...confirmation} />;
 
   if (!campaign || !selectedModule) {
     return (
@@ -208,8 +215,15 @@ export function AcquisitionPublicFlow({
         flow: "acquisition",
         password: password ?? "",
         redirect: false,
+      }).catch(error => {
+        if (!beta) throw error;
+        return null;
       });
 
+      if (beta) {
+        setConfirmation({ period: values.periodo_preferido, signedIn: !!signInResult?.ok && !signInResult.error });
+        return;
+      }
       if (signInResult?.error) {
         setAuthError("Acesso criado, mas não foi possível entrar com a senha.");
         setIsRegisterSubmitting(false);
@@ -229,12 +243,13 @@ export function AcquisitionPublicFlow({
       contentAlignment="center"
       title={
         step === "choice"
-          ? `Crie seu acesso ao ${selectedModule.shortName}`
+          ? beta ? "Participe do Beta do Symbach" : `Crie seu acesso ao ${selectedModule.shortName}`
           : "Continue com e-mail"
       }
       description={
         step === "choice"
-          ? "Escolha como continuar para liberar seu ambiente de cliente."
+          ? beta ? "Crie sua conta, escolha um fluxo para testar e indique quando podemos conversar. A participação depende da avaliação da equipe."
+            : "Escolha como continuar para liberar seu ambiente de cliente."
           : "Preencha os dados da campanha e defina uma senha para criar seu acesso."
       }
       visualVariant="app"
@@ -301,7 +316,7 @@ export function AcquisitionPublicFlow({
       ) : (
         <div className="grid gap-4">
           <AcquisitionProgressiveForm
-            fields={fields}
+            fields={beta ? qualifyBeta(fields) : fields}
             includePassword
             isSubmitting={isRegisterSubmitting}
             onFirstBack={handleChoiceStep}
@@ -309,6 +324,7 @@ export function AcquisitionPublicFlow({
             submitError={authError}
             submittingLabel="Criando acesso"
           />
+          {authError && <Link href="/entrar" className="text-sm underline">Já tenho uma conta</Link>}
           <AuthLegalNotice />
         </div>
       )}

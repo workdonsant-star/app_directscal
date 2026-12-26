@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { RecoveryRequest } from "@/components/auth/recovery-request";
 import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { AuthLegalNotice } from "@/components/auth/auth-legal-notice";
 import { Button } from "@/components/ui/button";
@@ -46,14 +47,15 @@ export function DemoAuth({ mode }: { mode: "login" | "signup" | "reset" }) {
   </AuthPageShell>;
 
   return <AuthPageShell title={mode === "reset" ? "Recupere o acesso" : "Crie seu acesso"} description={mode === "reset" ? "Informe o e-mail da conta para iniciar a recuperação de senha." : "Registre uma conta para navegar pela operação mockada de Maturidade."} visualVariant="app">
+    {mode === "reset" ? <RecoveryRequest demo email={email} onEmailChange={setEmail} onSubmit={submit} message={message} /> :
     <form onSubmit={submit} className="grid gap-4">
       {mode === "signup" ? <div className="grid gap-2"><label htmlFor="demo-signup-name" className="text-sm font-medium">Nome</label><Input id="demo-signup-name" value={name} onChange={event => setName(event.target.value)} required /></div> : null}
       <div className="grid gap-2"><label htmlFor="demo-auth-email" className="text-sm font-medium">E-mail</label><Input id="demo-auth-email" type="email" value={email} onChange={event => setEmail(event.target.value)} required /></div>
       {mode === "signup" ? <div className="grid gap-2"><label htmlFor="demo-signup-password" className="text-sm font-medium">Senha</label><Input id="demo-signup-password" type="password" value={password} onChange={event => setPassword(event.target.value)} required /></div> : null}
-      <Button type="submit">{mode === "reset" ? "Solicitar recuperação" : "Criar acesso de demonstração"}</Button>
+      <Button type="submit">Criar acesso de demonstração</Button>
       {message ? <p role="status" className="text-sm text-muted-foreground">{message}</p> : null}
       <Link href="/demo/entrar" className="text-sm underline underline-offset-2">Voltar para entrar</Link>
       <p className="text-xs text-muted-foreground">Fluxo ilustrativo, sem e-mail ou conta real.</p>
-    </form>
+    </form>}
   </AuthPageShell>;
 }

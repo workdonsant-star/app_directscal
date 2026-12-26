@@ -23,8 +23,7 @@ export type UserAccessSnapshot = {
   /** Empresa do papel da sessão: superadmin primeiro, senão o vínculo mais antigo. */
   organization: OrganizationRow | null;
   profile: { name: string; avatarUrl: string | null; profilePersisted: boolean } | null;
-  /** `null` quando a tabela de módulos não existe: todos liberados, como antes. */
-  moduleAccess: { organization_id: string; module_id: string; enabled: boolean }[] | null;
+  moduleAccess: { organization_id: string; module_id: string; enabled: boolean }[];
   /** Conclusão do onboarding da empresa principal (vínculo mais antigo). */
   onboardingCompleted: boolean;
   /** Instalação Slack não revogada da empresa principal. */
@@ -50,27 +49,19 @@ const rpcSnapshotSchema = z.object({
   slack_connected: z.boolean(),
 });
 
-function isMissingFunctionError(error: { code?: string; message?: string } | null) {
-  return Boolean(error) && (error?.code === "PGRST202" || /get_user_access_snapshot/i.test(error?.message ?? ""));
-}
-
-function isMissingModuleAccessTableError(error: { message: string } | null) {
-  return Boolean(error) && /organization_module_access|schema cache|could not find the table/i.test(error?.message ?? "");
-}
-
-let rpcUnavailable = false;
+// Só a disponibilidade da função é compartilhada, nunca o acesso de uma conta.
+let retrySnapshotAt = 0;
 
 export const getUserAccessSnapshot = cache(async (userId: string): Promise<UserAccessSnapshot | null> => {
   if (!uuidPattern.test(userId)) return null;
   const supabase = maybeCreateSupabaseAdminClient();
   if (!supabase) return null;
 
-  if (!rpcUnavailable) {
+  if (Date.now() >= retrySnapshotAt) {
     const { data, error } = await supabase.schema("app_private").rpc("get_user_access_snapshot", { p_user_id: userId });
     if (!error) return fromRpc(rpcSnapshotSchema.parse(data));
-    if (!isMissingFunctionError(error)) throw new Error("Não foi possível validar a sessão.");
-    // Migração ainda não aplicada neste ambiente: não tentar de novo neste processo.
-    rpcUnavailable = true;
+    if (error.code !== "PGRST202") throw new Error("Não foi possível validar a sessão.");
+    retrySnapshotAt = Date.now() + 60_000;
   }
 
   return loadWithQueries(supabase, userId);
@@ -133,23 +124,18 @@ async function loadWithQueries(
       : null,
   ]);
   if (organization?.error) throw organization.error;
-  if (moduleAccess?.error && !isMissingModuleAccessTableError(moduleAccess.error)) throw moduleAccess.error;
+  if (moduleAccess?.error) throw new Error("Não foi possível verificar os módulos da empresa.");
   if (onboarding?.error) throw new Error("Não foi possível consultar a configuração inicial da empresa.");
   if (slack?.error) throw slack.error;
 
-  const user = account.data;
-  return {
-    sessionVersion: z.union([z.uuid(), z.literal("initial")]).parse(version.data),
-    user,
+  return fromRpc(rpcSnapshotSchema.parse({
+    session_version: version.data,
+    user: account.data,
     memberships,
     organization: organization?.data ?? null,
-    profile: profile.data
-      ? { name: profile.data.name, avatarUrl: profile.data.avatar_url, profilePersisted: true }
-      : user?.name
-        ? { name: user.name, avatarUrl: user.image, profilePersisted: false }
-        : null,
-    moduleAccess: moduleAccess?.error ? null : (moduleAccess?.data ?? []),
-    onboardingCompleted: Boolean(onboarding?.data),
-    slackConnected: Boolean(slack?.data),
-  };
+    profile: profile.data,
+    module_access: moduleAccess === null ? [] : moduleAccess.data,
+    onboarding_completed: Boolean(onboarding?.data),
+    slack_connected: Boolean(slack?.data),
+  }));
 }

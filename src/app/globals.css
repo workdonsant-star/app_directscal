@@ -455,6 +455,17 @@
   --overview-chart-usage-gap: var(--palette-orange-400);
   --overview-chart-usage-queries: var(--palette-mint-500);
   --overview-chart-usage-not-useful: var(--palette-red-75);
+  /* Página da oferta (demo): cor própria por estado nos gráficos, independente da cor dos status nas esteiras. */
+  --offer-chart-todo: var(--palette-grey-100);
+  --offer-chart-in-progress: var(--palette-blue-75);
+  --offer-chart-review: var(--palette-orange-75);
+  --offer-chart-adjust: var(--palette-purple-75);
+  --offer-chart-backlog: var(--palette-teal-75);
+  --offer-chart-done: var(--palette-lime-100);
+  --offer-chart-testing: var(--palette-orange-75);
+  --offer-chart-analysis: var(--palette-purple-75);
+  --offer-chart-rejected: var(--palette-red-75);
+  --offer-chart-other: var(--palette-mint-300);
   /* Estimativa do agente: família da maturidade, lida por forma vazada e traço. */
   --overview-chart-estimate: var(--palette-purple-75);
   /* Progresso pelas ações: lima, separado da nota da pesquisa. */
@@ -684,6 +695,17 @@
   --overview-chart-usage-gap: var(--palette-orange-400);
   --overview-chart-usage-queries: var(--palette-mint-400);
   --overview-chart-usage-not-useful: var(--palette-red-75);
+  /* Página da oferta (demo): cor própria por estado nos gráficos, independente da cor dos status nas esteiras. */
+  --offer-chart-todo: var(--palette-grey-100);
+  --offer-chart-in-progress: var(--palette-blue-75);
+  --offer-chart-review: var(--palette-orange-75);
+  --offer-chart-adjust: var(--palette-purple-75);
+  --offer-chart-backlog: var(--palette-teal-75);
+  --offer-chart-done: var(--palette-lime-100);
+  --offer-chart-testing: var(--palette-orange-75);
+  --offer-chart-analysis: var(--palette-purple-75);
+  --offer-chart-rejected: var(--palette-red-75);
+  --offer-chart-other: var(--palette-mint-300);
   --overview-chart-estimate: var(--palette-purple-75);
   --overview-chart-progress: var(--palette-lime-400);
   --overview-scale-score-low: var(--palette-purple-500);
@@ -849,6 +871,23 @@
   }
 }
 
+/* Divisórias suaves: linha de 1px na cor da borda, que só esmaece nas pontas.
+   Use no lugar de border-t/border-b (rule-fade-t no topo, rule-fade-b embaixo). Em tabelas,
+   aplique na linha (tr) para a linha atravessar a tabela inteira. */
+@utility rule-fade-t {
+  background-image: linear-gradient(to right, transparent, var(--border) 6%, var(--border) 94%, transparent);
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  background-position: top;
+}
+
+@utility rule-fade-b {
+  background-image: linear-gradient(to right, transparent, var(--border) 6%, var(--border) 94%, transparent);
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  background-position: bottom;
+}
+
 @layer components {
   .app-shell [data-slot="sidebar-inner"] {
     background: var(--surface-shell);
@@ -1007,4 +1046,14 @@
   .gantt-detail-dialog[data-ending-style] {
     scale: 1 !important;
   }
+}
+
+/* Campos de texto sem o contorno azul de foco em todo o sistema: o foco aparece como borda neutra.
+   Fora de @layer de propósito, para valer sobre as utilitárias de anel (ring-ring) de cada campo. */
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]):focus-visible,
+textarea:focus-visible,
+[contenteditable="true"]:focus-visible {
+  --tw-ring-color: transparent;
+  outline: none;
+  border-color: color-mix(in oklab, var(--foreground) 22%, transparent);
 }

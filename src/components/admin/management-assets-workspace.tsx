@@ -5,7 +5,7 @@ import { useAppRuntime } from "@/components/app-runtime";
 import { MessageSquareText, Pencil, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import { ManagementAssetCreateForm } from "@/components/admin/management-asset-create-form";
 import { ManagementAssetStatusBadge, managementAssetStatusLabels } from "@/components/admin/management-asset-status-badge";
@@ -14,6 +14,7 @@ import { AppPage } from "@/components/app-page";
 import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
 import { AppTopbar } from "@/components/app-topbar";
 import { AdminCompanyTabs } from "@/components/admin/admin-company-tabs";
+import { TableSelectionBar } from "@/components/ui/table-selection";
 import { AssetCheckbox } from "@/components/management-assets/asset-checkbox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -80,6 +81,8 @@ export function ManagementAssetsWorkspace({
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const anchor = useRef<HTMLInputElement>(null);
+  const [fromHeader, setFromHeader] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [deleteIds, setDeleteIds] = useState<string[]>([]);
@@ -97,7 +100,8 @@ export function ManagementAssetsWorkspace({
     [assets],
   );
   const visibleAssets = assets.filter((asset) => matchesFilter(asset, filter));
-  const selectedAssets = assets.filter((asset) => selectedIds.includes(asset.id));
+  const selectedAssets = visibleAssets.filter((asset) => selectedIds.includes(asset.id));
+  const firstSelected = selectedIds.find(id => selectedAssets.some(asset => asset.id === id));
   const currentSelection = selectedAssets.map((asset) => asset.id);
   const selectableVisibleAssets = visibleAssets.slice(0, 200);
   const allVisibleSelected = selectableVisibleAssets.length > 0 && selectableVisibleAssets.every((asset) => selectedIds.includes(asset.id));
@@ -247,13 +251,15 @@ export function ManagementAssetsWorkspace({
           {actionError && !bulkEditOpen && deleteIds.length === 0 ? <p role="alert" className="text-sm text-destructive">{actionError}</p> : null}
           {visibleAssets.length > 200 ? <p className="text-xs text-muted-foreground">Selecione até 200 ativos por operação. A seleção geral inclui os primeiros 200 deste filtro.</p> : null}
           {!listOnly && selectedAssets.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-3" role="region" aria-label="Ações dos ativos selecionados">
+            <TableSelectionBar anchor={anchor}>
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-popover p-2 text-popover-foreground shadow-md" role="region" aria-label="Ações dos ativos selecionados">
               <p className="text-sm tabular-nums">{selectedAssets.length} {selectedAssets.length === 1 ? "ativo selecionado" : "ativos selecionados"}</p>
               <Button variant="secondary" disabled={pending || selectedAssets.some((asset) => asset.status === "arquivado")} onClick={() => { setActionError(null); setBulkEditOpen(true); }}><Pencil className="size-4" />Editar em massa</Button>
               <Button variant="secondary" disabled={pending} onClick={() => { setActionError(null); setDeleteIds(currentSelection); }}><Trash2 className="size-4" />Excluir selecionados</Button>
               <Button variant="ghost" disabled={pending} onClick={() => setSelectedIds([])}>Limpar seleção</Button>
               {selectedAssets.some((asset) => asset.status === "arquivado") ? <p className="text-xs text-muted-foreground">Restaure os ativos arquivados para editar em massa.</p> : null}
             </div>
+            </TableSelectionBar>
           ) : null}
 
           {visibleAssets.length === 0 ? (
@@ -268,22 +274,24 @@ export function ManagementAssetsWorkspace({
               </p>
             </div>
           ) : (
-            <div className="-ml-8 min-w-0 w-[calc(100%+2rem)]">
-              <Table variant="operational" className="min-w-[760px] table-fixed">
+            <div className="min-w-0">
+              <Table selectionGutter={!listOnly} variant="operational" className="min-w-[760px] table-fixed">
                 <TableHeader>
-                  <TableRow className="group/selection">
-                    {!listOnly ? <TableHead className="w-8 min-w-8 rounded-none! bg-transparent! px-0!">
-                      <div className="flex items-center justify-center">
-                        <AssetCheckbox
-                          label={visibleAssets.length > 200 ? "Selecionar até 200 ativos deste filtro" : "Selecionar todos os ativos visíveis"}
-                          checked={allVisibleSelected}
-                          mixed={someVisibleSelected && !allVisibleSelected}
-                          disabled={pending || visibleAssets.length === 0}
-                          onChange={() => setSelectedIds(allVisibleSelected ? [] : selectableVisibleAssets.map((asset) => asset.id))}
-                        />
-                      </div>
-                    </TableHead> : null}
-                    <TableHead className="rounded-l-[5px]!">Ativo</TableHead>
+                  <TableRow>
+                    <TableHead className="relative">
+                      {!listOnly && <AssetCheckbox
+                        anchor={fromHeader ? anchor : undefined}
+                        label={visibleAssets.length > 200 ? "Selecionar até 200 ativos deste filtro" : "Selecionar todos os ativos visíveis"}
+                        checked={allVisibleSelected}
+                        mixed={someVisibleSelected && !allVisibleSelected}
+                        disabled={pending}
+                        onChange={() => {
+                          setFromHeader(!allVisibleSelected);
+                          setSelectedIds(allVisibleSelected ? [] : selectableVisibleAssets.map(asset => asset.id));
+                        }}
+                      />}
+                      Ativo
+                    </TableHead>
                     <TableHead className="w-40">Tipo</TableHead>
                     <TableHead className="w-48">Situação</TableHead>
                     <TableHead className="w-36 text-right">Ação</TableHead>
@@ -291,18 +299,18 @@ export function ManagementAssetsWorkspace({
                 </TableHeader>
                 <TableBody>
                   {visibleAssets.map((asset) => (
-                    <TableRow key={asset.id} className="group/selection">
-                      {!listOnly ? <TableCell className="border-b-0! px-0!">
-                        <div className="flex items-center justify-center">
-                          <AssetCheckbox
-                            label={`Selecionar ${asset.title}`}
-                            checked={selectedIds.includes(asset.id)}
-                            disabled={pending || (!selectedIds.includes(asset.id) && selectedAssets.length >= 200)}
-                            onChange={() => setSelectedIds((current) => current.includes(asset.id) ? current.filter((id) => id !== asset.id) : [...current, asset.id])}
-                          />
-                        </div>
-                      </TableCell> : null}
-                      <TableCell className="whitespace-normal">
+                    <TableRow key={asset.id}>
+                      <TableCell className="relative whitespace-normal">
+                        {!listOnly && <AssetCheckbox
+                          anchor={!fromHeader && asset.id === firstSelected ? anchor : undefined}
+                          label={`Selecionar ${asset.title}`}
+                          checked={selectedIds.includes(asset.id)}
+                          disabled={pending || (!selectedIds.includes(asset.id) && selectedAssets.length >= 200)}
+                          onChange={() => {
+                            setFromHeader(false);
+                            setSelectedIds(current => current.includes(asset.id) ? current.filter(id => id !== asset.id) : [...current, asset.id]);
+                          }}
+                        />}
                         <span className="font-medium text-foreground">{asset.title}</span>
                         {asset.category ? <span className="block text-xs text-muted-foreground">{asset.category}</span> : null}
                       </TableCell>

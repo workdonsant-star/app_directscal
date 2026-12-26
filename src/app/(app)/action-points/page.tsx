@@ -17,7 +17,7 @@ import { getCustomerCompanyActionPoints } from "@/lib/data/customer-company-acti
 import { buildManualActionPointsBoard } from "@/lib/data/manual-action-points-board";
 
 export const metadata: Metadata = {
-  title: "Action Points — Directscal",
+  title: "Rotinas — Directscal",
 };
 
 export default async function ActionPointsPage({ searchParams }: {
@@ -55,8 +55,8 @@ export default async function ActionPointsPage({ searchParams }: {
         {manual.length ? <ActionPointsPeopleView board={buildManualActionPointsBoard(manual)} manual /> : null}
         {workspace.source ? <div className={manual.length ? "mt-12" : undefined}><ActionPointsPeopleView board={board} nested={manual.length > 0} /><RoutineAgreements agreements={agreements} records={records} /></div> : manual.length === 0 ? (
           <div className="py-10">
-            <h1 className="text-ui-page">Action points</h1>
-            <p className="mt-2 text-sm text-muted-foreground">Nenhum action point disponível para esta empresa.</p>
+            <h1 className="text-ui-page">Rotinas</h1>
+            <p className="mt-2 text-sm text-muted-foreground">Nenhuma rotina disponível para esta empresa.</p>
           </div>
         ) : null}
       </AppPage>

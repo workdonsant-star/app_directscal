@@ -26,7 +26,7 @@ export async function PATCH(request: Request) {
 
   if (!canManageOrganization(session.user)) {
     return fail(
-      "Apenas o Superadmin da empresa pode alterar os action points.",
+      "Apenas o Superadmin da empresa pode alterar as rotinas.",
       403,
     );
   }
@@ -49,7 +49,7 @@ export async function PATCH(request: Request) {
     !task?.actionPoint ||
     workspace.source?.diagnosticId !== input.diagnosticId
   ) {
-    return fail("Action point não encontrado.", 404);
+    return fail("Rotina não encontrada.", 404);
   }
 
   try {
@@ -124,12 +124,12 @@ export async function PATCH(request: Request) {
 
     if (error && typeof error === "object" && "code" in error && ["PT409", "40001"].includes(String(error.code))) {
       if ("message" in error && error.message === "Transfira as rotinas pela operação DirectScal para preservar os acordos.") {
-        return fail("Este action point possui acordos de rotina. Solicite a transferência à operação DirectScal para preservar o histórico.", 409);
+        return fail("Esta rotina possui acordos de rotina. Solicite a transferência à operação DirectScal para preservar o histórico.", 409);
       }
       return fail("A ação foi alterada em outra sessão. Recarregue e tente novamente.", 409);
     }
-    console.error("[action-points] update failed", error);
-    return fail("Não foi possível salvar o action point.", 500);
+    console.error("[action-points] update failed");
+    return fail("Não foi possível salvar a rotina.", 500);
   }
 }
 

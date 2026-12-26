@@ -1,7 +1,11 @@
+import { profileScope } from "@/lib/data/profile-scope";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { MetaSettings } from "./meta-settings";
+import { MeetSettings } from "./meet-settings";
 import { AppPage } from "@/components/app-page";
+import { AppPageHeader } from "@/components/app-page-header";
 import { AppTopbar } from "@/components/app-topbar";
 import { CompanySettings } from "@/components/settings/company-settings";
 import { OrganizationStructureSettings } from "@/components/settings/organization-structure-settings";
@@ -26,7 +30,7 @@ export const metadata: Metadata = {
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ slack?: string; secao?: string }>;
+  searchParams: Promise<{ slack?: string; meet?: string; meta?: string; conta?: string; secao?: string }>;
 }) {
   const session = await getCurrentAuthSession();
 
@@ -38,21 +42,22 @@ export default async function SettingsPage({
     redirect(session.user.role === "superadmin" ? "/admin/operacao" : "/omdx");
   }
 
-  const [profile, { slack, secao }] = await Promise.all([
+  const [profile, { slack, secao, meet, meta, conta }] = await Promise.all([
     getProfileSettingsData(session.user),
     searchParams,
   ]);
-  const section = secao === "empresa" || secao === "slack"
+  const section = secao === "meta" || secao === "empresa" || secao === "slack" || secao === "meet"
     ? secao
     : slack ? "slack" : "setores";
   const [sectors, slackConnection] = await Promise.all([
     section === "setores" ? getOrganizationStructure(profile.organizationId) : [],
-    section === "slack" ? getSlackInstallationForOrganization(profile.organizationId).catch((error: unknown) => {
-      console.error("[slack] installation lookup failed", error);
+    section === "slack" ? getSlackInstallationForOrganization(profile.organizationId).catch(() => {
+      console.error("[slack] installation lookup failed");
       return null;
     }) : null,
   ]);
 
+  const companyScope = profileScope(session.user, profile.organizationId);
   return (
     <>
       <AppTopbar />
@@ -62,13 +67,15 @@ export default async function SettingsPage({
           {section === "setores" ? <OrganizationStructureSettings sectors={sectors} /> : null}
           {section === "empresa" ? (
             <>
-              <h1 className="text-ui-page">Empresa</h1>
-              <CompanySettings profile={profile} />
+              <AppPageHeader title="Empresa" description="Consulte os dados cadastrais e atualize as informações comerciais." />
+              <CompanySettings key={companyScope} companyScope={companyScope} profile={profile} />
             </>
           ) : null}
+          {section === "meta" ? <MetaSettings accountId={conta} result={meta} /> : null}
+          {section === "meet" ? <MeetSettings result={meet} /> : null}
           {section === "slack" ? (
             <>
-              <h1 className="text-ui-page">Slack</h1>
+              <AppPageHeader title="Slack" description="Gerencie a conexão com o workspace da empresa." />
               <SlackIntegrationSettings
                 available={isSlackOAuthConfigured()}
                 connection={slackConnection}

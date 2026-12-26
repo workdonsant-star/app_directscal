@@ -1,0 +1,661 @@
+---
+title: "Esteiras operacionais"
+description: "Visualização e propriedades das tarefas no Kanban do Symbach."
+---
+
+**Estado** · A primeira seção descreve a aplicação autenticada. As demais apresentam os fluxos de referência em `/demo/operacoes/esteiras`, cujo estado fica no navegador.
+
+## Esteiras compartilhadas no servidor
+
+Na barra lateral, abra **Ofertas**, **Copywriting**, **Vídeo**, **DevOps**, **Contingência** ou **Tráfego**. Para o dono, um atalho sem esteira correspondente abre o quadro vazio. Use **Nova** ou o botão de adicionar da coluna. Abrir e cancelar não cria registros. Ao salvar o primeiro item ou a primeira preferência, o sistema cria a esteira e depois grava a alteração. Se a segunda gravação falhar, a esteira pode permanecer vazia. Para escolher participantes e etapas antes de começar, use **Nova esteira** e **Salvar esteira**. O botão **+** em **Esteiras operacionais** cria uma esteira personalizada. Os atalhos reconhecem as esteiras pelo nome. Renomear uma delas pode devolvê-la à lista personalizada.
+
+Com a barra lateral expandida, o dono pode clicar no ícone de uma esteira salva em **Esteiras operacionais** para buscar um símbolo pelo nome em inglês, trocar a cor ou **Restaurar ícone padrão**. Cada escolha fica disponível aos participantes na próxima leitura. A cópia da esteira recebe a mesma personalização e pode ser alterada separadamente. Na barra recolhida, o ícone abre a esteira. Durante a simulação, o seletor fica indisponível. Ao renomear uma esteira, Enter ou sair do campo confirma. Esc ou um nome vazio preserva o anterior.
+
+**Simular acesso** permite ao dono conferir quais esteiras aparecem para outro participante. A sessão e as permissões continuam sendo as do dono. **Ads prontos** na barra lateral reúne edições concluídas e itens de Tráfego das esteiras acessíveis. **Evolução empresarial** abre [Resultados, Linha de base, Intervenções, Resumos e Aprovações](/evolucao-symbach#evolucao-empresarial-na-conta-autenticada). Na engrenagem do perfil, o dono encontra Agentes, Custos, Assistente e Rotinas.
+
+Na tarefa salva, use **Criar checklist**, escreva uma ação e pressione Enter. Marque a caixa para concluir e desmarque para reabrir. A barra mostra o progresso. A lixeira retira o item da lista e preserva o título em **Atividade**. O checklist não muda a etapa da tarefa. Use **Atualizar conversa** para ver alterações de outros participantes.
+
+Na tarefa aberta, a conversa fica à direita em telas largas e abaixo dos detalhes em telas estreitas. Use **@** para inserir o nome de um participante. A menção destaca o nome no texto e não envia aviso externo. Para enviar um comentário ou uma resposta, use Ctrl ou Cmd + Enter. Em **Reagir**, escolha um emoji ou abra o catálogo. Clique na contagem para alternar sua própria reação. Apagar o comentário oculta as reações e preserva as respostas. Itens arquivados permitem apenas consulta.
+
+**Responder** abre um campo junto à mensagem. A resposta fica na conversa original. Ao responder a outra resposta, o campo já menciona o autor se ele for outro participante da esteira. Esc cancela a resposta ou a edição. O cursor começa depois da menção. Digite a resposta diretamente e use Ctrl ou Cmd + Enter para enviar. O comentário em preparo no rodapé permanece disponível enquanto o painel estiver aberto, inclusive ao atualizar a conversa com sucesso. Use **Opções do comentário** nas suas mensagens para editar ou apagar. As decisões ficam protegidas. Se a mensagem mudou durante a edição, copie o rascunho antes de cancelar e abrir a versão atual.
+
+Nas peças transferidas, **Edição em Vídeo** exibe a conversa da edição dentro da Copy. Em Vídeo e Ads prontos, você pode ler a conversa da Copy e das levas vinculadas. Cada seção só aparece quando há comentários e você tem acesso à tarefa correspondente. Respostas, reações, edições e exclusões permanecem na tarefa onde a conversa começou. **Comentar** no rodapé cria uma mensagem na tarefa aberta. O checklist e a aba **Atividade** também pertencem a essa tarefa.
+
+Se a empresa retirar seu acesso à origem com o painel aberto, **Atualizar conversa** fecha o painel ao receber a recusa. Recarregue a esteira e abra a peça novamente para consultar as conversas ainda disponíveis.
+
+**Ofertas** abre a tabela do portfólio. Edite etapa, responsável e prioridade na linha. Abra o nome para revisar título e descrição, conferir tarefas e pessoas, ler os gráficos e registrar decisões. O título e a descrição são editáveis na capa. Enter ou sair do campo salva o texto sem espaços nas pontas. Esc desfaz a edição. Um título vazio conserva o anterior. A descrição editada na capa ocupa uma linha de texto e pode quebrar visualmente conforme a largura. O dono ou líder pode registrar uma **Decisão** na oferta ou em uma tarefa vinculada com acesso à oferta ativa. A decisão aceita respostas e fica protegida contra edição e exclusão. Mesmo que a tarefa seja arquivada ou troque de oferta, a decisão permanece na oferta original para quem ainda tem acesso às duas. **Desde a decisão** mostra a variação líquida das etapas visíveis de Copywriting, Vídeo e Tráfego. Essa comparação não demonstra causalidade. O menu de edição abre a conversa e os anexos.
+
+O indicador **Tarefas** conta as tarefas ativas vinculadas nas outras esteiras que você pode consultar. Ao trocar a oferta de uma tarefa, recarregue as duas ofertas. A tarefa sai do total de origem e entra no de destino. Se sobrar uma tarefa privada na origem, o dono ainda verá uma tarefa e uma pessoa sem acesso àquela esteira verá zero. O produto vinculado às ofertas continua o mesmo.
+
+O lead time das tarefas ativas vinculadas fora do quadro de Ofertas conta do início agendado até a conclusão ou o momento atual. A média exclui tarefas sem início e considera zero para as que ainda não começaram. Ambas continuam na contagem de tarefas. Sem nenhuma data inicial, a média aparece como um traço. O detalhe mostra o histórico diário desde o primeiro evento disponível de cada gráfico. O limite de 14 dias vale para a Visão geral. **Comportamento nas esteiras** considera Copywriting e Vídeo. **Criativos ao longo dos dias** considera Tráfego. O gráfico de lead time oferece um filtro para cada responsável com medição.
+
+**Pessoas na oferta** ordena por quantidade de tarefas e, em caso de empate, por nome. As tarefas sem responsável aparecem juntas. A fazer e Backlog ficam fora de **Em andamento**. No Tráfego, Aguardando teste, Backlog e Rejeitado também ficam fora. Validado conta como conclusão. Quem participa apenas por campos Pessoa aparece abaixo da tabela, sem receber a mesma tarefa de novo. Sem uma data de início mensurável, a média na linha mostra **Sem início**.
+
+**Decisões** reúne os registros da oferta e das tarefas às quais você tem acesso, do mais recente ao mais antigo. Cada cartão mostra autor, horário de Brasília e origem. Clique ou pressione Enter no cartão para abrir a conversa correspondente. O texto abaixo dele destaca até quatro variações de status desde o registro.
+
+Custos e horas dependem do rateio mensal do dono. Sem acesso à planilha do mês, os indicadores financeiros e de horas exibem um traço. Quando há capacidade informada, a capa mostra a fração das horas mensais usada pelas tarefas da oferta. Sem intervalos atribuídos à oferta na planilha, o consumo é zero.
+
+Em **Esteiras** (`/operacoes/esteiras`), o dono cria a esteira, ordena as etapas e escolhe membros e líderes entre contas da empresa. A identidade do Slack sozinha não permite entrar. Remover uma pessoa bloqueia a próxima leitura dos itens e conversas. Nas configurações, remova apenas etapas vazias. Para redistribuir os itens de uma etapa aberta, use o menu da coluna no Kanban.
+
+Para produtos e ofertas, use **Nova** em Ofertas ou **Nova → Mais opções** em uma esteira de produção. A Lista permite editar etapa, responsável, prioridade e prazo. Arraste o cartão no Kanban ou escolha a etapa no painel. Marque até 100 itens na margem esquerda da Lista. O traço no seletor geral indica seleção parcial. A barra acompanha a primeira linha marcada durante a rolagem, mesmo ao selecionar outra acima dela. Ao marcar pelo seletor geral, a barra mantém o cabeçalho livre. A barra mantém as linhas visíveis marcadas para alterar **Status**, **Datas**, **Responsável** e **Prioridade** em sequência. A opção **Oferta** aparece para tarefas sem pai, leva ou transferência. Tarefas com filhas não podem mudar de oferta enquanto houver esse vínculo. Uma VSL sempre precisa de oferta e responsável. Se uma alteração falhar, o lote inteiro é revertido.
+
+Em **Mais propriedades**, renomeie as tarefas ou substitua os valores de um campo personalizado. Confira o valor antes de usar **Aplicar**. **Limpar campo** remove todos os valores daquele campo na seleção. Em subtarefas, a barra aparece dentro do painel da mãe.
+
+Use **Arquivar** para retirar itens da lista ativa e **Restaurar** para trazê-los de volta. A exclusão definitiva está disponível para tarefas, subtarefas e anúncios. **Cancelar** mantém a seleção. **Excluir** remove os itens, as subtarefas dependentes, os comentários e o histórico. Peças já entregues em Vídeo sobrevivem à exclusão da mãe se não forem selecionadas. Uma decisão ou contato de projeto protegido impede a exclusão do lote inteiro.
+
+Em **Datas**, escolha o início e o fim no calendário. Cada clique define uma extremidade. Para informar só o prazo, selecione **Fim** antes de clicar no dia. Os horários começam em 09:00 e 18:00 e mudam em intervalos de meia hora. No mesmo dia, o fim precisa ser posterior ao início. Um prazo antigo sem hora aparece às 18:00.
+
+Na Lista e no detalhe de uma tarefa ativa já criada, fechar o calendário grava a alteração. Na criação e nos formulários de produtos e ofertas, confirme em **Salvar**. Em lote, escolha **Datas** e feche o calendário para gravar. Use **Mais propriedades → Limpar datas** para remover início e fim. O histórico registra as mudanças. Cartões exibem o período abreviado. A visualização permite ordenar por data de início ou prazo. Clique no cabeçalho **Datas** para inverter a direção. Itens sem a data escolhida ficam no fim.
+
+A primeira entrega para Vídeo leva o período da peça. No envio automático, uma peça sem datas herda o período da mãe. Ao devolver e reenviar, o editor mantém o calendário que definiu em Vídeo.
+
+### Criar tarefas na capa e na coluna
+
+O dono e os participantes da esteira podem criar uma tarefa pela capa ou pelo Kanban. Em **Ofertas**, o botão **Nova** abre o formulário do portfólio. Ads prontos exibe as entregas das esteiras de origem.
+
+- **Nova** na capa abre um formulário compacto. A tarefa vai para **A fazer** ou para a primeira etapa aberta disponível. O formulário fecha após a criação.
+- **Nova tarefa** no Kanban abre o formulário dentro da coluna escolhida. Pressione Enter para criar. Após a gravação, o foco volta ao título vazio para digitar a próxima tarefa na mesma coluna. Esc ou clique fora da coluna cancela o rascunho. Os menus do formulário permitem selecionar opções sem fechar a criação.
+- **Mais opções** leva os dados preenchidos para o painel completo. Use-o para definir datas, descrição, propriedades, número da leva e primeiro anúncio, ou para criar outro tipo de item.
+
+A criação rápida aproveita os filtros ativos de responsável, oferta e prioridade. Sem filtro de responsável, assume a pessoa conectada. Os demais filtros continuam valendo e podem ocultar a tarefa criada.
+
+Em **Operacional**, o título segue a regra de Tarefa mãe quando ativa. Em **Tarefa de VSL** ou **Leva de criativos**, selecione o responsável e a oferta. A prévia usa os dados vinculados e solicita os campos que faltam. Quando a regra gera o título inteiro, confirme em **Criar tarefa**. A leva também aceita uma nova oferta, quantidades e criativo de referência.
+
+Se o servidor recusar a criação, corrija o rascunho e tente novamente. Se aparecer **Tarefa criada. Recarregue para atualizar o quadro.**, a gravação foi confirmada. Recarregue para ver a tarefa sem repetir o envio.
+
+### Criar tarefa mãe com oferta
+
+Em **Nova**, abra **Mais opções** e selecione **Tarefa mãe**. Escolha uma pessoa responsável e uma oferta. Para cadastrar a oferta no mesmo envio, escolha **Nova oferta**, complete os campos solicitados e confira a prévia. O dono pode iniciar o portfólio de Ofertas. Os demais participantes precisam de acesso a ele para criar uma oferta ali.
+
+Se o nome final coincidir com o de uma única oferta ativa acessível, o sistema reutiliza o cadastro. Maiúsculas e espaços repetidos não diferenciam nomes. Se houver mais de uma correspondência, selecione diretamente a oferta. A tarefa e a nova oferta são gravadas juntas. Se uma falhar, nenhuma das duas é criada.
+
+Na criação da mãe, **Tags** e **Categoria** recebem sugestões das tarefas principais ativas da mesma oferta e esteira. A preferência é por outras tarefas mãe, depois pelas mais antigas. Cada categoria recebe uma opção. Tags reúne as opções válidas sem repetição, com até 40 valores no conjunto. Ao trocar de oferta, as sugestões são recalculadas e as propriedades alteradas ou limpas manualmente são preservadas. Depois de salvar, os valores ficam independentes da origem. A leva de criativos começa sem essas sugestões.
+
+### Editar uma tarefa aberta
+
+No painel, clique na etapa, no responsável, na prioridade, nas datas ou na oferta para editar. As iniciais identificam quem responde pela tarefa. O tempo decorrido aparece ao lado da oferta. **Sem início** indica ausência de data inicial. **Não iniciada** indica que a data vem depois do fim do período considerado.
+
+Em **Ads prontos**, o painel mostra o status, a chegada no horário de Brasília, o responsável e a oferta. A chegada e os vínculos ficam em leitura. Trocar o status de uma peça concluída em Vídeo atualiza o teste e mantém a etapa da edição. Para uma tarefa de Tráfego, a troca movimenta a própria etapa. Ao marcar anúncios das duas origens, a barra oferece somente os status com uma etapa correspondente única em Tráfego e os campos personalizados compatíveis. Excluir anúncios pela barra também os remove das esteiras de origem. Essas operações não publicam nem alteram anúncios na Meta.
+
+Na criação ou edição de tarefas, selecione texto na descrição para abrir o menu de formatação. Ele oferece parágrafos, títulos, listas, negrito, itálico, sublinhado, tachado, código e links. Em **Link**, informe o endereço e pressione Enter. Um domínio sem protocolo recebe HTTPS. Para remover o link, limpe o endereço e confirme. Descrições anteriores preservam o texto literal e as quebras de linha. O limite de 20 mil caracteres inclui a formatação. Se o aviso aparecer, reduza o conteúdo antes de salvar. Tarefas arquivadas mantêm a descrição para consulta.
+
+Clique no título da tarefa para editar. O texto fica selecionado no próprio painel. **Enter** ou sair do campo confirma e **Esc** desfaz a edição em curso. Em tarefas ativas, as escolhas são gravadas automaticamente. Um título vazio volta ao valor anterior. Títulos longos ocupam várias linhas. Ao terminar de editar o texto, saia do campo e aguarde **Alterações salvas**. O painel permanece aberto e a aba **Atividade** mostra a mudança.
+
+Ao fechar, o painel tenta gravar o que ficou pendente. Se a gravação falhar, o texto permanece disponível e você pode **Tentar novamente**. Se faltar um dado obrigatório ou houver erro, o painel pede confirmação antes de descartar a alteração ao fechar. Em conflito de versão, copie o texto que pretende reaproveitar antes de recarregar.
+
+Para trocar o vínculo da tarefa, clique no nome da oferta ou em **Sem oferta**. A lista mostra as ofertas disponíveis para você e indica a selecionada. Quando o vínculo for opcional, **Sem oferta** permite removê-lo. Subtarefas, itens transferidos, levas com numeração e itens arquivados mantêm o vínculo em leitura. A personalização do ícone e da cor da oferta nesse menu continua na demo.
+
+Abaixo da descrição ficam as ações **Adicionar subtarefa**, **Criar checklist** e **Vincular tarefa**, conforme a disponibilidade. Ao abrir uma seção, use os controles dela para incluir outros itens. No painel autenticado, os anexos e o histórico continuam disponíveis abaixo.
+
+Em **Histórico**, leia da versão 1 em diante para identificar a primeira etapa, quem fez cada alteração e quando. Arquivar e restaurar preservam os eventos e o identificador da tarefa. Se outra pessoa já salvou uma nova versão, a edição é recusada. Ao clicar em **Recarregar** com alterações pendentes na tarefa, você pode cancelar para copiar o rascunho ou confirmar para descartá-lo e ler a versão atual. Em **Comentários**, responda ao tópico ou edite seu próprio texto. Apagar pede confirmação e preserva as respostas. **Atualizar conversa** busca as últimas mensagens. Ao fechar a tarefa, abrir outra pelo painel ou recarregar pelo aviso de erro, o painel pede confirmação se houver texto pendente em comentários, respostas ou edições. Cancele para continuar escrevendo. Os rascunhos ficam na memória da aba e não são enviados automaticamente. Itens arquivados ficam disponíveis para leitura e restauração.
+
+### Adicionar subtarefas na tabela
+
+Na tarefa mãe ativa, clique em **Adicionar subtarefa** ou no **+** ao lado de **Subtarefas**. A nova linha começa na primeira etapa aberta, com o responsável da mãe e prioridade Normal. Quem tem acesso à esteira pode escolher outro participante, mudar a prioridade e definir as datas antes de confirmar. A opção fica indisponível quando todas as etapas estão concluídas.
+
+Em uma leva, **Subtarefa de criativo** começa marcada. Confira a [prévia do nome](/nomenclaturas#subtarefas-na-tabela) ou desmarque a opção para digitar um título livre. Pressione **Enter** no campo ou confirme pelo botão. A linha fica pronta para a próxima inclusão. Em caso de erro, os dados continuam preenchidos. **Esc** no campo cancela o rascunho.
+
+Use o indicador à esquerda do nome para trocar a etapa. Clique em **Arquivadas** para consultar ou restaurar subtarefas. Ao restaurar a última, a lista volta às ativas. Uma subtarefa não aceita outras subtarefas.
+
+### Alterar dados comuns dos criativos
+
+Na esteira autenticada, abra uma **Leva de criativos** e edite o responsável ou os campos **Canal**, **Editor**, **País**, **Produto** e **Link Copy**. As peças geradas e as subtarefas de criativo adicionadas à mão acompanham a mudança. **KPI** e **Categoria** também acompanham a mãe quando a esteira usa esses nomes. O vínculo é por campo. Uma subtarefa comum continua independente.
+
+Se uma peça exige outro editor, escolha a pessoa na linha dela. O Canal e o País continuam acompanhando a leva. Alterar ou limpar um valor herdado, inclusive em lote, cria uma exceção naquela peça. Mesmo se os valores coincidirem mais tarde, a escolha individual é preservada. A duplicação mantém as exceções. Uma peça arquivada conserva os dados até ser restaurada, quando volta a receber os valores comuns atuais.
+
+O **Link Vídeo** pertence à peça. No envio automático de Copywriting para Vídeo, a edição recebe os valores da peça no momento da entrega. Mudanças posteriores na leva de Copywriting ficam na origem. Se alguém editar a leva enquanto você edita uma peça afetada, recarregue a versão atual antes de repetir sua alteração.
+
+### Criar uma leva e indicar a referência
+
+Em **Nova**, escolha **Leva de criativos**. Selecione uma oferta ou escolha **Nova oferta**. A leva permanece no quadro de produção. A nova oferta aparece na primeira etapa aberta do portfólio **Ofertas**, com as tarefas vinculadas. O responsável acompanha a oferta quando já tem acesso ao portfólio. O dono pode iniciar o portfólio na mesma gravação. Os demais participantes só encontram **Nova oferta** quando têm acesso a Ofertas. A criação não concede permissões.
+
+Informe a sigla e selecione o produto existente se a regra da empresa exigir esses dados. Uma oferta ativa acessível com o mesmo nome final é reutilizada, sem alterar sua sigla ou seu produto. Se houver várias, selecione uma na lista.
+
+Escolha o responsável, confira o nome sugerido e a quantidade de peças. A tela aceita até 500 combinações de bodies e hooks. Quando a regra da leva produz o título completo, é possível salvar sem digitar outro título. A oferta, a leva e as peças são gravadas juntas. Se uma peça falhar, a nova oferta também é desfeita.
+
+Ative **Modelagem** para escolher um criativo de referência. A lista inclui peças originais ativas e tarefas operacionais de Tráfego nas esteiras acessíveis. Edições recebidas em Vídeo ficam de fora. Com a opção marcada, é obrigatório escolher a referência. Após salvar, abra a leva para conferir a composição e acessar a peça original. Se a origem for arquivada, excluída ou ficar fora do seu acesso, aparece “Modelagem de criativo indisponível”. A quantidade registrada na criação permanece igual.
+
+### Menus das tarefas e esteiras
+
+Na Lista, nas subtarefas e no Kanban, abra os três pontos da tarefa. Use **Mover para** para trocar de etapa ou **Arquivar tarefa** para retirar da operação. Em **Arquivadas**, restaure ou duplique. A tabela consolidada de Ads prontos mantém seus controles próprios.
+
+Para corrigir o nome de uma VSL, use **Aplicar padrão de VSL**. Consulte as [condições do comando e a numeração de levas](/nomenclaturas).
+
+**Duplicar tarefa** cria uma cópia ativa na etapa atual com título terminado em “(cópia)”. A cópia leva subtarefas, datas, responsáveis, propriedades, arquivos, checklist e relações que a pessoa consegue consultar. Comentários, decisões, transferências, estado de teste, contatos e histórico anterior ficam no original. A numeração de produção não é reutilizada dentro da mesma oferta.
+
+Na barra lateral, o dono abre os três pontos da esteira. Use **Renomear esteira** e pressione Enter para salvar ou Esc para cancelar. **Duplicar esteira** cria um quadro independente com participantes, etapas, campos, itens ativos e arquivados e as preferências de quem duplicou. Ao abrir uma tarefa da cópia, os vínculos internos apontam para os novos itens. Alterar uma propriedade da cópia preserva a definição da origem. Em **Configurações da esteira**, use **Duplicar propriedade** para copiar o tipo e as opções com um nome disponível. Salve a esteira para concluir. O novo campo começa sem valores e sem compartilhamentos.
+
+**Excluir tarefa** e **Excluir esteira** exigem confirmação e são definitivos. Uma pessoa com acesso à esteira pode excluir uma tarefa. Só o dono pode excluir o quadro inteiro. Cancelar preserva tudo. Confirmar remove também os registros dependentes, inclusive comentários, arquivos e histórico. Decisões, contatos de projeto ou referências externas de ofertas e produtos impedem a remoção. Ao excluir uma mãe de Vídeo, peças criativas já entregues ficam avulsas em Ads prontos. Um quadro com essas peças não pode ser excluído enquanto elas estiverem concluídas. Para retirar itens da rotina mantendo a possibilidade de recuperação, use **Arquivar tarefa**.
+
+### Tarefas relacionadas
+
+Abra uma tarefa salva e escolha **Vincular tarefa**. Em **Tarefas relacionadas**, use **+** e selecione outra tarefa ativa pelo título e pela esteira. O vínculo é salvo imediatamente na tarefa aberta. O Kanban mostra a quantidade de vínculos visíveis. Abra a etiqueta para consultar a outra tarefa. Se houver edições pendentes, o app pede confirmação antes de descartá-las. Ao recarregar a página, o navegador pode pedir que você confirme a saída.
+
+Para remover um vínculo, passe o ponteiro pela etiqueta ou use o teclado até **Desvincular**. A tarefa de destino permanece intacta. É possível remover um vínculo com um destino já arquivado. Uma origem arquivada permite apenas consulta. Vincular e desvincular atualizam a atividade e mantêm a tarefa aberta.
+
+Dono, líder e membro precisam de acesso às duas esteiras. Se perderem o acesso ao destino, a próxima leitura da tarefa oculta a referência, inclusive no histórico. A aba **Atividade** reúne os vínculos, mudanças da tarefa, comentários e checklist em ordem cronológica inversa. Reabra o detalhe para consultar a versão mais recente das alterações da tarefa.
+
+### Anexos das tarefas
+
+Em **Anexos**, selecione **Anexar arquivo**. A tarefa aceita PDF, PNG, JPEG, WebP ou TXT de até 4 MiB por arquivo. Quem participa da esteira pode baixar o arquivo clicando no nome. Ao perder acesso, a pessoa não pode fazer novos downloads. Cópias já baixadas continuam no dispositivo. O autor ou o dono da empresa pode remover o anexo após confirmação. Em itens arquivados só é possível consultar e baixar. Veja a [referência de anexos](/api-operacoes#anexos-privados).
+
+Se o envio ficar sem confirmação, reabra a tarefa e confira os arquivos antes de enviar novamente. A conexão pode cair depois que o servidor salvou o arquivo. O painel não tenta reenviar sozinho. Se o envio falhar durante a substituição em lote, os arquivos anteriores permanecem. Confira cada tarefa selecionada antes de repetir o lote.
+
+### Personalizadas no painel e na Lista
+
+As novas esteiras criadas pelo painel, pela barra lateral ou pelo primeiro salvamento de um modelo trazem seis propriedades. **Canal** permite combinar Meta Ads, Google Ads e Native Ads. **Editor** seleciona pessoas. **Produto** começa como categoria vazia e **País** oferece Brasil, EUA e França. **Link Copy** e **Link Vídeo** recebem endereços. O dono pode cadastrar a primeira opção de Produto nas configurações ou na tarefa salva. Essa categoria é independente do produto vinculado à oferta.
+
+Em uma esteira existente, abra **Configurações da esteira**, clique em **Completar propriedades padrão** e depois em **Salvar esteira**. O botão aparece se faltarem campos e fica desabilitado se o conjunto exceder 30 propriedades. Nomes equivalentes, inclusive sem acento ou com outras maiúsculas, preservam o campo existente e suas opções. Ao renomear um campo, o nome original volta a ficar disponível para completar. Remover uma propriedade e reabrir a esteira mantém a remoção.
+
+Na tarefa ativa, o dono da empresa pode usar **+** em **Personalizadas** para criar um campo ou vincular uma definição liberada por outra esteira. Clique no nome de um campo para renomear, editar as opções ou excluir com confirmação. O tipo de um campo existente aparece para consulta. O formulário de configuração da esteira também permite trocar o tipo. O sistema recusa a troca de tipo, a exclusão do campo ou a remoção de uma opção em uso, inclusive em itens arquivados. O painel organiza os campos em Tags, Pessoa, Categoria, URL e Arquivo. A Lista mantém a ordem de colunas da visualização.
+
+Na tarefa salva, clique no nome da propriedade e abra **Disponibilizar em esteiras**. Marque os destinos ou **Todas as esteiras**, quando disponível, e salve. A seleção considera as esteiras atuais. No destino, abra **+** e procure o campo para vinculá-lo. Só a definição é compartilhada. As tarefas conservam seus próprios arquivos e valores.
+
+#### Campo Arquivo
+
+Crie um campo do tipo **Arquivo** para separar materiais como originais e versões aprovadas. Abra a célula na Lista ou o campo em **Personalizadas** de uma tarefa salva. Em **Escolher arquivo**, envie até 10 arquivos por vez, com no máximo 30 no campo. Valem os mesmos formatos e o limite de 4 MiB por arquivo de Anexos. Os nomes também aparecem no Kanban. Clique no nome para baixar. Esc fecha o seletor e mantém o painel aberto.
+
+O autor e o dono podem remover o arquivo com confirmação. Participantes com acesso podem baixar mesmo em tarefas arquivadas. Restaure a tarefa para alterar arquivos. Remova os arquivos antes de excluir ou trocar o tipo do campo. Os anexos gerais continuam separados.
+
+Na Lista, marque as tarefas e abra **Mais propriedades**. Selecione o campo e escolha os arquivos para substituir o conjunto em cada tarefa, ou use **Limpar campo**. Confirme para remover os arquivos existentes. O limite de 40 MiB por operação inclui as cópias de todos os destinos. Por exemplo, um arquivo de 2 MiB pode ser aplicado a até 20 tarefas por vez. Se faltar permissão, se uma tarefa estiver arquivada ou se o conteúdo tiver mudado, nenhuma substituição é gravada.
+
+Duplicar a tarefa ou a esteira cria cópias independentes. O primeiro envio automático para Vídeo acompanha o mapeamento de campos. No envio manual, o sistema procura um campo Arquivo com o mesmo nome. Se não encontrar, o material fica nos anexos gerais do destino.
+
+#### Valores e opções
+
+Os participantes podem clicar no valor na tarefa ou na célula da Lista para editar. A busca ignora acentos e diferenças entre maiúsculas e minúsculas. Tags e Pessoa permitem várias escolhas. Categoria aceita uma. O dono pode digitar uma opção nova em Tags ou Categoria no painel e pressionar Enter. A criação da opção e a seleção na tarefa são gravações separadas. Em caso de conflito na tarefa, a opção permanece no catálogo.
+
+Para editar uma opção de Tags ou Categoria, abra o seletor na Lista ou na tarefa ativa e clique nos três pontos ao lado da opção. O dono pode escolher cinza, azul, roxo, verde, laranja ou vermelho. Digite outro nome e pressione Enter ou **Salvar nome**. Clicar na cor também grava o nome digitado. O nome e a cor valem para todas as esteiras vinculadas. A cor aparece nas etiquetas da Lista, nos grupos, no Kanban e no painel. Os demais participantes podem selecionar os valores existentes.
+
+Renomear uma opção atualiza as tarefas ativas e arquivadas que usam o valor. O histórico mantém o registro anterior. Alterar apenas a cor mantém as versões das tarefas. **Excluir opção** só funciona para uma opção sem uso e mantém pelo menos uma opção no campo. Se houver conflito ou a mudança exceder o limite de dados de uma tarefa, a operação inteira é revertida.
+
+Em URL, cole um endereço HTTP ou HTTPS e pressione Enter. No Kanban, cada endereço visível abre em outra aba por clique ou Enter. O restante do cartão continua disponível para abrir e arrastar a tarefa. Use a lista para abrir ou remover um endereço. **Limpar campo** retira todos os valores da propriedade apenas desse item. Na Lista a escolha salva e fecha o seletor. No painel, Esc fecha o seletor e mantém a tarefa aberta. Na criação e em lote, use **Salvar** e **Aplicar**, respectivamente. Nesses dois formulários, informe uma URL por linha.
+
+Em **Disponibilizar em esteiras**, o dono escolhe os destinos e salva a origem. Na configuração do destino, procure a propriedade pelo nome, adote e salve. Renomeie e reabra as duas esteiras para conferir o novo nome. Cada tarefa conserva seu valor. Retirar a permissão impede novas adoções e mantém os vínculos já aceitos.
+
+Na esteira autenticada, o dono edita a descrição e usa **Adicionar capa** para selecionar uma cor ou imagem. Os participantes veem essas mudanças ao abrir ou atualizar a esteira. **Sem capa** remove o fundo para todos. As abas, os filtros e a ordem das tarefas continuam pessoais.
+
+Uma capa ou descrição salva anteriormente na conta continua privada até o dono definir aquele campo para a equipe. Para usar o conteúdo pessoal, escolha **Compartilhar capa com a equipe** ou **Compartilhar descrição com a equipe**. Editar um campo mantém o outro como estava. Se outra sessão salvar primeiro, atualize a esteira antes de tentar novamente. Ao duplicar, a cópia recebe o cabeçalho compartilhado e pode ser editada de forma independente.
+
+O botão **+** ao lado de **Arquivadas** cria visualizações. No menu da aba ativa, escolha **Favoritar**, **Renomear** ou **Excluir**. A aba **Todas** é fixa. Excluir uma aba preserva as tarefas. A favorita abre primeiro.
+
+### Agrupar tarefas por campo
+
+Em **Filtrar e agrupar → Agrupar a lista por**, escolha uma propriedade de Tags ou Categoria. A mudança é salva ao escolher. A escolha pertence à pessoa e à aba. Os grupos seguem a ordem das opções. Opções vazias ficam ocultas. Itens sem valor aparecem no último grupo. As linhas de uma tarefa com duas tags mostram os mesmos dados nos dois grupos.
+
+Clique no título de um grupo para recolher ou expandir. O seletor geral considera apenas tarefas visíveis e o lote conta cada ID uma vez. Uma seleção sai do lote quando nenhuma de suas linhas permanece visível. A lista global de Ads prontos aceita agrupamento. Arquivadas permanece sem grupos. A cópia da esteira aponta para a propriedade da própria cópia.
+
+### Ordenar cartões no Kanban
+
+Escolha **Configurações da visualização → Kanban** e **Ordenar tarefas → Ordem padrão**. Arraste um cartão para a metade superior ou inferior de outro. A linha marca onde o cartão vai entrar. Para mover dentro da mesma coluna pelo teclado, coloque o foco no cartão e use Alt com as setas para cima ou para baixo. Soltar no espaço livre de uma coluna com cartões posiciona o item após o último cartão visível.
+
+A posição fica salva para sua conta e para a aba atual. Mudar a ordem dentro da etapa conserva a versão da tarefa. Ao mover entre etapas, a equipe vê a nova etapa e cada pessoa mantém a própria ordem. Os filtros apenas ocultam cartões. Cartões novos aparecem depois dos já ordenados. Remover a aba descarta a ordem dela.
+
+Com uma ordenação por campo ativa, arrastar permite trocar a etapa e o campo determina a posição. Volte a **Ordem padrão** para recuperar a sequência salva. Se a tarefa ou o destino mudar durante o arraste, recarregue o quadro antes de tentar de novo.
+
+### Rolagem e posição das colunas
+
+No Kanban, as colunas crescem com as tarefas até o limite da tela. Role os cartões dentro da coluna. As bordas ficam esmaecidas onde há mais cartões. O cabeçalho e **Nova tarefa** continuam disponíveis.
+
+Arraste o controle de reordenação no cabeçalho. A linha vertical indica onde a coluna vai entrar ao soltar. Use Esc para cancelar ou, com o controle em foco, use as setas esquerda e direita para mover a coluna. Essa ordem vale apenas para a pessoa e a aba atuais.
+
+No menu de três pontos, escolha uma das seis cores ou **Ocultar coluna**. Clique na faixa estreita para expandir. A cor aparece no marcador e, com **Colorir colunas** ativado, também no fundo. Outra pessoa pode ver a mesma etapa em uma posição e cor diferentes.
+
+Em **Configurações da visualização → Status**, você pode fazer esses ajustes em um único painel. Clique no nome para escolher a cor, use o olho para recolher ou expandir e arraste pela alça para mudar a ordem. Com a alça em foco, use as setas para cima e para baixo. O painel também fica disponível na Lista para preparar o Kanban da mesma aba. Recolher um status mantém suas tarefas na lista. A fila consolidada de Ads prontos e Arquivadas não têm esse painel.
+
+### Alterar os status da equipe
+
+O dono pode usar **Novo status** no fim do quadro. Digite o nome e pressione Enter. A nova etapa entra antes da primeira conclusão na ordem da equipe. Para renomear, abra o menu da coluna, edite o nome e pressione Enter ou clique fora. Esc cancela. A ordem padrão da equipe continua editável em **Configurações da esteira**.
+
+Para excluir, escolha **Excluir status** e confira o destino na confirmação. O sistema protege a etapa inicial e as etapas de conclusão. A inicial é **A fazer** ou, na ausência dela, a primeira etapa aberta na ordem da equipe. A operação afeta somente a esteira atual. Todos os itens desse status voltam à etapa inicial, inclusive subtarefas, arquivados e itens ocultos pelos filtros. Cada mudança fica no histórico. O arquivamento e os vínculos são mantidos.
+
+Para recuperar uma etapa para toda a equipe, o dono pode clicar em **Restaurar** na seção **Status excluídos** do painel de Status. Essa ação é imediata. Outra opção é abrir **Configurações da esteira**, clicar em **Restaurar** junto ao nome e salvar. As últimas 100 etapas retiradas ficam disponíveis ao dono. A restauração conserva o identificador da etapa. Os itens redistribuídos permanecem no destino.
+
+### Preferências da visualização
+
+Na capa, os três controles à esquerda de **Nova** salvam cada escolha para sua conta e para a aba aberta. Em Ads prontos, as tarefas continuam sendo criadas na origem.
+
+- **Ordenar tarefas** permite escolher um campo e inverter a direção pela seta. Prioridade começa pelas urgentes. Datas de criação e chegada começam pelas mais recentes. Valores vazios ficam no fim. **Ordem padrão** remove a ordenação.
+- **Filtrar e agrupar** permite selecionar oferta e responsável e agrupar a lista por status, oferta, tags ou categoria. **Limpar filtros** preserva a ordenação e o agrupamento.
+- **Configurações da visualização** alterna Lista e Kanban e mostra ou oculta propriedades. No Kanban, também é possível colorir colunas. Use **Visualização avançada** para buscar pelo título, filtrar por etapa e prioridade ou combinar ajustes antes de clicar em **Aplicar**.
+
+Os pontos azuis indicam ordenação ou filtros ativos. Na Lista, arraste os cabeçalhos ou use as setas, Home e End. Cada aba guarda os grupos recolhidos por critério. Uma tarefa marcada em mais de um grupo continua selecionada enquanto estiver visível em pelo menos um deles.
+
+**Arquivadas** mostra a quantidade de itens arquivados e mantém seus próprios filtros, colunas e ordenação em lista. Para conferir, oculte uma coluna em Arquivadas, volte a Todas e recarregue. A coluna deve permanecer visível em Todas e oculta no arquivo. A lista de subtarefas e o atalho de Ads prontos dentro de Vídeo mantêm a ordem das colunas só até sair da visualização.
+
+### Copy, Vídeo e Ads prontos
+
+Para criar mãe e peças em uma operação, consulte [Nomenclaturas](/nomenclaturas).
+
+O dono prepara uma única esteira **Vídeo** com pelo menos uma etapa aberta. Se ela ainda não existir, abra uma tarefa salva em Copywriting e use **Criar esteira Vídeo**. O botão cria as etapas padrão sem incluir outros participantes. Em **Configurações da esteira**, confira o acesso da equipe a Copywriting, Vídeo e à esteira da oferta. Uma transferência que falha desfaz a mudança de etapa.
+
+Em **Copywriting → Configurações da esteira → Envio para edição em Vídeo**, escolha **Mover a tarefa inteira** ou **Mover os criativos individualmente**. Salve a esteira para aplicar à equipe. Fechar sem salvar mantém a escolha anterior.
+
+- No modo padrão, concluir uma peça só atualiza a origem. Concluir a mãe gera um cartão com as peças ativas em Vídeo.
+- No modo individual, cada peça concluída ganha um cartão. Concluir a mãe envia as restantes.
+- Em ambos, as peças criativas ativas ficam concluídas na origem. As comuns e arquivadas ficam de fora. Trocar de modo preserva as edições existentes. Reabrir e concluir de novo não duplica o trabalho.
+
+Na Lista ou no Kanban, abra a mãe para ver as subtarefas. A contagem indica quantas foram concluídas. Use **Adicionar subtarefa**, marque **Criativo** se necessário e digite o título. Enter salva e permite continuar. Esc encerra a inclusão. Edite a etapa na linha ou clique no nome para abrir o detalhe. Use **Subtarefa de** para voltar. A busca e os filtros também podem mostrar peças diretamente.
+
+Concluir uma VSL fora de Vídeo cria uma edição com os campos da origem, inclusive os vazios. A primeira entrega copia título, descrição, prazo, prioridade, anexos e checklist. O responsável acompanha a peça quando participa do destino. Na VSL, quem envia assume a edição se o responsável não participa. Se um campo de pessoa tiver alguém sem acesso ao destino, revise a alocação antes de concluir.
+
+O valor informado na peça tem prioridade sobre o da mãe. Campos de nome e tipo compatíveis são reaproveitados. Opções ausentes entram no catálogo de Vídeo. Um campo de outro tipo recebe o sufixo (VSL) ou (Copy). A edição começa em **A fazer** ou na primeira etapa aberta. A cópia é independente. Ao concluir a mãe em Vídeo, os criativos ativos também são concluídos.
+
+### Solicitar uma correção à Copywriting
+
+Em uma edição aberta com oferta e acesso à origem, use **Devolver para Copywriting** abaixo do título. Escreva o **Motivo do ajuste** em até 500 caracteres. **Cancelar** ou Esc descarta o pedido. **Confirmar devolução** reabre a origem e a edição em Ajuste ou na primeira etapa aberta. Para um anúncio concluído, use primeiro **Devolver para edição** em Ads prontos.
+
+O painel continua aberto e mostra **Aguardando correção de Copywriting**. Enquanto o pedido estiver pendente, a interface bloqueia a mudança de etapa da edição no painel, na lista, no menu e entre colunas do Kanban. A ação de status em lote também fica indisponível se a seleção incluir uma peça em espera.
+
+Na tarefa de origem, confira o motivo e quem solicitou o ajuste. Edite a descrição e aguarde a gravação antes de clicar em **Reenviar para Vídeo**. No fluxo automático de Copywriting e VSL, a conclusão leva a descrição corrigida à mesma edição. O envio manual de peças avulsas ou de outras esteiras conserva a descrição independente em Vídeo. Nos dois casos o histórico registra o pedido com motivo, autoria e hora.
+
+O painel aberto verifica mudanças ao voltar à aba. Durante a espera também verifica periodicamente enquanto estiver visível. A consulta automática pausa durante uma gravação, uma alteração de tarefa pendente ou o preenchimento do motivo. O rascunho de comentário permanece no rodapé durante a devolução e o reenvio.
+
+Em Vídeo, **Ads prontos** reúne os criativos concluídos na esteira atual, exceto arquivadas e devolvidas para Copy. VSL fica de fora. **Devolver para edição** reabre só o cartão escolhido. Comentários e anexos permanecem nele. Concluir novamente ou restaurar uma edição concluída devolve a peça à fila. Na página consolidada use **Todas** e **Arquivadas** para localizar e restaurar anúncios. Em Tráfego, mudar o status move a tarefa na esteira. Para uma edição concluída, passar de **Aguardando teste** para **Em teste** mantém a etapa de produção. Confira o resultado ao reabrir a lista. Uma seleção mista permite arquivar ou restaurar. Abra o vínculo da transferência para consultar a outra tarefa se tiver acesso. A URL na lista e no detalhe usa o domínio ilustrativo vendas.example, os identificadores da oferta e da peça e parâmetros da Meta. Copiar não instala rastreamento. O link **Meta Ads** abre a configuração do dono. O fluxo não cria anúncios reais.
+
+Em 23 de dezembro de 2026, o teste local percorreu duas sessões sintéticas em claro e escuro, pela [API de operações](/api-operacoes), com PostgreSQL embarcado. No Safari, uma sessão já cadastrada carregou Esteiras e o relatório gerencial no app local conectado ao OMDx. A implantação e a validação integral das integrações externas continuam pendentes.
+
+## Datas no cartão do Kanban
+
+O ícone de calendário identifica o período. No mesmo mês, o cartão mostra **15–18 dez**. Um período de um dia aparece como **15 dez**. Ao mudar de mês, aparecem os dois meses. Na virada do ano, aparecem também os dois anos. Se apenas uma data estiver definida, o cartão indica **A partir de** ou **Até**. A edição continua no seletor de datas.
+
+## Navegação
+
+A sidebar da demonstração apresenta Visão geral, Ofertas, Esteiras operacionais e Ativos de gestão (Biblioteca, Playbooks e Nomenclaturas). Configurações fica no rodapé. Assistente e Rotinas permanecem disponíveis por suas rotas da demo.
+
+## De Copywriting para edição
+
+Na demo, abra o menu de três pontos de **Copywriting → Configurações da esteira**. Em **Envio para edição**, escolha como os criativos chegam a **Vídeo → A fazer** e clique em **Salvar configurações**. Cancelar descarta a mudança.
+
+- **Mover a tarefa inteira** é o padrão. Concluir uma peça atualiza apenas a copy. Ao concluir a tarefa principal, o Symbach envia um único cartão com os criativos ativos como subtarefas, todos em A fazer.
+- **Mover os criativos individualmente** cria um cartão por peça assim que ela é concluída. Concluir a tarefa principal envia as peças restantes em cartões separados.
+
+Nos dois modos, a tarefa principal mantém seu status até alguém concluí-la. Ao concluir a tarefa, os criativos ativos ficam concluídos em Copywriting. Subtarefas comuns e arquivadas ficam de fora. O histórico permanece em Copywriting.
+
+Trocar o modo preserva as edições existentes. Se 2 de 10 criativos já foram enviados separadamente e você escolher a tarefa inteira, concluir a tarefa envia os 8 restantes juntos. Uma tarefa já enviada em grupo mantém seu cartão ao ser reaberta e concluída de novo.
+
+Após o envio, confira **Personalizadas → Produto** no cartão de Vídeo. A opção da peça prevalece sobre a da leva. Se o produto já existir em Vídeo, a edição usa essa opção. Se faltar, o Symbach adiciona o produto enviado. Ao reabrir a demo, cartões antigos com uma referência de produto ainda identificável podem voltar a exibir o nome. Um produto já selecionado em Vídeo permanece como está.
+
+O cartão de edição recebe o nome, a oferta, o responsável e o material disponível no envio. A equipe pode trocar o responsável em Vídeo. As alterações posteriores são independentes. Reabrir a copy mantém a edição. Só concluir a edição coloca a peça em **Ads prontos**. Se a esteira de Vídeo tiver sido excluída, a tentativa de enviar novas peças exibe um aviso e mantém o estado anterior. Consulte a [implementação da passagem para edição](/arquitetura#envio-para-edicao).
+
+### Entrega de VSL
+
+Na demo, concluir uma **Tarefa de VSL** em qualquer esteira fora de Vídeo cria um cartão em **Vídeo → A fazer**. A tarefa original fica concluída. O cartão recebe os campos personalizados, inclusive os vazios, com as opções e os valores de tags, categorias, pessoas, links e arquivos. Os arquivos da demo guardam apenas nome, tamanho e identificador.
+
+Vídeo reutiliza campos de mesmo nome e tipo, ignorando acentos e maiúsculas. Cria os campos e opções que faltam. Se “Fonte” já for um campo de pessoa e a VSL trouxer uma URL com esse nome, o link aparece em “Fonte (VSL)”. Os valores dos outros cartões permanecem intactos.
+
+O envio acontece uma vez por tarefa. Reabrir e concluir de novo preserva a edição em andamento, inclusive os valores já enviados. Concluir a VSL em Vídeo encerra a edição sem gerar um anúncio. Se a esteira de Vídeo tiver sido excluída, a conclusão é bloqueada com um aviso.
+
+## Ads prontos
+
+### Visualizações da fila autenticada
+
+No menu lateral, **Ads prontos** reúne as edições concluídas em Vídeo e os anúncios de Tráfego que você pode acessar. **Todas** começa em Lista. Use **+** para criar uma visualização. Pelo menu da aba ativa, escolha a favorita que deve abrir primeiro, renomeie ou exclua uma aba criada. As abas são pessoais por empresa. A fila consolidada tem título e descrição fixos, sem seletor de capa. Remover uma aba preserva as tarefas.
+
+Em **Configurações da visualização**, escolha Lista ou Kanban. Abra **Visualização avançada** para buscar pelo título e filtrar por status, oferta, responsável ou prioridade. A lista permite agrupar por status, oferta, responsável, prioridade, etiqueta ou categoria. Arraste os cabeçalhos para mudar a ordem ou use as setas com o cabeçalho em foco. Clique para ordenar. É possível ocultar propriedades e alterar a aparência das colunas do Kanban por aba. **Arquivadas** fica fora dos filtros das abas ativas.
+
+Para conferir, favorite uma aba com um filtro e recarregue. Abra **Todas** e confirme que ela conserva os próprios filtros. As visualizações de Vídeo e Tráfego também permanecem independentes. Se outra janela alterar as preferências, recarregue antes de salvar novamente.
+
+Arraste um cartão ou use **Opções → Mover para**. Em Vídeo, a mudança afeta apenas o teste. Em Tráfego, ela atualiza a etapa de origem. Para um status personalizado ausente ou ambíguo na origem, use o seletor da linha na lista. Crie tarefas nas esteiras de origem. As URLs de venda continuam ilustrativas.
+
+O dono pode escolher uma conta da Meta no cabeçalho. As linhas marcadas **Meta** exibem status, custo, receita, ROAS e ROI dos últimos 30 dias. Elas aparecem fora dos grupos, sem seleção, edição ou vínculo automático com tarefas. Filtrar por oferta, responsável, prioridade ou etapa restringe a lista às tarefas. Buscar pelo título também pesquisa os nomes externos. Kanban e Arquivadas mostram somente o trabalho da empresa.
+
+Em desenvolvimento local configurado, **Configurações → Meta Ads → Conectar outra conta** permite autorizar um perfil adicional para testes. Essa conexão é compartilhada com a demo local. Selecione a conta e uma única peça ativa para abrir **Subir anúncio**. Só a confirmação final solicita a criação de um anúncio real pausado. O teste não associa métricas à peça nem ativa a campanha. A homologação com uma conta real está pendente. Consulte a [leitura da fila](/arquitetura#leitura-da-meta-na-lista-autenticada).
+
+### Indicadores de mídia
+
+Na lista de Ads prontos, Status continua indicando a etapa do teste. As colunas Custo, Receita, ROAS e ROI aparecem depois de Status por padrão. As demais colunas continuam disponíveis. Ordene pelos cabeçalhos ou pelo menu. Na simulação distribuída, cada peça agrega as publicações simuladas já ativadas, inclusive as pausadas depois. Sem veiculação, as quatro colunas mostram traços.
+
+Na demo local configurada, abra **Configurações → Meta Ads** como dono. Use **Conectar outra conta** para autorizar um segundo perfil sem remover a conexão principal. A autorização adicional dura até uma hora no navegador. É possível trocá-la ou desconectá-la. Ao voltar para **Ads prontos**, a única conta disponível abre automaticamente. Com várias contas, escolha pelo nome e ID no topo da lista. Use o botão de atualizar para consultar novamente.
+
+A lista mantém os criativos locais disponíveis e mostra na mesma tabela os anúncios da conta escolhida, identificados por **Meta**. O status dessas linhas vem da plataforma e as métricas cobrem os últimos 30 dias. Anúncios sem veiculação também aparecem. Trocar de conta troca apenas os resultados da API. Eles ficam fora da seleção, dos grupos de tarefas, do Kanban e de Arquivadas. Filtros por responsável ou oferta mostram apenas os criativos locais.
+
+Para um teste, marque **um criativo local** e clique em **Subir anúncio**. Confira a conta, o nome e o conjunto de anúncios. Informe o ID de um criativo existente na Meta ou selecione um JPG ou PNG de até 5 MB e preencha o ID da página, o texto e a URL HTTPS de destino. A demo mantém o nome e o tamanho dos anexos, por isso é preciso selecionar o arquivo no computador.
+
+**Criar anúncio pausado** envia o material para a conta real. O servidor pede a criação em pausa e devolve o ID. Feche o painel para atualizar a lista. A peça de origem continua disponível para outros testes. Não há vínculo automático por nome nem deduplicação de novos envios. Se o resultado for incerto, confira a conta na Meta antes de repetir. Uma falha parcial pode deixar a imagem ou o criativo na conta. Veja a [referência técnica](/arquitetura#consulta-da-meta-na-demo-local).
+
+Como alternativa, o dono abre **Configurações → Meta Ads** e clica em **Ads prontos** na linha da conta desejada. Essa consulta separada mostra o status atual da Meta e os anúncios com dados nos últimos 30 dias por custo decrescente. Use Atualizar para consultar novamente. A receita corresponde ao valor das compras atribuídas pela Meta, sem conciliação de checkout. As linhas reais não são associadas por nome às peças fictícias.
+
+Custo é o gasto de mídia na moeda da conta. ROAS divide a receita pelo custo. ROI de mídia divide a diferença entre receita e custo pelo custo e exibe o resultado em percentual. Outros custos e impostos ficam de fora. Com custo zero ou receita ausente, os índices mostram um traço. Receita explicitamente zero e custo positivo resultam em ROAS de 0,00x e ROI de −100%. Consulte a [integração de leitura](/arquitetura#indicadores-de-ads-prontos).
+
+Na demo, **Todas** abre em Lista. Use **+** para criar uma aba e o menu de três pontos para favoritar, renomear ou excluir uma visualização criada. A favorita abre primeiro. Excluir a aba preserva os anúncios. Em **Arquivadas**, selecione anúncios para restaurá-los.
+
+Cada aba guarda no navegador os filtros por oferta e responsável, a ordenação e as propriedades visíveis. A Lista permite mover colunas e agrupar por status, oferta, etiquetas ou categoria. Em **Configurações**, alterne entre Lista e Kanban nas abas de anúncios ativos. Arrastar entre etapas atualiza o teste e preserva a conclusão da edição em Vídeo. A criação de anúncios continua nas esteiras de origem.
+
+Para conferir, filtre uma nova aba por oferta, favorite e recarregue. A aba deve abrir filtrada e **Todas** deve manter sua configuração anterior. Veja a [referência técnica](/arquitetura#ads-prontos).
+
+Selecione um ou mais anúncios e use **Arquivar** ou **Excluir** na barra. As ações afetam a esteira de origem. Para restaurar, abra **Arquivadas** na esteira ou, para uma peça, nas subtarefas da leva. Excluir pede confirmação e remove o anúncio, suas subtarefas, comentários e histórico. Cancelar mantém a seleção. Excluir todas as peças preserva a leva vazia fora de Ads prontos.
+
+Na demo, abra **Esteiras operacionais → Ads prontos**. A lista reúne anúncios de todas as ofertas na mesma tabela compacta de Copywriting. Clique em **Status** na linha ou abra o título para atualizar o teste no detalhe. Para alterar várias peças, selecione as linhas e use **Status** na barra de ações.
+
+Ao marcar uma leva como **Concluída** em Vídeo, você conclui a edição de todos os criativos ativos da leva. Cada peça sai da fila de edição e passa a ocupar uma linha própria em **Ads prontos**. Quando todas saem, a leva deixa o quadro de Vídeo, salvo se ainda houver subtarefas comuns ou arquivadas. Peças já concluídas mantêm a data de chegada e a etapa do teste. Subtarefas comuns e peças arquivadas ficam de fora. Para liberar apenas uma peça, conclua a edição dela individualmente.
+
+Abra o título para continuar a conversa da peça. Ela conserva os comentários, respostas, reações, histórico, descrição, checklist, links e arquivos registrados na demo. O painel também mostra conversas vinculadas à leva de edição e à copy, quando disponíveis. Responder em uma dessas conversas atualiza o tópico compartilhado. Um comentário novo fica na peça.
+
+Para corrigir uma peça, use **Devolver para edição** no detalhe. Ela volta para Vídeo em **Ajuste** e sai de Ads prontos. Ao concluir a correção, a mesma peça retorna com a conversa e a etapa de teste preservadas. A devolução depende de a esteira de Vídeo ainda existir e de a leva estar ativa.
+
+**Responsável, oferta e data de chegada são de leitura.** A chegada usa o dia da conclusão em Vídeo ou da entrada em Tráfego, no horário de Brasília. Mudar o teste preserva a chegada.
+
+O gestor de tráfego usa as etapas de Tráfego. Na configuração inicial, são Aguardando teste, Em teste, Em análise, Validado, Rejeitado e Backlog. Um vídeo concluído começa em Aguardando teste. Alterar o teste mantém a edição concluída. Para um anúncio de Tráfego, a mudança também aparece na esteira original. A demo permite simular esse trabalho sem validar um cargo específico.
+
+Em **Ads prontos**, abra um criativo com oferta e use **Copiar URL** nas propriedades do sistema, acima de **Personalizadas**. A demo gera um endereço fictício por oferta e peça. Sem oferta, aparece um traço. Em **Configurações da visualização → Sistema → URL**, escolha se o campo aparece na Lista e no Kanban. O detalhe continua mostrando a propriedade. A URL não publica anúncios nem registra cliques.
+
+Clique em **Links** para abrir ou adicionar endereços. Role a tabela horizontalmente para editar prioridade e propriedades personalizadas, incluindo etiquetas, categorias, pessoas e arquivos. Em **Configurações da visualização → Personalizadas**, cada coluna compartilhada por Vídeo e Tráfego tem um único controle. Ocultar remove o cabeçalho e as células, sem reservar espaço. A escolha vale para a Lista e o Kanban da aba e persiste ao recarregar. Ao reativar, a coluna volta à posição anterior com os dados preservados. Se você já havia ocultado o campo em uma das origens, ele fica oculto nas duas. Consulte a [implementação](/arquitetura#ads-prontos). Quando a peça não tem valores próprios, a lista aproveita os da leva. A ordem das colunas e a ordenação são próprias de Ads prontos.
+
+- Em Vídeo, conclua um anúncio para incluí-lo. Reabrir a edição retira a peça da lista.
+- Em Tráfego, os criativos já são considerados editados, independentemente do resultado do teste.
+- Quando há subtarefas de criativo, cada peça tem sua própria linha e substitui a linha da leva. Em Vídeo, vale o status de cada peça.
+- Arquivar ou excluir o anúncio em Ads prontos retira a linha da lista. Excluir o restante de uma leva em Vídeo preserva as peças já transferidas.
+
+Consulte as [regras de seleção](/arquitetura#ads-prontos).
+
+### Publicação na Meta na demo
+
+A simulação abaixo vale para a distribuição de apresentação e ambientes sem a integração local configurada.
+
+Em **Configurações → Meta Ads** ou **Ads prontos → Meta Ads → Perfis**, conecte um perfil fictício ou reconecte um perfil existente. Os dois perfis de exemplo começam habilitados. Novos perfis e perfis reconectados começam com leitura. Marque **Permitir publicação por este perfil** para habilitar a simulação. Desconectar remove essa permissão e preserva o histórico. A Conta 1 pertence aos dois perfis iniciais e aparece uma única vez em **Contas compartilhadas** na seleção do lote. Escolha o perfil e a BM ou mantenha **Não incluir**. Alterar as permissões de destino em outra aba limpa a seleção para uma nova conferência.
+
+Na lista ativa, selecione peças, clique em **Publicar**, revise os títulos e ofertas, escolha Teste ou Remarketing e marque as contas. Clique em **Revisar lote** para conferir a combinação de oferta, modalidade, perfil, conta e material. Confirme em **Simular publicação em pausa**. Dois criativos em duas contas geram quatro anúncios pausados. Repetir a mesma combinação de peça, conta e campanha ignora duplicatas. O status do teste na esteira continua independente.
+
+Para ensaiar uma falha, abra **Simular retorno da primeira combinação** na prévia. Se a criação falhar, revise novamente o lote. Só a combinação pendente será proposta. Com **Resposta incerta**, abra **Publicações** e use **Conferir resultado** antes de controlar o anúncio. O simulador encontra a criação pelo ID e confirma o estado pausado.
+
+Em **Publicações**, abra **Ativar**, confira o anúncio, a conta e o perfil e marque a confirmação de permissão e orçamento fictícios. Confirme a ativação para simular resultados. A pausa pede confirmação e preserva os valores. Em **Simular mudança ou falha**, experimente alterar o estado na origem ou obter uma resposta incerta. Use **Conferir resultado** antes de repetir qualquer ação. **Histórico** mostra autor, horário e retorno por anúncio. A simulação de orçamento não autoriza despesas reais. Desconectar bloqueia o controle das publicações daquele perfil e mantém o histórico. **Performance** agrupa por criativo e calcula CPA e ROAS com vendas fictícias do checkout. Compras atribuídas pela Meta aparecem à parte.
+
+A aba **Performance** separa ofertas mesmo quando os nomes coincidem. A data de atualização indica o último registro confirmado do grupo em Brasília. Desconectar o perfil de origem deixa o gasto, as compras da Meta, o CPA e o ROAS indisponíveis para os grupos afetados. As vendas e a receita fictícias continuam visíveis. Reconectar com leitura basta para recuperar os indicadores.
+
+Na lista simulada, a coluna ROI mostra um traço porque faltam os custos totais. O cálculo de ROI de mídia da consulta local configurada se aplica apenas àquela integração. Publicações antigas sem identificação da oferta permanecem separadas na aba Performance e não alimentam a lista por nome.
+
+A simulação não envia arquivos, acessa contas ou registra vendas reais. Reiniciar a demo apaga os lotes. Veja a [implementação](/arquitetura#meta-ads-na-demo).
+
+## Preferências pessoais em todas as esteiras
+
+**Só quem fez o ajuste vê a mudança.** Em todas as esteiras, cada pessoa escolhe sua visualização favorita e configura os filtros, a ordenação e a exibição de cada aba. A escolha de um líder ou administrador também é pessoal. Nenhuma dessas ações define um padrão para a equipe ou altera outras esteiras.
+
+Por exemplo, Rafael favorita **Revisão** em Copywriting, filtra por seu nome e ordena por prazo. Ao voltar, Rafael abre Revisão com esses ajustes. Camila continua com a aba, os filtros e a ordem que escolheu, mesmo ao abrir Revisão na mesma esteira. Em Vídeo, Rafael mantém as preferências que já tinha.
+
+A regra vale para a forma de consultar as tarefas. Trocar o responsável de uma tarefa ou mover o cartão para outro status altera os dados da operação para quem tem acesso. A capa e o cabeçalho continuam compartilhados pela esteira.
+
+**Estado da demonstração** · A demo usa um perfil fictício por navegador. Duas pessoas que usam o mesmo perfil do navegador veem o mesmo estado local. O isolamento entre contas autenticadas é um requisito para a versão multiusuário.
+
+## Visualização padrão
+
+Nas esteiras de tarefas, **Todas** abre em Kanban na primeira visita. Clique no **+** à direita de **Arquivadas**, digite um nome único de até 60 caracteres e confirme em **Criar visualização**. A nova aba abre em Kanban com as tarefas ativas, sem filtros. Para mudar o formato da aba aberta, escolha **Configurações da visualização → Kanban** ou **Lista**.
+
+No menu de três pontos verticais da aba ativa, use **Favoritar** para colocá-la em primeiro lugar e abri-la nas próximas visitas. Cada pessoa pode ter uma favorita por esteira. **Remover dos favoritos** mantém a seleção atual e volta a abrir **Todas** na próxima visita. Nas abas criadas, **Renomear** preserva as preferências e **Excluir** pede confirmação, mantém todas as tarefas e abre **Todas**. **Arquivadas** é fixa em lista e não pode ser favorita.
+
+Cada visualização guarda seus próprios filtros de oferta e responsável, campo e direção da ordenação, propriedades visíveis e ordem das colunas. A Lista também guarda agrupamento e grupos recolhidos. O Kanban guarda posição manual dos cartões, cores e colunas recolhidas. Alternar o formato preserva as escolhas da mesma aba.
+
+Se o acesso a uma das tarefas for removido antes de arquivar a seleção, nenhuma tarefa do lote é arquivada. Atualize a lista e selecione de novo as tarefas às quais ainda tem acesso.
+
+A capa, o título, o ícone e a descrição pertencem à esteira. As tarefas e os status também são compartilhados. Por exemplo, ocultar uma coluna afeta apenas a aba aberta, enquanto mover uma tarefa para outro status atualiza a tarefa em todas as abas. As preferências ficam neste navegador até reiniciar a demo. Consulte a [implementação das esteiras](/arquitetura).
+
+## Capa da esteira
+
+No tema claro, a imagem de capa fica mais visível na parte superior, um pouco à direita do centro, e se mistura ao fundo branco em direção às abas. Nos dois temas, as laterais suavizam a imagem para manter o título e as ações legíveis. Escolher uma cor ou **Sem capa** remove a imagem e os gradientes.
+
+## Rateio mensal em Ofertas
+
+Na visão do dono da demo, abra **Ofertas → Rateio mensal**. Informe o mês, o custo administrativo total da operação em reais e a capacidade produtiva da equipe em horas. Some despesas de equipe, fornecedores, ferramentas e infraestrutura sem duplicar gastos. Para a capacidade, desconte as horas indisponíveis. Aplicar salva a competência e recalcula as estimativas em todas as esteiras. Dezembro de 2026 traz um exemplo fictício de R$ 120.000 e 360 horas. Outros meses precisam de configuração.
+
+O sistema estima o esforço a partir das mudanças de status em dias úteis, das 9h às 18h locais, até o momento atual. Conta produção, revisão e ajuste, inclusive retornos para retrabalho. No Tráfego, conta apenas Em análise. Espera, fases personalizadas, períodos arquivados e tempo depois da conclusão ficam fora. A data de início, se preenchida, limita o período. Um registro de entrada em fase ativa é necessário. A estimativa pode incluir esperas dentro de fases ativas.
+
+Quando uma pessoa trabalha em duas tarefas na mesma hora, cada uma recebe meia hora, mesmo em ofertas ou esteiras diferentes. Duas pessoas responsáveis por tarefas distintas podem consumir duas horas no mesmo intervalo. Um campo Pessoa adicional não comprova trabalho. Registre uma subtarefa para acompanhar a participação de outro responsável. A tarefa mãe incorpora subtarefas da mesma oferta uma vez. Subtarefas vinculadas a outra oferta entram diretamente nessa oferta.
+
+A parcela de cada tarefa equivale ao custo mensal multiplicado pelas horas estimadas da tarefa e dividido pela capacidade mensal. Se o consumo superar a capacidade, o divisor passa a ser o total consumido. O valor distribuído nunca ultrapassa o custo informado. **Sem oferta** reúne trabalho sem vínculo. **Não atribuído** inclui capacidade futura, ociosidade e trabalho sem registro. O saldo sozinho não comprova ociosidade.
+
+Os custos agregados ficam em **Ofertas**. As tarefas e subtarefas não exibem valores individuais de custo. Filtros não mudam o cálculo. Arquivar preserva a parcela anterior quando há histórico. Excluir uma tarefa ou mudar seu vínculo recalcula o mês com os dados disponíveis. Não há fechamento imutável.
+
+**Privacidade na demonstração.** Use somente valores fictícios. A demo não solicita salários e a tabela de pessoas não exibe valores financeiros. O navegador guarda o total e a capacidade da empresa. Quem tem acesso à demo pode consultar esses dados. A demonstração não oferece isolamento financeiro entre usuários. Veja a [referência de engenharia](/arquitetura).
+
+## Ordenar tarefas
+
+Na **Lista** e em **Arquivadas**, clique no nome de uma coluna para ordenar as tarefas. Por exemplo, clique em **Oferta** para ver os nomes de A a Z e clique outra vez para inverter. A seta indica a direção atual. **Datas** usa o prazo, salvo quando você já escolheu a data de início no menu. Arrastar o cabeçalho move a coluna e mantém a ordenação. A coluna de ações serve apenas para mover.
+
+Na demonstração, clique em **Ordenar tarefas** (setas para cima e para baixo), à esquerda do filtro. Um ponto azul nesse botão indica uma ordenação ativa. Selecione data de criação, nome, oferta, responsável, prioridade, data de início, prazo, status ou uma propriedade personalizada. A visão consolidada também permite ordenar por esteira.
+
+A data de criação começa pelas tarefas mais recentes e a prioridade pelas urgentes. Os outros critérios começam em ordem crescente. Use a seta para inverter a direção. Valores vazios ficam no fim nos dois sentidos. Para tarefas antigas sem data registrada, a demo usa a sequência original de inclusão.
+
+A escolha fica salva no navegador por visualização e se aplica dentro de cada coluna no Kanban. Na Lista agrupada, a ordem muda dentro dos grupos. Limpar filtros mantém a ordenação. No Kanban, arrastar entre colunas altera o status e a tarefa ocupa a posição definida pelo critério. Escolha **Ordem padrão** para voltar a posicionar cartões manualmente.
+
+## Configurações da esteira
+
+No menu de três pontos da esteira na sidebar, abra **Configurações da esteira**. A lista apresenta as pessoas da demonstração, com foto, papel e contagem de participantes e líderes.
+
+- **Membro** participa da esteira.
+- **Líder** participa da esteira e pode registrar decisões nas tarefas vinculadas a uma oferta.
+- **Fora da esteira** remove a pessoa da composição.
+
+Uma esteira pode ter vários líderes ou nenhum. Salvar aplica a configuração apenas à esteira selecionada. Cancelar descarta as alterações. Duplicar uma esteira copia a composição, que pode ser editada independentemente. A configuração persiste ao recarregar e a retirada de um líder conserva suas decisões anteriores.
+
+Na demonstração, a composição inicial inclui o perfil principal como Líder e os três responsáveis fictícios como Membros. A composição é local e define a autorização simulada de decisão. As atribuições e a visibilidade das tarefas continuam com as regras atuais.
+
+## Criação de tarefas
+
+Ao selecionar uma pessoa responsável, a foto aparece ao lado do nome. Se a imagem estiver indisponível, aparecem as iniciais.
+
+Em **Nova** ou **Nova tarefa**, escolha o tipo e informe o título quando a regra ativa não o gerar. Enter cria a tarefa, e Esc ou clicar fora da coluna descarta o formulário sem salvá-lo.
+
+- **Tarefa de VSL** exige responsável e oferta existente. Por padrão, o texto digitado completa o título após a sigla da oferta e o nome do produto.
+- **Leva de criativos** combina por padrão a sigla da oferta e o número sugerido da leva, que pode ser ajustado. Selecione uma oferta existente ou use **Nova oferta** para cadastrá-la no mesmo envio. A leva exige responsável e quantidades inteiras maiores que zero para **Hooks** e **Bodies**. As etiquetas começam vazias. Para modelar um criativo, marque **Modelagem** e selecione o **Criativo de referência**. A lista inclui criativos de Tráfego e subtarefas de criativo de outras esteiras, inclusive de outras ofertas. Desmarcar a opção limpa a referência. As quantidades e a origem ficam no detalhe da leva. O formulário mostra o total de criativos antes de salvar. Cada body é um anúncio. A leva cria uma subtarefa para cada combinação de anúncio e hook, na ordem dos anúncios. Com 5 bodies e 2 hooks por body, você recebe 10 subtarefas. A demo aceita até 500 combinações por leva. É possível adicionar outras subtarefas manualmente. Consulte a [implementação das levas](/implementacao-nomenclaturas#dados-da-leva).
+- **Operacional** usa a regra de Tarefa mãe quando ativa. Sem ela, mantém o título manual e os filtros vigentes.
+
+### Campos comuns da leva
+
+Na demo, escolha o **Responsável** pela escrita ao criar a leva. Abra a tarefa mãe e preencha **Canal**, **Editor**, **País**, **Produto** e **Link Copy** em Personalizadas. **KPI** e **Categoria** também acompanham a leva quando configurados na esteira com esses nomes.
+
+Os criativos gerados e os adicionados manualmente como criativo mostram os valores da leva na tabela e no detalhe. Alterar a mãe atualiza as peças que ainda usam o valor comum. Uma edição individual ou em lote na subtarefa vale apenas para aquele campo das peças editadas. Por exemplo, trocar o editor de um anúncio preserva o vínculo com o Canal e o Link Copy da leva.
+
+O **Editor** pode variar entre criativos, independentemente de quem escreveu a copy. Cada editor preenche o **Link Vídeo** da própria peça. Esse link nunca vem da mãe. Ao concluir a copy, a edição recebe os valores daquele momento. Mudanças posteriores na leva não alteram cartões já enviados. A regra se aplica às levas do tipo Leva de criativos. Subtarefas comuns mantêm o comportamento anterior.
+
+Os tipos e vínculos ficam no estado local da demonstração. Tarefas criadas anteriormente continuam disponíveis.
+
+A geração automatizada de nomes de ofertas, levas, criativos, VSLs e subtarefas usa as regras ativas da demo em [Nomenclaturas](/nomenclaturas).
+
+
+## Ofertas
+
+O quadro de portfólio de ofertas abre logo abaixo de Visão geral. Na primeira apresentação, contém as ofertas fictícias Atlas Essencial e Horizonte Pro e as etapas Não iniciada, Em produção, Backlog, Em teste, Escalada e Pausada. Kanban e Lista usam o mesmo comportamento das esteiras. A movimentação dos cartões é uma simulação local.
+
+### Página da oferta
+
+O objetivo de Ofertas é mostrar o que está acontecendo com cada oferta dentro da operação. Clicar no cartão de uma oferta abre a página da oferta. Ofertas é uma tabela só: uma linha por oferta, com etapa, responsável, prioridade e os mesmos cinco números do topo da página da oferta (tarefas, lead time médio, custo administrativo, horas estimadas e custo médio por tarefa). Clicar no nome abre a página da oferta. O cabeçalho segue o das outras páginas, com o caminho Ofertas / Nome da oferta acima do título. O nome da oferta e a descrição são editáveis no próprio cabeçalho; o nome alterado vale também no quadro e nos filtros. A página não tem abas nem indicadores de rotina. Abaixo da descrição ficam tarefas, lead time médio, custo administrativo, horas estimadas e custo médio por tarefa; depois, os gráficos, com cores próprias por estado (não as cores dos status nas esteiras), e a tabela Pessoas na oferta, com tarefas e lead time por pessoa.
+
+
+| Indicador | Como é calculado |
+| --- | --- |
+| Tarefas | Tarefas principais ativas vinculadas à oferta, em qualquer esteira exceto o quadro de Ofertas. Arquivadas e subtarefas não entram. |
+| Lead time médio | Média do lead time das tarefas iniciadas, com a mesma regra da propriedade Lead time: do início até agora ou até a conclusão. |
+| Custo administrativo | Soma das parcelas vinculadas à oferta no mês selecionado, incluindo o trabalho registrado antes do arquivamento. |
+| Horas estimadas | Horas de capacidade atribuídas à oferta no mês. O detalhe mostra também a proporção da capacidade mensal da equipe. |
+| Custo médio por tarefa | Custo dividido pelas tarefas com intervalo elegível, contando subtarefas separadamente apenas quando têm vínculo distinto. |
+
+Abaixo dos indicadores, a página mostra a performance operacional da oferta:
+
+| Bloco | O que mostra |
+| --- | --- |
+| Comportamento nas esteiras | Gráfico de áreas empilhadas, dia a dia, das tarefas da oferta nas esteiras de produção criativa (Copywriting e Vídeo): cada faixa é a quantidade de tarefas num status no fim do dia, com Concluída na base e os status anteriores acima. Mostra quando houve oscilação de tarefas a fazer, em produção, em revisão, em ajuste e concluídas. Passar o mouse mostra o dia, a contagem por status e o total. A contagem vem do histórico de fases; tarefas sem histórico ficam fora. |
+| Lead time ao longo dos dias | Gráfico de linha ao lado das esteiras: em cada dia, a média do lead time das tarefas da oferta já iniciadas, contado até aquele dia ou até a conclusão. No mesmo gráfico, atrás da linha, barras mostram o volume de tarefas em andamento em cada dia, com a escala de tarefas no eixo da direita e a de dias no da esquerda. Abaixo do gráfico, Geral e as fotos das pessoas escolhem a linha; cada pessoa tem uma cor própria, no anel da foto e na linha; com uma pessoa escolhida, a linha geral fica tracejada para comparação. |
+| Criativos ao longo dos dias | Barras empilhadas, uma por dia, com quantos cartões do Tráfego da oferta estavam em cada fase no fim do dia: Aguardando teste, Em teste, Em análise, Validado e Rejeitado. Mostra o volume de anúncios produzidos, em teste, validados e rejeitados ao longo do tempo. Passar o mouse mostra a contagem por fase e o total do dia. |
+| Pessoas na oferta | Tabela com tarefas por responsável, em andamento, concluídas, lead time médio e total. Pessoas que atuam só por propriedades Pessoa aparecem listadas abaixo. A página não tem notas explicativas; as regras ficam nesta documentação. |
+
+O tempo por fase vem do histórico de movimentações: na demonstração, as tarefas de exemplo têm um histórico fictício fixo e cada mudança de status feita no quadro, na Lista ou no painel da tarefa passa a ser registrada e somada. Tarefas sem histórico aparecem contadas à parte. O tempo de fase é corrido e soma o trabalho em paralelo. A página não lista as tarefas da oferta; o detalhe de cada tarefa fica nas esteiras.
+
+### Tráfego e criativos
+
+Na esteira de Tráfego, cada cartão é um criativo. As fases padrão são Aguardando teste, Em teste, Em análise, Validado, Rejeitado e Backlog. A demonstração traz seis criativos da Atlas Essencial e quatro da Horizonte Pro, além de três tarefas de Vídeo.
+
+### Decisões da oferta
+
+Na aba **Comentários** da tarefa, o balão azul destaca uma decisão e suas respostas. A etiqueta **Decisão** identifica a mensagem original. Os comentários comuns têm fundo neutro.
+
+Ao lado da operação, o painel Decisões reúne só as decisões da liderança tomadas nas tarefas da oferta, da mais recente para a mais antiga, com quem decidiu, quando e o texto. As respostas à decisão ficam na conversa da tarefa, não no painel. A tarefa de origem aparece discreta no rodapé, e clicar em qualquer ponto do card abre a tarefa. Abaixo de cada decisão, ligado a ela por uma linha, Desde a decisão mostra quanto mudou a quantidade de criativos e de tarefas de produção em cada status, do momento da decisão até agora (por exemplo, mais criativos em análise ou rejeitados). É uma comparação de antes e depois: não prova que a decisão causou a mudança. Na demo, a oferta já começa com decisões fictícias, com respostas nas tarefas. As regras do nível Líder e do comentário de decisão estão em [Decisões de liderança](/decisoes-de-lideranca).
+
+## Rolagem das colunas
+
+Quando há cartões fora da área visível de uma coluna do Kanban, a borda correspondente da lista usa um degradê suave. Ao chegar ao início ou ao fim da lista, o degradê desaparece nessa extremidade. O cabeçalho e Nova tarefa continuam visíveis.
+
+## Campos personalizados da tarefa
+
+Na demonstração, abra uma tarefa da esteira e localize **Personalizadas**. O conjunto inicial segue a ordem de leitura da esquerda para a direita.
+
+| Campo | Preenchimento |
+| --- | --- |
+| Canal | Uma ou mais etiquetas, como Meta Ads |
+| Editor | Pessoas da equipe |
+| Produto | Uma categoria por tarefa |
+| País | Uma categoria por tarefa |
+| Link Copy | Endereços do texto |
+| Link Vídeo | Endereços do vídeo |
+
+Os campos ficam disponíveis em todas as tarefas da esteira, inclusive nas novas. O padrão define os campos, sem selecionar valores automaticamente. A tarefa mãe continua herdando as etiquetas válidas da oferta. Campos já configurados com o mesmo nome preservam os tipos e opções da esteira. Campos antigos preenchidos continuam visíveis. **Mostrar outros campos** revela os extras vazios dos exemplos anteriores.
+
+Na demo, **Personalizadas** organiza os campos automaticamente por tipo, na sequência Tags, Pessoa, Categoria, URL e Arquivo. A grade preenche cada linha da esquerda para a direita, mesmo quando o tipo muda. Com sete campos, por exemplo, as três primeiras linhas ficam completas e o sétimo campo fica à esquerda na última linha. Em painéis estreitos, a grade passa para uma coluna.
+
+A seção não oferece ordenação manual. Preferências antigas de ordem são ignoradas. Os valores permanecem vinculados aos campos e a Lista conserva sua própria ordem de colunas.
+
+### Reutilizar um campo em outras esteiras
+
+Na demo, abra uma tarefa, clique no nome do campo em **Personalizadas** e escolha **Disponibilizar em esteiras**. Marque os destinos ou **Todas as esteiras** para selecionar as esteiras operacionais atuais. Esteiras criadas depois precisam de autorização separada.
+
+Na esteira de destino, clique em **+** e busque pelo nome. Confira a origem em **Disponíveis em outras esteiras** e clique em **Adicionar**. Se o campo já existir com o mesmo identificador e configuração compatível, como Canal, clique em **Vincular**. A busca também mostra os campos da própria esteira em **Nesta esteira** para localizar um campo sem duplicá-lo. Se o nome estiver ocupado ou as opções locais forem incompatíveis, o sistema preserva o campo local e informa o conflito.
+
+A autorização libera o campo para escolha. Depois do vínculo, todas as tarefas da esteira podem usá-lo. Alterações de nome e opções em qualquer esteira vinculada valem para o grupo. Cada tarefa mantém seus próprios valores. Ordem, filtros e visibilidade no cartão continuam pessoais por visualização.
+
+Só a esteira de origem pode autorizar novos destinos. Desmarcar uma esteira **Em uso** preserva uma cópia independente com os valores atuais. Na esteira de destino, **Remover desta esteira** retira o campo do catálogo local e permite adicioná-lo novamente enquanto a autorização estiver ativa. A demo salva essas escolhas no navegador.
+
+## Propriedades dos cartões
+
+Em Configurações, o controle de visibilidade de cada propriedade determina se seu valor preenchido aparece no cartão. Novas visualizações iniciam com todos os tipos disponíveis habilitados. Preferências salvas são respeitadas.
+
+- Responsável e propriedades Pessoa aparecem como avatares. No painel da tarefa, várias pessoas aparecem como avatares sobrepostos com contorno na cor do fundo do tema claro ou escuro.
+- Oferta, prioridade e datas aparecem como informações compactas.
+- Tags e Categoria exibem todas as opções selecionadas, quebrando em linhas quando necessário.
+- URL exibe cada endereço como etiqueta clicável, com o endereço completo disponível no rótulo acessível. O link abre em outra aba.
+- Arquivo exibe nome e ícone de clipe. A demonstração guarda os metadados do anexo.
+
+As mesmas regras valem em todos os quadros. Campos vazios não ocupam espaço no cartão.
+
+## Criar pelo cabeçalho
+
+Clique em **Nova**, à direita dos ajustes. Em Todas as esteiras, escolha primeiro a esteira de destino. Preencha o formulário e confirme em **Criar tarefa** ou com Enter. A tarefa entra no status inicial **A fazer**, com os filtros de responsável e oferta como valores iniciais. Se a criação partir de Arquivadas, a aba favorita ou Todas abre após salvar. A criação pelo Kanban continua usando o status da coluna.
+
+## Visualização em lista
+
+O formato Lista e a aba Arquivadas usam linhas compactas de aproximadamente 36 px. As mesmas opções de visibilidade do Kanban controlam as colunas de Responsável, Oferta, Prioridade, Datas e cada propriedade personalizada. Tarefa, Status e ações permanecem disponíveis; Todas as esteiras inclui a coluna Esteira.
+
+Os valores personalizados mantêm suas etiquetas, links e avatares. Campos vazios exibem um travessão. Quando a tabela ultrapassa a largura disponível, é possível rolar horizontalmente para consultar as outras colunas. No desktop, o título da tarefa e as ações acompanham a rolagem. A visão consolidada agrupa propriedades equivalentes de diferentes esteiras em uma coluna e respeita o controle de visibilidade de cada origem.
+
+Clique diretamente nas células de status, responsável, oferta, prioridade, datas ou de uma propriedade personalizada para editar o valor. O seletor correspondente permite também preencher um campo vazio, abrir e remover URLs e anexar ou remover arquivos. As mudanças são salvas na tarefa e registradas na atividade. Para editar o título sem abrir a tarefa, use o botão de renomear junto ao nome.
+
+### Reorganizar colunas
+
+Em **Lista** e **Arquivadas**, arraste o título de uma coluna até a posição desejada. A linha azul indica onde a coluna vai entrar. **Tarefa** permanece sempre na primeira posição. Você pode mover inclusive propriedades personalizadas e a coluna de ações, identificada pelos três pontos.
+
+Pelo teclado, use Tab para focar o cabeçalho e as setas para a esquerda ou direita para mudar uma posição. Home move a coluna para junto de Tarefa e End a leva ao fim.
+
+A ordem é salva neste navegador por visualização. Arquivadas tem ordem própria. A visão Todas as esteiras tem uma configuração independente. Ocultar uma propriedade preserva sua posição. Mover colunas não altera a ordem das tarefas nem a disposição do Kanban.
+
+### Editar várias subtarefas
+
+Na demo, abra uma tarefa com subtarefas. A tabela mostra **Canal**, **Editor**, **Produto**, **País**, **Link Copy** e **Link Vídeo** mesmo quando estão vazios. Clique em uma célula para editar seu valor. Role horizontalmente para acessar as últimas colunas. O nome e os seletores permanecem fixos. Durante a rolagem, o conteúdo desaparece gradualmente ao passar sob a coluna Nome, como no fim dos links longos.
+
+Use os seletores à esquerda das linhas ou marque todas pelo cabeçalho. A barra acima da tabela permite aplicar status, datas, responsável, prioridade e oferta. Em **Mais propriedades**, escolha o campo, defina o valor e clique em **Aplicar**. A substituição afeta apenas esse campo nas linhas selecionadas. Também é possível limpar o campo, remover datas ou renomear as subtarefas. Use **Limpar seleção** para encerrar.
+
+Ao concluir uma seleção em Copywriting, os criativos selecionados seguem para Vídeo apenas no modo individual. A tarefa principal conserva seu status.
+
+Use **Arquivar** para retirar as subtarefas selecionadas da tabela ativa e da contagem do cartão. Para recuperá-las, abra **Arquivadas** na própria tarefa mãe, selecione as linhas e clique em **Restaurar**. Os campos, comentários e status são preservados. A opção aparece enquanto houver subtarefas arquivadas.
+
+Nas duas listas, **Excluir** pede confirmação e apaga as subtarefas selecionadas com seus comentários e histórico. **Cancelar** mantém a seleção. A tarefa mãe e as demais subtarefas permanecem disponíveis. As alterações ficam neste navegador.
+
+### Editar várias tarefas
+
+Nas tabelas com rolagem horizontal, o nome permanece visível à esquerda quando há espaço. Ao rolar, as demais colunas desaparecem gradualmente junto ao nome, inclusive no cabeçalho. Ao voltar ao início, o efeito desaparece.
+
+Na **Lista** ou em **Arquivadas**, passe o mouse na margem esquerda, ao lado da tarefa, ou use Tab para mostrar o seletor. O seletor geral fica na mesma margem, ao lado do cabeçalho. Passar o mouse sobre as células não revela os seletores. O texto fica no lugar. O seletor tem cantos arredondados e contorno cinza. Uma marca indica a linha selecionada e um traço no cabeçalho indica seleção parcial. As tarefas marcadas mantêm o seletor visível. O seletor aparece suavemente ao passar o mouse e sem animação se o dispositivo pedir movimento reduzido. Em telas de toque, os seletores ficam disponíveis sem hover. A barra aparece junto à primeira tarefa marcada e mantém essa referência ao selecionar outras, mesmo acima dela. Ao selecionar todas pelo cabeçalho, a barra fica próxima ao seletor geral. Os títulos das colunas permanecem livres. O seletor do cabeçalho marca todas as tarefas dos grupos abertos que passam pelos filtros, inclusive as que exigem rolagem. Uma tarefa em vários grupos conta uma vez.
+
+A barra compacta exibe a contagem à esquerda e as ações em uma única linha, sem divisórias. Você pode mudar status, datas, responsável, prioridade e oferta em sequência. Em **Mais propriedades**, você pode limpar datas, renomear as tarefas ou substituir o conteúdo de um campo personalizado. **Aplicar** substitui o campo inteiro, inclusive em campos com vários valores. **Limpar campo** remove os valores dessa propriedade. Na seleção entre esteiras, a barra oferece os status e as propriedades compatíveis com todas elas.
+
+Na edição em lote de tarefas e subtarefas, cada campo tem contorno visível mesmo antes do clique. Use a seta para selecionar pessoas, arquivos ou opções. **Canal** aceita várias opções. Categorias como **País** aceitam apenas uma. Para renomear, digite o novo nome no campo de texto.
+
+Ao escolher **Link Vídeo**, **Link Copy** ou outro campo de URL, cole ou digite o endereço no campo visível e clique em **Aplicar**. Para incluir vários links, pressione Enter entre os endereços. O último pode ser aplicado diretamente.
+
+Use **Arquivar** para mover a seleção para Arquivadas ou **Restaurar** para trazê-la de volta. **Excluir** exige confirmação e remove também subtarefas, comentários e histórico. Para encerrar a seleção, use o X. Trocar de aba ou alterar os filtros também limpa a seleção.
+
+Disponível na demonstração local. Consulte a [implementação da seleção em lote](/arquitetura#selecao-em-lote-na-demo).
+
+## Comentários da tarefa
+
+No painel e na demo, clique em **@** no campo de novo comentário e escolha uma pessoa. O nome entra na posição do cursor ou substitui o trecho selecionado. Continue escrevendo logo após o nome. A menção destaca o nome sem enviar mensagem externa. A demo aceita até 1.000 caracteres. No painel são 5.000 para comentários e respostas e 4.990 para o texto de uma decisão.
+
+Na tarefa ativa, quem participa da esteira pode escolher **Responder** e confirmar em **Responder**. Para corrigir seu texto, escolha **Editar** no menu e confirme em **Salvar**. **Cancelar** ou Esc fecha a edição ou resposta. No painel, use **Atualizar conversa** para buscar novas mensagens. Se o comentário mudou, copie o rascunho e reabra a conversa. Os horários seguem Brasília.
+
+As respostas ficam abaixo do comentário principal, em um único nível, ligadas a ele por uma linha de conversa. Responder a uma resposta mantém a conversa no mesmo comentário principal e sugere a menção a quem escreveu.
+
+Somente quem escreveu um comentário pode editá-lo ou apagá-lo, pelo menu de opções que aparece ao passar o mouse. Um comentário editado mostra a marca (editado), com a data da edição no rótulo. Apagar pede confirmação, remove o texto e mantém o registro "Comentário apagado em" com data e hora; as respostas permanecem visíveis. Responder, editar e apagar geram uma linha em Atividade.
+
+Comentários e respostas aceitam reações com emoji. O botão Reagir mostra reações rápidas e, no +, o catálogo completo com busca e categorias em português. Cada reação mostra o emoji e a contagem; o rótulo informa quem reagiu. Clicar na própria reação a remove. Reações não geram linha em Atividade. Na demonstração, a autoria é o nome do perfil local. Os emoji usam o desenho Apple carregado do CDN jsDelivr, então precisam de conexão para aparecer.
+
+## Critérios de aceite
+
+- Na versão multiusuário, duas pessoas da mesma esteira devem conseguir escolher favoritas diferentes e configurar a mesma aba de forma independente. Ao reabrir a esteira ou trocar de conta no mesmo navegador, cada uma deve recuperar apenas suas preferências. Repetir em outra esteira e conferir que as escolhas anteriores permanecem.
+
+- Conferir três linhas completas com seis campos e adicionar um sétimo. Só a última posição à direita deve ficar livre. Recarregar preserva o valor de Canal e a grade contínua, inclusive com preferências antigas.
+- Habilitar ou desabilitar Links e Arquivos exibe ou oculta suas respectivas etiquetas sem alterar os valores.
+- Habilitar múltiplas categorias ou tags mantém todas as opções preenchidas visíveis.
+- Recarregar mantém a favorita e as preferências individuais. Renomear e excluir uma aba preservam as tarefas e a capa da esteira.
+- Alterar a visibilidade de uma propriedade em Configurações atualiza apenas a visualização ativa.
+- O ícone de filtro, à esquerda do ícone de Configurações (engrenagem), reúne os filtros por oferta e responsável e o agrupamento da Lista por status, oferta ou uma propriedade de tags ou categoria. Cada grupo mostra a contagem e pode ser recolhido.
+- Os custos das ofertas, das tarefas sem oferta e o saldo não atribuído devem somar o total do mês, inclusive com simultaneidade e capacidade excedida.
+- Kanban, Lista, Arquivadas, Ads prontos, detalhes e subtarefas não exibem custo administrativo. O campo também fica fora da ordenação e das configurações de visualização.
+- A Lista mostra os valores atuais da tarefa, incluindo prioridade, datas, tags, pessoas, URLs e arquivos, em linhas compactas.
+- Editar uma célula atualiza o valor no Kanban e no painel da tarefa, com o mesmo histórico de atividade.
+- Clicar no cartão de uma oferta em Ofertas abre a página da oferta, com tarefas, pessoas, lead time e custo administrativo das tarefas vinculadas; os números mudam quando uma tarefa muda de oferta, é arquivada ou concluída.
+- Mover uma tarefa da oferta de fase muda a contagem do dia de hoje em Comportamento nas esteiras: sai do status anterior e entra no novo.
+- Mover um criativo para Validado ou Rejeitado no Tráfego atualiza o funil de criativos e as iniciativas executadas.
+- A tabela Pessoas na oferta soma as tarefas de cada responsável e calcula o lead time médio só das tarefas com início.
+- Uma decisão registrada em uma tarefa aparece no painel Decisões da página da oferta, com link para a tarefa de origem.
+- Comentários de outra pessoa não exibem as opções Editar e Apagar.
+- Um comentário editado exibe (editado); um apagado exibe a data da exclusão sem o texto original.
+- Respostas e reações persistem ao recarregar a página.
+
+Consulte [Engenharia](/arquitetura) para a implementação da demonstração.
+
+## Teste local de acompanhamento do agente
+
+Em desenvolvimento, um teste pontual pode receber o resultado de uma conversa real do agente no Slack. Quando a pessoa confirma a revisão da VSL de exemplo, a tarefa muda para Em revisão e recebe um comentário do Agente DirectScal com as datas da pergunta e da confirmação. O histórico de atividade registra o movimento. O recibo é aplicado uma vez e o estado persiste no navegador. Ver [Arquitetura](/arquitetura) para o mecanismo de teste local.
+
+A evolução desse mecanismo para acompanhamento e atualização de tarefas reais está especificada em [Agente de gestão de projetos](/agente-gestao-projetos).
+
+## Visão geral da operação
+
+Abra **Visão geral** em `/inicio` para acompanhar o mês atual das esteiras às quais você tem acesso. O dono pode salvar a capacidade da empresa para o mês. Apenas o dono consulta os custos. No Tráfego, a primeira passagem por **Em teste** conta uma vez por criativo. Nas esteiras anteriores, **Em produção** tem o mesmo significado. A demonstração em `/demo` utiliza exemplos próprios. Os cartões mostram ofertas e criativos que iniciaram o primeiro teste, percentual de criativos validados entre os decididos, tempo mediano da primeira tarefa de produção até o primeiro teste da oferta e custo administrativo médio das ofertas testadas. O tempo usa a entrada da tarefa na fila e inclui a espera. O custo usa o rateio do mês, sem investimento em mídia. Sem base de cálculo, a tela mostra um traço.
+
+Selecione **Tráfego** ou **Produção** para ver até 14 dias de histórico por fase. Em **Pontos de atenção**, abra a esteira correspondente para revisar testes em análise, peças aguardando teste ou ajustes de copy. O painel mostra responsáveis e sugestões locais. O Slack continua como canal prioritário previsto para o agente de projetos. Esta tela não envia mensagens.
+
+Para conferir, mova um criativo de Em análise para Validado e volte à home. A fila deve diminuir, a taxa deve considerar a decisão e uma fila vazia deve desaparecer. A aba **Operação** abre por padrão. Selecione **Rotinas e ativos de gestão** no topo para consultar a execução das rotinas, as consultas aos ativos e o acompanhamento por liderança. Ao voltar para **Operação**, confira que só os indicadores operacionais, os gráficos das esteiras e os pontos de atenção aparecem. Consulte a [implementação da visão geral](/arquitetura#visao-geral-da-operacao).
+
+### Capacidade de teste
+
+Na Visão geral autenticada, o dono salva o plano mensal da empresa. Reabrir o formulário mostra a última capacidade salva. O painel atualiza o percentual sem exigir recarga.
+
+Na home da demo, abra **Capacidade de teste** para informar quantas ofertas e quantos criativos a equipe consegue começar a testar no mês corrente. Os planos são independentes e ficam neste navegador. Dezembro de 2026 traz um exemplo de 3 ofertas e 16 criativos. São valores fictícios. Deixe um campo vazio para ver apenas o volume daquela categoria.
+
+Os dois primeiros cartões mostram o realizado, o plano e o percentual utilizado. Para avaliar o ritmo, distribua o plano pelos dias corridos do mês e conte apenas os dias encerrados, arredondando o resultado para baixo. Por exemplo, após 21 dias de um mês de 31, o ritmo de 16 criativos pede 10 testes. Com 9, falta iniciar um teste para recuperar o ritmo. O percentual pode passar de 100% quando a equipe supera o plano.
+
+Para conferir, salve capacidades distintas e recarregue. Os volumes devem permanecer iguais. Zeros e frações devem ser recusados. Limpar um plano retira a comparação apenas daquele cartão.
+
+Na Visão geral, voltar de **Em análise** para **Em teste** remove o alerta de análise daquela peça. O primeiro teste continua atribuído ao mês original. A capacidade do mês seguinte precisa de configuração própria. Os alertas **Testes em análise** e **Fila de testes** abrem Tráfego com os criativos em **Em análise** e **Aguardando teste**, respectivamente. **Ajustes em copy** abre Copywriting na etapa **Ajuste**. A esteira mostra apenas tarefas da fila selecionada, mesmo se a aba salva tiver filtros diferentes. Recarregar mantém o recorte. Use o botão com o nome do alerta e o X para recuperar a visualização habitual.
+
+## Conferir vendas fictícias de duas contas
+
+Na demo de **Ads prontos**, abra o painel simulado da Meta e selecione **Performance → Simular conciliação de vendas**. O exemplo independente usa duas contas em reais, um criativo e uma oferta em dezembro de 2026, no fuso de Brasília. Reiniciar o exemplo descarta as vendas e gera novas referências.
+
+Confirme os pedidos 1 e 2. Os R$ 100 de gasto e duas vendas de R$ 150 resultam em CPA de R$ 50 e ROAS de 3. As três compras informadas pela Meta ficam separadas. Um estorno integral reduz a receita para R$ 150. Repetir um pedido ou sincronizar o exemplo de novo preserva o saldo. Sem gasto, o ROAS fica indisponível. Com uma conta revogada, os totais de mídia e as razões ficam indisponíveis. Os pedidos do checkout continuam visíveis.
+
+A venda sem referência entra na contagem sem atribuição. Uma referência de outra empresa é recusada. A futura página do cliente precisará preservar o identificador opaco recebido na URL até o checkout e devolvê-lo com o pedido. O checkout e o mecanismo de repasse ainda precisam ser definidos. Abrir a página não comprova a venda.
+
+Na tabela, confira a publicação, o valor original e a situação de cada pedido. Use **Estornar** ou **Cancelar** na linha de uma venda confirmada. O pedido permanece visível para conferência e sai do saldo correspondente. Repetir a confirmação não reabre a venda.
+
+Por exemplo, com os dois pedidos vinculados e uma referência perdida, o painel mostra R$ 300 vinculados e R$ 150 sem atribuição. Cancelar a venda sem referência zera apenas o segundo saldo. Estornar as duas vendas vinculadas deixa o CPA indisponível e o ROAS em 0,00x para o gasto de R$ 100. As compras informadas pela Meta continuam separadas.
+
+Você pode alternar entre **Publicações** e **Performance** sem perder o exemplo enquanto o painel estiver aberto. O exercício é local e pode ser descartado em **Reiniciar exemplo**.

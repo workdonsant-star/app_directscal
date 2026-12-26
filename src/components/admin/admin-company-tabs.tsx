@@ -16,7 +16,7 @@ export function AdminCompanyTabs({ companyId, active, hasOrganization, showActio
     { key: "overview", label: "Visão geral", href: base },
     { key: "assets", label: "Arquivos", href: `${base}/criacao-dos-ativos` },
     ...(showReport ? [{ key: "report" as const, label: "Diagnósticos", href: `${base}/relatorio` }] : []),
-    ...(showActionPoints ? [{ key: "action-points" as const, label: "Action points", href: `${base}/action-points` }] : []),
+    ...(showActionPoints ? [{ key: "action-points" as const, label: "Rotinas", href: `${base}/action-points` }] : []),
   ];
 
   const nav = (

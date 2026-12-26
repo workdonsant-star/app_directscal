@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { AppTopbar } from "@/components/app-topbar";
 import { AppPage } from "@/components/app-page";
+import { AppPageHeader } from "@/components/app-page-header";
 import {
   DiagnosticForm,
   type DiagnosticFormState,
@@ -272,7 +273,7 @@ export function DiagnosticsWorkspace({
                 setFilter(value as DiagnosticsFilter)
               }
             >
-              {/* Selector compacto na topbar: mesmo padrão de Action Points,
+              {/* Selector compacto na topbar: mesmo padrão de Rotinas,
                   com intervalo menor que o de 32px usado no corpo da página. */}
               <TabsList
                 variant="selector"
@@ -304,6 +305,7 @@ export function DiagnosticsWorkspace({
 
       <AppPage>
         <div className="flex w-full flex-col gap-5">
+          <AppPageHeader title="Coletas" description="Acompanhe as respostas e compartilhe os links dos diagnósticos." />
           {notice && (
             <div className="flex items-center gap-2 rounded-lg bg-card px-3 py-2 text-sm text-foreground">
               <Check className="size-4 text-primary" />

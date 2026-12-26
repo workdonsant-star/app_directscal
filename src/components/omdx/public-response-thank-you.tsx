@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SymbachLogo } from "@/components/symbach-logo";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -15,24 +15,7 @@ export function PublicResponseThankYou() {
       <div className="flex w-full max-w-md flex-col gap-6">
         <header className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <Image
-              src="/directscal-logo.svg"
-              alt="Directscal"
-              width={132}
-              height={28}
-              priority
-              className="dark:hidden"
-              style={{ height: "auto", width: "132px" }}
-            />
-            <Image
-              src="/directscal-logo-dark.svg"
-              alt="Directscal"
-              width={132}
-              height={28}
-              priority
-              className="hidden dark:block"
-              style={{ height: "auto", width: "132px" }}
-            />
+            <SymbachLogo />
           </div>
           <Badge variant="outline">Maturidade</Badge>
         </header>

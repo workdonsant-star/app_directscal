@@ -1,0 +1,780 @@
+import { randomUUID } from "node:crypto";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { PGlite } from "@electric-sql/pglite";
+import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
+import { vector } from "@electric-sql/pglite/vector";
+import { encode } from "next-auth/jwt";
+import { installAssetFolders } from "../unit/asset-folders-database.ts";
+import { installEditorial } from "../unit/editorial-database.ts";
+import { installProjectTest } from "../unit/project-database.ts";
+import { installDigest } from "../unit/digest-database.ts";
+import { installCosts } from "../unit/cost-database.ts";
+
+// Release the Next development server and its compiled routes between suites.
+const rollback = process.argv.includes("--rollback");
+const releaseCheck = rollback || process.argv.includes("--release");
+let refusedLegacyWrites = 0;
+const demoEvolution = process.argv.includes("--demo-evolution");
+const assistantCheck = process.argv.includes("--assistant");
+const accountCheck = assistantCheck || process.argv.includes("--account");
+const journey = process.argv.includes("--journey");
+const accessFallback = rollback || journey && process.argv.includes("--access-fallback");
+const checkedCompanies = new Set();
+let missingSnapshot = false;
+const pipelinesOnly = demoEvolution || accountCheck || journey || process.argv.includes("--pipelines");
+const filter = process.argv.find(value => value.startsWith("--grep=") || value.startsWith("--grep-invert="));
+const acquisitionSuite = process.argv.includes("--acquisition");
+const operationsSuite = process.argv.includes("--core-operations");
+const groups = releaseCheck || acquisitionSuite || operationsSuite || demoEvolution || accountCheck || journey ? [] : pipelinesOnly
+  ? filter ? [] : ["--grep=@biblioteca", "--grep-invert=@biblioteca"]
+  : process.argv.includes("--core") ? ["--acquisition", "--core-operations"] : ["--core", "--pipelines"];
+if (groups.length) {
+  for (const group of groups) {
+    const worker = spawn(process.execPath, [...process.execArgv, process.argv[1], group, ...process.argv.slice(2)], { stdio: "inherit" });
+    const [code] = await once(worker, "exit");
+    if (code !== 0) process.exitCode = 1;
+  }
+  process.exit(process.exitCode ?? 0);
+}
+
+const db = new PGlite({ extensions: { vector, unaccent } });
+const root = mkdtempSync(join(tmpdir(),"symbach-check-"));
+const app = join(root,"app");
+const credentials = randomUUID();
+const secret = randomUUID() + randomUUID();
+const org = randomUUID();
+const secondOrg = randomUUID();
+const guideId = randomUUID();
+const reports = [randomUUID(),randomUUID()];
+const users = ["cliente","admin","superadmin", "cliente", "cliente"].map((role,i) => ({
+  role, organizationId: i === 4 ? secondOrg : org, id: randomUUID(), name: ["Ana Teste","Pedro Teste","Equipe Teste","Bia Teste","Caio Teste"][i], email: "p" + i + "@example.invalid",
+}));
+if (acquisitionSuite) users.push({ role: "superadmin", organizationId: org, id: randomUUID(),
+  name: "Revisão Teste", email: "revisao@example.invalid" });
+const teams = journey ? [org, secondOrg].map((organizationId, index) => {
+  const people = [users[index ? 4 : 0]];
+  for (let n=1; n<=8; n++) {
+    const person = { role:"admin", organizationId, id:randomUUID(),
+      name:"Equipe " + (index ? "B " : "A ") + n, email:"equipe"+index+n+"@example.invalid" };
+    users.push(person);
+    people.push(person);
+  }
+  return people;
+}) : [];
+const sql = file => readFileSync("supabase/migrations/" + file + ".sql","utf8");
+
+async function seed() {
+  const base = sql("20260517000100_production_base_auth");
+  await db.exec("create role anon; create role authenticated; create role service_role bypassrls;" +
+    base.slice(base.indexOf("create schema"),base.indexOf("create table if not exists public.diagnostic_templates")));
+  const acquisition = sql("20260517000400_acquisition_campaign_auth");
+  await db.exec(acquisition.slice(0,acquisition.indexOf("create index")));
+  await db.exec(`alter table public.organizations add column operational_onboarding_required boolean default false;
+    grant select,insert,update on public.acquisition_campaigns,public.acquisition_campaign_fields,public.acquisition_leads,
+      public.organizations,public.organization_members,app_private.user_password_credentials,next_auth.users to service_role;
+    insert into public.acquisition_campaigns(id,module_id,name,source,token,public_path)
+      values('test','module_omdx','Teste Beta','Anúncio fictício','beta-teste','/a/beta-teste');
+    insert into public.acquisition_campaign_fields(campaign_id,id,label,type,required,order_index)
+      values ('test','nome','Nome','text',true,1),('test','email','E-mail','email',true,2),('test','cnpj','CNPJ','text',true,3);`);
+  for (const file of ["20261020152307_isolated_atomic_acquisition","20261223190000_shared_pipelines",
+    "20261223191000_work_items","20261223192000_work_comments","20261223193000_work_attachments",
+    "20261223194000_work_transfers","20261223195000_method_catalog"]) await db.exec(sql(file));
+  await db.query("insert into public.organizations(id,name) values($1,'Empresa Teste'),($2,'Empresa B')",[org,secondOrg]);
+  for (const u of users) {
+    await db.query("insert into next_auth.users(id,name,email) values($1,$2,$3)",[u.id,u.name,u.email]);
+    await db.query("insert into public.organization_members(organization_id,user_id,role) values($1,$2,$3)",[u.organizationId,u.id,u.role]);
+  }
+  if (!releaseCheck) await db.exec(sql("20261225190000_atomic_campaign_editing"));
+  await db.exec(sql("20261223222219_work_overview"));
+  await db.exec(sql("20261223223907_work_portfolio"));
+  await db.exec(sql("20261223225438_read_work_workspace"));
+  await db.exec(sql("20261223231017_work_collaboration"));
+  await db.exec(sql("20261223231437_work_squads"));
+  await db.exec(sql("20261223232452_work_editing"));
+  await db.exec(sql("20261224003856_symbach_ad_status_offer_decisions_shared_fields"));
+  await db.exec(sql("20261224131900_work_schedule"));
+  await db.exec(sql("20261224133043_work_task_links"));
+  await db.exec(sql("20261223223116_company_evolution"));
+  await db.exec(sql("20261224190702_evolution_review_guide"));
+  await installEditorial(db);
+  if (!releaseCheck) await db.exec(sql("20261225230000_evolution_guides"));
+  await db.exec(sql("20261224191548_memory_search"));
+  const { ids } = await installProjectTest(db,org,users[0].id,users[1].id);
+  await db.exec(sql("20261224134041_work_lifecycle"));
+  await db.exec(sql("20261224135104_pipeline_icons"));
+  await db.exec(sql("20261224135837_work_creative_briefs"));
+  await db.exec(sql("20261224142448_work_portfolio_creation"));
+  await db.exec(sql("20261224150602_work_field_groups"));
+  await db.exec(sql("20261224152211_work_card_order"));
+  await db.exec(sql("20261224154032_work_stage_controls"));
+  await db.exec(sql("20261224155547_work_bulk_actions"));
+  await db.exec(sql("20261224161324_work_field_options"));
+  await db.exec(sql("20261224174002_work_file_fields"));
+  await db.exec(sql("20261224175018_work_ad_views"));
+  await db.exec(sql("20261224181239_work_group_visibility"));
+  await db.exec(sql("20261224182303_work_appearance"));
+  await db.exec(sql("20261224210209_work_creative_inheritance"));
+  if (releaseCheck) {
+    const { checkRelease } = await import("./release-database.mjs");
+    return checkRelease(db, sql, org, secondOrg, users[0].id, users[2].id, ids[0]);
+  }
+  if (process.argv.includes("--pipelines")) {
+    // Apenas o banco descartável conhece este nome reservado para simular falha após gravar os bytes.
+    await db.exec(`create function pg_temp.reject_test_attachment() returns trigger language plpgsql as $$
+      begin raise exception 'Falha de gravação simulada'; end $$;
+      create trigger reject_test_attachment after insert on app_private.work_attachments
+        for each row when (new.filename = 'falha-apos-inserir.txt')
+        execute function pg_temp.reject_test_attachment();`);
+  }
+  await db.exec(sql("20261224210511_work_mother_offers"));
+  await db.exec(sql("20261225150000_initiative_projects"));
+  await db.exec(sql("20261225155538_company_agent_profiles"));
+  await db.exec(sql("20261225160647_project_contact_schedules"));
+  const grants = await db.query(`select
+    has_function_privilege('anon','app_private.agent_profiles(uuid,uuid,jsonb)','execute')
+    or has_function_privilege('authenticated','app_private.agent_profiles(uuid,uuid,jsonb)','execute')
+    or has_table_privilege('anon','app_private.company_agent_profiles','select,insert,update,delete')
+    or has_table_privilege('authenticated','app_private.company_agent_profiles','select,insert,update,delete')
+    or has_table_privilege('service_role','app_private.company_agent_profiles','delete')
+    or not (select relrowsecurity from pg_class where oid='app_private.company_agent_profiles'::regclass)
+    as unsafe`);
+  if (grants.rows[0].unsafe) throw new Error("Acesso direto ao catálogo de agentes");
+  const allowed = await db.query(`select has_function_privilege('anon','app_private.delete_work_tree(uuid,uuid,uuid,uuid,int)','execute')
+    or has_function_privilege('authenticated','app_private.delete_work_tree(uuid,uuid,uuid,uuid,int)','execute')
+    or has_table_privilege('service_role','app_private.work_items','delete')
+    or has_table_privilege('service_role','app_private.work_pipelines','delete') as direct`);
+  if (allowed.rows[0].direct) throw new Error("Exclusão direta indevida");
+  await installDigest(db,org,users[0].id,ids[1]);
+  if (journey) {
+    await db.query(`insert into app_private.manual_action_point_followups
+      values(gen_random_uuid(),$1,gen_random_uuid(),'Conferência da equipe B','2026-12-21')`,[secondOrg]);
+    await db.query(`insert into app_private.manual_action_point_reports
+      select gen_random_uuid(),organization_id,id,'parcial','2026-12-23T10:00:00Z','Amostra reservada'
+      from app_private.manual_action_point_followups where organization_id=$1`,[secondOrg]);
+  }
+  await installCosts(db,org,users[0].id,ids[0],true);
+  const importMeeting = () => db.query(`insert into app_private.meet_transcripts(organization_id,user_id,source,title,started_at,minutes,content,participants)
+    values($1,$2,'meet-a','Entrevista de Vídeo',now(),15,$3,array['Luísa Teste','Bruno Teste']) on conflict (organization_id,user_id,source) do nothing returning source`,[org,users[0].id,
+    "Participante: Minha etapa é editar vídeo. Recebo roteiro. Entrego arquivo. Hoje levo 15 minutos. Faço 20 vezes por mês. 2 devoluções por mês."]);
+  const firstImport = await importMeeting();
+  const repeatedImport = await importMeeting();
+  if (firstImport.rows.length !== 1 || repeatedImport.rows.length !== 0)
+    throw new Error("A origem da reunião deve ser única por empresa e dono.");
+  await installAssetFolders(db);
+  if (pipelinesOnly) {
+    const search = sql("20261001120000_management_asset_editorial_agent");
+    await db.exec(search.slice(0, search.indexOf("-- Estado editorial")) +
+      search.slice(search.indexOf("-- Trechos:"), search.indexOf("create index if not exists management_asset_chunks_embedding_idx")) +
+      search.slice(search.indexOf("create or replace function public.search_management_asset_chunks_for_organization"),
+        search.indexOf("comment on function public.search_management_asset_chunks_for_organization")));
+    const publish = sql("20261029210000_direct_management_asset_publishing");
+    await db.exec(publish.slice(publish.indexOf("-- A edição do dono")));
+    await db.query(`insert into public.customer_documents(id,organization_id,kind,category_key,title,file_name,storage_path,mime_type,byte_size)
+      values($2,$1,'asset','cultura','Guia da equipe','guia.pdf','teste/guia.pdf','application/pdf',512),
+            (gen_random_uuid(),$1,'asset','cultura','Modelo de pauta','pauta.docx','teste/pauta.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document',128)`,[org,guideId]);
+    const samples = [[org,"Conferir roteiro"],[org,"Conferir edição"]];
+    if (journey) samples.push([secondOrg,"Manual da equipe B"]);
+    for (const [company,title] of samples) {
+      const id = randomUUID();
+      const version = randomUUID();
+      const content = company===org ? "Ler a proposta original." : "Consultar manual da equipe B.";
+      await db.query("insert into public.management_assets(id,organization_id,type,title,category) values($1,$2,'sop',$3,'Comunicação')",[id,company,title]);
+      await db.query(`insert into public.management_asset_versions(id,asset_id,organization_id,version_number,content_format,content,summary)
+        values($1,$2,$3,'1','json',$4,'Revisar a entrega antes de enviar')`,[version,id,company,
+        JSON.stringify({type:"doc",content:[
+          ...(assistantCheck ? [
+            {type:"heading",attrs:{level:2},content:[{type:"text",text:"Procedimentos"}]},
+            {type:"heading",attrs:{level:3},content:[{type:"text",text:"Conferência"}]},
+          ] : []),
+          {type:"paragraph",content:[{type:"text",text:content}]},
+        ]})]);
+      await db.query("select app_private.publish_management_asset_version($1,$2,$3)",[users[2].id,version,
+        JSON.stringify([{heading_path:assistantCheck ? "Procedimentos › Conferência" : title,content,token_count:5}])]);
+    }
+  }
+  if (accountCheck) {
+    const policy = sql("20261020133341_routine_contact_scheduler");
+    await db.exec(policy.slice(policy.indexOf("create function app_private.save_routine_contact_policy"),policy.indexOf("create function app_private.get_routine_contact_schedule")));
+    await db.exec("grant execute on function app_private.get_routine_contact_policy(uuid,uuid),app_private.save_routine_contact_policy(uuid,uuid,jsonb) to service_role");
+    await db.query("insert into public.organization_sectors select gen_random_uuid(),$1,true from generate_series(1,4)",[secondOrg]);
+    await db.exec(sql("20261101165000_agent_provider_connections"));
+    await db.exec(sql("20261225220000_ai_catalog"));
+    await db.exec(sql("20261104203000_admin_company_action_points"));
+    const schedule = sql("20261105145200_scheduled_manual_action_points");
+    await db.exec(schedule.slice(0,schedule.indexOf("alter table app_private.manual_action_point_followups")));
+    const profiles = sql("20261009130800_shared_person_profiles");
+    await db.exec(`alter table public.organization_people add column if not exists name text,
+      add column if not exists avatar_url text, add column if not exists position text;
+      grant update(position) on public.organization_people to service_role;
+      grant update(name,avatar_url) on public.organization_people to service_role;` +
+      profiles.slice(0, profiles.indexOf("insert into public.specialists")));
+    for(const u of [users[0],users[4]]) {
+      await db.query(`insert into public.acquisition_leads(module_id,campaign_id,user_id,organization_id,name,email,
+        company_name,field_values,status) values('module_omdx','test',$1,$2,$3,$4,$5,$6,'account_created')`,
+        [u.id,u.organizationId,u.name,u.email,u===users[0]?"Oficina Alfa":"Oficina Beta",
+          JSON.stringify({nome_fantasia:u===users[0]?"Oficina Alfa":"Oficina Beta",desafios:"Preservar exemplo"})]);
+    }
+    await db.query(`insert into public.organization_people(id,organization_id,auth_user_id,status,position)
+      values(gen_random_uuid(),$1,$2,'ativo','Gerente')`,[org,users[1].id]);
+    await db.exec(base.slice(base.indexOf("create table if not exists public.diagnostic_templates"),base.indexOf("create or replace function app_private.touch_updated_at")) + base.slice(base.indexOf("insert into public.diagnostic_templates")));
+    await db.exec(sql("20260517000600_anonymous_omdx_responses"));
+    await db.exec(sql("20261019154336_atomic_anonymous_responses"));
+    await db.exec(`alter table public.diagnostic_share_links add column sector_id uuid;
+      alter table public.diagnostics add column created_by_user_id uuid;
+      grant select on public.diagnostic_templates,public.dimensions,public.likert_scale_points,public.questions to service_role;
+      grant select,update on public.diagnostics,public.diagnostic_share_links to service_role;
+      grant select,insert,update on public.response_sessions,public.likert_answers to service_role;`);
+    const deliveries = sql("20260904150800_admin_delivery_publication");
+    await db.exec(deliveries.slice(0,deliveries.indexOf("drop trigger")));
+    await db.exec("grant select,insert,update on public.admin_deliveries to service_role");
+    await db.exec(sql("20261019132443_delivery_revision_snapshots"));
+    await db.exec(sql("20261019155929_organization_specialist_assignment"));
+    await db.exec(`insert into public.specialists(id,name,email,title,location,created_at)
+      values('especialista-teste','Especialista Teste','especialista@example.invalid','Consultoria','Brasil','2026-12-01')`);
+    await db.query("select app_private.assign_organization_specialist($1,$2,'especialista-teste',null)",[secondOrg,users[2].id]);
+    await db.exec(sql("20260606000100_omdx_question_aggregates_rpc"));
+    for (const [company,tag] of [[org,"A"],[secondOrg,"B"]]) {
+      const report = reports[company===org?0:1];
+      await db.query(`insert into public.diagnostics(id,organization_id,template_id,name,status,activated_at,closed_at,general_score)
+        select $1,$2,id,$3,'encerrado',now()-interval '10 days',now(),4 from public.diagnostic_templates`,[report,company,"Diagnóstico final "+tag]);
+      for (const group of ["fundador","lideranca","operacao"]) {
+        const link=randomUUID();
+        await db.query("insert into public.diagnostic_share_links(id,diagnostic_id,group_id,token) values($1,$2,$3,$4)",[link,report,group,randomUUID()]);
+        await db.query(`insert into public.response_sessions(diagnostic_id,group_id,share_link_id,status,submitted_at)
+          select $1,$2,$3,'concluido',now() from generate_series(1,3)`,[report,group,link]);
+      }
+      await db.query(`insert into public.likert_answers(response_session_id,question_id,value)
+        select s.id,q.id,4 from public.response_sessions s cross join public.questions q where s.diagnostic_id=$1`,[report]);
+      for (const expired of [false,true]) {
+        const id = randomUUID();
+        await db.query(`insert into public.diagnostics(id,organization_id,template_id,name,status,activated_at)
+          select $1,$2,id,$3,'ativo',now() from public.diagnostic_templates`,[id,company,"Pesquisa "+tag+(expired?" antiga":"")]);
+        for (const group of ["fundador","lideranca","operacao"]) {
+          await db.query(`insert into public.diagnostic_share_links(diagnostic_id,group_id,token,expires_at)
+            values($1,$2,$3,$4)`,[id,group,"coleta-"+tag+"-"+group+(expired?"-expirada":""),expired?"2020-01-01":null]);
+        }
+      }
+    }
+  }
+  if (journey) {
+    await db.exec(`
+      create table if not exists public.account_profiles(user_id uuid primary key,name text,avatar_url text);
+      create table if not exists public.organization_module_access(organization_id uuid,module_id text,enabled boolean);
+      create table if not exists app_private.client_onboarding_completions(organization_id uuid primary key);
+      grant select on public.account_profiles,public.organization_module_access,app_private.client_onboarding_completions to service_role;
+      create or replace function app_private.get_user_session_version(p_user_id uuid) returns text language sql as $$select 'initial'::text$$;
+    `);
+    await db.query("insert into app_private.client_onboarding_completions(organization_id) values ($1),($2)",[org,secondOrg]);
+    if (!accessFallback) await db.exec(sql("20261102230000_user_access_snapshot"));
+  }
+  if (assistantCheck) {
+    const { installAssistant } = await import("./assistant-database.mjs");
+    await installAssistant(db,sql,org,users[0].id);
+  }
+  await db.exec("set role service_role");
+}
+
+const tables = new Map(Object.entries({ acquisition_campaigns: "public.acquisition_campaigns",
+  acquisition_campaign_fields: "public.acquisition_campaign_fields", users: "next_auth.users",
+  user_password_credentials: "app_private.user_password_credentials", acquisition_leads: "public.acquisition_leads",
+  organizations: "public.organizations", organization_members: "public.organization_members" }));
+const operations = new Set(["get_routine_contact_policy","save_routine_contact_policy","admin_ai_catalog","change_agent_connection","assign_organization_specialist","get_organization_operations","agent_profiles","save_admin_delivery_revision","get_admin_delivery_draft","submit_anonymous_likert_response","initiative_projects","save_management_asset_category","delete_management_asset_category","management_asset_category_document_count","save_asset_navigation_preferences","read_work_cover","read_editing_workspace","configure_work_pipeline","save_work_naming","work_files","work_collaboration",
+  "read_work_items","write_editing_items","process_workspace","method_catalog","editorial_generation","management_digest","digest_release","memory_search",
+  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
+
+// A fronteira simulada é o transporte PostgREST. As funções SQL executam no PostgreSQL descartável.
+async function respond(req) {
+  const url = new URL(req.url,"http://localhost");
+  if (url.pathname.startsWith("/registro/")) return { cnpj: "12345678000195", razao_social: "Empresa Fictícia" };
+  if (accountCheck && req.headers.authorization === "Bearer chave-ficticia-local") {
+    if (url.pathname === "/mock-ai/v1/models/modelo-local") return { id:"modelo-local" };
+    if (url.pathname === "/mock-ai/v1/responses") {
+      let raw = "";
+      for await (const part of req) raw += part;
+      const body = JSON.parse(raw);
+      if (body.model !== "modelo-local" || body.store !== false || !body.input.includes("marcador de teste")) throw new Error("Teste inválido");
+      return {status:"completed",output:[{content:[{type:"output_text",text:JSON.stringify({
+        status:"answered",answer:"Azul.",sources:["S1"],confidence:"alta"
+      })}]}]};
+    }
+  }
+  if (accountCheck && url.pathname === "/slack/users.info" && req.headers.authorization === "Bearer directory-test")
+    return { ok: true, user: { id: "UACTIVE", real_name: "Liderança fictícia" } };
+  if (url.pathname === "/slack/users.list" && req.headers.authorization === "Bearer directory-test") {
+    return { ok: true, members: [
+      { id: "UACTIVE", real_name: "Liderança fictícia" },
+      { id: "UINACTIVE", real_name: "Pessoa inativa", deleted: true },
+    ] };
+  }
+  if (req.headers.apikey !== credentials) throw new Error("Serviço local inválido");
+  const key = url.pathname.split("/").pop();
+  const scope = url.searchParams.get("organization_id");
+  const company = [org,secondOrg].find(id=>scope==="eq."+id || scope==="in.("+id+")");
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  const args = JSON.parse(body || "{}");
+  if (assistantCheck && ["asset_question_audits","asset_answer_feedback","search_management_asset_chunks_for_organization"].includes(key)) {
+    const { assistantRequest } = await import("./assistant-database.mjs");
+    return assistantRequest(db,key,req.method,url.searchParams,args);
+  }
+  if (rollback && key === "acquisition_campaigns" && req.method === "POST" &&
+      url.searchParams.get("on_conflict")==="id" && args.id==="test") {
+    try {
+      await db.query(`insert into public.acquisition_campaigns(id,module_id,name,public_path,source,status,token,visits)
+        values($1,$2,$3,$4,$5,$6,$7,$8) on conflict(id) do update set name=excluded.name,visits=excluded.visits`,
+        [args.id,args.module_id,args.name,args.public_path,args.source,args.status,args.token,args.visits]);
+    } catch (error) {
+      if (error.code==="25006") refusedLegacyWrites++;
+      throw error;
+    }
+    throw new Error("Gravação antiga indevida");
+  }
+  if ((accountCheck || rollback) && key === "agent_provider_connections" && req.method === "GET")
+    return (await db.query("select * from app_private.agent_provider_connections")).rows;
+  if (accountCheck && [org,secondOrg].includes(args.p_organization_id) && args.p_actor_user_id === users[2].id) {
+    if (key === "get_admin_adherence_workspace") {
+      const { rows } = await db.query("select id from public.organization_sectors where organization_id=$1 and active order by id",[args.p_organization_id]);
+      const sectors = rows.map(({id}, i) => ({id, name:["Operação","Tecnologia","Qualidade","Comercial"][i]}));
+      return {companyName:"Oficina",actions:[],questions:[],assets:[],sectors,rules:[],events:[]};
+    }
+    if (key === "get_admin_routine_cycles") return {rules:[],cycles:[],facts:[],proposals:[],reviews:[],contacts:[]};
+    if (key === "get_routine_result_baselines") return [];
+  }
+  if ((accountCheck || rollback) && key === "management_assets" && company &&
+      url.searchParams.get("select")==="id,title,current_published_version_id,status,archived_at")
+    return (await db.query("select id,title,current_published_version_id,status,archived_at from public.management_assets where organization_id=$1",[company])).rows;
+  if (rollback && req.method === "GET" && company && key === "manual_action_point_followups")
+    return (await db.query("select id,action_point_id,status,created_at from app_private.manual_action_point_followups where organization_id=$1 order by created_at desc",[company])).rows;
+  if (rollback && req.method === "GET" && company && key === "manual_action_point_reports")
+    return (await db.query("select followup_id,status,summary,evidence,registered_at,confirmed_at from app_private.manual_action_point_reports where organization_id=$1 order by registered_at desc",[company])).rows;
+  if ((accountCheck || rollback) && key === "admin_company_action_points") {
+    const eq = name => url.searchParams.get(name)?.replace(/^eq\./,"") ?? null;
+    if (company && req.method === "GET")
+      return (await db.query("select to_jsonb(p) data from app_private.admin_company_action_points p where organization_id=$1 and ($2::uuid is null or id=$2)",[company,eq("id")])).rows.map(r=>r.data);
+    if (req.method === "POST" && args.organization_id===org) {
+      await db.query(`insert into app_private.admin_company_action_points
+        select p.* from jsonb_populate_record(null::app_private.admin_company_action_points,
+          $1::jsonb || jsonb_build_object('created_at',now(),'updated_at',now())) p`,[JSON.stringify(args)]);
+      return [];
+    }
+    if (company && req.method === "PATCH")
+      return (await db.query(`update app_private.admin_company_action_points set title=$1,updated_at=$2
+        where organization_id=$3 and id=$4 and updated_at=$5 returning id`,
+        [args.title,args.updated_at,company,eq("id"),eq("updated_at")])).rows;
+  }
+  if (accountCheck && key==="acquisition_leads" && req.method==="PATCH" && company && url.searchParams.get("id")?.startsWith("eq.")) {
+    const updated=await db.query(`update public.acquisition_leads set field_values=$1,company_size=$2,role=$3
+      where id=$4 and organization_id=$5 returning id`,
+      [JSON.stringify(args.field_values),args.company_size,args.role,url.searchParams.get("id").slice(3),company]);
+    if (updated.rows.length!==1) throw new Error("Cadastro sem empresa correspondente");
+    return null;
+  }
+  if (accountCheck && key==="organization_people" && url.searchParams.get("auth_user_id")?.startsWith("eq.")) {
+    const actor=url.searchParams.get("auth_user_id").slice(3);
+    if (!company || url.searchParams.get("status") !== "eq.ativo") throw new Error("Falta vínculo ativo da posição");
+    if (req.method==="PATCH") return (await db.query("update public.organization_people set position=$1 where auth_user_id=$2 and organization_id=$3 and status='ativo' returning id",[args.position,actor,company])).rows[0];
+    if (req.method==="GET") return (await db.query("select position from public.organization_people where auth_user_id=$1 and organization_id=$2 and status='ativo'",[actor,company])).rows;
+  }
+  if (rollback && key === "client_onboarding_completions" && company && req.method === "GET") return [];
+  if (accessFallback && !rollback && req.method === "GET" && company) {
+    if (key === "organization_module_access" && url.searchParams.get("select")==="organization_id,module_id,enabled") {
+      checkedCompanies.add(company);
+      return (await db.query("select * from public.organization_module_access where organization_id=$1",[company])).rows;
+    }
+    if (key === "client_onboarding_completions")
+      return (await db.query("select organization_id from app_private.client_onboarding_completions where organization_id=$1",[company])).rows;
+  }
+  if (accountCheck && key==="account_profiles") {
+    if (req.method==="POST" && req.headers.prefer?.includes("resolution=merge-duplicates"))
+      return (await db.query(`insert into public.account_profiles(user_id,name,avatar_url,updated_at) values($1,$2,$3,$4)
+        on conflict(user_id) do update set name=excluded.name,avatar_url=excluded.avatar_url,updated_at=excluded.updated_at
+        returning name,avatar_url`, [args.user_id,args.name,args.avatar_url,args.updated_at])).rows[0];
+    const filter=url.searchParams.get("user_id");
+    if (req.method==="GET" && filter?.startsWith("eq."))
+      return (await db.query("select name,avatar_url from public.account_profiles where user_id=$1",[filter.slice(3)])).rows;
+    if (req.method==="GET" && filter?.startsWith("in.("))
+      return (await db.query("select user_id,name,avatar_url from public.account_profiles where user_id=any($1::uuid[])",[filter.slice(4,-1).split(",")])).rows;
+    throw new Error("Operação de perfil sem conta definida");
+  }
+  if (accountCheck && key==="omdx_question_aggregates")
+    return (await db.query("select * from public.omdx_question_aggregates($1::uuid[])",[args.diagnostic_ids])).rows.map(
+      row=>Object.fromEntries(Object.entries(row).map(([k,v])=>[k,typeof v==="bigint"?Number(v):v])));
+  if (accountCheck && req.method==="GET") {
+    const params = url.searchParams;
+    const eq = name => params.get(name)?.replace(/^eq\./,"");
+    const ids = name => params.get(name)?.slice(4,-1).split(",");
+    if (key==="organization_members" && company && params.get("select")==="role" && params.has("user_id"))
+      return (await db.query("select role from public.organization_members where organization_id=$1 and user_id=$2",[company,eq("user_id")])).rows;
+    if (key==="admin_deliveries") return params.has("diagnostic_id")
+      ? (await db.query("select * from public.admin_deliveries where diagnostic_id=any($1::uuid[])",[ids("diagnostic_id")])).rows
+      : (await db.query("select specialist_id,organization_id,status from public.admin_deliveries")).rows;
+    if (key==="organization_specialist_assignments" && company)
+      return (await db.query("select specialist_id,updated_at from app_private.organization_specialist_assignments where organization_id=$1",[company])).rows;
+    if (key==="specialists")
+      return (await db.query("select * from public.specialists where $1::text is null or id=$1",[eq("id") ?? null])).rows;
+    if (key==="diagnostic_templates") return (await db.query("select * from public.diagnostic_templates where slug=$1",[eq("slug")])).rows[0];
+    if (key==="dimensions") return (await db.query("select * from public.dimensions order by number")).rows;
+    if (key==="questions" || key==="likert_scale_points")
+      return (await db.query("select * from public."+key+" where template_id=$1 order by "+(key==="questions"?"order_index":"value"),[eq("template_id")])).rows;
+    if (key==="diagnostic_share_links") return params.has("token")
+      ? (await db.query("select * from public.diagnostic_share_links where token=$1",[eq("token")])).rows
+      : (await db.query("select * from public.diagnostic_share_links where diagnostic_id=any($1::uuid[])",[ids("diagnostic_id")])).rows;
+    if (key==="diagnostics" && !params.has("organization_id") && !params.has("id") && eq("status")==="encerrado")
+      return (await db.query("select *, general_score::float8 as general_score from public.diagnostics where status='encerrado' order by closed_at desc")).rows;
+    if (key==="diagnostics") return company
+      ? (await db.query("select *, general_score::float8 as general_score from public.diagnostics where organization_id=$1 and ($2::uuid is null or id=$2)",[company,eq("id")??null])).rows
+      : (await db.query("select *, general_score::float8 as general_score from public.diagnostics where id=$1",[eq("id")])).rows;
+    if (key==="organizations" && params.get("id")?.startsWith("in.("))
+      return (await db.query("select * from public.organizations where id=any($1::uuid[])",[ids("id")])).rows;
+    if (key==="diagnostic_sector_scopes") return [];
+    if (key==="response_sessions") return (await db.query("select * from public.response_sessions where diagnostic_id=any($1::uuid[]) and status='concluido'",[ids("diagnostic_id")])).rows;
+    if (key==="likert_answers") return (await db.query("select * from public.likert_answers where response_session_id=any($1::uuid[])",[ids("response_session_id")])).rows;
+  }
+  if (req.method === "GET" && key === "slack_installations")
+    return url.searchParams.get("organization_id") === "eq." + org && pipelinesOnly
+      ? [{ team_id: "TLOCAL", bot_token: "directory-test" }] : [];
+  if (req.method === "GET" && ["account_profiles","specialists","admin_deliveries"].includes(key)) return [];
+  if (req.method === "GET" && key === "organization_asset_navigation" && company)
+    return (await db.query("select preferences from public.organization_asset_navigation where organization_id=$1",[company])).rows;
+  if (accountCheck && key === "customer_documents") {
+    const id = url.searchParams.get("id")?.replace(/^eq\./,"");
+    if (req.method === "GET" && id)
+      return (await db.query("select * from public.customer_documents where id=$1",[id])).rows;
+    if (req.method === "POST" && args.kind === "report" && [org,secondOrg].includes(args.organization_id) &&
+        args.created_by === users[2].id && storage.has(args.storage_path)) {
+      return (await db.query(`insert into public.customer_documents
+        (id,organization_id,kind,category_key,title,file_name,storage_path,mime_type,byte_size,created_by)
+        values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
+        [args.id,args.organization_id,args.kind,args.category_key,args.title,args.file_name,args.storage_path,
+          args.mime_type,args.byte_size,args.created_by])).rows[0];
+    }
+    if (req.method === "DELETE" && company && id) {
+      await db.query("delete from public.customer_documents where id=$1 and organization_id=$2",[id,company]);
+      return null;
+    }
+  }
+  if (req.method === "GET" && key === "customer_documents" && url.searchParams.get("id") === "eq." + guideId)
+    return (await db.query("select * from public.customer_documents where id=$1",[guideId])).rows;
+  if (req.method === "GET" && key === "customer_documents" && company)
+    return (await db.query("select * from public.customer_documents where organization_id=$1 and ($2::text is null or kind=$2)",[company,url.searchParams.get("kind")?.replace(/^eq\./,"") ?? null])).rows;
+  if (req.method === "GET" && ["diagnostics","organization_sectors","organization_sector_memberships","leadership_invitations","organization_people","organization_sector_slack_leaders",
+    "operational_members","asset_question_audits","manual_action_point_followups","manual_action_point_reports",
+    "admin_company_action_points"].includes(key)) return [];
+  if (acquisitionSuite) {
+    if (key === "organizations" && req.method === "GET" && url.searchParams.get("id")?.startsWith("in.(")) {
+      const ids = url.searchParams.get("id").slice(4,-1).split(",");
+      return (await db.query("select id,name from public.organizations where id=any($1::uuid[])", [ids])).rows;
+    }
+    const freshCompany = key === "get_verified_slack_identities" ? args.p_organization_id
+      : key === "management_assets" && req.method === "GET" && scope?.match(/^in\.\(([a-f0-9-]{36})\)$/)?.[1];
+    if (freshCompany && (await db.query("select 1 from public.acquisition_leads where organization_id=$1", [freshCompany])).rows.length)
+      return [];
+  }
+  if (key === "get_verified_slack_identities" && (args.p_organization_id === org || (accountCheck && args.p_organization_id === secondOrg))) return [];
+  if (accountCheck && req.method === "GET" && key === "organization_members" &&
+      url.searchParams.get("role") === "eq.superadmin" && url.searchParams.has("user_id"))
+    return (await db.query("select id from public.organization_members where role='superadmin' and user_id=$1",
+      [url.searchParams.get("user_id").slice(3)])).rows;
+  if (accountCheck && req.method === "GET" && key === "slack_delivery_jobs" && company) return [];
+  if ((!pipelinesOnly || accountCheck) && req.method === "GET") {
+    const params = url.searchParams;
+    if (key==="organization_module_access") return [];
+    if (key==="organizations" && params.has("or"))
+      return (await db.query("select id,name,employee_count,created_at,updated_at from public.organizations order by name")).rows;
+    if (key==="organization_members" && params.get("role")==="eq.cliente")
+      return (await db.query("select organization_id,user_id from public.organization_members where role='cliente'")).rows;
+    if (key==="users" && params.get("id")?.startsWith("in.("))
+      return (await db.query("select id,name,email from next_auth.users where id=any($1::uuid[])",[params.get("id").slice(4,-1).split(",")])).rows;
+    if (key==="acquisition_campaigns" && params.has("order"))
+      return (await db.query("select to_jsonb(c) as data from public.acquisition_campaigns c order by updated_at desc")).rows.map(row => row.data);
+    if (key==="acquisition_campaign_fields" && params.get("campaign_id")?.startsWith("in.("))
+      return (await db.query("select * from public.acquisition_campaign_fields where campaign_id=any($1::text[]) order by order_index",[params.get("campaign_id").slice(4,-1).split(",")])).rows;
+    if (key==="acquisition_leads" && params.has("order"))
+      return (await db.query("select * from public.acquisition_leads order by created_at desc")).rows;
+  }
+  if (key === "organizations" && (!url.searchParams.has("id") || url.searchParams.get("id").startsWith("in.")))
+    return (await db.query("select id,name from public.organizations where id=$1",[org])).rows;
+  if (key === "management_assets") {
+    const id = url.searchParams.get("id")?.replace(/^eq\./,"");
+    if (req.method === "PATCH" && id && args.status === "arquivado" && args.archived_at) {
+      await db.query("update public.management_assets set status='arquivado',archived_at=$1 where id=$2 and organization_id=$3",
+        [args.archived_at,id,org]);
+      return null;
+    }
+    if (id && !url.searchParams.has("status")) return (await db.query("select to_jsonb(a) as data from public.management_assets a where id=$1 and organization_id=$2",[id,org])).rows[0]?.data;
+    if (url.searchParams.get("organization_id") === "in.(" + org + ")" &&
+        url.searchParams.get("select") === "id,organization_id,title,status,archived_at,current_published_version_id")
+      return (await db.query("select id,organization_id,title,status,archived_at,current_published_version_id from public.management_assets where organization_id=$1",[org])).rows;
+    if (!company || url.searchParams.get("status") !== "eq.publicado") throw new Error("Filtro de publicação ausente");
+    return (await db.query(`select a.*,to_jsonb(v) as current_version from public.management_assets a
+      join public.management_asset_versions v on v.id=a.current_published_version_id
+      where a.organization_id=$1 and a.status='publicado' and a.archived_at is null
+      and ($2::uuid is null or a.id=$2) and ($3::text is null or a.type::text=$3)`,[company,id ?? null,url.searchParams.get("type")?.replace(/^eq\./,"") ?? null])).rows;
+  }
+  if (key === "management_asset_versions") {
+    if (req.method === "POST" && args.organization_id === org && args.review_status === "rascunho")
+      return (await db.query(`insert into public.management_asset_versions
+        (asset_id,organization_id,version_number,content_format,content,summary,created_by_user_id,last_edited_by_user_id,review_status)
+        values($1,$2,$3,'json',$4,$5,$6,$7,'rascunho') returning *`,
+        [args.asset_id,org,args.version_number,JSON.stringify(args.content),args.summary,args.created_by_user_id,args.last_edited_by_user_id])).rows[0];
+    const id = url.searchParams.get("asset_id")?.replace(/^eq\./,"");
+    return (await db.query("select to_jsonb(v) as data from public.management_asset_versions v where asset_id=$1 and organization_id=$2",[id,org])).rows.map(r => r.data);
+  }
+  if (tables.has(key)) {
+    const field = ["token","campaign_id","user_id","organization_id","id","email"].find(k => url.searchParams.has(k));
+    if (!field) throw new Error("Filtro ausente");
+    const value = url.searchParams.get(field).replace(/^(eq|ilike)\./,"");
+    const { rows } = await db.query("select * from " + tables.get(key) + " where " + field + "=$1",[value]);
+    return req.headers.accept?.includes("vnd.pgrst.object") ? rows[0] : rows;
+  }
+  if (key === "get_user_session_version") return "initial";
+  if (key === "get_user_access_snapshot") {
+    if (accessFallback) {
+      missingSnapshot = true;
+      throw Object.assign(new Error("RPC ausente"),{code:"PGRST202"});
+    }
+    if (journey) {
+      const { rows } = await db.query("select app_private.get_user_access_snapshot($1) as snapshot",[args.p_user_id]);
+      checkedCompanies.add(rows[0].snapshot.organization?.id);
+      return rows[0].snapshot;
+    }
+    const [user] = (await db.query("select id,name,image,email from next_auth.users where id=$1",[args.p_user_id])).rows;
+    if (!user) return null;
+    const memberships = (await db.query("select role,organization_id from public.organization_members where user_id=$1",[user.id])).rows;
+    const [organization] = (await db.query("select id,name,employee_count from public.organizations where id=$1",[memberships[0].organization_id])).rows;
+    const profile = accountCheck ? (await db.query("select name,avatar_url from public.account_profiles where user_id=$1",[user.id])).rows[0] : null;
+    return { session_version: "initial", user, memberships, organization, profile: profile ?? null, module_access: [], onboarding_completed: true, slack_connected: false };
+  }
+  if (["read_work_items","read_editing_workspace"].includes(key) && (req.headers["x-symbach-work"]!=="2" || req.headers["x-symbach-dates"]!=="1" || req.headers["x-symbach-links"]!=="1" || req.headers["x-symbach-icons"]!=="1" || req.headers["x-symbach-briefs"]!=="1" || req.headers["x-symbach-appearance"]!=="1" || req.headers["x-symbach-group-visibility"]!=="1" || req.headers["x-symbach-ad-views"]!=="1" || req.headers["x-symbach-files"]!=="1" || req.headers["x-symbach-options"]!=="1" || req.headers["x-symbach-stages"]!=="1" || req.headers["x-symbach-order"]!=="1" || req.headers["x-symbach-groups"]!=="1"))
+    throw new Error("Versão de leitura ausente");
+  if (!operations.has(key)) throw new Error("Operação não prevista");
+  const params = Object.entries(args);
+  if (params.some(([name]) => !/^p_[a-z_]+$/.test(name))) throw new Error("Parâmetro inválido");
+  const call = params.map(([name],i) => name + " => $" + (i+1)).join(",");
+  const values = params.map(([name,v]) => v !== null && ["p_versions","p_sealed_key","p_answers","p_input","p_commands","p_chunks","p_content","p_changes","p_preferences"].includes(name) ? JSON.stringify(v) : v);
+  const { rows } = await db.query("select app_private." + key + "(" + call + ") as data",values);
+  return rows[0].data;
+}
+
+const storage = new Map();
+const api = createServer(async (req,res) => {
+  res.setHeader("content-type","application/json");
+  try {
+    const bucket = "/storage/v1/object/customer-documents";
+    if (accountCheck && req.headers.apikey === credentials && req.url.startsWith(bucket)) {
+      const path = req.url.slice(bucket.length + 1).split("?")[0];
+      if (req.method === "POST" && [org,secondOrg].includes(path.split("/")[0]) && path.endsWith(".pdf")) {
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const form = await new Response(Buffer.concat(chunks),{headers:{"content-type":req.headers["content-type"]}}).formData();
+        const file = [...form.values()].find(value => typeof value !== "string");
+        if (!file || storage.has(path)) throw new Error("Arquivo inválido");
+        storage.set(path,Buffer.from(await file.arrayBuffer()));
+        res.end(JSON.stringify({Key:"customer-documents/"+path,Id:randomUUID()}));
+        return;
+      }
+      if (req.method === "GET" && storage.has(path)) {
+        res.setHeader("content-type","application/pdf");
+        res.end(storage.get(path));
+        return;
+      }
+      if (req.method === "DELETE" && req.url === bucket) {
+        let raw = "";
+        for await (const chunk of req) raw += chunk;
+        const {prefixes} = JSON.parse(raw);
+        for (const key of prefixes) storage.delete(key);
+        res.end("[]");
+        return;
+      }
+      throw new Error("Operação de arquivo não prevista");
+    }
+    if (req.method === "GET" && req.url === "/storage/v1/object/customer-documents/teste/guia.pdf" && req.headers.apikey === credentials) {
+      res.setHeader("content-type", "application/pdf");
+      res.end("%PDF-guia-local");
+      return;
+    }
+    if (req.method === "HEAD" && req.url.startsWith("/rest/v1/management_asset_chunks?") && req.headers.apikey === credentials) {
+      const params = new URL(req.url,"http://localhost").searchParams;
+      const id = params.get("version_id")?.replace(/^eq\./,"");
+      const result = await db.query("select count(*) as total from public.management_asset_chunks where version_id=$1 and ($2 or embedding is not null)",[id,!params.has("embedding")]);
+      res.setHeader("content-range","*/" + result.rows[0].total);
+      res.end();
+      return;
+    }
+    res.end(JSON.stringify(await respond(req)));
+  }
+  catch (error) {
+    console.warn("Operação local recusada",req.url.split("?")[0],error.code ?? "fixture");
+    res.statusCode = 400;
+    res.end(JSON.stringify({ code: error.code ?? "fixture", message: "Falha na operação local" }));
+  }
+});
+const listen = async server => {
+  server.listen(0,"127.0.0.1");
+  await once(server,"listening");
+  return server.address().port;
+};
+const env = { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: tmpdir(), NEXT_TELEMETRY_DISABLED: "1" };
+let child;
+async function runBrowserSuite() {
+  const apiUrl = "http://127.0.0.1:" + await listen(api);
+  const probe = createServer();
+  const port = await listen(probe);
+  probe.close();
+  const url = "http://127.0.0.1:" + port;
+  if (rollback) {
+    const { prepareRollback } = await import("./rollback-database.mjs");
+    await prepareRollback(db,root,app,users[2].id,org);
+  } else for (const path of ["src","auth.ts","tsconfig.json","next.config.ts","postcss.config.mjs","package.json","public/symbach","public/demo/avatars","public/initiatives/avatars","public/auth","public/auth-figma-google.svg","public/auth-caio-farah.png"])
+    cpSync(path,join(app,path),{ recursive: true });
+  symlinkSync(realpathSync("node_modules"),join(app,"node_modules"),"dir");
+  const slack = join(app, "src/lib/integrations/slack.ts");
+  const adapter = readFileSync(slack, "utf8");
+  if (!adapter.includes("https://slack.com/api/")) throw new Error("Revise o isolamento do Slack.");
+  writeFileSync(slack, adapter.replaceAll("https://slack.com/api/", apiUrl + "/slack/"));
+  const registry = join(app,"src/lib/data/company-registry-data-source.ts");
+  const original = readFileSync(registry,"utf8");
+  if (!original.includes("https://minhareceita.org/")) throw new Error("Revise o isolamento da consulta de CNPJ.");
+  writeFileSync(registry,original.replaceAll("https://minhareceita.org/",apiUrl + "/registro/"));
+  if (accountCheck) for (const file of ["data/agent-provider-data-source.ts","agent/answer-providers.ts"]) {
+    const target = join(app,"src/lib",file);
+    const source = readFileSync(target,"utf8");
+    if (!source.includes("https://api.openai.com/")) throw new Error("Revise o isolamento do provedor");
+    writeFileSync(target,source.replaceAll("https://api.openai.com/",apiUrl + "/mock-ai/"));
+  }
+  const font = realpathSync("node_modules/next/dist/next-devtools/server/font/geist-latin.woff2");
+  writeFileSync(join(root,"fonts.cjs"),`module.exports=new Proxy({}, {get(_,url){
+    if(typeof url!=="string"||!url.startsWith("https:"))return undefined;
+    const family=new URL(url).searchParams.get("family").split(":")[0];
+    return "/* latin */\\n@font-face {\\n  font-family: '"+family+"';\\n  font-style: normal;\\n  font-weight: 300 800;\\n  src: url("+${JSON.stringify(font)}+") format('woff2');\\n}";
+  }});`);
+  child = spawn(process.execPath,["node_modules/next/dist/bin/next","dev","--webpack","--hostname","127.0.0.1","--port",String(port)],
+    { cwd: app, stdio: "inherit", env: { ...env, NEXT_FONT_GOOGLE_MOCKED_RESPONSES: join(root,"fonts.cjs"), AUTH_SECRET: secret,
+      ...(process.argv.includes("--memory-local") ? { GROQ_API_KEY:"test-only" } : {}),
+      ...(process.argv.includes("--meta-local") ? {PUBLIC_APP_URL:url,META_APP_ID:"123",META_APP_SECRET:"ficticio"} : {}),
+      ...(assistantCheck ? {SUPABASE_JWT_SECRET:randomUUID()+randomUUID()} : {}),
+      AUTH_URL: url, AUTH_TRUST_HOST: "true", SUPABASE_URL: apiUrl, SUPABASE_SERVICE_ROLE_KEY: credentials,
+      SUPABASE_ANON_KEY: "local", FEATURE_ACQUISITION: "true", SYMBACH_BETA_CAMPAIGN_SLUG: "beta-teste" } });
+  for (let i=0; i<80; i++) {
+    if (child.exitCode !== null) throw new Error("Next.js indisponível");
+    const response = await fetch(url+(rollback ? "/api/admin/acquisition" : "/api/operations/pipelines")).catch(() => null);
+    if (response?.status === 401) break;
+    if (i===79) throw new Error("Ambiente isolado indisponível");
+    await sleep(500);
+  }
+  async function issueSession(user, suffix="") {
+    const name = "authjs.session-token";
+    const value = await encode({ secret, salt: name, token: { ...user, userId: user.id, sub: user.id, company: user.organizationId === org ? "Empresa Teste" : "Empresa B" } });
+    const path = join(root,user.id+suffix+".json");
+    writeFileSync(path,JSON.stringify({ cookies: [{ name,value,domain:"127.0.0.1",path:"/",expires:-1,httpOnly:true,secure:false,sameSite:"Lax" }], origins: [] }),{ mode: 0o600 });
+    return path;
+  }
+  const paths = await Promise.all(users.map(user=>issueSession(user)));
+  const fresh = await Promise.all(teams.map(team=>issueSession(team[4],"-fresh")));
+  const config = join(root,"play.cjs");
+  const outputDir = mkdtempSync(join(tmpdir(),"symbach-evidence-"));
+  console.log("Evidências em " + outputDir);
+  writeFileSync(config,"module.exports="+JSON.stringify({ testDir:join(process.cwd(),"tests/e2e"),workers:1,outputDir,use:{baseURL:url},expect:{timeout:15000} }));
+  const grep = (pipelinesOnly || operationsSuite) && filter;
+  const tests = spawn(process.execPath,["node_modules/@playwright/test/cli.js","test","--config="+config,
+    ...(grep ? [grep] : []),
+    ...(assistantCheck ? ["assistant-api.spec.ts"] : rollback ? ["rollback.spec.ts"] : demoEvolution ? ["demo-evolution.spec.ts"] : accountCheck ? ["account-parity.spec.ts","password-recovery.spec.ts","auth-redirect.spec.ts"] : journey ? ["company-journey.spec.ts"] : pipelinesOnly ? ["work-pipelines.spec.ts", ...(process.argv.includes("--memory-local") ? ["organizational-memory.spec.ts"] : [])] : acquisitionSuite ? ["acquisition-beta.spec.ts"] : ["method-catalog.spec.ts","process-workspace.spec.ts","project-contacts.spec.ts"])],
+    { stdio:"inherit",env:{...env,DIRECTSCAL_E2E_ASSISTANT:String(assistantCheck),DIRECTSCAL_E2E_ROLLBACK:String(rollback),DIRECTSCAL_E2E_BETA:"true",DIRECTSCAL_E2E_PROJECTS:"true",DIRECTSCAL_E2E_PROCESS:"true",
+      DIRECTSCAL_E2E_MEMORY_LOCAL: String(process.argv.includes("--memory-local")),
+      DIRECTSCAL_E2E_META_LOCAL: String(process.argv.includes("--meta-local")),
+      DIRECTSCAL_E2E_AGENT_LEGACY:JSON.stringify([users[0].id,"Empresa Teste"]),DIRECTSCAL_E2E_OWNER_STATE:paths[0],DIRECTSCAL_E2E_MEMBER_STATE:paths[1],DIRECTSCAL_E2E_SUPERADMIN_STATE:paths[2],
+      DIRECTSCAL_E2E_GUIDE_ID:guideId,DIRECTSCAL_E2E_REPORTS:JSON.stringify(reports),DIRECTSCAL_E2E_COMPANIES:JSON.stringify([org,secondOrg]),
+      DIRECTSCAL_E2E_TEAMS: JSON.stringify(teams.map((team,i)=>team.map(person=>({
+        id:person.id, path:paths[users.indexOf(person)], fresh:person===team[4] ? fresh[i] : undefined,
+      })))),
+      DIRECTSCAL_E2E_REVIEWER_STATE:acquisitionSuite ? paths[5] : "",DIRECTSCAL_E2E_COOWNER_STATE:paths[3],DIRECTSCAL_E2E_OTHER_ORG_STATE:paths[4],
+      DIRECTSCAL_E2E_MEMBER_NAME:users[1].name,DIRECTSCAL_E2E_DISPOSABLE:"true"} });
+  const [status] = await once(tests,"exit");
+  if (rollback) {
+    if (status !== 0 || refusedLegacyWrites !== 1 || !missingSnapshot) throw new Error("Reversão local sem comprovação do bloqueio SQL");
+    child.kill();
+    await once(child,"exit");
+    child = undefined;
+    await new Promise(resolve => api.close(resolve));
+    const { verifyResumption } = await import("./rollback-database.mjs");
+    await verifyResumption(db,users[2].id);
+    return;
+  }
+  if (assistantCheck && status === 0) {
+    const { verifyAssistant } = await import("./assistant-database.mjs");
+    await verifyAssistant(db);
+  }
+  if (journey && status === 0 && (accessFallback !== missingSnapshot || ![org,secondOrg].every(id=>checkedCompanies.has(id))))
+    throw new Error("Consulta de acesso incompleta nas empresas da jornada");
+  if (pipelinesOnly && status === 0) {
+    const hits = await db.query(`select h.version_id, a.current_published_version_id, a.organization_id
+      from public.search_management_asset_chunks_for_organization('roteiro proposta', $1) h
+      join public.management_assets a on a.id=h.asset_id`, [org]);
+    if (!hits.rows.length || hits.rows.some(row => row.version_id !== row.current_published_version_id || row.organization_id !== org))
+      throw new Error("A busca deve recuperar somente as versões vigentes da empresa.");
+    const other = await db.query("select * from public.search_management_asset_chunks_for_organization('roteiro proposta', $1)", [secondOrg]);
+    if (other.rows.length) throw new Error("A empresa sem ativos recebeu fontes.");
+  }
+  await db.exec(`set request.headers = '{"x-symbach-work":"2"}';`);
+  const previous = (await db.query("select app_private.read_editing_workspace($1,$2,null,true) as data",[org,users[0].id])).rows[0].data;
+  if (previous.pipelines.some(board=>/"(collapsedGroups|archivedPreferences)":/.test(JSON.stringify(board.preferences)))) throw new Error("Leitor anterior recebeu grupos recolhidos");
+  if (previous.pipelines.some(board=>"appearance" in board)) throw new Error("Leitor anterior recebeu cabeçalho compartilhado");
+  if ("adView" in previous) throw new Error("Leitor anterior recebeu visualizações de anúncios");
+  if ("fieldFiles" in previous || previous.pipelines.some(board=>board.properties.some(field=>field.type==="file"))) throw new Error("Leitor anterior recebeu campos de arquivo");
+  if (previous.pipelines.some(board=>board.properties.some(field=>"colors" in field)))
+    throw new Error("Leitor anterior recebeu cores das opções");
+  if (previous.pipelines.some(board=>"retiredStages" in board || /"stage(Order|Colors)":/.test(JSON.stringify(board.preferences))))
+    throw new Error("Leitor anterior recebeu preferências de colunas");
+  const legacyGroup = filters => filters?.groupBy && !["none","stage","offer","priority","assignee"].includes(filters.groupBy);
+  if (previous.pipelines.some(board=>"taskOrders" in board || legacyGroup(board.preferences) || board.preferences.tabs?.some(tab=>legacyGroup(tab.filters))))
+    throw new Error("Leitor anterior recebeu agrupamento por campo");
+  if (previous.rows.some(row=>"creative_brief" in row || "related_task_ids" in row || "link_history" in row || "schedule" in row || !("ad_status" in row)) ||
+    previous.pipelines.some(board=>board.preferences.sort==="startOn" || board.preferences.tabs?.some(tab=>tab.filters?.sort==="startOn")))
+    throw new Error("Formato de datas incompatível com a versão anterior");
+  await db.exec(`set request.headers = '{}';`);
+  const legacy = (await db.query("select app_private.read_editing_workspace($1,$2,null,true) as data",[org,users[0].id])).rows[0].data;
+  if (legacy.rows.some(row=>"creative_brief" in row || "related_task_ids" in row || "link_history" in row || "schedule" in row || "ad_status" in row || "completed_at" in row) ||
+      legacy.pipelines.some(board=>"sidebarIcon" in board || "sharing" in board || JSON.stringify(board.preferences).includes("columnOrder")))
+    throw new Error("O formato anterior recebeu campos novos");
+  if (legacy.rows.length) {
+    const item=legacy.rows[0];
+    const detail=(await db.query("select app_private.read_work_items($1,$2,$3,$4) as data",[org,users[0].id,item.pipeline_id,item.id])).rows[0].data[0];
+    if(detail.events.some(event=>"schedule" in event.snapshot || "ad_status" in event.snapshot)) throw new Error("Histórico incompatível");
+  }
+  const withoutHistory=legacy.rows.find(row=>row.kind==="product" && row.title==="Produto Alfa" && row.version===1);
+  if (withoutHistory) {
+    const result=await db.query("select app_private.read_work_items($1,$2,$3,$4) as data",
+      [org,users[0].id,withoutHistory.pipeline_id,withoutHistory.id]);
+    if (result.rows[0].data[0].events?.length!==0) throw new Error("Histórico vazio incompatível no leitor anterior");
+  }
+  if (process.argv.includes("--pipelines") && status === 0 &&
+      (await db.query("select 1 from app_private.work_attachments where filename='falha-apos-inserir.txt' limit 1")).rows.length)
+    throw new Error("Gravação parcial após falha no anexo");
+  if (accountCheck && status === 0 && storage.size) throw new Error("PDF residual no armazenamento de teste");
+  if (acquisitionSuite && status === 0) {
+    const { rows: [counts] } = await db.query(`select count(*)::int as total,
+      count(distinct organization_id)::int as orgs, count(distinct user_id)::int as accounts
+      from public.acquisition_leads`);
+    if (counts.total !== 4 || counts.orgs !== 4 || counts.accounts !== 4)
+      throw new Error("Esperadas quatro inscrições, cada uma com sua própria conta e empresa.");
+  }
+  process.exitCode = status === 0 ? 0 : 1;
+}
+try {
+  await seed();
+  if (!releaseCheck || rollback) await runBrowserSuite();
+} finally {
+  if (child && child.exitCode === null) {
+    child.kill();
+    await once(child,"exit");
+  }
+  if (api.listening) api.close();
+  await db.close();
+  rmSync(root,{recursive:true,force:true});
+}

@@ -16,3 +16,5 @@ Route Handlers usados pelos links públicos `/a/[slug]`. Validam campanhas ativa
 
 
 A14: complete_acquisition_account substitui a escrita sequencial. Nome/domínio/CNPJ públicos jamais autorizam reutilização de organização. Senha exige e-mail inteiramente novo; Google exige usuário/e-mail exatos e recibo para reentrada. Remoção de membership não é revertida por lead/recibo antigo. Não altera credencial de conta preexistente.
+
+register e google-complete validam a qualificação da campanha de Beta na camada de dados. A preferência de horário fica no lead, sem reserva de calendário.

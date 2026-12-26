@@ -1,21 +1,14 @@
 "use client";
 
+import { profileWriteHeaders } from "@/lib/contracts/profile";
+
 import { useAppRuntime } from "@/components/app-runtime";
 
-import {
-  useCallback,
-  useState,
-  type ChangeEvent,
-} from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 
 import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -29,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AvatarCropDialog } from "@/components/profile/avatar-crop-dialog";
+import { ProfileImageField } from "@/components/profile/profile-image-field";
 import { SlackIdentitySection } from "@/components/profile/slack-identity-section";
 import type { SlackIdentityStatus } from "@/lib/contracts/slack-identity";
 import {
@@ -39,6 +32,8 @@ import { clearProfileOverrides } from "@/lib/profile-storage";
 import type { ProfileSettingsData } from "@/lib/types";
 
 type ProfileSettingsProps = {
+  scope?: string;
+  companyScope?: string;
   profile: ProfileSettingsData;
   slackIdentity?: SlackIdentityStatus | null;
   passwordEnabled?: boolean;
@@ -56,26 +51,10 @@ type PasswordErrors = Partial<
 type ProfileDraft = {
   avatarUrl?: string | null;
   name?: string;
+  saved?: boolean;
 };
 
-const acceptedAvatarTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
-const maxAvatarFileSize = 15 * 1024 * 1024;
 const positionItems = profilePositionOptions.map((value) => ({ value, label: value }));
-function readFileAsDataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.addEventListener("load", () => {
-      if (typeof reader.result === "string") {
-        resolve(reader.result);
-      } else {
-        reject(new Error("invalid-file-result"));
-      }
-    });
-    reader.addEventListener("error", () => reject(reader.error));
-    reader.readAsDataURL(file);
-  });
-}
 
 function getInitials(name: string) {
   return name
@@ -86,7 +65,7 @@ function getInitials(name: string) {
     .join("") || "DS";
 }
 
-export function ProfileSettings({ profile, slackIdentity, passwordEnabled = false }: ProfileSettingsProps) {
+export function ProfileSettings({ profile, scope, companyScope, slackIdentity, passwordEnabled = false }: ProfileSettingsProps) {
   const router = useRouter();
   const runtime = useAppRuntime();
   const [draft, setDraft] = useState<ProfileDraft>({});
@@ -100,10 +79,11 @@ export function ProfileSettings({ profile, slackIdentity, passwordEnabled = fals
   const [position, setPosition] = useState(
     profile.companyDetails.position ?? "",
   );
-  const [avatarEditorSource, setAvatarEditorSource] = useState<string | null>(
-    null,
-  );
+  const [isReadingImage, setIsReadingImage] = useState(false);
 
+  if (draft.saved && draft.name === profile.name && draft.avatarUrl === (profile.avatarUrl ?? null)) {
+    setDraft({});
+  }
   const name = draft.name ?? profile.name;
   const avatarPreviewUrl =
     draft.avatarUrl !== undefined
@@ -179,7 +159,7 @@ export function ProfileSettings({ profile, slackIdentity, passwordEnabled = fals
       };
       const response = await runtime.request("/api/profile", {
         body: JSON.stringify(commercialData),
-        headers: { "Content-Type": "application/json" },
+        headers: profileWriteHeaders(companyScope),
         method: "PATCH",
       }).catch(() => null);
       const responseBody = response
@@ -202,7 +182,7 @@ export function ProfileSettings({ profile, slackIdentity, passwordEnabled = fals
 
     const response = await runtime.request("/api/profile", {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: profileWriteHeaders(scope),
       body: JSON.stringify({ name: trimmedName, avatarUrl: avatarPreviewUrl ?? null }),
     }).catch(() => null);
     const result = await response?.json().catch(() => null);
@@ -211,138 +191,51 @@ export function ProfileSettings({ profile, slackIdentity, passwordEnabled = fals
       setNotice({ message: result?.message ?? "Não foi possível salvar o perfil.", tone: "error" });
       return;
     }
+    setDraft({ name: trimmedName, avatarUrl: avatarPreviewUrl ?? null, saved: true });
     clearProfileOverrides(profile.id);
 
     if (passwordEnabled && (currentPassword || newPassword || confirmPassword)) {
       const changed = await runtime.request("/api/profile/password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currentPassword, password: newPassword, confirmation: confirmPassword }) }).catch(() => null);
       const body = await changed?.json().catch(() => null);
       if (!changed?.ok) {
-        setIsSaving(false); setDraft({});
+        setIsSaving(false);
+        router.refresh();
         setNotice({ message: `Perfil salvo. ${body?.message ?? "Não foi possível alterar a senha. Seus campos de senha foram mantidos."}`, tone: "error" });
         return;
       }
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setIsSaving(false); setDraft({}); setNotice({ message: "Senha alterada. Entre novamente.", tone: "success" });
+      setIsSaving(false); setNotice({ message: "Senha alterada. Entre novamente.", tone: "success" });
       await signOut({ callbackUrl: "/entrar?senha=alterada" }).catch(() => router.push("/entrar"));
       return;
     }
 
-    setDraft({});
     setIsSaving(false);
     setNotice({ message: "Alterações salvas.", tone: "success" });
     router.refresh();
   }
 
-  async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.currentTarget;
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    if (!acceptedAvatarTypes.has(file.type)) {
-      setNotice({
-        message: "Selecione uma imagem em JPG, PNG ou WebP.",
-        tone: "error",
-      });
-      input.value = "";
-      return;
-    }
-
-    if (file.size > maxAvatarFileSize) {
-      setNotice({
-        message: "A imagem deve ter no máximo 15 MB.",
-        tone: "error",
-      });
-      input.value = "";
-      return;
-    }
-
-    try {
-      const source = await readFileAsDataUrl(file);
-      setAvatarEditorSource(source);
-      setNotice(null);
-    } catch {
-      setNotice({
-        message: "Não foi possível processar esta imagem. Tente outro arquivo.",
-        tone: "error",
-      });
-    } finally {
-      input.value = "";
-    }
-  }
-
-  const handleAvatarEditorError = useCallback(() => {
-    setAvatarEditorSource(null);
-    setNotice({
-      message: "Não foi possível processar esta imagem. Tente outro arquivo.",
-      tone: "error",
-    });
-  }, []);
-
   return (
     <>
       <AppTopbarActionsPortal>
-        <Button type="button" disabled={isSaving} onClick={handleSaveAll}>
+        <Button type="button" disabled={isSaving || isReadingImage} onClick={handleSaveAll}>
           {isSaving ? "Salvando" : "Salvar alterações"}
         </Button>
       </AppTopbarActionsPortal>
 
-      {avatarEditorSource && (
-        <AvatarCropDialog
-          source={avatarEditorSource}
-          onApply={(avatarUrl) => {
-            setDraft((current) => ({
-              ...current,
-              avatarUrl,
-            }));
-            setAvatarEditorSource(null);
-            setNotice(null);
-          }}
-          onCancel={() => setAvatarEditorSource(null)}
-          onError={handleAvatarEditorError}
-        />
-      )}
-
       <Card className="min-w-0">
       <CardContent className="grid min-w-0 gap-8">
         <section className="grid min-w-0 gap-5">
-          <div className="flex min-w-0 flex-col gap-4 border-b pb-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-4">
-              <Avatar className="size-20">
-                {avatarPreviewUrl && (
-                  <AvatarImage src={avatarPreviewUrl} alt={name} />
-                )}
-                <AvatarFallback className="text-lg">
-                  {getInitials(name || profile.name)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0">
-                <p className="text-sm font-medium">Foto de perfil</p>
-                <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
-                  Envie uma imagem em JPG, PNG ou WebP de até 15 MB. A foto será
-                  recortada, otimizada e salva no seu perfil.
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="profile-avatar"
-                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-[5px] bg-action-neutral px-3 text-sm font-medium transition-colors hover:bg-action-neutral-hover focus-within:ring-3 focus-within:ring-ring/50"
-              >
-                Enviar foto
-              </label>
-              <Input
-                id="profile-avatar"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                onChange={handleAvatarChange}
-              />
-            </div>
-          </div>
+          <ProfileImageField
+            id="profile-avatar"
+            name={name}
+            value={avatarPreviewUrl ?? null}
+            fallback={getInitials(name || profile.name)}
+            disabled={isSaving}
+            onProcessingChange={setIsReadingImage}
+            onChange={(avatarUrl) => { setDraft((current) => ({ ...current, avatarUrl, saved: false })); setNotice(null); }}
+          />
 
           <div className="grid min-w-0 gap-4 md:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-2">
@@ -351,12 +244,14 @@ export function ProfileSettings({ profile, slackIdentity, passwordEnabled = fals
               </label>
               <Input
                 id="profile-name"
+                disabled={isSaving}
                 value={name}
                 aria-invalid={Boolean(nameError)}
                 onChange={(event) => {
                   setDraft((current) => ({
                     ...current,
                     name: event.target.value,
+                    saved: false,
                   }));
                   setNameError(null);
                   setNotice(null);
@@ -383,6 +278,7 @@ export function ProfileSettings({ profile, slackIdentity, passwordEnabled = fals
               </label>
               <Select
                 value={position}
+                disabled={isSaving}
                 items={positionItems}
                 onValueChange={(value) => {
                   if (typeof value === "string") {

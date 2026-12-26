@@ -1,3 +1,4 @@
+import { AppPageHeader } from "@/components/app-page-header";
 import { AnalyticsDimensionGapChart } from "@/components/omdx/analytics/analytics-dimension-gap-chart";
 import { AnalyticsLayerPerceptionChart } from "@/components/omdx/analytics/analytics-layer-perception-chart";
 import { AnalyticsLevel } from "@/components/omdx/analytics/analytics-primitives";
@@ -27,6 +28,7 @@ type AnalyticsOverviewProps = {
   initialDimension?: string;
   /** Esconde título e filtro quando a página já os mostra (ex.: filtro na linha das abas). */
   hideHeader?: boolean;
+  showProcessUsage?: boolean;
 };
 
 export function AnalyticsOverview({
@@ -39,25 +41,26 @@ export function AnalyticsOverview({
   concise = false,
   initialDimension,
   hideHeader = false,
+  showProcessUsage = true,
 }: AnalyticsOverviewProps) {
   const overview = buildAnalyticsOverview({ analytics, comparison, processUsage, illustrativeImpact });
 
   return (
     <div className="flex w-full flex-col gap-10">
-      {hideHeader ? null : <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex max-w-3xl flex-col gap-1">
-          <h1 className="text-ui-section text-foreground">{concise ? "Pesquisa" : "Percepção e acompanhamento"}</h1>
-          {!concise ? <p className="text-sm text-muted-foreground">
-            Resultados da pesquisa na escala de 1 a 5, separados das consultas aos ativos e da execução.
-          </p> : null}
-        </div>
+      {hideHeader ? null : <div className="flex flex-wrap items-start justify-between gap-4">
+        <AppPageHeader
+          title={concise ? "Pesquisa" : "Percepção e acompanhamento"}
+          description={concise ? undefined : showProcessUsage
+            ? "Resultados da pesquisa na escala de 1 a 5, separados das consultas aos ativos e da execução."
+            : "Resultados da pesquisa na escala de 1 a 5."}
+        />
         <OverviewDiagnosticFilter
           diagnostics={diagnosticOptions}
           id="collection-diagnostic-filter"
           value={selectedDiagnostic}
           allowAll={illustrativeImpact}
         />
-      </header>}
+      </div>}
 
       <div className="grid gap-10 xl:grid-cols-2 xl:gap-4">
         <AnalyticsLevel id="nivel-gap" title="Onde está o gap">
@@ -78,15 +81,15 @@ export function AnalyticsOverview({
         <AnalyticsQuestionTable key={initialDimension} gapCutoff={gapCutoff} rows={overview.questions} initialDimension={initialDimension} concise={concise} />
       </AnalyticsLevel>
 
-      <AnalyticsLevel id="nivel-execucao" title="Consultas e execução">
+      {showProcessUsage ? <AnalyticsLevel id="nivel-execucao" title="Consultas e execução">
         <div className="flex flex-col gap-8">
           {processUsage ? <ProcessUsageSection analytics={processUsage} concise={concise} /> : <p className="text-sm text-muted-foreground">Consultas aos ativos: sem dados disponíveis.</p>}
           {!concise ? <section className="space-y-2">
             <h2 className="text-ui-title">Execução das rotinas e resultados</h2>
-            <p className="text-sm text-muted-foreground">Sem medição consolidada neste painel. Consulte os relatos e as validações em Action Points. Consultar um ativo não comprova execução nem altera a nota da pesquisa.</p>
+            <p className="text-sm text-muted-foreground">Sem medição consolidada neste painel. Consulte os relatos e as validações em Rotinas. Consultar um ativo não comprova execução nem altera a nota da pesquisa.</p>
           </section> : null}
         </div>
-      </AnalyticsLevel>
+      </AnalyticsLevel> : null}
     </div>
   );
 }

@@ -50,7 +50,7 @@ export async function POST(
       return NextResponse.json({ message: error.message }, { status: error.status });
     }
 
-    console.error("[management-assets] transition failed", error);
+    console.error("[management-assets] transition failed");
     return NextResponse.json(
       { message: "Não foi possível concluir a ação." },
       { status: 500 },

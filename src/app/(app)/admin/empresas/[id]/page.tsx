@@ -31,8 +31,8 @@ export default async function AdminCompanyPage({
   const [reports, processUsage] = organizationId
     ? await Promise.all([
         getAdminDiagnosticReports(undefined, undefined, organizationId, true),
-        getAdminProcessUsageOverview(organizationId).catch((error: unknown) => {
-          console.error("[admin company] process usage failed", error);
+        getAdminProcessUsageOverview(organizationId).catch(() => {
+          console.error("[admin company] process usage failed");
           return null;
         }),
       ])

@@ -87,7 +87,7 @@ export function SlackDeliveriesPanel({ companyId }: { companyId: string }) {
         <TableBody>
           {data.items.map(item => <TableRow key={item.id}>
             <TableCell className="whitespace-nowrap tabular-nums">{dateFormatter.format(new Date(item.receivedAt))}</TableCell>
-            <TableCell><p>{item.source === "rotina" ? "Rotina" : "Consulta"}</p><p className="text-xs text-muted-foreground">{item.channel ?? "Canal não definido"}</p></TableCell>
+            <TableCell><p>{item.source === "projeto" ? "Projeto" : item.source === "rotina" ? "Rotina" : "Consulta"}</p><p className="text-xs text-muted-foreground">{item.channel ?? "Canal não definido"}</p></TableCell>
             <TableCell>{item.status === "concluido" && !item.deliveredTs ? "Encerrado sem envio" : labels[item.status] ?? "Não reconhecido"}</TableCell>
             <TableCell className="tabular-nums">{item.attempts}</TableCell>
             <TableCell className="min-w-64 max-w-md whitespace-normal py-3">

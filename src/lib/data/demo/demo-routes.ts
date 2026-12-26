@@ -1,5 +1,5 @@
 const aliases: Record<string, string> = {
-  "/omdx": "/demo", "/omdx/diagnosticos": "/demo/pesquisas", "/relatorios": "/demo/relatorios",
+  "/inicio": "/demo", "/omdx": "/demo/pesquisas/resultados", "/omdx/diagnosticos": "/demo/pesquisas", "/relatorios": "/demo/relatorios",
   "/action-points": "/demo/action-points", "/assistente": "/demo/agente", "/configuracoes": "/demo/configuracoes",
   "/ativos-de-gestao": "/demo/ativos", "/admin/demo": "/demo/admin", "/admin/operacao": "/demo/admin/operacao", "/perfil": "/demo/perfil",
   "/admin/motores-de-ia": "/demo/admin/motores-de-ia",

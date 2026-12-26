@@ -21,7 +21,7 @@ const params = { params: Promise.resolve({ id: `company_${org}` }) };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getCurrentAuthSession).mockResolvedValue({ user: { id: actor, role: "superadmin" } } as Awaited<ReturnType<typeof getCurrentAuthSession>>);
+  vi.mocked(getCurrentAuthSession).mockResolvedValue({ token: "authjs:" + actor, user: { id: actor, role: "superadmin" } } as Awaited<ReturnType<typeof getCurrentAuthSession>>);
   rpc.mockResolvedValue({ data: assignment, error: null });
   vi.mocked(createSupabaseAdminClient).mockReturnValue({ schema: () => ({ rpc }) } as unknown as ReturnType<typeof createSupabaseAdminClient>);
 });
@@ -35,6 +35,15 @@ describe("atribuição principal persistida", () => {
     }
     expect(rpc).not.toHaveBeenCalled();
     expect(getAdminAcquisitionSnapshot).not.toHaveBeenCalled();
+  });
+  it("recusa sessões provisórias antes de gravar", async () => {
+    for (const extra of [{ acquisition: {} }, { leadershipInvitation: {} }, { token: "demo" }]) {
+      vi.mocked(getCurrentAuthSession).mockResolvedValue({
+        token: "authjs:" + actor, user: { id: actor, role: "superadmin" }, ...extra,
+      } as Awaited<ReturnType<typeof getCurrentAuthSession>>);
+      expect((await PATCH(request(), params)).status).toBe(403);
+    }
+    expect(rpc).not.toHaveBeenCalled();
   });
   it("não aceita empresa ou ator no payload e usa a sessão/rota", async () => {
     expect(companySpecialistInputSchema.safeParse({ ...input, organizationId: "other" }).success).toBe(false);

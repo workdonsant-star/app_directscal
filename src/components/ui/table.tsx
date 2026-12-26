@@ -3,6 +3,7 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import styles from "./table.module.css"
 
 const operationalTableClasses = [
   "border-separate border-spacing-0 text-sm leading-5",
@@ -16,15 +17,51 @@ const operationalTableClasses = [
   "[&_tbody_td]:h-[55px] [&_tbody_td]:border-b-[0.5px] [&_tbody_td]:border-border [&_tbody_td]:px-4 [&_tbody_td]:py-3",
 ].join(" ")
 
+const compactOperationalTableClasses = "[&_thead_th]:h-9 [&_thead_th]:px-3 [&_tbody_td]:h-9 [&_tbody_td]:px-3 [&_tbody_td]:py-1 [&_tbody_th]:h-9 [&_tbody_th]:px-3 [&_tbody_th]:py-1"
+
+function observeIdentityColumn(container: HTMLDivElement) {
+  const table = container.querySelector("table")
+  const cells = table?.tHead?.rows[0]?.cells
+  if (!table || !cells || cells.length < 2) return
+
+  function update() {
+    container.toggleAttribute("data-scrolled", container.scrollLeft > 0)
+    const first = cells?.[0]
+    if (!first) return
+    const separateSelection = first.querySelector('input[type="checkbox"]:not([data-slot="table-selection-checkbox"])')
+    const name = separateSelection ? cells?.[1] : first
+    const offset = separateSelection ? first.offsetWidth : 0
+    // Em painéis estreitos, preserve espaço para ler as colunas que rolam.
+    if (!name || name.colSpan > 1 || container.scrollWidth <= container.clientWidth || offset + name.offsetWidth + 96 > container.clientWidth) {
+      delete container.dataset.pin
+      return
+    }
+    container.dataset.pin = separateSelection ? "second" : "first"
+    container.style.setProperty("--selection-width", offset + "px")
+  }
+
+  const observer = new ResizeObserver(update)
+  observer.observe(container)
+  observer.observe(table)
+  observer.observe(cells[0])
+  observer.observe(cells[1])
+  update()
+  return () => observer.disconnect()
+}
+
 function Table({
   className,
   variant = "operational",
+  density = "default",
+  selectionGutter = false,
   ...props
-}: React.ComponentProps<"table"> & { variant?: "default" | "operational" }) {
+}: React.ComponentProps<"table"> & { variant?: "default" | "operational"; density?: "default" | "compact"; selectionGutter?: boolean }) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      ref={observeIdentityColumn}
+      onScroll={({ currentTarget }) => currentTarget.toggleAttribute("data-scrolled", currentTarget.scrollLeft > 0)}
+      className={cn(styles.scroller, "relative w-full overflow-x-auto", selectionGutter && "-ml-6 w-[calc(100%+1.5rem)] pl-6 lg:-ml-8 lg:w-[calc(100%+2rem)] lg:pl-8")}
     >
       <table
         data-slot="table"
@@ -32,6 +69,7 @@ function Table({
         className={cn(
           "w-full caption-bottom text-sm",
           variant === "operational" && operationalTableClasses,
+          variant === "operational" && density === "compact" && compactOperationalTableClasses,
           className
         )}
         {...props}

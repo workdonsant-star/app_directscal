@@ -7,7 +7,7 @@ import { getAdminRoutineWorkspace } from "@/lib/data/admin-adherence-data-source
 import { AssetAdherenceError } from "@/lib/data/asset-adherence-data-source";
 import { getAdminCompanyActionPoints } from "@/lib/data/admin-company-action-points";
 
-export const metadata: Metadata = { title: "Action Points — Admin Directscal" };
+export const metadata: Metadata = { title: "Rotinas — Admin Directscal" };
 
 export default async function AdminActionPointsPage({ params }: { params: Promise<{ id: string }> }) {
   await connection();

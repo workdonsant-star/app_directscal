@@ -9,3 +9,5 @@ A17: history GET aceita somente cursor, sem cache, exige sessão definitiva e de
 
 
 A17: ask declara maxDuration=180 para não encerrar a função antes do orçamento já existente de embedding (30 s), resposta (45 s) e retry (45 s), além de busca/auditoria. Não altera timeouts dos provedores nem garante esse limite no host; confirmar duração aceita e latência/SLA no deploy. Falha do provedor permanece erro, sem ser convertida em resposta ou recusa de conteúdo.
+
+Perguntas e avaliações recusam sessões provisórias de campanha e convite. O histórico, as respostas e a demo derivam o link de leitura e a âncora com getManagementAssetCitationHref. Consulte mintlify/implementacao-agente.mdx para os contratos.

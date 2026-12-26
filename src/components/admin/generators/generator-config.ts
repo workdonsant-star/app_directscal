@@ -51,7 +51,7 @@ export const generatorConfigs: Record<GeneratorKind, GeneratorConfig> = {
   diagnosticos: {
     title: "Gerador de diagnósticos",
     description: "Estruture a leitura de uma empresa a partir de dados, evidências e limites conhecidos.",
-    source: "Modelo editorial do diagnóstico OMDx e relatório comparativo",
+    source: "Modelo editorial do diagnóstico Symbach e relatório comparativo",
     sections: [
       { title: "Identificação", fields: [
         { id: "titulo", label: "Título do diagnóstico", required: true },

@@ -34,7 +34,9 @@ export function demoRoutineWorkspace(state: DemoState): AdminRoutineWorkspace {
 export function demoContactPolicy(state: DemoState): RoutineContactPolicy | null {
   const inputs = state.adminContactPolicies ?? [];
   const input = inputs.at(-1);
-  return input ? { ...input, revision: inputs.length, createdAt: DEMO_DATE, enabledAt: input.enabled ? DEMO_DATE : null } : null;
+  if (!input) return null;
+  const { expectedRevision, ...policy } = input;
+  return { ...policy, revision: expectedRevision + 1, createdAt: DEMO_DATE, enabledAt: input.enabled ? DEMO_DATE : null };
 }
 export function applyDemoRoutineRequest(state: DemoState, url: URL, method: string, body: unknown) {
   const match = url.pathname.match(/^\/api\/admin\/companies\/demo-vertex\/(routines|routine-contact-policy|routine-supervision|result-baselines|routine-events)$/);
@@ -68,9 +70,15 @@ export function applyDemoRoutineRequest(state: DemoState, url: URL, method: stri
     if (method === "GET") return result({ policy: demoContactPolicy(state) });
     if (method === "POST") {
       const input = routineContactPolicyInputSchema.parse(body);
-      if (input.expectedRevision !== (state.adminContactPolicies?.length ?? 0)) return fail("A configuração mudou. Atualize os dados.", 409);
+      const history = state.adminContactPolicies ?? [];
+      const attempted = history.findIndex(entry => entry.id === input.id);
+      if (attempted !== -1) return JSON.stringify(history[attempted]) === JSON.stringify(input)
+        ? result({ revision: attempted + 1 }) : fail("A tentativa mudou. Confira a configuração.", 409);
+      if (history.length >= 100) return fail("O histórico local está cheio. Reinicie a demo para continuar.", 400);
+      if (input.enabled && !state.slackConnected) return fail("Conecte o Slack na demo antes de autorizar contatos.", 409);
+      if (input.expectedRevision !== history.length) return fail("A configuração mudou. Atualize os dados.", 409);
       if (input.sectorIds.some(id => !workspace.sectors.some(sector => sector.id === id))) return fail("Setor indisponível.");
-      return result({}, { ...state, adminContactPolicies: [...(state.adminContactPolicies ?? []), input] });
+      return result({ revision: history.length + 1 }, { ...state, adminContactPolicies: [...history, input] });
     }
   }
   if (match[1] === "routine-supervision" && method === "GET") return result({ items: [] });

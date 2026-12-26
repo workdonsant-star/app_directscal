@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 
 const state = vi.hoisted(() => ({
   rpcError: null as null | { code: string; message: string },
+  moduleError: null as null | { code: string; message: string },
   calls: [] as string[],
 }));
 
@@ -20,7 +21,7 @@ function query(table: string, data: unknown) {
     limit: () => builder,
     returns: () => Promise.resolve({ data, error: null }),
     maybeSingle: () => Promise.resolve({ data, error: null }),
-    then: (resolve: (value: unknown) => unknown) => resolve({ data, error: null }),
+    then: (resolve: (value: unknown) => unknown) => resolve({ data, error: table === "organization_module_access" ? state.moduleError : null }),
   };
   state.calls.push(table);
   return builder;
@@ -69,6 +70,7 @@ beforeEach(() => {
   vi.resetModules();
   state.calls = [];
   state.rpcError = null;
+  state.moduleError = null;
 });
 
 describe("snapshot de acesso", () => {
@@ -105,6 +107,36 @@ describe("snapshot de acesso", () => {
     state.rpcError = { code: "57014", message: "statement timeout" };
     const { getUserAccessSnapshot } = await import("@/lib/auth/access-snapshot");
     await expect(getUserAccessSnapshot(userId)).rejects.toThrow("Não foi possível validar a sessão.");
+  });
+
+  it("não confunde erro de permissão que nomeia a função com ausência da RPC", async () => {
+    state.rpcError = { code: "42501", message: "permission denied for function get_user_access_snapshot" };
+    const { getUserAccessSnapshot } = await import("@/lib/auth/access-snapshot");
+    await expect(getUserAccessSnapshot(userId)).rejects.toThrow("validar a sessão");
+    expect(state.calls).toEqual(["rpc:get_user_access_snapshot"]);
+  });
+
+  it("não libera módulos se o caminho alternativo não puder ler as permissões", async () => {
+    state.rpcError = { code: "PGRST202", message: "RPC indisponível" };
+    const { getUserAccessSnapshot } = await import("@/lib/auth/access-snapshot");
+    for (const code of ["42501", "PGRST205", "57014"]) {
+      state.moduleError = { code, message: "organization_module_access schema cache" };
+      await expect(getUserAccessSnapshot(userId)).rejects.toThrow("verificar os módulos");
+    }
+  });
+
+  it("reconhece a migração em nova requisição após um minuto", async () => {
+    vi.useFakeTimers();
+    try {
+      state.rpcError = { code: "PGRST202", message: "RPC indisponível" };
+      const { getUserAccessSnapshot } = await import("@/lib/auth/access-snapshot");
+      await getUserAccessSnapshot(userId);
+      state.rpcError = null;
+      state.calls = [];
+      vi.advanceTimersByTime(60_000);
+      expect((await getUserAccessSnapshot(userId))?.profile?.profilePersisted).toBe(true);
+      expect(state.calls).toEqual(["rpc:get_user_access_snapshot"]);
+    } finally { vi.useRealTimers(); }
   });
 
   it("ignora identificadores que não são UUID", async () => {

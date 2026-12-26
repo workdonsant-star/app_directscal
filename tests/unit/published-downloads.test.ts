@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only",()=>({}));
-vi.mock("@react-pdf/renderer",()=>({renderToBuffer:vi.fn(),Font:{registerHyphenationCallback:vi.fn()},StyleSheet:{create:(value:unknown)=>value}}));
+vi.mock("@react-pdf/renderer",()=>({renderToBuffer:vi.fn(),Font:{register:vi.fn(),registerHyphenationCallback:vi.fn()},StyleSheet:{create:(value:unknown)=>value}}));
 vi.mock("@/lib/auth/session",()=>({getCurrentAuthSession:vi.fn()}));
 vi.mock("@/lib/data/admin-delivery-data-source",()=>({getAdminDeliveryPublication:vi.fn()}));
 vi.mock("@/lib/data/omdx-data-source",()=>({getDiagnosticById:vi.fn(),getDiagnosticActionPlan:vi.fn(),getDiagnosticReport:vi.fn()}));

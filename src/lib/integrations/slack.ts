@@ -1,5 +1,6 @@
 import "server-only";
 
+import { slackDirectConversationSchema } from "@/lib/contracts/slack-delivery";
 import { getPublicAppUrl, getRequiredServerEnv } from "@/lib/env";
 import {
   isValidSlackSignature,
@@ -300,9 +301,13 @@ export async function postSlackMessage(
     throw new SlackDeliveryError("rate_limited", true, false, Number.isFinite(delay) && delay > 0 ? Math.min(delay, 3600) : 60);
   }
   const payload = await response.json().catch(() => null) as (SlackApiResponse & { ts?: string; channel?: string }) | null;
-  if (response.ok && payload?.ok && payload.ts && payload.channel) return { ts: payload.ts, channel: payload.channel };
+  if (response.ok && payload?.ok === true && payload.channel === message.channel &&
+      typeof payload.ts === "string" && /^\d+\.\d+$/.test(payload.ts)) {
+    return { ts: payload.ts, channel: payload.channel };
+  }
+  if (payload?.ok !== false) throw new SlackDeliveryError("envio_sem_confirmacao", false, true);
   // Erros de transporte/servidor podem acontecer depois da publicação: não repetir às cegas.
-  if (response.status >= 500 || !payload) throw new SlackDeliveryError("envio_sem_confirmacao", false, true);
+  if (response.status >= 500) throw new SlackDeliveryError("envio_sem_confirmacao", false, true);
   if (["invalid_auth", "token_revoked", "account_inactive", "not_authed"].includes(payload.error ?? "")) throw new SlackDeliveryError("invalid_auth", false);
   if (payload.error === "missing_scope") throw new SlackDeliveryError("missing_scope", false);
   if (payload.error === "channel_not_found") throw new SlackDeliveryError("channel_not_found", false);
@@ -392,7 +397,7 @@ export async function fetchSlackConversation(
   return threadTs ? messages : [...messages].reverse();
 }
 
-// Lê somente as mensagens anteriores ao evento atual na thread de um Action Point.
+// Lê somente as mensagens anteriores ao evento atual na thread de uma rotina.
 export async function fetchSlackActionPointThread(token: string, channel: string, threadTs: string, currentTs: string): Promise<SlackConversationMessage[]> {
   const messages: SlackConversationMessage[] = [];
   let cursor = "";
@@ -408,7 +413,7 @@ export async function fetchSlackActionPointThread(token: string, channel: string
     cursor = payload.response_metadata?.next_cursor ?? "";
     if (!cursor) return messages;
   }
-  throw new Error("A thread do Action Point excedeu o limite de leitura segura.");
+  throw new Error("A thread da rotina excedeu o limite de leitura segura.");
 }
 
 async function readSlack<T extends SlackApiResponse>(
@@ -422,7 +427,7 @@ async function readSlack<T extends SlackApiResponse>(
   );
   const payload = (await response.json()) as T;
 
-  if (!response.ok || !payload.ok) {
+  if (!response.ok || payload.ok !== true) {
     throw new Error(`Slack ${method} falhou: ${payload.error ?? response.status}`);
   }
 
@@ -459,21 +464,24 @@ export async function getSlackWorkspaceUser(token: string, userId: string, inclu
     SlackApiResponse & { user?: Parameters<typeof mapSlackMember>[0] }
   >(token, "users.info", { user: userId });
 
-  return payload.user ? mapSlackMember(payload.user, includeGuests) : null;
+  return payload.user?.id === userId ? mapSlackMember(payload.user, includeGuests) : null;
 }
 
 export async function openSlackDirectConversation(token: string, userId: string) {
   let response: Response;
   try { response = await fetch("https://slack.com/api/conversations.open", {
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json; charset=utf-8" },
-    body: JSON.stringify({ users: userId }), cache: "no-store", signal: AbortSignal.timeout(15000),
+    body: JSON.stringify({ users: userId, return_im: true }), cache: "no-store", signal: AbortSignal.timeout(15000),
   }); } catch { throw new SlackDeliveryError("contexto_indisponivel", true); }
   if (response.status === 429) throw new SlackDeliveryError("rate_limited", true, false, Number(response.headers.get("retry-after")) || 60);
-  const payload = await response.json().catch(() => null) as (SlackApiResponse & { channel?: { id?: string } }) | null;
-  if (!response.ok || !payload?.ok || !payload.channel?.id?.match(/^D[A-Za-z0-9]+$/)) {
+  const payload = await response.json().catch(() => null) as SlackApiResponse | null;
+  if (!response.ok || !payload || payload.ok === false) {
     if (payload?.error === "missing_scope") throw new SlackDeliveryError("missing_scope", false);
     if (["invalid_auth", "token_revoked", "account_inactive"].includes(payload?.error ?? "")) throw new SlackDeliveryError("invalid_auth", false);
     throw new SlackDeliveryError("contexto_indisponivel", true);
   }
-  return payload.channel.id;
+  const conversation = slackDirectConversationSchema.safeParse(payload);
+  if (!conversation.success || conversation.data.channel.user !== userId)
+    throw new SlackDeliveryError("contexto_indisponivel", false);
+  return conversation.data.channel.id;
 }

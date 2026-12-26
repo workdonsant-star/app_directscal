@@ -1,0 +1,105 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Symbach",
+  "logo": {
+    "light": "/symbach-logo.svg",
+    "dark": "/symbach-logo-dark.svg",
+    "href": "/"
+  },
+  "colors": {
+    "primary": "#185EFF",
+    "light": "#80A7FF",
+    "dark": "#124BCF"
+  },
+  "contextual": {
+    "options": [
+      "view",
+      "copy"
+    ],
+    "display": "header"
+  },
+  "navigation": {
+    "languages": [
+      {
+        "language": "pt-BR",
+        "tabs": [
+          {
+            "tab": "Produto",
+            "groups": [
+              {
+                "group": "Comece aqui",
+                "pages": [
+                  "index",
+                  "evolucao-symbach"
+                ]
+              },
+              {
+                "group": "Guia de uso",
+                "pages": [
+                  "usar-pesquisas"
+                ]
+              },
+              {
+                "group": "Regras de negócio",
+                "pages": [
+                  "pesquisas",
+                  "relatorios",
+                  "rotinas",
+                  "esteiras",
+                  "beta-symbach",
+                  "metodologia",
+                  "ativos-de-gestao",
+                  "nomenclaturas",
+                  "mapa-de-processos",
+                  "memoria-organizacional",
+                  "squads",
+                  "configuracoes-custos",
+                  "acesso-e-permissoes",
+                  "decisoes-de-lideranca"
+                ]
+              },
+              {
+                "group": "Agentes",
+                "pages": [
+                  "agentes",
+                  "agente-gestao-rotinas",
+                  "agente-gestao-projetos",
+                  "agente-de-consulta"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "Engenharia",
+            "groups": [
+              {
+                "group": "Visão técnica",
+                "pages": [
+                  "arquitetura",
+                  "producao-symbach",
+                  "api-operacoes",
+                  "api-beta",
+                  "api-metodologia"
+                ]
+              },
+              {
+                "group": "Fluxos e integrações",
+                "pages": [
+                  "implementacao-pesquisas",
+                  "implementacao-agente",
+                  "implementacao-agentes-operacionais",
+                  "implementacao-nomenclaturas",
+                  "implementacao-mapa-de-processos",
+                  "implementacao-memoria-organizacional",
+                  "implementacao-squads",
+                  "implementacao-configuracoes-custos"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

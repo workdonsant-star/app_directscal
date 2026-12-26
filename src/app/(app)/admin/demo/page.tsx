@@ -14,7 +14,7 @@ const demoAreas = [
   { title: "Analytics", description: "Resultados, dimensões e indicadores de uso.", href: "/demo" },
   { title: "Pesquisas", description: "Criação, links e fluxo de resposta fictício.", href: "/demo/pesquisas" },
   { title: "Diagnósticos", description: "Relatórios e downloads de exemplo.", href: "/demo/relatorios" },
-  { title: "Action Points", description: "Ações e rotinas por liderança.", href: "/demo/action-points" },
+  { title: "Rotinas", description: "Ações e rotinas por liderança.", href: "/demo/action-points" },
   { title: "Ativos de gestão", description: "Biblioteca e edição local dos documentos fictícios.", href: "/demo/ativos" },
   { title: "Agente", description: "Consulta demonstrativa com fontes do acervo fictício.", href: "/demo/agente" },
   { title: "Configurações", description: "Setores, empresa e estado ilustrativo do Slack.", href: "/demo/configuracoes" },

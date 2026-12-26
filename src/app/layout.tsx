@@ -29,12 +29,13 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Directscal — Maturidade",
+  title: { default: "Symbach — DirectScal", template: "%s | Symbach" },
+  applicationName: "Symbach",
   description:
-    "Diagnóstico de Maturidade Operacional. Estruturação de negócios digitais que precisam crescer.",
+    "Symbach, o sistema da DirectScal para gestão e maturidade operacional de negócios digitais.",
   icons: {
-    icon: [{ url: "/favicon.png", type: "image/png" }],
-    shortcut: "/favicon.png",
+    icon: [{ url: "/symbach/mark.svg", type: "image/svg+xml" }],
+    shortcut: "/symbach/mark.svg",
   },
 };
 

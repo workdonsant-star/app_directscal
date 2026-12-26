@@ -14,6 +14,21 @@ export const routineContactPolicyInputSchema = z.object({
 });
 export type RoutineContactPolicyInput = z.infer<typeof routineContactPolicyInputSchema>;
 export type RoutineContactPolicy = Omit<RoutineContactPolicyInput, "expectedRevision"> & { revision: number; createdAt: string; enabledAt: string | null };
+export const policyReceiptSchema = z.strictObject({ revision: z.int().positive() });
+const policyFields = z.strictObject(routineContactPolicyInputSchema.shape).omit({ expectedRevision: true });
+export const routineContactPolicySchema = policyFields.extend({
+  revision: z.int().positive(),
+  createdAt: z.iso.datetime({ offset: true }),
+  enabledAt: z.iso.datetime({ offset: true }).nullable(),
+}).transform(({ revision, createdAt, enabledAt, ...fields }, ctx): RoutineContactPolicy => {
+  const parsed = routineContactPolicyInputSchema.safeParse({ ...fields, expectedRevision: revision - 1 });
+  if (!parsed.success || parsed.data.enabled !== (enabledAt !== null)) {
+    ctx.addIssue({ code: "custom", message: "A configuração recebida é inválida." });
+    return z.NEVER;
+  }
+  return { ...fields, revision, createdAt, enabledAt };
+});
+export const policyResponseSchema = z.strictObject({ policy: routineContactPolicySchema.nullable() });
 export type RoutineContactDisposition = { disposition: "cancelar" } | { disposition: "adiar"; availableAt: string } | { disposition: "enviar"; purpose?: "inicial" | "lembrete"; title: string; expectation: string; successIndicator: string; assetTitle: string; assetVersion: string; opensAt: string; dueAt: string; cycleId: string };
 
 const localInstant = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/, "Informe data e horário válidos.");

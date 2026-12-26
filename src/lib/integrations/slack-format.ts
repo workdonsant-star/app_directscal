@@ -11,7 +11,7 @@ export const SLACK_BOT_SCOPES = [
   "channels:history",
   "groups:history",
   "reactions:write",
-  // Escolha de responsáveis dos action points e conversa privada com eles.
+  // Escolha de responsáveis das rotinas e conversa privada com eles.
   "users:read",
   "im:write",
 ];

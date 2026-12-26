@@ -1,0 +1,28 @@
+/* A margem de seleção não faz parte da largura da coluna de identificação. */
+.scroller[data-pin] > table > :is(thead, tbody, tfoot) > tr > :is(th, td):first-child:not([colspan]),
+.scroller[data-pin="second"] > table > :is(thead, tbody, tfoot) > tr > :is(th, td):nth-child(2):not([colspan]) {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  background-color: var(--background);
+}
+
+.scroller[data-pin="second"] > table > :is(thead, tbody, tfoot) > tr > :nth-child(2):not([colspan]) {
+  left: var(--selection-width);
+}
+
+.scroller[data-pin] > table[data-variant="operational"] > thead > tr > th:first-child,
+.scroller[data-pin="second"] > table[data-variant="operational"] > thead > tr > th:nth-child(2) {
+  background-color: var(--muted);
+}
+
+.scroller[data-scrolled][data-pin="first"] > table > :is(thead, tbody, tfoot) > tr > :first-child:not([colspan])::after,
+.scroller[data-scrolled][data-pin="second"] > table > :is(thead, tbody, tfoot) > tr > :nth-child(2):not([colspan])::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 100%;
+  width: 2.5rem;
+  pointer-events: none;
+  background-color: inherit;
+  mask-image: linear-gradient(to right, black, transparent);
+}

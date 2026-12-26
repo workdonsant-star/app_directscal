@@ -397,7 +397,7 @@ export function DiagnosticsTable({
                           onClick={() => handleDownloadActionPoints(d)}
                         >
                           <Download className="size-4" />
-                          Baixar action points
+                          Baixar rotinas
                         </DropdownMenuItem>
                       )}
                       {d.permissions?.canManage && (

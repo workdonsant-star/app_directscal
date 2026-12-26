@@ -31,10 +31,6 @@ const submissionAttempts = new Map<string, number[]>();
 const maxAttempts = 5;
 const rateLimitWindowMs = 60_000;
 
-function logSupabaseError(scope: string, error: unknown) {
-  console.error(`[omdx/responses] ${scope}`, error);
-}
-
 function isRateLimited(key: string) {
   const now = Date.now();
   const attempts = (submissionAttempts.get(key) ?? []).filter(
@@ -86,7 +82,7 @@ export async function POST(request: Request) {
     .maybeSingle<ShareLinkRow>();
 
   if (shareLinkError) {
-    logSupabaseError("share link validation failed", shareLinkError);
+    console.error("[omdx/responses] share link validation failed");
 
     return NextResponse.json(
       { message: "Não foi possível validar o link." },
@@ -109,7 +105,7 @@ export async function POST(request: Request) {
     .maybeSingle<DiagnosticStatusRow>();
 
   if (diagnosticError) {
-    logSupabaseError("diagnostic validation failed", diagnosticError);
+    console.error("[omdx/responses] diagnostic validation failed");
 
     return NextResponse.json(
       { message: "Não foi possível validar a coleta." },
@@ -138,7 +134,7 @@ export async function POST(request: Request) {
     .returns<QuestionIdRow[]>();
 
   if (questionsError) {
-    logSupabaseError("question validation failed", questionsError);
+    console.error("[omdx/responses] question validation failed");
 
     return NextResponse.json(
       { message: "Não foi possível validar as perguntas." },
@@ -172,7 +168,7 @@ export async function POST(request: Request) {
     };
     const known = errors[submissionError.code];
     if (known) return NextResponse.json({ message: known.message }, { status: known.status });
-    logSupabaseError("atomic submission failed", submissionError);
+    console.error("[omdx/responses] atomic submission failed");
     return NextResponse.json({ message: "Não foi possível registrar as respostas. Tente novamente." }, { status: 500 });
   }
 

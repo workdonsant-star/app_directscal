@@ -9,3 +9,5 @@ Execução dos action points publicados. Só o Superadmin da empresa (`cliente`)
 Conflito permanente da RPC usa PT409 (migração de 20/10/2026), mapeado para HTTP 409. Não lançar 40001 para versão desatualizada: esse código aciona retries do PostgREST 14.
 
 A04: o trigger diferido recusa alterações de responsável que deixem acordos divergentes. O conflito conhecido orienta solicitar transferência à operação DirectScal; nenhuma escrita parcial ou confirmação de sucesso ocorre.
+
+O log de falha da atualização contém somente o evento, sem exceções nem dados do responsável.

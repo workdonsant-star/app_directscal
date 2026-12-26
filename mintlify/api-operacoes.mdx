@@ -1,0 +1,832 @@
+---
+title: "API de operações"
+description: "Autorização e persistência das esteiras compartilhadas do Symbach."
+---
+
+## Esteiras
+
+O app local usa o esquema de operações aplicado ao OMDx. A sidebar reutiliza a leitura e a gravação de esteiras. Os parâmetros de página `quadro` e `esteira` selecionam a visualização no cliente. Consulte as [regras de produto](/esteiras). As operações em `/api/operations/pipelines` exigem sessão Auth.js definitiva de cliente e vínculo na organização da sessão. A aplicação exclui sessões provisórias, cookie local e superadmin global. A resposta é privada, sem cache. O corpo nunca recebe empresa ou ator.
+
+A migração `20261223190000_shared_pipelines.sql` cria as tabelas privadas de esteiras, participantes e preferências. As RPCs `read_work_pipelines` e `write_work_pipeline` são exclusivas do serviço. A remoção do vínculo empresarial exclui as participações e preferências dessa conta. Remover apenas da esteira bloqueia a leitura e conserva a preferência pessoal para uma eventual reinclusão.
+
+### GET /api/operations/pipelines
+
+Sem parâmetros, retorna as esteiras visíveis. O filtro opcional aceita até 100 parâmetros `id` com UUIDs distintos. Uma seleção com qualquer item inacessível falha por inteiro. A consulta não grava dados.
+
+O parâmetro opcional `include=items` acrescenta `rows` ao resultado. Por exemplo, `GET /api/operations/pipelines?include=items` devolve os mesmos campos do exemplo abaixo mais `"rows":[]` quando não há itens. A lista usa o contrato de items sem eventos detalhados. Aceita os mesmos filtros id. Repetir include ou usar outro valor retorna 400. O acesso é verificado por esteira em uma única leitura, sem gravar. Permanecem os mesmos requisitos de sessão e códigos de erro.
+
+Exemplo fictício de consulta sem esteiras visíveis, com resposta 200 de `pipelineWorkspaceSchema`.
+
+```json
+{"naming":{"version":0,"rules":{}},"actorId":"00000000-0000-4000-8000-000000000001","owner":false,"people":[],"pipelines":[]}
+```
+
+Na sessão definitiva, o dono e os participantes recebem também `sidebarIcon` nas esteiras personalizadas, inclusive com `include=items`. Exemplo do campo opcional em `pipelineWorkspaceSchema` é `"sidebarIcon":{"icon":"rocket","color":"purple"}`. Sem o campo, o cliente usa o ícone do modelo ou workflow em cinza.
+
+Cada esteira contém id, title, stages em ordem, properties, participants, role, version e preferences. Cada pessoa contém id, name e owner. O dono recebe o diretório da empresa. Os participantes recebem os donos e as pessoas das esteiras retornadas.
+
+Em `src/lib/contracts/work-pipelines.ts`, `pipelineWorkspaceSchema` e `pipelineCommandSchema` aceitam o mapa opcional `sharing` na configuração. GET o entrega apenas ao dono. POST e PATCH de configuração permitem ao dono informar até 30 UUIDs de propriedade, cada um com até 100 destinos distintos da empresa. Exemplo de fragmento de configuração em JSON.
+
+```json
+{"sharing":{"00000000-0000-4000-8000-000000000010":["00000000-0000-4000-8000-000000000011"]}}
+```
+
+Omitir preserva permissões dos campos mantidos. Enviar `{}` retira permissões futuras. Para adotar, salve a definição idêntica em properties do destino autorizado. A alteração posterior afeta as definições com esse UUID e atualiza as versões das esteiras vinculadas. Conflitos de versão e remoção de opções em uso exigem revisão antes de reenviar.
+
+### Cabeçalho compartilhado das esteiras
+
+Implementado no app local com OMDx. As operações usam a sessão definitiva e a organização descritas acima. Os contratos ficam em `src/lib/contracts/work-pipelines.ts`.
+
+**GET /api/operations/pipelines** com ou sem `include=items` retorna 200 com `pipelines[].appearance` opcional em `pipelineWorkspaceSchema`. Exemplo fictício de metadados em uma esteira acessível, sem o JPEG compartilhado no JSON.
+
+```json
+{"version":2,"description":"Revisão semanal","background":"image"}
+```
+
+**GET /api/operations/pipelines?cover=00000000-0000-4000-8000-000000000004&version=2** exige exatamente um UUID de esteira e uma versão positiva de appearance conforme `coverQuerySchema`. Sem corpo. Retorna 200 com bytes `image/jpeg`, cache privado no-store, nosniff e política same-origin. Cada leitura verifica o acesso atual à esteira. Retorna 403 quando o acesso foi retirado e 409 quando a versão mudou ou a imagem já não existe. A consulta não altera dados.
+
+**PATCH /api/operations/pipelines** com ação `appearance` exige dono. Sem parâmetros de consulta. Exemplo fictício de corpo JSON em `pipelineCommandSchema`.
+
+```json
+{"action":"appearance","id":"00000000-0000-4000-8000-000000000004","version":0,"change":{"background":"blue"}}
+```
+
+Use zero sem aparência anterior ou a última versão do cabeçalho. Envie apenas um campo em change. `background` aceita gray, blue, purple, teal, orange, red, null para remover ou uma data URL JPEG em base64 com até 1.000.000 de caracteres conforme `coverImageSchema`. Para editar somente o texto, use `{"description":"Revisão semanal"}`, em uma linha de até 280 caracteres. Texto vazio limpa a descrição. O retorno 200 é `{"id":"00000000-0000-4000-8000-000000000004"}`. Cada gravação avança a versão compartilhada em um e conserva o outro campo. Divergência gera 409. Outro tipo de mídia no corpo da escrita gera 415.
+
+Ambos os métodos retornam 400 para entrada inválida, 401 sem sessão, 403 sem permissão e 503 para indisponibilidade. Os erros usam JSON com `message`. Capa e descrição antigas em preferences permanecem pessoais. Cada campo compartilhado tem precedência sobre seu equivalente pessoal, inclusive quando limpo.
+
+### POST /api/operations/pipelines
+
+O dono cria a esteira com a ação create de `pipelineCommandSchema`. Títulos têm de 1 a 100 caracteres. São permitidas de 1 a 100 etapas distintas. O mapa participants aceita contas admin da mesma empresa com papel member ou leader. O dono tem acesso implícito. O servidor cria a versão 1 e responde 201 com o ID, por exemplo `{"id":"00000000-0000-4000-8000-000000000004"}`.
+
+```json
+{"action":"create","title":"Copy","stages":[{"id":"00000000-0000-4000-8000-000000000002","title":"Entrada"}],"participants":{"00000000-0000-4000-8000-000000000003":"member"}}
+```
+
+### PATCH /api/operations/pipelines
+
+**Controles do Kanban implementados** em `pipelineCommandSchema` e `pipelineWorkspaceSchema`. As operações exigem sessão definitiva da empresa e o PATCH recebe JSON sem parâmetros de URL.
+
+Em `GET /api/operations/pipelines`, com ou sem `include=items`, a resposta 200 inclui para o dono o campo opcional retiredStages, com até 100 definições retiradas. Exemplo de valor `[{"id":"00000000-0000-4000-8000-000000000003","title":"Revisão"}]`. Para restaurar, inclua a definição em stages com o mesmo UUID na ação update. Criar e renomear etapas no quadro usam a configuração existente de create ou update.
+
+A ação removeStage exige o dono, o UUID da esteira, a versão atual e o UUID de uma etapa aberta diferente da inicial. A resposta 200 contém o ID da esteira, por exemplo `{"id":"00000000-0000-4000-8000-000000000004"}`. Move todos os itens da etapa para A fazer ou a primeira etapa aberta, incrementa suas versões, grava eventos e retira a etapa na mesma transação. A versão da esteira também aumenta.
+
+```json
+{"action":"removeStage","id":"00000000-0000-4000-8000-000000000004","version":3,"stageId":"00000000-0000-4000-8000-000000000003"}
+```
+
+Dono e participantes podem salvar stageOrder (até 100 UUIDs distintos), stageColors (até 100 UUIDs associados a gray, blue, purple, teal, orange ou red) e collapsedStages (até 100 UUIDs) em preferences ou tabs[].filters. A leitura devolve as preferências do solicitante. A ação preferences substitui a visão pessoal e retorna o ID da esteira.
+
+```json
+{"action":"preferences","id":"00000000-0000-4000-8000-000000000004","preferences":{"tabs":[{"id":"todas","name":"Todas","layout":"kanban","filters":{"stageOrder":["00000000-0000-4000-8000-000000000002"],"stageColors":{"00000000-0000-4000-8000-000000000002":"purple"}}}]}}
+```
+
+Erros devolvem message. Dados inválidos retornam 400, ausência de sessão 401, acesso negado 403 e indisponibilidade 503. O PATCH pode retornar 415 sem JSON ou 409 por versão obsoleta, etapa ausente, inicial ou de conclusão.
+
+Retorna 200 com o mesmo formato de ID. Para substituir a configuração, o dono envia o corpo completo de criação com action igual a update, id e version atuais. O banco incrementa a versão. Uma pessoa omitida do mapa perde o acesso na leitura seguinte.
+
+```json
+{"action":"update","id":"00000000-0000-4000-8000-000000000004","version":1,"title":"Copy","stages":[{"id":"00000000-0000-4000-8000-000000000002","title":"Entrada"}],"participants":{}}
+```
+
+Em preferences e em cada `tabs[].filters`, use offer (UUID ou null), priority (Baixa, Normal, Alta, Urgente ou null), groupBy (none, offer, stage, assignee, priority ou UUID de propriedade), direction (asc ou desc), sort (title, startOn, deadline, priority, createdAt, kind, assignee, stage, offer ou UUID da propriedade), columnOrder (até 100 chaves distintas), colorColumns (booleano) e collapsedStages (até 100 UUIDs). Exemplo de filtros em uma aba em `{"groupBy":"offer","sort":"priority","direction":"desc","colorColumns":true}`.
+
+Na aplicação autenticada, `PATCH /api/operations/pipelines` com action preferences e `GET /api/operations/pipelines` aceitam e devolvem a escolha pessoal de agrupamento. `pipelineCommandSchema` e `pipelineWorkspaceSchema` em `src/lib/contracts/work-pipelines.ts` validam o identificador. Um UUID malformado gera 400 na escrita. O cliente não agrupa se o UUID não corresponder a Tags ou Categoria disponíveis na esteira. Exemplo fictício de gravação, com os mesmos recibos e permissões das demais preferências.
+
+```json
+{"action":"preferences","id":"00000000-0000-4000-8000-000000000004","preferences":{"tabs":[{"id":"todas","name":"Todas","layout":"lista","filters":{"groupBy":"00000000-0000-4000-8000-000000000005"}}]}}
+```
+
+**Grupos e arquivo no app autenticado.** O contrato `pipelineCommandSchema` de **PATCH /api/operations/pipelines** aceita `collapsedGroups` em preferences ou em cada `tabs[].filters`. É uma lista opcional de até 500 chaves distintas entre 1 e 150 caracteres. Cada chave combina o critério e o identificador do grupo. O cliente conserva as 500 mais recentes. O objeto opcional `preferences.archivedPreferences` usa os campos de filtro da lista sem abas aninhadas. O arquivo não muda o formato nem os filtros da aba ativa. Exemplo fictício de atualização pessoal.
+
+```json
+{"action":"preferences","id":"00000000-0000-4000-8000-000000000004","preferences":{"tabs":[{"id":"todas","name":"Todas","layout":"lista","filters":{"groupBy":"offer","collapsedGroups":["offer:none"]}}],"archivedPreferences":{"sort":"title","direction":"asc","hiddenColumns":["priority"]}}}
+```
+
+O participante envia a preferência completa em JSON. O retorno 200 contém o ID da esteira. **GET /api/operations/pipelines** com ou sem seleção por id devolve esses campos em `pipelines[].preferences` conforme `pipelineWorkspaceSchema`. Com `include=items`, a fila global usa os mesmos campos em `adView.preferences` e grava por [adPreferences](/api-operacoes#visualizacoes-pessoais-de-ads-prontos). Ambos exigem sessão definitiva. Chaves repetidas, tamanho excedido ou campos desconhecidos retornam 400 na escrita. Permissões e demais códigos seguem as regras desta seção. A gravação não modifica as tarefas ou preferências de colegas.
+
+Qualquer participante autorizado pode substituir apenas a própria visão. Preferences aceita favorite, search, stages, assignee, groupBy, sort, hiddenColumns, description (até 280 caracteres), cover (gray, blue, purple, teal, orange ou red), coverImage (JPEG em data URL até 1.000.000 de caracteres), tabs e preferredTab. Cada uma das até 50 abas tem id, name de até 60 caracteres, layout lista ou kanban e filters opcionais. A primeira é todas, com nome Todas. As demais usam UUID. A favorita deve pertencer ao conjunto. Nomes e IDs são únicos. Campos omitidos voltam ao padrão. A versão compartilhada permanece igual.
+
+```json
+{"action":"preferences","id":"00000000-0000-4000-8000-000000000004","preferences":{"cover":"blue","tabs":[{"id":"todas","name":"Todas","layout":"lista"}],"preferredTab":"todas"}}
+```
+
+#### Ícone compartilhado
+
+Em **PATCH /api/operations/pipelines**, a ação `icon` de `pipelineCommandSchema` exige sessão definitiva de dono, sem parâmetros de consulta. Informe o UUID, o valor persistido anterior e o desejado. Use nomes do catálogo Lucide do projeto e uma das cores gray, blue, purple, teal, orange ou red. O padrão corresponde a null.
+
+```json
+{"action":"icon","id":"00000000-0000-4000-8000-000000000004","previous":null,"value":{"icon":"rocket","color":"purple"}}
+```
+
+Para restaurar, envie o objeto atual em previous e null em value. O retorno 200 é `{"id":"00000000-0000-4000-8000-000000000004"}`. Valor anterior desatualizado retorna 409. As demais falhas estão abaixo. A gravação altera apenas `work_pipelines.sidebar_icon`, sem incrementar a versão da configuração. Duplicar copia esse campo. Implementado no app local e OMDx por `20261224135104_pipeline_icons.sql`. O servidor envia `x-symbach-icons` com valor 1 na leitura interna para preservar clientes anteriores.
+
+### Falhas e validação
+
+As três operações retornam JSON com message. 400 indica entrada inválida, 401 ausência de sessão, 403 acesso negado e 503 indisponibilidade. Escritas exigem application/json (415) e podem retornar 409 em conflito de versão ou vínculo. Recarregue antes de refazer a edição.
+
+Os contratos ficam em `src/lib/contracts/work-pipelines.ts`. Execute `npm test -- tests/unit/work-pipelines.test.ts`. A suíte executa os handlers e SQL em PostgreSQL embarcado, com identidade e transporte substituídos. Login, PostgREST e implantação remota permanecem pendentes.
+
+### Duplicar e excluir esteiras
+
+**PATCH /api/operations/pipelines** aceita duplicate e delete em `pipelineCommandSchema`. Apenas o dono com sessão definitiva pode executar. Envie o UUID da esteira e a versão atual. Exemplo de duplicação em `{"action":"duplicate","id":"00000000-0000-4000-8000-000000000004","version":2}`. A resposta 200 traz o novo UUID, por exemplo `{"id":"00000000-0000-4000-8000-000000000015"}`. A operação cria etapas, participantes, propriedades independentes, preferências pessoais do autor e cópias dos itens, inclusive arquivados. O cabeçalho compartilhado existente é copiado com versão 1. Grupos recolhidos e preferências de Arquivadas passam a usar os UUIDs dos campos da nova esteira.
+
+Para excluir, use por exemplo `{"action":"delete","id":"00000000-0000-4000-8000-000000000015","version":1}`. Retorna 200 com o ID removido. A exclusão é definitiva, inclui os itens e seus dependentes e falha por inteiro se houver decisões, contatos de projeto, anúncios concluídos de Vídeo ou referências externas a produtos ou ofertas do quadro. Consulte os [menus e critérios de confirmação](/esteiras#menus-das-tarefas-e-esteiras).
+
+As mesmas rotas existentes atendem à renomeação e à duplicação de propriedade com update. A nova definição usa UUID próprio em properties. O cliente envia o título completo da esteira e a configuração atual.
+
+## Produtos, ofertas e tarefas
+
+O teste “acesso por esteira” em `tests/e2e/work-pipelines.spec.ts` confirma que as abas pessoais em Lista e Kanban preservam a versão e a ordem das duas etapas da empresa. Após revogar o acesso, `PATCH /api/operations/items` com dois comandos `archive`, um permitido e outro recusado, retorna 403 nas duas ordens. As leituras seguintes continuam idênticas nas duas esteiras. O comando autorizado sozinho retorna 200 e incrementa a versão uma vez. Verificação local, sem mudança de contrato.
+
+A segunda migração, `20261223191000_work_items.sql`, depende de shared_pipelines. As operações de `/api/operations/items` usam a mesma sessão, respostas privadas e códigos de falha das esteiras. Dono, líder e membro podem consultar e alterar itens das esteiras a que têm acesso. A vinculação exige acesso à origem e ao destino. O serviço valida os comandos com `src/lib/contracts/work-items.ts` e aplica o lote em uma única transação. Não há cálculo de custos.
+
+### GET /api/operations/items
+
+Sem eventos registrados, o detalhe retorna `events: []`, inclusive para itens antigos. Informe pipelineId e opcionalmente id, ambos UUIDs. A resposta 200 é uma lista, inclusive no detalhe. A listagem inclui arquivados e retorna events vazio por item. O detalhe inclui os eventos em ordem de versão com actorId, recordedAt, previousStage, currentStage, stageTitle, completed e snapshot. Os itens incluem os campos de criação, id, versão, createdAt, createdBy e archived. Campos sem valor retornam null. A consulta não altera dados.
+
+A resposta e a leitura agregada de pipelines com `include=items` incluem adStatus e completedAt anuláveis. A data indica a entrada na conclusão. O status de teste vazio aparece como Aguardando teste na fila de edições.
+
+Exemplo para uma esteira vazia, com retorno `[]`.
+
+```http
+GET /api/operations/items?pipelineId=00000000-0000-4000-8000-000000000004
+```
+
+#### Duplicar e excluir tarefas
+
+**PATCH /api/operations/items** aceita `duplicate` individual ou de 1 a 100 comandos `delete` em `workCommandsSchema`. Dono, líder ou membro com sessão definitiva e acesso à esteira informa pipelineId, id da tarefa e version. Exemplo para duplicar.
+
+```json
+[{"action":"duplicate","pipelineId":"00000000-0000-4000-8000-000000000004","id":"00000000-0000-4000-8000-000000000005","version":2}]
+```
+
+Retorna 200 e recibos de `workReceiptsSchema`, por exemplo `[{"id":"00000000-0000-4000-8000-000000000017","version":1}]`. A cópia cria uma nova árvore, sem transferências, comentários, contatos ou status de teste. O novo histórico inclui os vínculos copiados e pode começar com mais de uma versão.
+
+Para remover a cópia, envie `[{"action":"delete","pipelineId":"00000000-0000-4000-8000-000000000004","id":"00000000-0000-4000-8000-000000000017","version":1}]`. Retorna 200 com o ID e a última versão da tarefa removida. A exclusão afeta as subtarefas e demais dependências. Criativos já entregues a Ads prontos ficam sem mãe e recebem evento próprio. Decisão ou contato de projeto impede a exclusão dos itens protegidos.
+
+Para excluir várias tarefas, envie um array JSON sem parâmetros de consulta. Cada tarefa precisa de um UUID distinto, da esteira de origem e da versão atual. Se mãe e filha estiverem selecionadas, a filha é excluída primeiro. Uma peça já entregue fica preservada se apenas a mãe estiver selecionada. Selecione a própria peça para excluí-la.
+
+```json
+[
+  {"action":"delete","pipelineId":"00000000-0000-4000-8000-000000000004","id":"00000000-0000-4000-8000-000000000017","version":2},
+  {"action":"delete","pipelineId":"00000000-0000-4000-8000-000000000004","id":"00000000-0000-4000-8000-000000000018","version":1}
+]
+```
+
+O servidor responde 200 com um recibo `{id, version}` por comando na ordem enviada. Em `delete` e `adStatus`, todos os comandos devem usar a mesma ação e o ator precisa de acesso a todas as esteiras. Uma falha desfaz o lote inteiro. A operação está implementada no aplicativo autenticado.
+
+Os erros retornam `{message}`. Use 400 como indicação de lote inválido ou repetido, 401 de sessão ausente, 403 de acesso negado, 409 de conflito de versão, vínculo protegido ou destino incompatível e 415 de conteúdo diferente de `application/json`. O mesmo PATCH pode retornar 422 se a transferência automática para edição não puder ser concluída e 503 por indisponibilidade.
+
+Nos dois PATCH de ciclo de vida, os erros retornam message. Os códigos são 400 por entrada inválida, 401 sem sessão, 403 sem acesso, 409 por conflito de versão ou dependência protegida, 415 sem JSON e 503 em caso de indisponibilidade. Após falha de comunicação, confira os dados antes de repetir uma cópia.
+
+#### Períodos dos itens
+
+Implementado em `workCommandsSchema`, `dbWorkItemsSchema` e `mapWorkItem`. GET de items e GET de pipelines com `include=items` retornam `deadline` e `schedule`. O detalhe preserva as datas de cada snapshot. Quando schedule é nulo, o app mostra prazos antigos às 18:00. O filtro pessoal sort do PATCH de pipelines aceita também `startOn`.
+
+POST de items e PATCH com update aceitam o período nos comandos normais do participante autorizado. Exemplo de criação com retorno 201 e os recibos descritos abaixo.
+
+```json
+[{"action":"create","kind":"task","taskType":"operational","offerId":null,"title":"Revisar abertura","pipelineId":"00000000-0000-4000-8000-000000000004","stageId":"00000000-0000-4000-8000-000000000002","deadline":"2027-01-09","schedule":{"startOn":"2027-01-08","startTime":"10:30","dueTime":"18:00"}}]
+```
+
+Cada horário local usa HH:mm com minutos 00 ou 30. Em schedule, startOn e startTime são ambos nulos ou preenchidos. dueTime acompanha deadline. Período invertido, duração zero ou hora sem data retorna 400. Para remover o período, envie `"deadline":null` e `"schedule":null` no update completo com id e version. Retorna 200 e grava evento. Omitir schedule preserva o período se o prazo for mantido. Se um cliente anterior alterar o prazo, o fim passa para 18:00 ou perde o horário ao limpar o prazo. Um novo fim incompatível com o início resulta em 409. A primeira transferência copia o período e o reenvio preserva as datas do destino.
+
+#### Tarefas relacionadas
+
+Implementado em `workCommandsSchema`, `dbWorkItemsSchema` e `mapWorkItem`. **GET /api/operations/items** com pipelineId e **GET /api/operations/pipelines?include=items** retornam 200 com `relatedTaskIds` por tarefa. Com id no GET de items, cada evento contém relation nula ou um objeto como `{"version":2,"linked":true,"targetId":"00000000-0000-4000-8000-000000000006"}`. IDs e detalhes do vínculo dependem do acesso atual ao destino. O evento de edição permanece sem a referência quando a pessoa perde esse acesso.
+
+**PATCH /api/operations/items** aceita link ou unlink em uma lista com um único comando. A sessão definitiva da empresa deve ter acesso às duas esteiras. Exemplo de criação do vínculo.
+
+```json
+[{"action":"link","pipelineId":"00000000-0000-4000-8000-000000000004","id":"00000000-0000-4000-8000-000000000005","version":1,"targetId":"00000000-0000-4000-8000-000000000006"}]
+```
+
+Retorna 200 com `[{"id":"00000000-0000-4000-8000-000000000005","version":2}]`. Para desfazer, use unlink e a versão atual. A operação incrementa a versão da origem e registra um evento sem mover a etapa nem alterar o destino. A remoção aceita destino arquivado. Erros com message incluem 400 por autorreferência, lote ou formato inválido, 401 sem sessão, 403 sem acesso, 409 por versão vencida, vínculo duplicado, remoção inexistente, tipo incompatível, origem arquivada ou novo vínculo com destino arquivado, 415 sem JSON e 503 por indisponibilidade.
+
+### Verificação do painel da tarefa
+
+O painel e a demo usam os mesmos controles de título, etapa, responsável, prazo, oferta e descrição. No painel, a seleção envia IDs da empresa no contrato existente de `PATCH /api/operations/items`. A apresentação usa dados locais. O ícone padrão no painel indica a oferta sem copiar a identidade visual de ofertas fictícias. A troca de controles não altera operações HTTP, banco ou permissões.
+
+No teste “esteiras compartilhadas em duas sessões”, o detalhe de `GET /api/operations/items` é lido pelo dono e pelo membro. A versão 1 tem `previousStage` nulo. As versões seguintes registram a troca de etapa, o arquivamento e a restauração, nessa ordem. O teste compara autoria, datas, IDs, versões e estado de cada evento. Uma edição desatualizada recebe 409, conserva o texto no painel e não cria evento. Cancelar a confirmação de recarga mantém o texto e o aviso. Confirmar fecha o editor e consulta a esteira sem reenviar a edição. O teste “Painel da tarefa mantém” compara estilos e posições relativas nos temas claro e escuro e reabre a mesma tarefa após atualizar etapa, responsável e oferta.
+
+### Representação da descrição de tarefa
+
+GET, POST e PATCH de `/api/operations/items` mantêm `description` como string. O contrato de escrita em `src/lib/contracts/work-items.ts` conserva o limite de 20 mil caracteres, inclusive o conteúdo serializado. O cliente autenticado grava texto simples ou o prefixo `symbach:description:v1:` seguido de um documento JSON Tiptap. Outros consumidores devem preservar o valor integral em atualizações. O formato interno é validado na leitura em `work-description.tsx`. Links aceitam HTTP, HTTPS e mailto. O servidor continua tratando a string como dado opaco. Exemplo de descrição com negrito em uma tarefa fictícia.
+
+```json
+{"description":"symbach:description:v1:{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Revisar\",\"marks\":[{\"type\":\"bold\"}]}]}]}"}
+```
+
+### Posição dos cartões no Kanban
+
+**Implementado** em `workCommandsSchema` e `pipelineWorkspaceSchema`. Dono e participantes com sessão definitiva e acesso à esteira usam `PATCH /api/operations/items` com `application/json`. Envie um único comando position, sem parâmetros de URL. Informe os UUIDs da esteira, do cartão, da etapa de destino e de outro cartão nessa etapa, a versão atual do cartão movido, tabId (todas ou UUID da aba) e side (before ou after).
+
+```json
+[{"action":"position","pipelineId":"00000000-0000-4000-8000-000000000004","id":"00000000-0000-4000-8000-000000000005","version":2,"stageId":"00000000-0000-4000-8000-000000000006","tabId":"todas","targetId":"00000000-0000-4000-8000-000000000007","side":"before"}]
+```
+
+O retorno 200 inclui o recibo, por exemplo `[{"id":"00000000-0000-4000-8000-000000000005","version":2}]`. Na mesma etapa só a posição pessoal muda. A troca de etapa usa a edição compartilhada, com incremento de versão, histórico e regras de conclusão na mesma transação. Sem cartão de referência ou com ordenação por campo, o cliente usa update para trocar a etapa.
+
+Erros retornam message. Entrada inválida, lote ou destino igual ao próprio cartão retornam 400. Sem sessão, 401. Sem acesso, 403. Versão divergente, cartão arquivado, referência em outra etapa ou aba incompatível retornam 409. Formato de mídia incorreto retorna 415. As regras de envio para edição podem retornar 422 e a indisponibilidade retorna 503.
+
+`GET /api/operations/pipelines?include=items` inclui, no retorno 200 de cada esteira autorizada, o campo opcional taskOrders da pessoa atual. Cada chave é uma aba e o valor é a sequência de UUIDs, por exemplo `{"todas":["00000000-0000-4000-8000-000000000005","00000000-0000-4000-8000-000000000007"]}`. A leitura sem itens omite esse campo. Aplicam-se as regras de autenticação e os erros da consulta de esteiras.
+
+### POST /api/operations/items
+
+Envie uma lista de 1 a 100 criações. Cada item exige action, pipelineId, stageId, title e kind. O título aceita até 200 caracteres. São opcionais description (até 20 mil caracteres), assigneeId, deadline em AAAA-MM-DD e priority (Baixa, Normal, Alta ou Urgente). Produto usa product, oferta usa offer com productId anulável e tarefa usa task com offerId anulável, parentId opcional e taskType (mother, creative_batch, creative, operational ou vsl). VSL exige oferta e responsável. Pai e filha devem compartilhar esteira e oferta.
+
+```json
+[{"action":"create","kind":"task","taskType":"operational","title":"Revisar roteiro","pipelineId":"00000000-0000-4000-8000-000000000004","stageId":"00000000-0000-4000-8000-000000000002","offerId":null}]
+```
+
+A criação grava autoria, data, versão 1 e evento inicial. Retorna 201 com recibos na ordem de entrada, por exemplo `[{"id":"00000000-0000-4000-8000-000000000005","version":1}]`. Cada nova criação gera um ID. Em caso de resposta perdida, confira a lista antes de reenviar.
+
+#### Oferta da tarefa mãe
+
+**POST /api/operations/items** com JSON, sem consulta, usa `workCommandsSchema`. A criação de `mother` exige sessão definitiva de dono ou participante, acesso à esteira, responsável autorizado e exatamente uma origem de oferta. Selecione uma oferta ativa com `offerId` ou envie `offerId` nulo e `newOffer` em um único comando. Não aceite `parentId` preenchido nem `brief` nesse tipo. O superadmin global não participa.
+
+`newOffer` contém `title` de 1 a 60 caracteres, `code` opcional de 1 a 30 e `productId` UUID acessível ou nulo. Uma correspondência ativa e visível pelo nome final reutiliza o registro. A criação inédita exige acesso ao portfólio ou um dono para criá-lo. A primeira etapa aberta recebe a oferta. O responsável da tarefa também responde pela oferta se tiver acesso ao destino.
+
+```json
+[{
+  "action":"create","kind":"task","taskType":"mother","title":"Abertura",
+  "pipelineId":"00000000-0000-4000-8000-000000000004",
+  "stageId":"00000000-0000-4000-8000-000000000002",
+  "assigneeId":"00000000-0000-4000-8000-000000000003",
+  "offerId":null,"newOffer":{"title":"Rota Serena","code":"ROT","productId":null}
+}]
+```
+
+Ao omitir `properties`, a mãe recebe até 40 opções no total, sem repetição dentro de cada campo, vindas de tags e categorias válidas de tarefas raiz ativas da mesma oferta e esteira. As mães têm precedência, depois a data de criação e o ID. Envie `properties` com o mapa final para substituir as sugestões ou `{}` para começar sem valores. Em `mother` e `operational` sem pai e com oferta, `namingValues` pode complementar `offerCode`, `product` e `productCode` com 1 a 60 caracteres por campo, sem sobrescrever registros.
+
+A resposta 201 inclui primeiro a tarefa e depois a oferta somente se criada. Exemplo de retorno para duas criações.
+
+```json
+[{"id":"00000000-0000-4000-8000-000000000006","version":1},{"id":"00000000-0000-4000-8000-000000000007","version":1}]
+```
+
+Erros retornam `message` e revertem a gravação. Dados inválidos ou nome ambíguo retornam 400, sessão ausente 401, falta de acesso 403, conflito de etapa ou criação concorrente 409, mídia inválida 415, falha de entrega automática 422 e indisponibilidade 503. Implementado na migração `work_mother_offers` para uso com o app local.
+
+### PATCH /api/operations/items
+
+Participantes autorizados podem enviar um lote exclusivo de adStatus para criativos concluídos elegíveis e tarefas ativas de Tráfego dos tipos `creative` e `operational` sem transferência. O contrato `adStatus` aceita Aguardando teste, Em teste, Em análise, Validado, Rejeitado e Backlog. Uma edição devolvida, arquivada ou inelegível gera conflito 409. Em Vídeo, registra o status e o evento mantendo a etapa concluída. Em Tráfego, move o item para a única etapa de título igual ao status. Se ela faltar ou for ambígua, retorna 409. Para mover itens dentro de Tráfego pelo UUID da etapa também é possível usar `update`. Nenhuma dessas operações publica mídia. Exemplo com retorno 200 de `[{"id":"00000000-0000-4000-8000-000000000005","version":3}]`.
+
+```json
+[{"action":"adStatus","pipelineId":"00000000-0000-4000-8000-000000000004","id":"00000000-0000-4000-8000-000000000005","version":2,"status":"Em teste"}]
+```
+
+Envie de 1 a 100 alterações com IDs distintos. A ação update substitui os campos editáveis usando o formato de criação com id e version atuais, sem parentId. Mantenha kind e pipelineId. Archive preserva os demais campos. Restore atualiza os campos herdados de uma leva de criativos. Cada alteração grava a próxima versão com evento e retorna 200 com recibos no formato do POST. Versão antiga ou etapa indisponível resulta em 409. Um item inacessível invalida o lote com 403.
+
+```json
+[{"action":"archive","pipelineId":"00000000-0000-4000-8000-000000000004","id":"00000000-0000-4000-8000-000000000005","version":1}]
+```
+
+A suíte work-pipelines.test.ts verificou no PostgreSQL local os handlers de criação, edição, leitura de detalhe, conflito, lote inválido, vínculo externo, remoção, arquivamento e restauração. A sessão e a comunicação com PostgREST ainda exigem teste integrado.
+
+## Conversas dos itens
+
+Os controles de `src/components/task-comment-controls.tsx` recebem dados e ações do ambiente que os exibe. A demo mantém o estado local. No painel, `Conversation` usa os contratos de `src/lib/contracts/work-comments.ts` e a versão capturada ao iniciar a edição ou exclusão. O seletor usa os participantes disponíveis na esteira. A menção não cria destinatário, evento de notificação ou chamada ao Slack.
+
+A posição do cursor em respostas é definida no painel e na demo. A menção integra o texto de `body`. Essa correção não altera o contrato HTTP nem cria entrega externa. No ensaio local com duas sessões, o GET retornou os mesmos horários, autores, respostas e eventos depois da exclusão do texto inicial. O corpo excluído voltou nulo. A edição por outra pessoa e a leitura e escrita após revogação retornaram 403.
+
+O painel autenticado usa o contrato existente de `/api/operations/comments`. Ao abrir ou atualizar uma tarefa transferida, `sharedThreads` em `src/components/operations/workspace.tsx` consulta em paralelo as conversas relacionadas após identificar a peça. A lista usa a contraparte da transferência e, no lado de Vídeo, as tarefas mãe de edição e de Copy disponíveis no workspace. Cada GET exige permissão própria. O cliente oculta seções vazias, limita as menções aos participantes da respectiva esteira e fecha o painel se o servidor negar acesso.
+
+Cada ação sobre uma mensagem usa o `itemId` da conversa exibida naquela seção. O POST de resposta envia como `parentId` o comentário selecionado. A RPC mantém a resposta no primeiro nível da conversa. O cliente atualiza apenas a seção alterada e conserva a versão original para editar e apagar. A tarefa aberta mantém sua própria atividade, checklist e formulário de comentário principal. O editor conta os formulários com texto diferente do inicial, inclusive nas conversas vinculadas. Um rascunho por si só não dispara escrita HTTP. A confirmação de descarte é local e não interfere no fechamento por perda de acesso. Não há cópia de mensagens, rota nova, mudança de contrato HTTP ou migração adicional.
+
+A migração `20261223192000_work_comments.sql` depende da migração de itens. A RPC privada `work_conversation` verifica o acesso à esteira a cada leitura ou alteração. Os contratos estritos `workCommentInput` e `workConversation` ficam em `src/lib/contracts/work-comments.ts`. As operações usam a mesma sessão, proteção de cache e formato de erro das demais rotas.
+
+Todos os métodos exigem o parâmetro de consulta itemId com o UUID do item. As escritas recebem JSON e devolvem a conversa atualizada, incluindo comentários e atividade. Cada comentário traz id, parentId, authorId, body, version, createdAt, editedAt e deletedAt. Cada atividade registra id do comentário, actorId, action, version e recordedAt. O banco registra autoria e instante na mesma transação. A atividade não copia o corpo.
+
+A migração aditiva `20261223231017_work_collaboration.sql`, aplicada no OMDx após validação em PostgreSQL descartável, inclui a RPC privada `work_collaboration`. Ela reutiliza `work_conversation` e acrescenta três listas em todas as respostas de sucesso. `checks` traz id, title, version e done dos itens vigentes. `checkEvents` traz id, title, version, actorId, action e recordedAt, inclusive após remoção. `reactions` lista id do comentário, actorId e emoji ativo em comentários visíveis.
+
+Participantes autorizados da esteira podem usar os comandos abaixo em itens ativos, com o mesmo itemId, sessão definitiva e códigos de erro desta seção. O servidor deriva o ator da sessão. Versão divergente, alvo removido ou pertencente a outro item retorna 409.
+
+| Método em /api/operations/comments | Exemplo de corpo JSON | Resultado |
+| --- | --- | --- |
+| POST | `{"action":"add","title":"Revisar roteiro"}` | 201. Inclui título de 1 a 300 caracteres na versão 1. |
+| PATCH | `{"action":"finish","id":"00000000-0000-4000-8000-000000000003","version":1}` | 200. Conclui e incrementa a versão. Use `reopen` para reabrir. |
+| PATCH | `{"action":"react","id":"00000000-0000-4000-8000-000000000006","emoji":"1f44d","active":true}` | 200. Define a reação do ator por código Unicode hexadecimal, sem duplicação ou evento. Use false para retirar. |
+| DELETE | `{"action":"remove","id":"00000000-0000-4000-8000-000000000003","version":2}` | 200. Retira o item do checklist, preservando o histórico. |
+
+### GET /api/operations/comments
+
+Qualquer participante com leitura pode consultar a conversa, inclusive em itens arquivados. A consulta não grava. Exemplo de chamada com resposta 200 para uma conversa vazia.
+
+```http
+GET /api/operations/comments?itemId=00000000-0000-4000-8000-000000000005
+```
+
+```json
+{"comments":[],"activity":[],"checks":[],"checkEvents":[],"reactions":[]}
+```
+
+### POST /api/operations/comments
+
+Para registrar uma decisão, envie por exemplo `{"action":"create","body":"[Decisão] Revisar abertura"}` com `?itemId=00000000-0000-4000-8000-000000000005`. O servidor exige dono ou líder da esteira do item (403 sem papel) e uma oferta ativa acessível (409 se indisponível). A resposta é 201. GET inclui o tópico na conversa. Respostas com o prefixo reservado ou tentativa de transformar comentário comum em decisão por PATCH retornam 400. PATCH e DELETE de decisão retornam 409, inclusive para o autor.
+
+Participantes podem iniciar uma conversa ou responder em um item ativo. O texto deve ter de 1 a 5.000 caracteres após remover espaços das extremidades. Omita parentId para iniciar um tópico. Responder a uma resposta mantém a raiz da conversa. O servidor retorna 201 e registra create ou reply.
+
+```json
+{"action":"create","body":"Roteiro revisado","parentId":"00000000-0000-4000-8000-000000000006"}
+```
+
+### PATCH /api/operations/comments
+
+Apenas o autor pode substituir o texto na versão indicada. A edição registra edit e incrementa a versão. A resposta é 200.
+
+```json
+{"action":"edit","id":"00000000-0000-4000-8000-000000000006","version":1,"body":"Revisar o primeiro trecho"}
+```
+
+### DELETE /api/operations/comments
+
+Apenas o autor pode apagar o texto na versão indicada. O banco anula body, grava deletedAt, incrementa a versão e preserva as respostas. A atividade registra delete. A resposta é 200.
+
+```json
+{"action":"delete","id":"00000000-0000-4000-8000-000000000006","version":2}
+```
+
+Os métodos podem retornar 400 em entrada inválida, 401 sem sessão, 403 sem acesso ou autoria e 503 em indisponibilidade. Escritas retornam 415 sem JSON e 409 para item arquivado, versão obsoleta, comentário apagado ou pai indisponível.
+
+## Validação de navegador
+
+`tests/e2e/work-pipelines.spec.ts` usa duas sessões e grava dados. Execute apenas em ambiente descartável configurado conforme `tests/e2e/CLAUDE.md`. O ensaio local usou Chromium, Next.js, sessões sintéticas processadas pelo Auth.js e um adaptador de teste entre o cliente Supabase e o PostgreSQL embarcado. O teste percorreu os handlers HTTP da aplicação. Ainda falta validar o provedor de login, o PostgREST e as migrações na instância de homologação.
+
+## Anexos privados
+
+A migração `20261223193000_work_attachments.sql` depende de work_items. A RPC `app_private.work_files` revalida empresa, item e participação em cada chamada. A tabela privada com RLS guarda conteúdo bytea e metadados na mesma linha. O limite de 4 MiB destina esta versão a documentos e imagens pequenos. O transporte interno usa base64 e requer memória adicional. Validar volume de dados, limites de transporte do ambiente e retenção antes da liberação.
+
+Todas as operações exigem a mesma sessão definitiva das esteiras. Informar itemId na consulta e id somente para baixar ou remover. Ambos são UUIDs. Os contratos estão em `src/lib/contracts/work-attachments.ts`. As respostas têm Cache-Control private, no-store. Erros usam JSON com message. Os códigos comuns são 400 para parâmetros inválidos, 401 sem sessão, 403 para recurso indisponível ou sem acesso e 503 para falha do serviço. Escritas em item arquivado retornam 409.
+
+### POST /api/operations/attachments
+
+Sem fieldId, participantes podem anexar um arquivo por requisição. O corpo contém os bytes originais. X-File-Name usa nome de até 180 caracteres codificado com encodeURIComponent. O servidor confere extensão, tipo e marcadores básicos do formato. PDF, PNG, JPEG, WebP e TXT UTF-8 são permitidos. Essa checagem não inclui antivírus. Nome inválido ou corpo vazio retorna 400, excesso de tamanho 413 e tipo ou formato incompatível 415.
+
+```http
+POST /api/operations/attachments?itemId=00000000-0000-4000-8000-000000000005
+Content-Type: text/plain
+X-File-Name: Revis%C3%A3o.txt
+
+Texto
+```
+
+Retorna 201 com uma lista contendo os metadados criados, no formato da leitura. Falha transacional reverte a linha inteira. Se a conexão cair depois da gravação, confira a lista antes de reenviar.
+
+O painel valida o retorno de 201 com `attachmentList`. Para anexo geral espera um registro. Para campo Arquivo, a lista do primeiro destino deve comportar os arquivos enviados. Limpar o campo permite lista vazia. Sem resposta, com erro 5xx ou confirmação inválida, a tela orienta reabrir a tarefa antes de repetir o envio. Respostas 401 e 403 continuam fechando o detalhe. O contrato HTTP permanece igual.
+
+### GET /api/operations/attachments
+
+Participantes podem listar e baixar inclusive em itens arquivados. A leitura não altera o item. Com apenas itemId retorna 200 com metadados, sem conteúdo ou link público.
+
+```http
+GET /api/operations/attachments?itemId=00000000-0000-4000-8000-000000000005
+```
+
+```json
+[{"id":"00000000-0000-4000-8000-000000000007","filename":"Revisão.txt","mediaType":"text/plain","size":5,"authorId":"00000000-0000-4000-8000-000000000001","createdAt":"2026-12-23T12:00:00Z"}]
+```
+
+Com id, retorna 200 com os bytes do arquivo, tipo gravado e Content-Disposition attachment. O vínculo é conferido novamente mesmo se o painel estava aberto antes da remoção do participante.
+
+```http
+GET /api/operations/attachments?itemId=00000000-0000-4000-8000-000000000005&id=00000000-0000-4000-8000-000000000007
+```
+
+### DELETE /api/operations/attachments
+
+O autor ou dono da empresa pode remover o arquivo de um item ativo. A operação apaga a linha com os bytes e retorna 200 com `{"id":"00000000-0000-4000-8000-000000000007"}`.
+
+```http
+DELETE /api/operations/attachments?itemId=00000000-0000-4000-8000-000000000005&id=00000000-0000-4000-8000-000000000007
+```
+
+A suíte local conferiu rollback com falha após inserção, arquivo acima do limite, formato incorreto e leitura entre dois participantes. O Playwright comparou o conteúdo baixado e obteve 403 após revogação.
+
+### Arquivos em propriedades
+
+Disponível no app autenticado. Aplicam-se a sessão definitiva, a autorização da esteira e as respostas privadas de Anexos. Os contratos são `attachmentQuery`, `fieldWrite`, `attachmentList` e `fieldFiles` em `src/lib/contracts/work-attachments.ts`, além de `pipelineCommandSchema` e `pipelineWorkspaceSchema` em `src/lib/contracts/work-pipelines.ts`.
+
+O dono configura a definição nas propriedades de **POST /api/operations/pipelines** (201, criação) ou **PATCH /api/operations/pipelines** (200, update versionado). Exemplo de entrada em properties.
+
+```json
+{"id":"00000000-0000-4000-8000-000000000008","title":"Originais","type":"file","options":[]}
+```
+
+Os recibos dessas operações continuam trazendo o ID da esteira. Excluir ou mudar o tipo de um campo com arquivos retorna 409. **GET /api/operations/pipelines** entrega a definição a quem acessa a esteira. Com `include=items`, retorna 200 e acrescenta `fieldFiles` na raiz com os metadados dos itens visíveis. O filtro opcional id continua restringindo as esteiras. Exemplo parcial de leitura.
+
+```json
+{"fieldFiles":[{"itemId":"00000000-0000-4000-8000-000000000005","fieldId":"00000000-0000-4000-8000-000000000008","id":"00000000-0000-4000-8000-000000000007","filename":"Guia.txt","mediaType":"text/plain","size":5,"authorId":"00000000-0000-4000-8000-000000000001","createdAt":"2026-12-24T12:00:00Z"}]}
+```
+
+**POST /api/operations/attachments** com itemId e fieldId UUID usa `multipart/form-data` e o cabeçalho `X-Symbach-Field: 1`. Envie uma parte de texto chamada batch contendo JSON e até dez arquivos como partes files. Exemplo para anexar Guia.txt a um campo vazio.
+
+```http
+POST /api/operations/attachments?itemId=00000000-0000-4000-8000-000000000005&fieldId=00000000-0000-4000-8000-000000000008
+X-Symbach-Field: 1
+Content-Type: multipart/form-data; boundary=exemplo
+
+--exemplo
+Content-Disposition: form-data; name="batch"
+
+{"mode":"append","targets":[{"id":"00000000-0000-4000-8000-000000000005","expected":[]}]}
+--exemplo
+Content-Disposition: form-data; name="files"; filename="Guia.txt"
+Content-Type: text/plain
+
+Texto
+--exemplo--
+```
+
+O primeiro destino deve ser itemId. Envie de 1 a 100 destinos distintos com os IDs de anexos atuais do campo em expected, sem repetição. append acrescenta arquivos. replace substitui todos e, sem arquivos, limpa o campo. Só o dono pode substituir arquivos de outro autor. As mesmas validações de formato dos anexos gerais se aplicam. Limites de 4 MiB por arquivo, 30 por campo em cada tarefa e 40 MiB para a soma dos bytes multiplicada pela quantidade de destinos. A gravação é atômica e não incrementa a versão do item. A resposta 201 traz a lista final do primeiro destino no formato de attachmentList. Releia os demais destinos antes de outra gravação.
+
+**GET /api/operations/attachments** e **DELETE /api/operations/attachments** recebem fieldId para restringir a operação ao campo. GET retorna 200 com a lista de metadados ou, com id, os bytes para download. DELETE exige id, item ativo e autoria ou papel de dono. Retorna 200 com o ID removido. Exemplos de listagem, download e remoção.
+
+```http
+GET /api/operations/attachments?itemId=00000000-0000-4000-8000-000000000005&fieldId=00000000-0000-4000-8000-000000000008
+GET /api/operations/attachments?itemId=00000000-0000-4000-8000-000000000005&fieldId=00000000-0000-4000-8000-000000000008&id=00000000-0000-4000-8000-000000000007
+DELETE /api/operations/attachments?itemId=00000000-0000-4000-8000-000000000005&fieldId=00000000-0000-4000-8000-000000000008&id=00000000-0000-4000-8000-000000000007
+```
+
+Erros retornam JSON com message. 400 indica parâmetros ou lote inválidos, 401 ausência de sessão, 403 falta de permissão ou vínculo, 409 conteúdo divergente, campo incompatível, limite de quantidade ou tarefa arquivada, 413 tamanho excedido, 415 envio ou formato incorreto e 503 indisponibilidade. POST e PATCH de items recusam com 400 valores simulados em properties para campos Arquivo. A duplicação de tarefa ou esteira e a primeira transferência de edição copiam os bytes, com novos IDs.
+
+## Propriedades por esteira
+
+Implementação autenticada local nos mesmos métodos GET, POST e PATCH de pipelines e items, com as permissões, recibos e códigos descritos acima. Omitir `properties` em uma atualização preserva o conteúdo. Informá-lo substitui o conjunto completo. As preferências individuais usam os IDs em `hiddenColumns`.
+
+Em pipelines, o dono define até 30 campos com UUID e nome distintos em `pipelineCommandSchema`. Tags exige de 1 a 50 opções distintas. Categoria aceita de 0 a 50. Pessoa, URL e Arquivo usam lista vazia. Exemplo do atributo na configuração e na leitura.
+
+```json
+{"properties":[{"id":"00000000-0000-4000-8000-000000000005","title":"Canal","type":"tags","options":["Busca","Social"]}]}
+```
+
+### Propriedades iniciais da esteira
+
+O app local monta os seis campos em `withTaskFields` com UUIDs novos. A API continua aceitando criações sem propriedades. O servidor só grava o catálogo enviado. Antes de gravar categorias vazias em ambiente compartilhado, atualize os leitores que ainda exigem uma opção.
+
+- **POST /api/operations/pipelines** com `create` e **PATCH /api/operations/pipelines** com `update` exigem sessão definitiva do dono da empresa, JSON e nenhuma consulta. Use os corpos de configuração descritos acima. Inclua em `properties` o catálogo completo e, ao atualizar, informe também o ID e a versão da esteira. A gravação cria ou atualiza a definição compartilhada. O retorno é 201 na criação ou 200 na atualização, com o ID da esteira.
+- **GET /api/operations/pipelines** inclui o catálogo nas esteiras acessíveis ao dono ou participante com vínculo ativo. Sem corpo, com filtros opcionais `id` e `include=items`. A resposta 200 em `pipelineWorkspaceSchema` preserva categorias vazias em `pipelines[].properties`.
+
+Exemplo de campo em `pipelineCommandSchema` e na leitura. Enquanto a lista estiver vazia, nenhum valor pode ser atribuído à categoria.
+
+```json
+{"id":"00000000-0000-4000-8000-000000000006","title":"Produto","type":"category","options":[]}
+```
+
+Erros em JSON trazem `message`. São 400 para dados inválidos, 401 sem sessão, 403 sem permissão e 503 em indisponibilidade. Escritas também retornam 415 para mídia incompatível e 409 em conflitos como versão desatualizada ou tentativa de retirar opções em uso.
+
+### Cores e nomes de opções
+
+Implementado para sessões definitivas. O **GET /api/operations/pipelines** com ou sem `include=items` retorna 200 e inclui `properties[].colors` quando disponível, para o dono e os participantes autorizados. Os mesmos objetos são opcionais no **POST /api/operations/pipelines** de criação (201) e no **PATCH /api/operations/pipelines** de configuração (200), exclusivos do dono. Os parâmetros e retornos de esteiras descritos acima permanecem válidos. Exemplo de definição de campo em `pipelineWorkspaceSchema` e `pipelineCommandSchema` de `src/lib/contracts/work-pipelines.ts`.
+
+```json
+{"id":"00000000-0000-4000-8000-000000000005","title":"Canal","type":"tags","options":["Busca","Social"],"colors":[{"option":"Social","color":"purple"}]}
+```
+
+Cada opção aparece no máximo uma vez em colors e precisa existir em options. A paleta aceita gray, blue, purple, teal, orange e red. Sem cor explícita a interface usa cinza. Omitir colors na atualização preserva as cores das opções mantidas.
+
+Para renomear uma opção em uso, o dono envia **PATCH /api/operations/pipelines** sem parâmetros de consulta, com corpo JSON. Informe o UUID e a versão da esteira, o UUID do campo, o nome atual em option e o novo nome em label, com até 100 caracteres, sem vírgula. Exemplo de renomeação com troca de cor.
+
+```json
+{"action":"editOption","id":"00000000-0000-4000-8000-000000000004","version":3,"fieldId":"00000000-0000-4000-8000-000000000005","option":"Social","label":"Rede","color":"purple"}
+```
+
+Para trocar somente a cor, repita o nome atual em label. Para remover a opção envie `"label":null,"color":null`. A resposta 200 contém `{"id":"00000000-0000-4000-8000-000000000004"}`. Releia as esteiras vinculadas para obter as novas versões. A renomeação grava um evento em cada tarefa afetada, inclusive arquivada. Se uma delas exceder 32.000 bytes na representação textual JSONB de propriedades, a transação é desfeita.
+
+Erros retornam `{message}`. O código 400 indica dados inválidos ou tentativa de excluir a última opção, 401 sessão ausente, 403 falta de permissão, 409 conflito de versão, nome ocupado, opção em uso na exclusão ou limite de tamanho, 415 formato de envio diferente de JSON e 503 indisponibilidade.
+
+### Gravação dos valores
+
+No painel, adicionar ou renomear um campo reutiliza o comando update da esteira com sua versão. Uma nova opção confirmada em Tags ou Categoria primeiro atualiza a definição e depois grava o valor por `PATCH /api/operations/items`. Uma falha na segunda operação preserva a configuração já confirmada. Não há transação entre essas duas requisições. O servidor mantém a recusa 403 para configuração por membro e 409 para remoção de um campo em uso.
+
+Em items, cada chave de `properties` identifica um campo. A leitura inclui os valores atuais e o detalhe conserva os anteriores nos eventos. Exemplo do atributo em um comando de `workCommandsSchema`.
+
+```json
+{"properties":{"00000000-0000-4000-8000-000000000005":["Busca"]}}
+```
+
+Use arrays de 1 a 50 textos distintos com até 2048 caracteres cada e no máximo 32000 caracteres no objeto serializado. Para limpar, retire a chave. `category` aceita uma opção, `tags` várias, `url` exige HTTP ou HTTPS e `person` usa UUIDs de participantes. Valores inválidos retornam 400, novas pessoas sem acesso retornam 403 e campos inexistentes ou mudanças incompatíveis com valores em uso retornam 409. A transação descarta o lote inteiro em falha.
+
+## Transferências e revisão
+
+Implementado localmente em `workCommandsSchema`, `dbWorkItemsSchema` e `20261223194000_work_transfers.sql`. A sessão e os códigos gerais de items também valem aqui.
+
+**GET /api/operations/items** inclui `transfer` nulo ou um objeto com `side` (copy ou video), `returned`, `counterpart` (UUID ou nulo sem acesso) e `history`. A consulta por id inclui ações com actorId, at e reason. A listagem traz o histórico vazio. Ads prontos filtra a leitura por esteira, lado video, tipo creative, etapa concluída e ausência de devolução ou arquivamento. Ajuste em Vídeo usa a edição versionada de etapa existente.
+
+**PATCH /api/operations/items** aceita lotes homogêneos de 1 a 100 envios ou devoluções de tarefas creative ou vsl com oferta ativa. Cada comando informa o cartão da ponta que iniciou a ação, a esteira e a versão. Enviar exige destination. Devolver exige reason de 1 a 1000 caracteres.
+
+```json
+[{"action":"send","pipelineId":"00000000-0000-4000-8000-000000000004","id":"00000000-0000-4000-8000-000000000005","version":1,"destination":"00000000-0000-4000-8000-000000000006"}]
+```
+
+```json
+[{"action":"return","pipelineId":"00000000-0000-4000-8000-000000000006","id":"00000000-0000-4000-8000-000000000007","version":1,"reason":"Ajustar a abertura"}]
+```
+
+O painel limita o motivo a 500 caracteres para acompanhar a demonstração. O contrato HTTP continua aceitando até 1000. `CopyRevision` usa `return` para a devolução e `send` no reenvio manual. Em VSL e subtarefas automáticas de Copywriting vinculadas à esteira Vídeo, o reenvio usa o `update` versionado da origem para uma etapa concluída. Assim `write_editing_items` aplica a descrição da origem à edição existente e preserva o identificador de Vídeo. A restrição de movimentação enquanto a peça espera pela Copy é aplicada aos controles da interface. As regras de validação do servidor permanecem as existentes.
+
+Após a escrita, o cliente consulta o detalhe pelo ID original, recarrega a lista e as conversas vinculadas e mantém o painel aberto. Com ambas as tarefas disponíveis e ativas, verifica o detalhe ao recuperar o foco ou a visibilidade. Durante a devolução repete a consulta a cada oito segundos com a aba visível. A leitura de fundo descarta resultados se a tarefa mudou ou o formulário ficou ocupado. A mudança de `transfer.returned` atualiza os campos locais e remonta o editor de descrição sem desmontar a conversa. Sem alterações de rotas, contratos Zod ou migrações.
+
+A RPC transfer_work serializa transferências da empresa e bloqueia os cartões envolvidos. A resposta 200 lista recibos das edições alteradas, por exemplo `[{"id":"00000000-0000-4000-8000-000000000007","version":2}]`. Repetir a mesma transição já aplicada ao par retorna lista vazia. Se a peça voltou para ajuste, uma versão antiga falha. Mudança de destino, item arquivado, versão incompatível ou falta de etapa elegível retornam 409. Tipo inválido ou falta de oferta retorna 400. Falta de acesso a qualquer ponta ou à oferta retorna 403 e cancela o lote. O envio inicial copia os anexos para o destino com autoria do remetente. Alterações posteriores nas cópias são independentes. Oferta e tipo do par ficam protegidos.
+
+## Nomenclaturas e levas
+
+Implementação local com sessão definitiva, vínculo na empresa e cache privado. O GET de pipelines inclui `naming` com version e rules. Sem esteira visível, um participante recebe o conjunto vazio. A versão inicial é zero. O dono lê a configuração mesmo sem esteiras.
+
+### PUT /api/operations/names
+
+Sem parâmetros. Somente o dono substitui o conjunto válido de regras da empresa. O corpo JSON segue `workNaming` em work-pipelines.ts e `rulesSchema` em nomenclature.ts. Exemplo de ativação para tarefas mãe.
+
+```json
+{"version":0,"rules":{"mother":{"target":"mother","active":true,"blocks":[{"kind":"field","field":"custom","format":"upper","width":1}]}}}
+```
+
+200 retorna a versão gravada, por exemplo `{"version":1}`. O servidor mantém as versões anteriores. 400 indica composição inválida, 401 ausência de sessão, 403 acesso insuficiente, 409 versão desatualizada, 415 mídia diferente de JSON e 503 indisponibilidade. Falhas retornam message.
+
+### Criação por POST /api/operations/items
+
+Produtos e ofertas aceitam code opcional com 1 a 30 caracteres. Uma tarefa creative_batch pode enviar brief com quatro inteiros positivos. Envie somente um comando nesse caso, com oferta e responsável, sem parentId. Exemplo fictício de geração de dez peças.
+
+```json
+[{"action":"create","kind":"task","taskType":"creative_batch","pipelineId":"00000000-0000-4000-8000-000000000004","stageId":"00000000-0000-4000-8000-000000000002","title":"Abertura","offerId":"00000000-0000-4000-8000-000000000005","assigneeId":"00000000-0000-4000-8000-000000000003","brief":{"batch":7,"firstAd":1,"bodies":2,"hooks":5}}]
+```
+
+201 retorna recibos com id e version da mãe e depois das peças, em ordem de anúncio e hook. A leitura expõe code, namingVersion, batch, ad e hook, nulos quando ausentes. A regra ativa compõe o nome no servidor. Sem regra, o título informado é mantido e os filhos usam sigla ou título seguido de anúncio e hook. Falta de campos da regra, nomes repetidos ou mais de 500 combinações ou último anúncio acima de 999999900 retornam 400. Sequência ocupada e publicação concorrente retornam 409. Demais falhas seguem as operações de itens.
+
+#### Oferta no mesmo envio e modelagem
+
+Implementado no app local e no OMDx com a migração `20261224135837_work_creative_briefs.sql`. **POST /api/operations/items** aceita uma única criação com `brief` no corpo JSON, sem parâmetros de consulta. Exige sessão definitiva e acesso à esteira, ao produto e à referência quando informados. Em `workCommandsSchema`, escolha entre offerId preenchido e offerId nulo com brief.newOffer. O objeto novo contém title de 1 a 60 caracteres, code opcional de 1 a 30 e productId UUID ou null. O campo opcional brief.sourceId aceita UUID de criativo ativo elegível ou null.
+
+```json
+[{"action":"create","kind":"task","taskType":"creative_batch","pipelineId":"00000000-0000-4000-8000-000000000004","stageId":"00000000-0000-4000-8000-000000000002","title":"Variações","offerId":null,"assigneeId":"00000000-0000-4000-8000-000000000003","brief":{"batch":1,"firstAd":1,"bodies":1,"hooks":2,"newOffer":{"title":"Aurora","code":"AUR","productId":null},"sourceId":"00000000-0000-4000-8000-000000000007"}}]
+```
+
+Para VSL e leva com brief, `workCommandsSchema` aceita o campo opcional `namingValues` no comando de criação. Ele admite somente offerCode, product e productCode com 1 a 60 caracteres cada. Por exemplo, `"namingValues":{"product":"Guia"}` fornece o nome ausente na oferta. Os dados cadastrados têm prioridade. Valores auxiliares não alteram o produto nem a oferta. Campos desconhecidos e outros tipos de tarefa com namingValues retornam 400.
+
+A migração `20261224142448_work_portfolio_creation.sql` direciona a nova oferta à primeira etapa aberta do portfólio Ofertas. Criar o portfólio ausente exige dono. Sem participação no destino a criação é recusada com 403. Mais de um portfólio acessível ou ausência de etapa aberta retorna 409. A operação não concede acesso ao responsável e só o atribui no destino quando permitido.
+
+O retorno 201 acrescenta o recibo da oferta ao fim da lista apenas se criada. Uma oferta ativa visível com nome final igual é reutilizada. Ambiguidade ou combinação inválida retorna 400. Origem inválida ou inacessível retorna 403. Conflito concorrente retorna 409. Valem também 401, 415, 422 e 503 conforme as regras de itens. A confirmação é atômica.
+
+**GET /api/operations/items** com pipelineId e id opcional e **GET /api/operations/pipelines?include=items** entregam em cada item o campo creativeBrief, nulo sem composição registrada. Exemplo de resposta parcial 200 em `{"creativeBrief":{"bodies":1,"hooks":2,"modeled":true,"sourceId":null}}`. Nesse caso houve modelagem e a origem está indisponível. Só quem pode consultar a peça ativa recebe o UUID. Permanecem as regras de sessão, participação e erros das leituras de itens e esteiras. O servidor negocia o campo interno creative_brief de `dbWorkItemsSchema` com o cabeçalho x-symbach-briefs de valor 1.
+
+## Processos e diagnóstico individual
+
+Implementação autenticada validada localmente. Exige sessão definitiva de dono da empresa primária. Contratos em `src/lib/contracts/process-workspace.ts`. Respostas privadas sem cache.
+
+- `GET /api/operations/processes` devolve revision, maps, meetings (metadados de até 100 reuniões próprias) e diagnoses com snapshots. Com `?source=meet-a` devolve somente o texto autorizado, por exemplo `{"content":"Recebo roteiro."}`.
+- `POST /api/operations/processes` recebe JSON. `{"action":"save","revision":2,"maps":[]}` substitui a lista pessoal, inclusive para exclusão. Até 100 mapas com até 500 etapas cada. Preserva falas e origem dos IDs existentes. Para congelar uma medição use `{"action":"diagnose","revision":1,"processId":"video","evidence":{"start":"2026-11-01","end":"2026-11-30","intervention":null,"indicator":"Edição","unit":"min","value":15,"quality":"reconstruído","record":"Lote A","maturity":"","observation":"","gaps":"Amostra parcial"}}`. Retorna o espaço atualizado com revisão incrementada.
+
+Sucesso 200. Erros retornam message com 400 para entrada inválida ou texto acima de 60 mil caracteres, 401 sem sessão, 403 sem autorização ou origem divergente, 409 para conflito de revisão, trecho ou mapa, 415 para formato incorreto e 503 para indisponibilidade.
+
+### Compartilhamento editorial
+
+O mesmo POST de processos aceita `{"action":"release","revision":3,"diagnosisId":"00000000-0000-4000-8000-000000000002","proposal":"Revisar roteiro","reference":"Amostra A"}`. Proposta de 10 a 500 caracteres, referência de 1 a 500. Exige uma medição própria (403 em caso contrário). Repetir a proposta na mesma medição retorna 409. Atualiza a revisão e acrescenta a intervenção à lista interventions do espaço pessoal. Veja a [API editorial](/api-metodologia).
+
+## Relatório gerencial
+
+Implementação local em 20261223203000, contrato management-digest.ts. A RPC management_digest limita a leitura à empresa primária do dono com sessão definitiva. Intervalo fechado no início e aberto no fim em America/Sao_Paulo. A consulta usa work_events, relatos manuais confirmados e comentários confirmados ligados a project_contacts.
+
+- `GET /api/operations/digest?day=2026-12-23` permite uma data opcional até hoje. Retorna 200 com start, end, cadence, cutoff, revision, production, routinesAvailable, routines e projects. Sem fatos novos, as listas ficam vazias.
+- `PUT /api/operations/digest` aceita a mesma data e JSON como `{"cadence":"semanal","cutoff":"09:00","revision":0}`. Salva a frequência individual diario ou semanal por revisão otimista, retorna 200 com o mesmo formato. Sem disparo externo.
+
+- `POST /api/operations/digest` está implementado para simulação pelo dono com sessão definitiva. Sem parâmetros na URL. Corpo JSON estrito conforme `readerQuery` ou `releaseCommand` em `src/lib/contracts/management-digest.ts`. A empresa e o dono vêm da sessão. O destinatário precisa ter vínculo cliente ou admin nessa empresa. Superadmin global fica excluído.
+  - `{"action":"access","recipient":"00000000-0000-4000-8000-000000000001"}` retorna 200 com `{"enabled":true}` ou false conforme `readerAccess`.
+  - Para as outras ações, use por exemplo `{"action":"preview","recipient":"00000000-0000-4000-8000-000000000001","period":"2026-11","zone":"America/Sao_Paulo"}`. Aceita mês ou data ISO entre 2000 e 2099 com início até hoje e fuso America/Sao_Paulo ou UTC. O corte vai da meia-noite local inclusive até o início do período seguinte, exclusivo.
+  - Preview retorna 200 conforme `releaseResponse`. Exemplo sem registros em `{"state":{"enabled":true,"closed":true,"status":null,"created":null,"records":[]}}`. Cada registro inclui id, at, source, status e title. Queue exige período encerrado, grava os registros uma vez e retorna created em ISO e status Na fila. Deliver altera para Entregue. Open exige entrega e altera para Lido. Repetições preservam a versão e não retrocedem o estado.
+  - Ask exige Lido e o campo adicional `"question":"Quais foram os bloqueios?"` de 1 a 500 caracteres. A resposta inclui answer com correspondências ou recusa. Revoke suspende todos os períodos da pessoa e devolve `{"state":{"enabled":false}}`, também usado em preview durante suspensão. Restore libera novamente a simulação. Nenhuma ação concede acesso real ou envia mensagens.
+
+Respostas privadas sem cache. Falhas com message e 400 por parâmetros, data ou corpo inválido, 401 sem sessão, 403 sem acesso ou destinatário inelegível, 409 por versão, período aberto ou transição incompatível, 415 por mídia ou 503 por indisponibilidade.
+
+## Visão geral
+
+Implementada em `/inicio`, com `work-overview.ts` e a função privada `work_overview`. Exige sessão Auth.js definitiva e vínculo ativo na empresa. Retornos privados sem cache. A função revalida a permissão de cada esteira. As duas operações respondem 200 com `overviewSchema`. Exemplo de mês vazio:
+
+```json
+{"owner":true,"revision":0,"capacity":{},"tasks":[]}
+```
+
+- **GET /api/operations/overview?month=2026-12** lê a capacidade da competência e o histórico das tarefas ativas de Copywriting, Vídeo e Tráfego. O mês seleciona a meta. O histórico anterior permite identificar o primeiro teste. Cada tarefa inclui id, pipeline, offerId acessível ou nulo, owner e events com at, title, completed e archived. A resposta omite textos das tarefas, anexos e custos.
+- **PUT /api/operations/overview** substitui a capacidade da competência, somente para o dono. Envie JSON como `{"month":"2026-12","revision":0,"capacity":{"offers":4,"creatives":20}}`. Ambos os números são inteiros positivos opcionais. Um objeto vazio remove as metas e preserva a revisão. Cada gravação incrementa revision.
+- Erros em JSON com message. 400 para parâmetros inválidos, 401 para ausência de sessão, 403 para acesso recusado, 409 para revisão desatualizada, 415 para corpo fora de JSON e 503 para indisponibilidade.
+
+### Criativo avulso
+
+No **POST /api/operations/items**, o comando de criação de tarefa creative aceita ad e hook juntos com offerId, de 1 a 999999900. Exemplo de campos adicionais `{"taskType":"creative","ad":2,"hook":1,"offerId":"00000000-0000-4000-8000-000000000001"}`. A regra ativa pode exigir os índices. Valor incompleto retorna 400. Colisão na mesma oferta retorna 409. Demais entradas, autorização, recibos e códigos seguem a seção de itens.
+
+### Herança de campos por criativo
+
+Implementada no OMDx para uso com o app local pela migração `20261224210209_work_creative_inheritance`. As operações usam os contratos existentes de `src/lib/contracts/work-items.ts`, com sessão definitiva de dono ou participante, acesso à esteira e aos vínculos envolvidos. O superadmin global não participa. Os campos de controle são privados.
+
+- **POST /api/operations/items** aceita as criações descritas acima em JSON sem consulta. Ao criar uma leva com brief, as peças recebem os campos comuns da mãe. Ao criar uma tarefa `creative` com `parentId` de uma `creative_batch`, os dados individuais divergentes são preservados. O retorno 201 traz os recibos na ordem de criação.
+- **PATCH /api/operations/items** recebe de 1 a 100 comandos JSON sem consulta. O `update` da mãe propaga responsável e propriedades comuns às peças ativas na mesma transação, sem mudar etapas. Cada peça alterada recebe versão e evento. Na edição individual, omitir `properties` conserva o mapa, enviar o mapa sem uma chave preenchida limpa esse valor e registra a exceção. `restore` atualiza os valores comuns e `duplicate` preserva as exceções. A resposta 200 lista os recibos dos comandos explícitos em ordem. Releia as peças após salvar a mãe.
+- **GET /api/operations/items** com `pipelineId` e `id` opcional, ou **GET /api/operations/pipelines?include=items** com filtros opcionais de esteira, retornam 200 com os valores efetivos em `properties` e `assigneeId`. A leitura individual inclui o histórico. Sem corpo.
+
+Exemplo de alteração da mãe em uma esteira com uma categoria País. O retorno pode ser `[{"id":"00000000-0000-4000-8000-000000000006","version":4}]`. Uma peça sem exceção passa a ter o mesmo País na leitura seguinte.
+
+```json
+[{
+  "action":"update","kind":"task","taskType":"creative_batch","title":"Leva de dezembro",
+  "pipelineId":"00000000-0000-4000-8000-000000000004",
+  "stageId":"00000000-0000-4000-8000-000000000002",
+  "id":"00000000-0000-4000-8000-000000000006","version":3,
+  "offerId":"00000000-0000-4000-8000-000000000001",
+  "assigneeId":"00000000-0000-4000-8000-000000000003",
+  "properties":{"00000000-0000-4000-8000-000000000005":["Brasil"]}
+}]
+```
+
+Erros incluem `message`. Dados inválidos retornam 400, sessão ausente 401, acesso negado 403 e indisponibilidade 503. Na escrita, versão antiga ou propagação acima do limite de propriedades retorna 409, mídia incorreta 415 e impedimento da entrega automática 422. Uma falha reverte todo o lote.
+
+### Subtarefa manual e nomenclatura de criativo
+
+Implementado no app local em **POST /api/operations/items**, sem parâmetros de consulta. Exige sessão definitiva, vínculo ativo com a empresa e acesso à esteira como dono ou participante. O superadmin global não participa. A mãe ativa precisa pertencer à mesma esteira e compartilhar a oferta. Se houver responsável, use o dono ou um participante da esteira.
+
+Envie de 1 a 100 comandos em `application/json` conforme `workCommandsSchema`. Com `parentId`, uma tarefa `operational` preserva o título informado. Uma tarefa `creative` aceita o objeto opcional `namingValues` com os campos opcionais `offerCode`, `product` e `productCode` de 1 a 60 caracteres e `batch` como texto de 1 a 9 algarismos de valor positivo. Esse último complemento é exclusivo de subtarefas de criativo. Se a regra exigir anúncio ou hook, envie os dois inteiros de 1 a 999999900 e a oferta.
+
+```json
+[{
+  "action":"create","kind":"task","taskType":"creative","title":"Peça de teste",
+  "pipelineId":"00000000-0000-4000-8000-000000000004",
+  "stageId":"00000000-0000-4000-8000-000000000002",
+  "parentId":"00000000-0000-4000-8000-000000000006",
+  "offerId":"00000000-0000-4000-8000-000000000001",
+  "ad":3,"hook":2,"namingValues":{"batch":"04","offerCode":"MAR"}
+}]
+```
+
+O servidor usa os complementos somente para preencher lacunas no nome, mantém os cadastros vinculados e grava a subtarefa com histórico. Retorna 201 com recibos como `[{"id":"00000000-0000-4000-8000-000000000007","version":1}]`. Erros incluem `message`. Entrada ou composição inválida retorna 400, ausência de sessão 401, acesso negado 403, sequência ocupada ou versão conflitante 409, mídia incompatível 415 e indisponibilidade 503.
+
+## Evolução empresarial
+
+A página autenticada `/evolucao` também consulta `app_private.evolution_guides(p_org, p_actor)` no servidor. Essa leitura local exige a migração `20261225230000` e não altera os contratos HTTP abaixo. A sessão fornece os dois UUIDs. A função recusa com PT403 quem não é dono da empresa ou tem papel global. Une as intervenções dos diagnósticos do próprio dono a `editorial_generation` por empresa e recomendação. Exige o mesmo ativo e empresa na versão apontada por `current_published_version_id`, estado publicado no ativo e na versão, data de publicação, tipo disponível e ausência de arquivamento.
+
+O contrato Zod `evolutionGuides` em `src/lib/contracts/company-evolution.ts` valida a lista. Cada item contém identificador e proposta da intervenção, data do diagnóstico, estado e publicação. Somente **Publicado** permite metadados de leitura. Os demais estados exigem `publication` nulo. A falha da consulta deixa os guias indisponíveis e preserva as demais fontes. A leitura não escreve eventos nem altera a nota. Não há conversão de simulações anteriores.
+
+Implementada em `/api/operations/evolution`. Ambas as operações exigem sessão Auth.js definitiva de dono e vínculo válido. Não aceitam parâmetros na URL. Respostas privadas sem cache. Os contratos estão em `src/lib/contracts/company-evolution.ts`.
+
+O cabeçalho `X-Evolution-Scope` identifica a combinação de conta e empresa. O primeiro GET pode omiti-lo. Em caso de sucesso, GET e POST devolvem o valor com 64 caracteres hexadecimais minúsculos, conforme `evolutionScope`. Por exemplo, uma resposta fictícia pode trazer `X-Evolution-Scope: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`. Reenvie o valor associado à tela nas leituras seguintes e obrigatoriamente em **todo POST**, inclusive `publishGuide`, com `Content-Type: application/json` e um dos corpos abaixo.
+
+Se o valor enviado for inválido ou divergente, ou faltar no POST, a API retorna 403 com `{"message":"A sessão mudou. Recarregue a página para conferir a conta e a empresa."}` antes da operação. Descarte a proposta e peça nova confirmação após recarregar. Nunca repita automaticamente o comando com outro valor.
+
+- **GET** não recebe corpo. Retorna 200 com `evolutionData`. Exemplo de estrutura sem medições, com um integrante fictício, em `{"revision":0,"guideSimulatedAt":null,"people":[{"id":"00000000-0000-4000-8000-000000000001","title":"Ana"}],"offers":[],"periods":[],"history":[]}`. Os períodos trazem process, month, volume, ontime, dated, reworked e hours. Cada revisão mostra at, revision, mine e entry. A leitura não escreve.
+- **POST** recebe `evolutionWrite` em JSON. Exemplo válido de revisão inicial em `{"revision":0,"command":{"action":"reference","process":"Copy","month":"2026-10","metric":"Volume","value":40,"sample":40,"grade":"A · Medido","source":"Controle interno","limit":""}}`. Para decision, envie issue, evidence, method e result. Para start, envie offer e recipient como UUID e budget inteiro de 0 a 10000. Edit recebe recipient e budget e aceita offer opcional como UUID. Grant exige seconds igual a 5, 300 ou 900 e saldo para a próxima etapa. Se o saldo for insuficiente, tanto grant quanto execute retornam 409 sem consumir créditos ou gravar revisão. Por exemplo, `{"revision":1,"command":{"action":"grant","seconds":900}}` registra validade de 15 minutos. Execute exige que a última revisão seja a autorização do próprio usuário, ainda válida e com orçamento suficiente. Só avança uma etapa, descontando 1, 1 e 2 créditos respectivamente. Com `{"revision":2,"command":{"action":"deny"}}` o plano passa a Pausado com expires nulo. Resume permite nova autorização e conserva o consumo. As ações deny, revoke, pause, resume, cancel e execute não aceitam campos adicionais. O servidor calcula a etapa e o custo. Retorna 200 no mesmo formato do GET com a revisão acrescentada. Nenhuma chamada externa.
+- **Troca de oferta** no POST com a sessão e o cabeçalho acima. Exemplo de corpo para um objetivo que já consumiu um crédito em outra oferta, `{"revision":4,"command":{"action":"edit","offer":"00000000-0000-4000-8000-000000000002","recipient":"00000000-0000-4000-8000-000000000001","budget":5}}`. A resposta 200 traz `evolutionData` com revisão 5 e uma nova entrada. Exemplo dos campos relevantes de `entry` após a troca, `{"action":"plan","event":"edit","status":"Ativo","step":0,"spent":1,"expires":null,"offer":"00000000-0000-4000-8000-000000000002","recipient":"00000000-0000-4000-8000-000000000001","budget":5}`. Omitir offer ou repetir a oferta preserva a etapa. Toda edição invalida a autorização. Uma oferta externa ou inativa retorna 403. Informar step ou spent retorna 400. Orçamento abaixo do consumo, revisão antiga ou execução sem nova autorização retornam 409. Nenhum desses erros acrescenta evento.
+- A simulação usa o mesmo POST. Envie `{"revision":0,"command":{"action":"publishGuide"}}` na revisão inicial. Com a revisão atual, retorna 200 no formato do GET com `guideSimulatedAt` em ISO, por exemplo `2026-12-24T14:00:00Z`. O campo é nulo antes da primeira publicação simulada. A primeira data é preservada nas repetições. Essa operação mantém a revisão e as autorizações vigentes e não cria uma publicação editorial. Uma revisão desatualizada retorna 409.
+- Erros com `message` incluem 400 para dados ou consulta inválidos, 401 sem sessão, 403 para acesso ou alvo inválido e 503 para indisponibilidade. POST também retorna 415 para tipo de conteúdo incorreto e 409 para concorrência, orçamento, estado ou autorização incompatíveis. Releia antes de decidir novamente.
+
+## Portfólio de ofertas
+
+O teste local “Troca de oferta recalcula” em `tests/e2e/work-pipelines.spec.ts` abre duas ofertas em cada sessão antes do `PATCH /api/operations/items`. Após recarregar, compara o `offerId` da tarefa, o `productId` das ofertas e os indicadores visíveis. Um ID de produto usado como oferta recebe 403. Em outra empresa, a leitura da oferta e a tentativa de associá-la a uma tarefa também recebem 403. Título, versão e vínculo da tarefa externa permanecem intactos. Ensaio com PostgreSQL descartável e Chromium, sem mudança no contrato HTTP.
+
+**GET /api/operations/portfolio?pipelineId=00000000-0000-4000-8000-000000000001** está implementado com `portfolioQuery` e `portfolioSchema` em `src/lib/contracts/work-overview.ts`. Sessão Auth.js definitiva com acesso à esteira. Sem corpo ou escrita. Acrescente `&offerId=00000000-0000-4000-8000-000000000002` para restringir a uma oferta ativa da esteira e incluir decisões das tarefas acessíveis.
+
+Retorna 200, por exemplo `{"owner":true,"tasks":[],"decisions":[]}`. Cada tarefa ativa traz id, pipeline, offerId e events com at, title, completed e archived. Cada decisão traz itemId, id, authorId, body e createdAt. A decisão permanece associada à oferta original mesmo após arquivar ou desvincular a tarefa. A leitura continua exigindo acesso à tarefa e à oferta. A conversa da oferta é consultada separadamente por comments. Custos são consultados pelo dono em costs. A resposta privada não permite cache. Erros com message incluem 400 para UUID inválido ou parâmetros repetidos ou extras, 401 sem sessão, 403 sem acesso ou oferta inválida e 503 por indisponibilidade.
+
+## Squads
+
+[GET e PUT de Squads](/implementacao-squads#api-autenticada) documentam a revisão do quadro, o escopo da sessão e a verificação de pessoas no Slack.
+
+## Conclusão e edição automática
+
+Aplicada no OMDx em `20261223232452_work_editing.sql`. Os contratos `pipelineCommandSchema`, `pipelineWorkspaceSchema` e `workCommandsSchema` continuam exigindo sessão definitiva e autorização por organização e esteira. Não há nova rota ou integração externa.
+
+**GET /api/operations/pipelines** devolve `editingMode` em Copywriting, inclusive com `include=items`. O padrão é `batch`. **POST e PATCH /api/operations/pipelines** aceitam o campo opcional na criação ou atualização pelo dono. Omissão preserva o modo. Valores válidos são `batch` e `individual`. Preferências individuais não aceitam o campo. Exemplo de criação, com resposta 201 contendo id. Para PATCH, use action update, id e version atuais. A resposta é 200 com id.
+
+```json
+{"action":"create","title":"Copywriting","editingMode":"individual","participants":{},"stages":[{"id":"00000000-0000-4000-8000-000000000001","title":"A fazer"},{"id":"00000000-0000-4000-8000-000000000002","title":"Concluída","completed":true}]}
+```
+
+**POST e PATCH /api/operations/items** processam a criação concluída ou a transição de uma etapa aberta para uma concluída. Um participante deve ter acesso à origem, ao destino e à oferta vinculada. Exemplo de PATCH de uma leva para uma etapa final.
+
+```json
+[{"action":"update","kind":"task","taskType":"creative_batch","id":"00000000-0000-4000-8000-000000000003","version":1,"pipelineId":"00000000-0000-4000-8000-000000000004","stageId":"00000000-0000-4000-8000-000000000002","title":"Leva editorial","offerId":"00000000-0000-4000-8000-000000000005","assigneeId":"00000000-0000-4000-8000-000000000006"}]
+```
+
+POST retorna 201 e PATCH 200 com os recibos de origem, por exemplo `[{"id":"00000000-0000-4000-8000-000000000003","version":2}]`. Consulte GET de items para obter os vínculos e GET de pipelines para atualizar o catálogo. O destino pode ganhar campos, opções, checklist e anexos. A transação conclui os criativos ativos da mãe, ignora os já enviados e reutiliza a edição devolvida. Uma VSL fora de Vídeo cria uma única edição. Concluir uma leva em Vídeo conclui os criativos ativos pendentes. Não há publicação externa.
+
+Além dos códigos gerais, 400 indica modo inválido ou subtarefa aninhada em outra subtarefa. Falta de acesso retorna 403. Conflitos de versão retornam 409. O código 422 indica destino ausente, ambíguo ou sem etapa aberta, pessoa sem acesso no campo copiado, conflito de campos, limite excedido no catálogo ou correção ainda pendente. Qualquer falha desfaz toda a operação.
+
+## Visualizações pessoais de Ads prontos
+
+Implementadas no app autenticado. Exigem sessão Auth.js definitiva e vínculo com a empresa ativa. Empresa e usuário vêm da sessão. O acesso às esteiras continua sujeito às permissões de cada origem.
+
+**GET /api/operations/pipelines?include=items** mantém a seleção opcional por `id` repetido e acrescenta `adView` à resposta 200 quando a pessoa já salvou a fila. Sem `include=items` o campo é omitido. Exemplo do campo retornado pelo contrato `pipelineWorkspaceSchema` em `src/lib/contracts/work-pipelines.ts`.
+
+```json
+{"adView":{"version":1,"preferences":{"tabs":[{"id":"todas","name":"Todas","layout":"lista","filters":{"sort":"arrival","direction":"desc"}}]}}}
+```
+
+**PATCH /api/operations/pipelines** usa `pipelineCommandSchema`. Envie a preferência completa como JSON, com versão zero na primeira gravação e a versão lida nas seguintes. O comando não aceita ID de esteira. Cada sucesso incrementa a versão pessoal. As preferências aceitam até 50 abas, capa, descrição, favorita, filtros, agrupamento e ordem de colunas por aba. A capa e a descrição são aceitas por compatibilidade, mas o cabeçalho consolidado é fixo. A primeira aba é Todas. Arquivadas é reservada. Além dos campos comuns, a fila aceita ordenação por `url`, `arrival`, `adSpend`, `adRevenue`, `adRoas` e `adRoi`.
+
+```json
+{"action":"adPreferences","version":0,"preferences":{"tabs":[{"id":"todas","name":"Todas","layout":"lista","filters":{"sort":"arrival","direction":"desc"}}]}}
+```
+
+O retorno 200 identifica o registro pessoal, por exemplo `{"id":"00000000-0000-4000-8000-000000000001"}`. As duas operações retornam 400 para entrada inválida, 401 sem sessão, 403 para acesso recusado e 503 por indisponibilidade. Na escrita, 415 indica tipo de conteúdo incorreto e 409 indica conflito de versão. Releia antes de gravar novamente. Excluir uma aba não remove anúncios.
+
+## Verificação das decisões por oferta
+
+Em 25/12/2026, os cenários **decisão de liderança** e **Ofertas abre o portfólio** em work-pipelines.spec.ts validaram as [regras por esteira](/decisoes-de-lideranca) em PostgreSQL descartável. O servidor recusou o registro pelo membro e pelo antigo líder com 403. Alterar ou excluir o comentário protegido retornou 409. A consulta da oferta preservou autor, origem e ordem após a remoção do líder e omitiu as decisões para a sessão sem acesso à origem. A segunda oferta não recebeu esses registros. Sem mudança de contrato HTTP.
+
+## Projetos compartilhados
+
+Implementação validada localmente em 25/12/2026. Contratos Zod em `src/lib/contracts/initiative-projects.ts`. Veja [Produto](/evolucao-symbach#projetos-compartilhados) e [armazenamento](/arquitetura#armazenamento-de-iniciativas).
+
+Os dois métodos exigem sessão Auth.js definitiva de cliente ou admin com vínculo vigente na organização principal. A sessão determina ator e empresa. O cabeçalho opcional `X-Initiative-Context` compara o par `usuário:empresa` com a sessão. As respostas de sucesso usam `200`, cache privado desabilitado e `X-Project-Scope`. O corpo projectResponse contém actor (UUID) e projects (lista). Cada projeto traz os campos do cadastro, id, version, manager, localId para o criador quando importado, tasks próprias, items de esteiras permitidas, people e events.
+
+### GET /api/operations/projects
+
+Consulta projectQuery sem corpo. Sem parâmetros, lista os projetos do participante, apenas vínculos existentes em items e listas vazias de pessoas e eventos. Com id UUID, retorna o detalhe autorizado com histórico, participantes e tarefas disponíveis para vincular. O criador também vê candidatos da empresa. A consulta não altera o projeto.
+
+```http
+GET /api/operations/projects?id=11111111-1111-4111-8111-111111111111
+```
+
+Exemplo de resposta da lista vazia.
+
+```json
+{"actor":"22222222-2222-4222-8222-222222222222","projects":[]}
+```
+
+### POST /api/operations/projects
+
+Sem query. Envie JSON e repita em `X-Project-Scope` o valor da leitura. O contrato projectCommand exige action e requestId UUID. Reutilize o mesmo identificador para repetir um pedido sem confirmação. A resposta contém o projeto afetado. Escritas geram um único evento por versão.
+
+| Ação | Dados adicionais e efeito |
+| --- | --- |
+| create | fields cria um projeto restrito ao criador |
+| import | fields, localId e confirmed igual a true importam o cadastro uma vez por empresa e criador |
+
+```json
+{"action":"create","requestId":"33333333-3333-4333-8333-333333333333","fields":{"title":"Lançar site","kind":"website","objective":"Publicar a página","owner":"Equipe","deadline":"2027-01-15","status":"planejada"}}
+```
+
+fields aceita kind website, oferta, aplicativo ou teste e status planejada, em_andamento, concluida ou pausada. Prazos usam data ISO ou string vazia. As ações seguintes exigem participação, id do projeto e version inteira atual.
+
+| Ação | Dados adicionais e efeito |
+| --- | --- |
+| edit | Apenas o criador substitui fields |
+| access | Apenas o criador inclui ou remove participant UUID por enabled booleano. Não pode remover a si mesmo |
+| add | title, assignee UUID participante, deadline e criteria com 1 a 20 textos distintos criam tarefa |
+| link, unlink | item UUID adiciona ou remove referência com acesso à esteira, sem alterar a origem |
+| block, resolve | taskId UUID e reason para bloquear ou resolution para retomar |
+| approve | Apenas o criador conclui taskId sem bloqueio com checked na ordem dos critérios e evidence textual |
+
+Falhas retornam JSON com message. Ambos podem responder 400 para dados inválidos, 401 sem sessão, 403 por acesso negado, 409 por mudança de contexto e 503 por indisponibilidade. POST também retorna 415 para mídia diferente de application/json e 409 por escopo ausente, versão antiga, repetição divergente ou transição incompatível.
+
+No GET e no POST, divergência entre `X-Initiative-Context` e a sessão retorna 409 com o contrato Zod `projectSessionConflict`. O POST aplica a mesma resposta quando `X-Project-Scope` falta ou diverge da leitura. Exemplo de recusa antes de consultar ou alterar o projeto:
+
+```json
+{"code":"session_changed","message":"A sessão mudou. Recarregue a página."}
+```
+
+O conflito de versão continua retornando 409 com `message` sem esse código. O cliente conserva o rascunho nesse caso. A distinção foi verificada em Chromium local com duas sessões e banco descartável.
+
+## Perfis e rotinas de agentes
+
+[Fluxo de produto](/agentes) e [implementação](/implementacao-agentes-operacionais#catalogo-da-empresa). Implementado e testado localmente com a migração `20261225155538_company_agent_profiles.sql`. Homologação e aplicação remota pendentes.
+
+As duas operações exigem sessão Auth.js definitiva de dono da empresa. A organização e o ator vêm da sessão e são revalidados pela RPC privada. Sem parâmetros na URL. Respostas privadas com `Cache-Control: private, no-store`. Os contratos Zod ficam em `src/lib/contracts/local-agents.ts`.
+
+Em GET e POST de agentes, se o escopo informado divergir da sessão, a API retorna 409 com `{"code":"session_changed","message":"A sessão mudou. Recarregue a página."}`. O POST sem escopo recebe a mesma resposta. O contrato `agentSessionConflict` em `src/lib/contracts/local-agents.ts` distingue essa situação de revisão antiga ou nome repetido. A mesma referência acompanha as [operações de acompanhamento](/implementacao-agentes-operacionais#api-e-contratos).
+
+### GET /api/operations/agents
+
+Sem corpo. Devolve 200 com `agentSnapshot` e o cabeçalho `X-Agent-Scope` do contexto atual. Se o cliente enviar esse cabeçalho, ele precisa coincidir com o da sessão. O catálogo contém perfis personalizados, rotinas indexadas por identificador e origens importadas pelo usuário atual. A leitura não grava dados. Exemplo inicial fictício.
+
+```json
+{"revision":0,"catalog":{"profiles":[],"routines":{},"imports":[]}}
+```
+
+A interface acrescenta os gestores nativos `projetos` e `rotinas` e apresenta uma rotina padrão em cada lista nativa ainda ausente.
+
+### POST /api/operations/agents
+
+Exige `Content-Type: application/json` e o `X-Agent-Scope` da leitura. Envie a revisão e uma alteração conforme `agentRequest`. Corpo de até 1.000.000 de bytes. Exemplo fictício de criação.
+
+```json
+{"revision":0,"change":{"action":"create","profile":{"name":"Qualidade","description":"Confere os roteiros"}}}
+```
+
+| Ação | Campos em change | Efeito |
+| --- | --- | --- |
+| create | profile com name e description | Novo perfil personalizado ativo com UUID gerado pelo servidor. Nome único sem distinguir maiúsculas. |
+| edit | id do perfil personalizado, profile com name e description e active booleano | Renomeia, altera a função ou desativa sem remover rotinas. |
+| routine | id do agente e routine com id, name, active, days, times, question, blockers e confirm | Inclui ou atualiza uma rotina por ID em gestor nativo ou perfil ativo. Dias de 0 a 6, horários distintos HH:mm de Brasília. |
+| import | confirmed igual a true e source conforme agentImport | Para type custom, recebe profile local com UUID e routines. Para type native, recebe id do gestor e routines. Cria cópias desligadas sem substituir as existentes. |
+
+Nome e função admitem até 100 e 280 caracteres respectivamente. O nome da rotina admite até 100 e a pergunta até 280. Uma alteração aceita devolve 200 no formato do GET com a nova revisão. Exemplo de resposta à criação.
+
+```json
+{"revision":1,"catalog":{"profiles":[{"id":"6759173b-8991-4445-bca0-70ab37cf5db1","name":"Qualidade","description":"Confere os roteiros","active":true,"revision":1}],"routines":{},"imports":[]}}
+```
+
+A repetição de uma importação já gravada para a mesma empresa, conta e origem devolve a versão atual sem duplicar o conteúdo. O cadastro não altera permissões, fila, agendas ou integrações.
+
+### Falhas do catálogo
+
+Erros têm a forma `{"message":"Revise o perfil e as rotinas."}`. GET e POST podem responder 400 por consulta inválida, 401 sem sessão, 403 por acesso negado, 409 por troca de contexto ou 503 por indisponibilidade. POST também responde 400 por dados inválidos, 403 por perfil indisponível, 409 por revisão antiga, nome ocupado ou ausência de escopo, 413 por excesso de tamanho e 415 por tipo incompatível.
+
+### Leitura mensal em Evolução
+
+O componente `MonthlyReader` usa o cabeçalho `MonthlyHeader` da demo. A verificação do destinatário na abertura continua usando a ação `access` de `POST /api/operations/digest`. O controle de leitura e a prévia respeitam a resposta de acesso. A consulta individual do dono permanece independente. Nenhuma alteração no contrato HTTP ou no agendamento.

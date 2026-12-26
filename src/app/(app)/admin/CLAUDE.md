@@ -15,7 +15,7 @@ Rotas autenticadas da visão de superadministrador. Usam a mesma shell do app (`
 - `/admin/motores-de-ia` configura conexões reais Anthropic, OpenAI e Google Gemini e escolhe uma alternativa para o agente de consulta.
 - `/admin/geradores/[tipo]` oferece os briefings de contratos, diagnósticos, documentos gerais, propostas e SOPs. Diagnósticos também aceita o CSV de respostas, calcula notas por pessoa e grupo e oferece rascunho editorial local para revisão e download. Os demais formulários montam apenas Markdown de briefing. Não chamam IA nem persistem documentos.
 - `/admin/operacao` concentra indicadores e a fila de entregas.
-- `/admin/especialistas` lista e cadastra especialistas internos em estado local.
+- `/admin/especialistas` lista e cadastra especialistas internos persistidos, após validar a sessão na requisição.
 - `/admin/operacao/criacao-dos-ativos` redireciona para `/admin/empresas`; toda produção, edição, revisão, publicação e auditoria fica em `/admin/empresas/[id]/criacao-dos-ativos` e suas subrotas.
 - `/admin/campanhas` lista e configura campanhas de aquisição.
 - `/admin/leads` lista leads capturados.
@@ -47,3 +47,9 @@ A11: Empresas lê atribuição principal e histórico real pela RPC privada por 
 A04: /admin/empresas/[id]/rotinas exige sessão definitiva superadmin, usa connection() e consulta o workspace autorizado no servidor. Expõe criação/adaptação, pausa/retomada, transferência e histórico. JSX fica fora de catch; erro desconhecido não vira 404 silencioso.
 
 C2: /admin/guia apresenta o procedimento operacional, acessível pelo detalhe da empresa. O detalhe inclui consulta/recuperação das entregas Slack via API administrativa existente; nenhuma agenda externa é ativada por abrir o painel.
+
+## Caixa da DSC
+
+`/admin/financeiro` aparece em Financeiro somente na sidebar do superadmin global. A rota exige sessão definitiva do app e a base do caixa fica no navegador. A rota inicia com importação de CSV bancário e reúne fluxo diário, categorização, conciliação, previsões e backup. Ver `financeiro/CLAUDE.md`.
+
+/admin/metodologia lista e versiona os modelos internos, fora da produção editorial por empresa.

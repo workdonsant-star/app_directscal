@@ -23,6 +23,7 @@ import { AdminProfileSettings } from "@/components/profile/admin-profile-setting
 
 const demoAreas = [
   { title: "Empresas cadastradas", description: "Abra os dados e as áreas de trabalho da empresa.", href: "/demo/admin/empresas" },
+  { title: "Modelos internos", description: "Crie e consulte versões da metodologia da DirectScal.", href: "/demo/admin/metodologia" },
   { title: "Especialistas", description: "Consulte a equipe responsável pelas entregas.", href: "/demo/admin/especialistas" },
   { title: "Motores de IA", description: "Cadastre modelos fictícios de Anthropic, OpenAI e Google e defina as etapas do agente.", href: "/demo/admin/motores-de-ia" },
   { title: "Campanhas", description: "Configure links e campos de aquisição fictícios.", href: "/demo/admin/campanhas" },
@@ -45,7 +46,7 @@ export function DemoAdmin({ section, diagnosticId, leadId }: { section: Section;
     return <AdminSpecialistsWorkspace initialSpecialists={state.adminSpecialists ?? demoAdminSpecialists} />;
   }
   if (section === "empresa-operacao") {
-    return <SpecialistsProvider initialSpecialists={state.adminSpecialists ?? demoAdminSpecialists}><AdminCompanyDetail context={demoAdminCompanyContext(state.adminAssignedSpecialistId === undefined ? undefined : state.adminAssignedSpecialistId)} /></SpecialistsProvider>;
+    return <SpecialistsProvider initialSpecialists={state.adminSpecialists ?? demoAdminSpecialists}><AdminCompanyDetail context={demoAdminCompanyContext(state)} /></SpecialistsProvider>;
   }
   if (section === "operacao") return <SpecialistsProvider initialSpecialists={state.adminSpecialists ?? demoAdminSpecialists}><AdminOperationsWorkspace deliveries={demoAdminDeliveries(state)} /></SpecialistsProvider>;
   if (section === "empresa") {

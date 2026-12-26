@@ -48,7 +48,7 @@ describe("snapshot administrativo", () => {
     expect(snapshot.companies).toEqual([]);
   });
 
-  it.each(["acquisition_campaigns", "organizations", "organization_members", "acquisition_leads", "organization_module_access"])(
+  it.each(["acquisition_campaigns", "organizations", "organization_members", "acquisition_leads"])(
     "recusa snapshot parcial se %s falhar",
     async (table) => {
       responses.set(table, Promise.resolve({ data: null, error: { message: "Falha de conexão" } }));
@@ -56,11 +56,11 @@ describe("snapshot administrativo", () => {
     },
   );
 
-  it("preserva compatibilidade com a tabela opcional de acessos ausente", async () => {
+  it.each(["Falha de conexão", "Could not find the table organization_module_access", "permission denied for organization_module_access"])("recusa módulos indisponíveis (%s)", async (message) => {
     responses.set("organization_module_access", Promise.resolve({
-      data: null, error: { message: "Could not find the table organization_module_access" },
+      data: null, error: { message },
     }));
-    await expect(getAdminAcquisitionSnapshot()).resolves.toMatchObject({ campaigns: [], leads: [], companies: [] });
+    await expect(getAdminAcquisitionSnapshot()).rejects.toThrow("Não foi possível verificar os módulos das empresas.");
   });
 
   it("inclui só organizações com conta cliente e mantém leads sem conta fora da lista de empresas", async () => {

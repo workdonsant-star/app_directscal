@@ -2,7 +2,7 @@
 
 `InitiativeNavigation` mostra as iniciativas do usuário/empresa na sidebar, com ícones Lucide distintos por tipo. A lista `InitiativesWorkspace` oferece busca e criação em Dialog. `InitiativeForm` é compartilhado com a edição do projeto; mantém o contrato e o armazenamento local existentes. Falhas de gravação permanecem visíveis e não fecham o formulário.
 
-## Projeto — opção 2
+## Projeto local — opção 2
 
 `InitiativeProjectPage` resolve o registro no escopo autenticado, compõe a topbar com o nome do projeto e preserva edição dos metadados. ID inexistente oferece retorno para a lista. `ProjectWorkspace` abre em Precisam de atenção com duas tabelas: Situações que precisam de você reúne decisões e bloqueios; Em produção reúne as demais tarefas não concluídas. As demais abas são Todas as tarefas (com busca), Atividade e Ativos relacionados. As tabelas usam `Table variant="operational"`, sem contorno externo ou Card; as abas usam `TabsList variant="selector"`. São os componentes `252:438`, `252:523` e `252:79` do frame `252:2` do Figma aprovado em 04/10/2026; ver `docs/padroes-de-tabelas-e-seletores.md`. Os nomes das colunas e a lógica das tarefas permanecem próprios do projeto.
 
@@ -35,3 +35,19 @@ Critérios não substituem acesso à evidência da entrega, que dependerá da in
 - Hovers usam cores neutras, nunca azul: texto `foreground` e superfícies `action-neutral-hover` com texto `action-neutral-foreground`. O sumário documental também mantém o item ativo em `foreground`, branco no escuro e escuro no claro.
 
 Lista, detalhe e navegação aguardam isLoaded com skeletons antes de interpretar o armazenamento local. Não exibem exemplos nem Iniciativa não encontrada durante a hidratação. O cenário demonstrativo após carga permanece preservado.
+
+Quando storageError está ativo, a lista explica o bloqueio e desabilita Nova iniciativa. O detalhe distingue falha de leitura de ID inexistente. Um erro ao salvar conserva o formulário. A demonstração de Projetos não consome o cadastro local de Iniciativas.
+
+ProjectOverview apresenta o painel de Projetos em ambas as rotas. Recebe itens, data de referência, métricas e ações do ambiente. Não importe fixtures aqui. Em InitiativesWorkspace, projectSnapshot usa somente os resultados da busca e a data local. Sem início, mostre um ponto no prazo. Sem etapas, preserve a ausência de progresso. Abrir projeto é um link para o detalhe autenticado. A busca e Nova iniciativa ficam na topbar.
+
+Na edição, capture a iniciativa inicial junto do escopo e compare com o registro do mesmo ID a cada atualização. Não remonte InitiativeForm com a versão recebida de outra aba. Conflito, remoção e falha de leitura mantêm o rascunho disponível para cópia e impedem a submissão inclusive por Enter. Mudanças em outras iniciativas não invalidam o formulário.
+
+## Projetos compartilhados
+
+Use useSharedProjects para consulta por sessão, foco, retorno à aba e a cada 30 segundos visíveis. Mantenha a mesma requestId ao repetir uma tentativa sem confirmação. SharedProjectPage usa UUID com prefixo compartilhado- na URL. O painel só oculta a cópia importada quando o serviço devolve o localId correspondente. Preserve a chave original. Use a etapa atual da esteira para vínculos e restrinja critérios, bloqueio e aprovação às tarefas próprias.
+
+Entregas da semana usa a data civil local e aritmética UTC de segunda a sexta, inclusive na virada do ano. Considere tarefas próprias e itens vinculados autorizados após a busca. Deduplicar por origem e ID. O resumo do projeto prioriza o primeiro bloqueio aberto. Exiba dependência e duração somente quando fornecidas.
+
+Em useSharedProjects, invalide a leitura, tentativa e lista local visível após recusa de acesso ou troca de sessão. Preserve as cópias por escopo e o rascunho em conflito de versão. Não use o texto da mensagem para distinguir conflitos.
+
+O título do item vinculado aponta para a tarefa na esteira de origem. A coluna Origem conserva o link do quadro. No painel de tarefa própria, preserve o estado da tarefa ao abrir. Um bloqueio ou uma aprovação concorrente não deve trocar a finalidade do campo nem apagar a evidência digitada. Em conflito, bloqueie a gravação.

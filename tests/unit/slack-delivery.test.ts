@@ -6,11 +6,11 @@ vi.mock("@/lib/integrations/routine-replies", () => ({ prepareRoutineReply: vi.f
 vi.mock("@/lib/data/manual-action-point-followups", () => ({ prepareManualActionPointReply: vi.fn() }));
 vi.mock("@/lib/data/slack-identity-data-source", () => ({ completeSlackIdentity: vi.fn() }));
 vi.mock("@/lib/integrations/slack-question-service", () => ({ prepareSlackQuestion: vi.fn() }));
-vi.mock("@/lib/integrations/slack", async importOriginal => ({ ...await importOriginal<typeof import("@/lib/integrations/slack")>(), getSlackInstallation: vi.fn(), getSlackWorkspaceUser: vi.fn(), postSlackMessage: vi.fn() }));
+vi.mock("@/lib/integrations/slack", async importOriginal => ({ ...await importOriginal<typeof import("@/lib/integrations/slack")>(), getSlackInstallation: vi.fn(), getSlackWorkspaceUser: vi.fn(), openSlackDirectConversation: vi.fn(), postSlackMessage: vi.fn() }));
 import { claimSlackDelivery, transitionSlackDelivery } from "@/lib/integrations/slack-delivery-store";
 import { prepareSlackQuestion } from "@/lib/integrations/slack-question-service";
 import { completeSlackIdentity } from "@/lib/data/slack-identity-data-source";
-import { getSlackInstallation, getSlackWorkspaceUser, postSlackMessage, SlackDeliveryError } from "@/lib/integrations/slack";
+import { getSlackInstallation, getSlackWorkspaceUser, openSlackDirectConversation, postSlackMessage, SlackDeliveryError } from "@/lib/integrations/slack";
 import { deferRoutineContact, getRoutineContactDisposition, prepareRoutineContact } from "@/lib/integrations/routine-contacts";
 import { processSlackDelivery } from "@/lib/integrations/slack-delivery";
 import { prepareRoutineReply } from "@/lib/integrations/routine-replies";
@@ -24,6 +24,7 @@ beforeEach(() => {
   vi.mocked(getSlackInstallation).mockResolvedValue({ teamId: "T1", organizationId: "org", botToken: "ficticio", botUserId: "B1" });
   vi.mocked(prepareSlackQuestion).mockResolvedValue({ text: "Resposta com fonte" });
   vi.mocked(postSlackMessage).mockResolvedValue({ channel: "D1", ts: "234.567" });
+  vi.mocked(openSlackDirectConversation).mockResolvedValue("D1");
   vi.mocked(getSlackWorkspaceUser).mockResolvedValue({ userId: "U1", name: "Pessoa fixture", avatarUrl: null });
   vi.mocked(getRoutineContactDisposition).mockResolvedValue({ disposition: "enviar", title: "Rotina", expectation: "Conferir", successIndicator: "Registro", assetTitle: "Ativo", assetVersion: "1", opensAt: "2026-10-20T12:00:00Z", dueAt: "2026-10-20T20:00:00Z", cycleId: "00000000-0000-4000-8000-000000000001" });
   vi.mocked(prepareRoutineContact).mockResolvedValue({ text: "Pergunta da rotina", channel: "D1" });
@@ -66,6 +67,42 @@ describe("entrega durável Slack", () => {
     expect(prepareSlackQuestion).not.toHaveBeenCalled();
     expect(postSlackMessage).not.toHaveBeenCalled();
     expect(transitionSlackDelivery).toHaveBeenLastCalledWith("job", "lease", "falhar", { code: "instalacao_indisponivel", retryable: false });
+  });
+  it.each([{ organizationId: "outra" }, { teamId: "T2" }, { botUserId: "B2" }])(
+    "bloqueia a troca de instalação antes de enviar uma resposta recuperada · %o", async change => {
+      const initial = { teamId: "T1", organizationId: "org", botToken: "ficticio", botUserId: "B1" };
+      vi.mocked(claimSlackDelivery).mockResolvedValue({ ...job, reply: { text: "Resposta anterior" } });
+      vi.mocked(getSlackInstallation).mockResolvedValueOnce(initial).mockResolvedValueOnce({ ...initial, ...change });
+      await processSlackDelivery();
+      expect(getSlackInstallation).toHaveBeenNthCalledWith(2, "T1", { allowEnvFallback: false });
+      expect(transitionSlackDelivery).toHaveBeenCalledExactlyOnceWith("job", "lease", "falhar",
+        { code: "instalacao_indisponivel", retryable: false });
+      expect(postSlackMessage).not.toHaveBeenCalled();
+    });
+  it("usa a credencial vigente quando a mesma instalação renova o token", async () => {
+    const initial = { teamId: "T1", organizationId: "org", botToken: "anterior", botUserId: "B1" };
+    vi.mocked(getSlackInstallation).mockResolvedValueOnce(initial).mockResolvedValueOnce({ ...initial, botToken: "atual" });
+    await processSlackDelivery();
+    expect(postSlackMessage).toHaveBeenCalledExactlyOnceWith("atual", expect.objectContaining({ channel: "D1" }));
+  });
+  it("não presume que uma nova credencial pertence ao mesmo bot sem identificação", async () => {
+    const initial = { teamId: "T1", organizationId: "org", botToken: "anterior", botUserId: null };
+    vi.mocked(getSlackInstallation).mockResolvedValueOnce(initial).mockResolvedValueOnce({ ...initial, botToken: "atual" });
+    await processSlackDelivery();
+    expect(postSlackMessage).not.toHaveBeenCalled();
+    expect(transitionSlackDelivery).toHaveBeenLastCalledWith("job", "lease", "falhar",
+      { code: "instalacao_indisponivel", retryable: false });
+  });
+  it("permite nova tentativa da rotina se a releitura falhar antes de iniciar o envio", async () => {
+    vi.mocked(claimSlackDelivery).mockResolvedValue({ ...job, question: { kind: "rotina", teamId: "T1", userId: "U1",
+      channel: "pendente", ts: "0.0", cycleId: "00000000-0000-4000-8000-000000000001" } });
+    vi.mocked(getSlackInstallation).mockResolvedValueOnce({ teamId: "T1", organizationId: "org", botToken: "ficticio", botUserId: "B1" })
+      .mockRejectedValueOnce(new Error("Falha de leitura"));
+    await processSlackDelivery();
+    expect(vi.mocked(transitionSlackDelivery).mock.calls.map(call => call[2])).toEqual(["preparar", "falhar"]);
+    expect(transitionSlackDelivery).toHaveBeenLastCalledWith("job", "lease", "falhar",
+      { code: "instalacao_indisponivel", retryable: true });
+    expect(postSlackMessage).not.toHaveBeenCalled();
   });
   it("respeita Retry-After e conserva a resposta sem gerar novamente", async () => {
     vi.mocked(postSlackMessage).mockRejectedValue(new SlackDeliveryError("rate_limited", true, false, 120));
@@ -129,6 +166,24 @@ describe("entrega durável Slack", () => {
     await processSlackDelivery();
     expect(transitionSlackDelivery).toHaveBeenLastCalledWith("job", "lease", "ignorar", undefined);
     expect(postSlackMessage).not.toHaveBeenCalled();
+  });
+  it.each(["D1", "D2", "limite"])("confere a DM antes de recuperar o envio da rotina · %s", async channel => {
+    vi.mocked(claimSlackDelivery).mockResolvedValue({ ...job, reply: { text: "Pergunta pronta", channel: "D1" }, question: { kind: "rotina", teamId: "T1", userId: "U1", channel: "pendente", ts: "0.0", cycleId: "00000000-0000-4000-8000-000000000001" } });
+    if (channel === "limite") vi.mocked(openSlackDirectConversation).mockRejectedValueOnce(new SlackDeliveryError("rate_limited", true, false, 90));
+    else vi.mocked(openSlackDirectConversation).mockResolvedValueOnce(channel);
+    await processSlackDelivery();
+    expect(openSlackDirectConversation).toHaveBeenCalledWith("ficticio", "U1");
+    expect(prepareRoutineContact).not.toHaveBeenCalled();
+    if (channel === "D1") {
+      expect(postSlackMessage).toHaveBeenCalledTimes(1);
+      expect(transitionSlackDelivery).toHaveBeenLastCalledWith("job", "lease", "concluir", { ts: "234.567" });
+    } else {
+      expect(postSlackMessage).not.toHaveBeenCalled();
+      expect(getRoutineContactDisposition).toHaveBeenCalledTimes(1);
+      expect(transitionSlackDelivery).toHaveBeenLastCalledWith("job", "lease", "falhar", expect.objectContaining(
+        channel === "limite" ? { retryable: true, retryAfter: 90 } : { retryable: false, code: "contexto_indisponivel" },
+      ));
+    }
   });
   it("revalida pessoa também ao recuperar uma resposta já preparada", async () => {
     vi.mocked(claimSlackDelivery).mockResolvedValue({ ...job, reply: { text: "Pergunta pronta", channel: "D1" }, question: { kind: "rotina", teamId: "T1", userId: "U1", channel: "pendente", ts: "0.0", cycleId: "00000000-0000-4000-8000-000000000001" } });

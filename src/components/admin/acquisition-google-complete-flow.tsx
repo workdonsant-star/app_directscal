@@ -1,5 +1,7 @@
 "use client";
 
+import { BetaConfirmation } from "./acquisition-beta-confirmation";
+import { qualifyBeta } from "@/lib/contracts/acquisition-beta";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -17,6 +19,7 @@ import type {
 } from "@/lib/types";
 
 type AcquisitionGoogleCompleteFlowProps = {
+  beta?: boolean;
   campaign: AcquisitionCampaign | null;
   selectedModule: AdminModule | null;
   slug: string;
@@ -41,11 +44,13 @@ async function getResponseMessage(response: Response, fallback: string) {
 
 export function AcquisitionGoogleCompleteFlow({
   campaign,
+  beta = false,
   selectedModule,
   slug,
   user,
 }: AcquisitionGoogleCompleteFlowProps) {
   const router = useRouter();
+  const [confirmation, setConfirmation] = useState<{ period: string; signedIn: boolean }>();
   const fields = useMemo(
     () =>
       campaign
@@ -60,6 +65,8 @@ export function AcquisitionGoogleCompleteFlow({
   );
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  if (confirmation) return <BetaConfirmation {...confirmation} />;
 
   if (!campaign || !selectedModule) {
     return (
@@ -98,6 +105,10 @@ export function AcquisitionGoogleCompleteFlow({
         return;
       }
 
+      if (beta) {
+        setConfirmation({ period: values.periodo_preferido, signedIn: true });
+        return;
+      }
       router.push("/omdx");
       router.refresh();
     } catch {
@@ -115,7 +126,7 @@ export function AcquisitionGoogleCompleteFlow({
     >
       <div className="grid gap-4">
         <AcquisitionProgressiveForm
-          fields={fields}
+          fields={beta ? qualifyBeta(fields) : fields}
           isSubmitting={isSubmitting}
           onFirstBack={() => router.push(`/a/${slug}`)}
           onSubmit={handleSubmit}

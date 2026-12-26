@@ -20,6 +20,8 @@ export type ExecutiveCardMetric = Omit<
   classification: ExecutiveMetric["classification"] | "Sem dados";
   technicalDetail?: string;
   titleDotClassName?: string;
+  /** Linha curta de contexto sob o valor (ex.: "6 de 8 projetos"). Opcional. */
+  caption?: string;
 };
 
 type OverviewExecutiveCardsProps = {
@@ -334,6 +336,8 @@ export function OverviewExecutiveCards({
                       comparison={metric.comparison}
                       compact={presentation === "overview"}
                     />
+                  ) : metric.caption ? (
+                    <p className="text-xs leading-4 text-muted-foreground tabular-nums">{metric.caption}</p>
                   ) : null}
                 </div>
               )}

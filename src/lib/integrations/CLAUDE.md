@@ -46,3 +46,23 @@ A06: routine-replies intercepta relatos explícitos em DM antes do modelo, reval
 A07: contato preparado distingue o lembrete único do contato inicial. Mesmas guardas, horário e cotas de A05. Antes de enviar, relato/intervenção/proposta cancela cobrança; conversa recente adia por 24h. A DM de lembrete preserva a referência do mesmo ciclo e não cria oportunidade. Nenhum aviso automático é enviado ao gestor: o escalonamento ocorre na fila interna da empresa.
 
 Na thread de Action Point manual, uma dúvida usa a conversa contextual do motor selecionado com fonte do Action Point e do ativo vigente. Dúvidas não geram relato nem aprovação de execução.
+
+google-meet.ts consulta agenda e Meet, pagina falas e gera notas opcionais pela Groq. meet-store.ts valida dono, cifra credenciais e persiste na empresa e usuário de origem. Sem logs de tokens ou transcrições.
+
+meta-session.ts verifica o dono e cifra credenciais temporárias com Auth.js por organização, usuário e finalidade. meta-ads.ts consulta somente contas com Bearer e cursor no host fixo da Graph API.
+
+readMetaAds consulta anúncios e insights dos últimos 30 dias só após confirmar a conta em readMetaAccounts. Nunca some categorias sobrepostas de compra.
+
+A demo local configurada inclui anúncios sem insights. readMetaSets verifica os conjuntos da conta. createPausedMetaAd envia imagem e criativo quando necessário e fixa PAUSED. Não repetir automaticamente.
+
+## Gestor de projetos autenticado
+
+/agentes?agente=projetos usa GET/POST /api/operations/project-contacts para o dono. O agendador de rotinas e a fila Slack compartilham as cotas. A migração 20261223202000 exige confirmação na thread e valida versão e permissão. Não ligar os testes a um Slack real. Ver mintlify/implementacao-agentes-operacionais.mdx e testes project-contacts.
+
+Google Meet salva nomes distintos apenas de quem tem falas com texto e identificação disponível. Não inferir presença pela agenda.
+
+A fila consulta a instalação da equipe ao reservar e imediatamente antes de marcar enviar. Compare equipe, organização e bot. Só aceite rotação da credencial para o mesmo bot identificado. Erro de leitura antes de enviar admite nova tentativa limitada. Revogação ou troca de identidade interrompe a entrega. postSlackMessage exige ok booleano verdadeiro, canal de destino e ts textual numérico com parte fracionária. Recibo incompatível é incerto também no fluxo manual.
+
+Para iniciar conversas, confira o ID de users.info e peça return_im em conversations.open. Aceite apenas DM confirmada para a pessoa solicitada. Na recuperação de contatos proativos, confira a DM salva antes de reservar cota. Divergência anterior à postagem falha sem retry. Recibo divergente depois da postagem permanece incerto.
+
+Meet exige checkAccess antes de cada operação Google. syncMeet usa meet_sync_guard antes de renovar ou resumir e nas transações de gravação e conclusão. Falha da verificação ou da gravação encerra a coleta. Nunca recupere a escrita direta se faltar a migração.

@@ -31,7 +31,7 @@ function Figure({ children, companyName, number, title }: { children: ReactNode;
         <strong>{title}</strong>
       </figcaption>
       {children}
-      <p className={styles.source}>Fonte dos dados: Diagnóstico OMDx, {companyName}</p>
+      <p className={styles.source}>Fonte dos dados: Diagnóstico CloudScal, {companyName}</p>
     </figure>
   );
 }
@@ -124,7 +124,7 @@ export function OmdxReportView({
         </Figure>
         <div className={styles.subsection}>
           <h3>Pontuação de maturidade nas seis dimensões pesquisadas</h3>
-          <p>A segunda análise distribui a maturidade da {companyName} entre as seis dimensões avaliadas pelo OMDx. Essa leitura permite localizar quais capacidades de gestão estão mais consolidadas e quais apresentam maior fragilidade. A diferença entre as dimensões também mostra onde problemas aparentemente isolados podem compartilhar a mesma origem estrutural. Quando uma dimensão apresenta desempenho inferior às demais, seus efeitos podem aparecer em diferentes áreas da empresa, aumentando dependências, retrabalho e necessidade de intervenção da liderança.</p>
+          <p>A segunda análise distribui a maturidade da {companyName} entre as seis dimensões avaliadas pelo CloudScal. Essa leitura permite localizar quais capacidades de gestão estão mais consolidadas e quais apresentam maior fragilidade. A diferença entre as dimensões também mostra onde problemas aparentemente isolados podem compartilhar a mesma origem estrutural. Quando uma dimensão apresenta desempenho inferior às demais, seus efeitos podem aparecer em diferentes áreas da empresa, aumentando dependências, retrabalho e necessidade de intervenção da liderança.</p>
         </div>
         <Figure companyName={companyName} number={2} title={`Comparação da maturidade atual da ${companyName} entre as seis dimensões avaliadas.`}>
           <ReportBarChart data={dimensionScores} label={describeScores(dimensionScores)} />
@@ -198,7 +198,7 @@ export function OmdxReportView({
 
       <ReportSection id="implementacoes" title="Linha do tempo de implementações">
         <p>{editorial.recommendations}</p>
-        <p>As ações e os prazos aprovados estão disponíveis em Action Points desta coleta. A publicação do relatório não confirma que uma implementação já foi realizada.</p>
+        <p>As ações e os prazos aprovados estão disponíveis em Rotinas desta coleta. A publicação do relatório não confirma que uma implementação já foi realizada.</p>
       </ReportSection>
 
       <ReportSection id="conclusao" title="A estrutura necessária para o próximo estágio">

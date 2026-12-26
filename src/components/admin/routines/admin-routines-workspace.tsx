@@ -18,7 +18,7 @@ import { RoutineResultsPanel } from "./routine-results-panel";
 import type { ResultBaseline } from "@/lib/contracts/routine-results";
 import { RoutineReviewPanel } from "./routine-review-panel";
 import type { RoutineReviewCycle } from "@/lib/data/routine-supervision";
-import type { RoutineContactPolicy } from "@/lib/contracts/routine-contacts";
+import { policyResponseSchema, type RoutineContactPolicy } from "@/lib/contracts/routine-contacts";
 import { RoutineChoice, RoutineEditor } from "./routine-editor";
 import type { AdminRoutineWorkspace, AdminRoutineWrite, RoutineAction, RoutineRevision } from "@/lib/contracts/admin-adherence";
 import type { RoutineDirectoryUser } from "@/lib/contracts/routine-directory";
@@ -31,6 +31,7 @@ type Decision = { id: string; operation: "situacao"; rule: RoutineRevision; expe
 export function AdminRoutinesWorkspace({ initial, initialPolicy = null, initialReview = [], initialBaselines = [], checkedAt }: { initial: AdminRoutineWorkspace; initialPolicy?: RoutineContactPolicy | null; initialReview?: RoutineReviewCycle[]; initialBaselines?: ResultBaseline[]; checkedAt: string }) {
   const runtime = useAppRuntime();
   const [policy, setPolicy] = useState(initialPolicy);
+  const [policyStale, setPolicyStale] = useState(false);
   const [policyOpen, setPolicyOpen] = useState(false);
   const [policyPending, setPolicyPending] = useState(false);
   const [occurrence, setOccurrence] = useState<RoutineRevision | null>(null);
@@ -52,7 +53,7 @@ export function AdminRoutinesWorkspace({ initial, initialPolicy = null, initialR
   const [reason, setReason] = useState("");
   const [targetUser, setTargetUser] = useState("");
   const mutationsBlocked = pending || refreshing || needsRefresh;
-  const missingRequirements = [!data.actions.length && "um action point publicado", !data.assets.length && "um ativo publicado", !data.sectors.length && "um setor ativo"].filter(Boolean);
+  const missingRequirements = [!data.actions.length && "uma rotina publicada", !data.assets.length && "um ativo publicado", !data.sectors.length && "um setor ativo"].filter(Boolean);
   const endpoint = `/api/admin/companies/${data.companyId}/routines`;
   const byRoutine = new Map<string, RoutineRevision>();
   for (const rule of data.rules) if (rule.revision > (byRoutine.get(rule.routineId)?.revision ?? 0)) byRoutine.set(rule.routineId, rule);
@@ -62,6 +63,26 @@ export function AdminRoutinesWorkspace({ initial, initialPolicy = null, initialR
   const paused = rules.filter(rule => currentEvent(rule.routineId)?.action === "pausar").length;
   const actionFor = (rule: RoutineRevision) => data.actions.find(action => action.diagnosticId === rule.diagnosticId && action.actionPointId === rule.actionPointId);
 
+  async function readPolicy() {
+    const response = await runtime.request(`/api/admin/companies/${data.companyId}/routine-contact-policy`, { cache: "no-store" });
+    if (!response.ok) throw new Error("Não foi possível consultar a configuração.");
+    return policyResponseSchema.parse(await response.json()).policy;
+  }
+  async function openPolicy() {
+    if (policyPending || refreshing) return;
+    setPolicyPending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const current = await readPolicy();
+      setPolicy(current);
+      setPolicyStale(false);
+      setPolicyOpen(true);
+    } catch {
+      setPolicyStale(true);
+      setError("Não foi possível conferir a configuração. Abra o acompanhamento novamente.");
+    } finally { setPolicyPending(false); }
+  }
   async function loadDirectory() {
     const request = ++directoryRequest.current;
     setDirectoryPending(true); setDirectoryError(null); setUsers([]);
@@ -81,9 +102,12 @@ export function AdminRoutinesWorkspace({ initial, initialPolicy = null, initialR
   async function reload() {
     if (pending || refreshing) return;
     setRefreshing(true); setError(null);
-    try { await refresh(); }
-    catch { setError("Não foi possível atualizar os dados. A lista anterior foi mantida."); }
-    finally { setRefreshing(false); }
+    const [workspace, current] = await Promise.allSettled([refresh(), readPolicy()]);
+    if (current.status === "fulfilled") setPolicy(current.value);
+    setPolicyStale(current.status === "rejected");
+    if (workspace.status === "rejected") setError("Não foi possível atualizar os dados. A lista anterior foi mantida.");
+    else if (current.status === "rejected") setError("A lista foi atualizada. Confira a configuração do acompanhamento.");
+    setRefreshing(false);
   }
   async function save(input: AdminRoutineWrite) {
     if (mutationsBlocked) return;
@@ -119,13 +143,13 @@ export function AdminRoutinesWorkspace({ initial, initialPolicy = null, initialR
       {needsRefresh ? <p role="status" className="text-sm text-muted-foreground">Atualize os dados para liberar novas alterações nas rotinas.</p> : null}
       {notice ? <p role="status" className="text-sm">{notice}</p> : null}
       {error && !editor && !decision ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-      <div className="flex flex-wrap items-center gap-3"><Button variant="outline" onClick={() => setPolicyOpen(true)}>Configurar acompanhamento</Button><span className="text-sm text-muted-foreground">{policy?.enabled ? "Contatos autorizados" : "Contatos desativados"}</span></div>
-      <div className="flex flex-wrap items-center justify-between gap-3"><Input aria-label="Buscar rotinas" placeholder="Buscar rotina ou setor" value={search} onChange={event => setSearch(event.target.value)} className="max-w-sm" /><Button variant="outline" disabled={pending || refreshing} onClick={() => void reload()}>{refreshing ? "Atualizando…" : "Atualizar dados"}</Button></div>
-      {!rules.length ? <section className="space-y-2 py-8"><h2 className="text-ui-section">Nenhuma rotina configurada</h2><p className="max-w-2xl text-sm text-muted-foreground">Crie um acordo a partir de um action point publicado. É necessário ter um ativo publicado e um setor ativo nesta empresa.</p><Button nativeButton={false} variant="link" render={<Link href={runtime.href(`/admin/empresas/${data.companyId}/operacao`)} />}>Voltar à operação da empresa</Button></section> : <Table variant="operational"><TableHeader><TableRow><TableHead>Rotina</TableHead><TableHead>Responsável</TableHead><TableHead>Setor</TableHead><TableHead>Regra</TableHead><TableHead>Situação</TableHead><TableHead><span className="sr-only">Ações</span></TableHead></TableRow></TableHeader><TableBody>
+      <div className="flex flex-wrap items-center gap-3"><Button variant="outline" disabled={policyPending || refreshing} onClick={() => void openPolicy()}>Configurar acompanhamento</Button><span className="text-sm text-muted-foreground">{policyStale ? "Configuração a conferir" : policy?.enabled ? "Contatos autorizados" : "Contatos desativados"}</span></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><Input aria-label="Buscar rotinas" placeholder="Buscar rotina ou setor" value={search} onChange={event => setSearch(event.target.value)} className="max-w-sm" /><Button variant="outline" disabled={pending || refreshing || policyPending} onClick={() => void reload()}>{refreshing ? "Atualizando…" : "Atualizar dados"}</Button></div>
+      {!rules.length ? <section className="space-y-2 py-8"><h2 className="text-ui-section">Nenhuma rotina configurada</h2><p className="max-w-2xl text-sm text-muted-foreground">Crie um acordo a partir de uma rotina publicada. É necessário ter um ativo publicado e um setor ativo nesta empresa.</p><Button nativeButton={false} variant="link" render={<Link href={runtime.href(`/admin/empresas/${data.companyId}/operacao`)} />}>Voltar à operação da empresa</Button></section> : <Table variant="operational"><TableHeader><TableRow><TableHead>Rotina</TableHead><TableHead>Responsável</TableHead><TableHead>Setor</TableHead><TableHead>Regra</TableHead><TableHead>Situação</TableHead><TableHead><span className="sr-only">Ações</span></TableHead></TableRow></TableHeader><TableBody>
         {rows.map(rule => { const action = actionFor(rule); const event = currentEvent(rule.routineId); const isPaused = event?.action === "pausar"; return <TableRow key={rule.routineId}>
           <TableCell><span className="block font-medium">{rule.title}</span><span className="block text-xs text-muted-foreground">{action?.diagnosticName ?? "Diagnóstico de origem"} · Revisão {rule.revision}</span></TableCell>
           <TableCell>{action?.assignment?.name ?? "Não disponível"}</TableCell><TableCell>{data.sectors.find(sector => sector.id === rule.sectorId)?.name ?? "Setor inativo"}</TableCell><TableCell>{rule.schedule.kind === "periodica" ? cadenceLabels[rule.schedule.cadence] : `Por evento: ${rule.schedule.eventKey}`}</TableCell><TableCell>{!action ? "Origem indisponível" : isPaused ? "Pausada" : "Ativa"}</TableCell>
-          <TableCell><div className="flex flex-wrap justify-end gap-1"><Button size="sm" variant="ghost" disabled={mutationsBlocked} onClick={() => openEditor(rule)}>Editar</Button><Button size="sm" variant="ghost" disabled={mutationsBlocked} onClick={() => openDecision({ id: crypto.randomUUID(), operation: "situacao", rule, expectedEventId: event?.id ?? null, action: isPaused ? "retomar" : "pausar" })}>{isPaused ? "Retomar" : "Pausar"}</Button><Button size="sm" variant="ghost" disabled={mutationsBlocked || !action?.assignment} onClick={() => { if (action) openDecision({ id: crypto.randomUUID(), operation: "transferir", action, expectedRules: rules.filter(item => item.diagnosticId === rule.diagnosticId && item.actionPointId === rule.actionPointId).map(item => ({ routineId: item.routineId, ruleId: item.id })) }); }}>Transferir responsável</Button>{rule.schedule.kind === "por_evento" && <Button size="sm" variant="ghost" disabled={mutationsBlocked || !policy?.enabled || isPaused || !action} title={!policy?.enabled ? "Configure e autorize o acompanhamento antes de registrar a ocorrência." : undefined} onClick={() => setOccurrence(rule)}>Registrar ocorrência</Button>}<Button size="sm" variant="ghost" onClick={() => setHistory(rule)}>Histórico</Button></div></TableCell>
+          <TableCell><div className="flex flex-wrap justify-end gap-1"><Button size="sm" variant="ghost" disabled={mutationsBlocked} onClick={() => openEditor(rule)}>Editar</Button><Button size="sm" variant="ghost" disabled={mutationsBlocked} onClick={() => openDecision({ id: crypto.randomUUID(), operation: "situacao", rule, expectedEventId: event?.id ?? null, action: isPaused ? "retomar" : "pausar" })}>{isPaused ? "Retomar" : "Pausar"}</Button><Button size="sm" variant="ghost" disabled={mutationsBlocked || !action?.assignment} onClick={() => { if (action) openDecision({ id: crypto.randomUUID(), operation: "transferir", action, expectedRules: rules.filter(item => item.diagnosticId === rule.diagnosticId && item.actionPointId === rule.actionPointId).map(item => ({ routineId: item.routineId, ruleId: item.id })) }); }}>Transferir responsável</Button>{rule.schedule.kind === "por_evento" && <Button size="sm" variant="ghost" disabled={mutationsBlocked || policyPending || policyStale || !policy?.enabled || isPaused || !action} title={!policy?.enabled ? "Configure e autorize o acompanhamento antes de registrar a ocorrência." : undefined} onClick={() => setOccurrence(rule)}>Registrar ocorrência</Button>}<Button size="sm" variant="ghost" onClick={() => setHistory(rule)}>Histórico</Button></div></TableCell>
         </TableRow>; })}
         {!rows.length ? <TableRow><TableCell colSpan={6} className="text-muted-foreground">Nenhuma rotina corresponde à busca.</TableCell></TableRow> : null}
       </TableBody></Table>}
@@ -133,13 +157,16 @@ export function AdminRoutinesWorkspace({ initial, initialPolicy = null, initialR
     <RoutineReviewPanel companyId={data.companyId} initial={initialReview} checkedAt={checkedAt} />
     </AppPage>
     <Dialog open={Boolean(occurrence)} onOpenChange={open => { if (!open && !occurrencePending) setOccurrence(null); }}><DialogContent className="max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>Registrar ocorrência</DialogTitle><DialogDescription>{occurrence?.title}. A oportunidade e o contato serão conservados com esta versão do acordo.</DialogDescription></DialogHeader>{occurrence && policy && <RoutineEventForm key={occurrence.id} companyId={data.companyId} rule={occurrence} policy={policy} onPending={setOccurrencePending} onSaved={() => { setOccurrence(null); setNotice("Ocorrência registrada. O contato respeitará a configuração da empresa."); }} />}</DialogContent></Dialog>
-    <Sheet open={policyOpen} onOpenChange={open => { if (!policyPending) setPolicyOpen(open); }}><SheetContent className="flex flex-col gap-0 data-[side=right]:w-full data-[side=right]:sm:w-[640px] data-[side=right]:sm:max-w-[min(640px,100vw)]"><SheetHeader className="shrink-0 px-6 py-6"><SheetTitle>Acompanhamento das rotinas</SheetTitle><SheetDescription>Configure público, horário e limites antes de autorizar contatos.</SheetDescription></SheetHeader>{policyOpen && <RoutineContactPolicyForm key={policy?.id ?? "new"} companyId={data.companyId} sectors={data.sectors} initial={policy} onPending={setPolicyPending} onSaved={next => { setPolicy(next); setPolicyOpen(false); setNotice("Configuração do acompanhamento salva."); }} />}</SheetContent></Sheet>
+    <Sheet open={policyOpen} onOpenChange={open => { if (!policyPending) setPolicyOpen(open); }}><SheetContent className="flex flex-col gap-0 data-[side=right]:w-full data-[side=right]:sm:w-[640px] data-[side=right]:sm:max-w-[min(640px,100vw)]"><SheetHeader className="shrink-0 px-6 py-6"><SheetTitle>Acompanhamento das rotinas</SheetTitle><SheetDescription>Configure público, horário e limites antes de autorizar contatos.</SheetDescription></SheetHeader>{policyOpen && <RoutineContactPolicyForm key={policy?.id ?? "new"} companyId={data.companyId} sectors={data.sectors} initial={policy} readPolicy={readPolicy} onPending={setPolicyPending} onStale={() => setPolicyStale(true)} onSaved={(next, confirmed) => {
+        setPolicy(next); setPolicyStale(false); setPolicyOpen(false);
+        setNotice(confirmed ? "Configuração do acompanhamento salva." : "Configuração atualizada com a revisão mais recente. Confira os limites antes de editar.");
+      }} />}</SheetContent></Sheet>
     <Sheet open={Boolean(editor)} onOpenChange={open => { if (!open && !pending) setEditor(null); }}><SheetContent className="flex flex-col gap-0 data-[side=right]:w-full data-[side=right]:sm:w-[640px] data-[side=right]:sm:max-w-[min(640px,100vw)]"><SheetHeader className="shrink-0 px-6 py-6"><SheetTitle>{editor?.rule ? "Revisar rotina" : "Nova rotina"}</SheetTitle><SheetDescription>Defina o acordo. Uma revisão nova preserva os ciclos e as versões anteriores.</SheetDescription></SheetHeader>
       {directoryPending ? <p role="status" className="px-6 pb-4 text-sm text-muted-foreground">Consultando o diretório do Slack…</p> : null}
       {directoryError ? <div className="space-y-2 px-6 pb-4"><p role="alert" className="text-sm text-destructive">{directoryError}</p><Button variant="outline" onClick={() => void loadDirectory()}>Tentar novamente</Button></div> : null}
       {editor ? <RoutineEditor key={editor.rule?.id ?? "new"} data={data} rule={editor.rule} users={users} directoryUnavailable={Boolean(directoryError)} pending={pending || directoryPending} error={error} onSave={input => void save(input)} onCancel={() => setEditor(null)} /> : null}
     </SheetContent></Sheet>
-    <Dialog open={Boolean(decision)} onOpenChange={open => { if (!open && !pending) setDecision(null); }}><DialogContent><DialogHeader><DialogTitle>{decision?.operation === "transferir" ? "Transferir responsável" : decision?.action === "pausar" ? "Pausar rotina" : "Retomar rotina"}</DialogTitle><DialogDescription>{decision?.operation === "transferir" ? `A transferência atualiza a atribuição do action point e os acordos das ${decision.expectedRules.length} rotinas vinculadas. Ciclos anteriores conservam a pessoa e a versão originais.` : "A mudança vale para novas oportunidades. Os ciclos e as evidências anteriores permanecem no histórico."}</DialogDescription></DialogHeader>
+    <Dialog open={Boolean(decision)} onOpenChange={open => { if (!open && !pending) setDecision(null); }}><DialogContent><DialogHeader><DialogTitle>{decision?.operation === "transferir" ? "Transferir responsável" : decision?.action === "pausar" ? "Pausar rotina" : "Retomar rotina"}</DialogTitle><DialogDescription>{decision?.operation === "transferir" ? `A transferência atualiza a atribuição da rotina e os acordos das ${decision.expectedRules.length} rotinas vinculadas. Ciclos anteriores conservam a pessoa e a versão originais.` : "A mudança vale para novas oportunidades. Os ciclos e as evidências anteriores permanecem no histórico."}</DialogDescription></DialogHeader>
       <form onSubmit={submitDecision} className="space-y-5">
         {decision?.operation === "transferir" ? <><RoutineChoice label="Novo responsável no Slack" value={targetUser} items={users.filter(user => user.userId !== decision.action.assignment?.userId).map(user => ({ value: user.userId, label: user.name }))} onChange={setTargetUser} disabled={pending || directoryPending} />{directoryError ? <div className="space-y-2"><p role="alert" className="text-sm text-destructive">{directoryError}</p><Button type="button" variant="outline" onClick={() => void loadDirectory()}>Tentar novamente</Button></div> : !directoryPending && !users.some(user => user.userId !== decision.action.assignment?.userId) ? <p className="text-sm text-muted-foreground">Não há outra pessoa ativa no workspace conectado. Revise o diretório do Slack antes de transferir.</p> : null}</> : null}
         <div className="space-y-2"><label className="text-sm font-medium" htmlFor="routine-decision-reason">Motivo da mudança</label><textarea className="w-full resize-y rounded-md border border-transparent bg-input px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50" id="routine-decision-reason" value={reason} onChange={event => setReason(event.target.value)} required maxLength={1000} disabled={pending} rows={3} /></div>

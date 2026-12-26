@@ -2,6 +2,7 @@ import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import Link from "next/link";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type {
   ProcessUsageAnalytics,
   ProcessUsageWeek,
@@ -64,8 +65,30 @@ function SummaryRow({
 }
 
 // Adoção em destaque e métricas complementares em grade, sem repetir os números nos charts.
-function AdherenceSummary({ analytics }: { analytics: ProcessUsageAnalytics }) {
+export function ProcessUsageSummary({ analytics, compact = false }: { analytics: ProcessUsageAnalytics; compact?: boolean }) {
   const { adoption, coverage, usefulness, totals, periodDays } = analytics;
+
+  if (compact) return (
+    <section aria-label="Consultas aos ativos" className="flex h-full min-w-0 flex-col gap-5 rounded-xl bg-card p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-ui-title">Consultas aos ativos</h2>
+        <span className="text-xs text-muted-foreground">Últimos {periodDays} dias</span>
+      </div>
+      <dl className="grid gap-4 sm:grid-cols-3">
+        {[{ label: "Adoção", metric: adoption }, { label: "Respostas com fonte", metric: coverage }, { label: "Utilidade", metric: usefulness }].map(({ label, metric }) => (
+          <div key={label} className="min-w-0 space-y-1">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="text-ui-kpi tabular-nums">{metric.value === null ? "—" : `${metric.value}%`}</dd>
+            <dd className="text-xs text-muted-foreground">{metric.detail}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-auto flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-3 text-xs text-muted-foreground">
+        <span><strong className="font-medium text-foreground tabular-nums">{totals.questions}</strong> perguntas no período</span>
+        <span className="inline-flex items-center gap-2"><span className="size-2 rounded-full" style={{ backgroundColor: gapColor }} aria-hidden="true" /><span className="tabular-nums">{totals.gaps} sem resposta publicada</span></span>
+      </div>
+    </section>
+  );
 
   return (
     <div className="grid items-center gap-6 rounded-[10px] bg-sidebar p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-8 dark:bg-card">
@@ -175,20 +198,19 @@ function topRoundedRect(
   return `M${x},${y + height}V${y + r}Q${x},${y} ${x + r},${y}H${x + width - r}Q${x + width},${y} ${x + width},${y + r}V${y + height}Z`;
 }
 
-function WeeklyQuestionsChart({ weeks }: { weeks: ProcessUsageWeek[] }) {
+export function WeeklyQuestionsChart({ weeks, compact = false }: { weeks: ProcessUsageWeek[]; compact?: boolean }) {
   const width = 744;
   const plotLeft = 40;
-  const plotRight = 732;
+  const plotRight = width - 12;
   const plotTop = 18;
   const plotBottom = 321;
   const plotHeight = plotBottom - plotTop;
-  const maxValue = niceMax(
-    Math.max(0, ...weeks.map((week) => week.answered + week.gaps)) * 1.2,
-  );
-  const band = (plotRight - plotLeft) / weeks.length;
+  const highest = Math.max(0, ...weeks.map((week) => week.answered + week.gaps));
+  const maxValue = compact ? Math.max(5, Math.ceil(highest / 5) * 5) : niceMax(highest * 1.2);
+  const band = (plotRight - plotLeft) / Math.max(1, weeks.length);
   const barWidth = Math.min(43, band * 0.5);
   const scale = (value: number) => (value / maxValue) * plotHeight;
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((fraction) =>
+  const ticks = (compact ? [0, 1] : [0, 0.25, 0.5, 0.75, 1]).map((fraction) =>
     Math.round(maxValue * fraction),
   );
 
@@ -200,7 +222,34 @@ function WeeklyQuestionsChart({ weeks }: { weeks: ProcessUsageWeek[] }) {
           { label: "Sem resposta publicada", color: gapColor },
         ]}
       />
-      <svg
+      <div className="overflow-x-auto">
+      {compact ? (
+        <div aria-hidden="true" className="relative h-72 min-w-[440px] pt-6 pb-6 pl-8 pr-3 text-xs text-muted-foreground tabular-nums">
+          <span className="absolute top-6 left-0 -translate-y-1/2">{maxValue}</span>
+          <span className="absolute bottom-6 left-0 translate-y-1/2">0</span>
+          <div
+            className="grid h-full border-y border-border/65"
+            style={{ gridTemplateColumns: `repeat(${Math.max(1, weeks.length)}, minmax(0, 1fr))` }}
+          >
+            {weeks.map((week) => {
+              const total = week.answered + week.gaps;
+
+              return (
+                <div key={week.start} className="relative flex h-full items-end justify-center" title={`Semana de ${week.label}: ${week.answered} respondidas com fonte, ${week.gaps} sem resposta publicada`}>
+                  <div className="relative w-1/2 max-w-8" style={{ height: `${(total / maxValue) * 100}%` }}>
+                    {total > 0 ? <span className="absolute -top-5 left-1/2 -translate-x-1/2">{total}</span> : null}
+                    <div className="flex h-full flex-col overflow-hidden rounded-t-sm">
+                      {week.gaps > 0 ? <div className="min-h-0" style={{ flex: week.gaps, backgroundColor: gapColor }} /> : null}
+                      {week.answered > 0 ? <div className={cn("min-h-0", week.gaps > 0 && "border-t-2 border-background")} style={{ flex: week.answered, backgroundColor: resolvedColor }} /> : null}
+                    </div>
+                  </div>
+                  <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap">{week.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : <svg
         aria-hidden="true"
         className="block h-[360px] w-full overflow-visible"
         preserveAspectRatio="none"
@@ -289,7 +338,7 @@ function WeeklyQuestionsChart({ weeks }: { weeks: ProcessUsageWeek[] }) {
                 fontSize="12"
                 textAnchor="middle"
                 x={center}
-                y="343"
+                y={plotBottom + 22}
               >
                 {week.label}
               </text>
@@ -306,7 +355,8 @@ function WeeklyQuestionsChart({ weeks }: { weeks: ProcessUsageWeek[] }) {
             </g>
           );
         })}
-      </svg>
+      </svg>}
+      </div>
       <table className="sr-only">
         <caption>Perguntas por semana</caption>
         <thead>
@@ -330,20 +380,37 @@ function WeeklyQuestionsChart({ weeks }: { weeks: ProcessUsageWeek[] }) {
   );
 }
 
-function ProcessRanking({
+export function ProcessRanking({
   processes,
   periodDays,
+  presentation = "chart",
 }: {
   processes: ProcessUsageAnalytics["processes"];
   periodDays: number;
+  presentation?: "chart" | "table";
 }) {
   if (processes.length === 0) {
     return (
-      <p className="flex h-[388px] items-center justify-center text-center text-sm text-muted-foreground">
+      <p className={cn("flex items-center justify-center text-center text-sm text-muted-foreground", presentation === "table" ? "py-10" : "h-[388px]")}>
         Nenhuma resposta citou um processo nos últimos {periodDays} dias.
       </p>
     );
   }
+
+  if (presentation === "table") return (
+    <div className="space-y-3">
+      <Table variant="operational" aria-label="Ativos mais consultados" className="table-fixed min-w-[440px]">
+        <colgroup><col className="w-[64%]" /><col className="w-[18%]" /><col className="w-[18%]" /></colgroup>
+        <TableHeader><TableRow><TableHead>Ativo</TableHead><TableHead className="text-right">Consultas</TableHead><TableHead className="text-right">Não úteis</TableHead></TableRow></TableHeader>
+        <TableBody>{processes.map(process => <TableRow key={process.assetId}>
+          <TableCell className="whitespace-normal">{process.href ? <Link href={process.href} className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{process.title}</Link> : process.title}</TableCell>
+          <TableCell className="text-right tabular-nums">{process.questions}</TableCell>
+          <TableCell className="text-right tabular-nums"><span className="inline-flex items-center gap-2">{process.notUseful > 0 ? <span className="size-2 rounded-full" style={{ backgroundColor: notUsefulColor }} aria-hidden="true" /> : null}{process.notUseful}</span></TableCell>
+        </TableRow>)}</TableBody>
+      </Table>
+      <p className="text-xs text-muted-foreground">Não úteis: avaliações das respostas que citaram o ativo.</p>
+    </div>
+  );
 
   const max = Math.max(...processes.map((process) => process.questions));
 
@@ -454,7 +521,7 @@ export function ProcessUsageSection({
 
       {hasHistory ? (
         <>
-          <AdherenceSummary analytics={analytics} />
+          <ProcessUsageSummary analytics={analytics} />
           <div className="grid gap-4 xl:grid-cols-2">
             <ChartCard
               title="Perguntas por semana"

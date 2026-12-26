@@ -1,3 +1,4 @@
+import { isBetaCampaign } from "@/lib/data/acquisition-data-source";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -53,6 +54,7 @@ export default async function AcquisitionCompletePage({
 
   return (
     <AcquisitionGoogleCompleteFlow
+      beta={isBetaCampaign(campaign?.slug ?? "")}
       campaign={campaign}
       selectedModule={selectedModule}
       slug={slug}

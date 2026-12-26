@@ -1,8 +1,9 @@
 import "server-only";
 import { cache } from "react";
 import { getAssetNavigationPreferences } from "@/lib/data/asset-navigation-data-source";
-import { listCustomerDocumentsForUser } from "@/lib/data/customer-documents-data-source";
+import { listCustomerDocuments } from "@/lib/data/customer-documents-data-source";
 import { getManagementAssetCategoryFolders } from "@/lib/data/management-asset-categories";
+import type { AssetNavigationPreferences } from "@/lib/contracts/asset-navigation";
 
 import { getAccessibleOrganizationIdsForUser } from "@/lib/auth/authorization";
 import { canAccessCustomerApp } from "@/lib/auth/access-control";
@@ -172,18 +173,26 @@ export async function getManagementAssetDocument(
   });
 }
 
-export async function getPublishedManagementAssetFolders() {
+export async function getPublishedManagementAssetLibraryData() {
   const session = await getCurrentAuthSession();
-  if (!session || !canAccessCustomerApp(session.user)) return getManagementAssetCategoryFolders([]);
+  const defaultPreferences: AssetNavigationPreferences = { order: [], icons: {} };
+  if (!session || !canAccessCustomerApp(session.user)) {
+    return { assets: [], files: [], folders: getManagementAssetCategoryFolders([]), preferences: defaultPreferences, organizationId: null };
+  }
   const access = await getAccessibleOrganizationIdsForUser(session.user.id);
   const [assets, preferences, files] = await Promise.all([
     getPublishedManagementAssets(),
-    access.primaryOrganizationId ? getAssetNavigationPreferences(access.primaryOrganizationId) : null,
-    listCustomerDocumentsForUser(session.user.id, "asset"),
+    access.primaryOrganizationId ? getAssetNavigationPreferences(access.primaryOrganizationId) : defaultPreferences,
+    listCustomerDocuments(access.organizationIds, "asset"),
   ]);
-  const registered = getManagementAssetCategoryFolders([], preferences?.categories);
-  return getManagementAssetCategoryFolders([
+  const registered = getManagementAssetCategoryFolders([], preferences.categories);
+  const folders = getManagementAssetCategoryFolders([
     ...assets,
     ...files.map(file => ({ category: registered.find(folder => folder.key === file.categoryKey)?.title ?? null })),
-  ], preferences?.categories);
+  ], preferences.categories);
+  return { assets, files, folders, preferences, organizationId: access.primaryOrganizationId };
+}
+
+export async function getPublishedManagementAssetFolders() {
+  return (await getPublishedManagementAssetLibraryData()).folders;
 }

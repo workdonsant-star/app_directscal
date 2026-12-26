@@ -27,7 +27,7 @@ async function mutate(request: Request, deleting: boolean) {
     if (error instanceof ManagementAssetError) {
       return NextResponse.json({ message: error.message }, { status: error.status });
     }
-    console.error("[management-assets] bulk mutation failed", error);
+    console.error("[management-assets] bulk mutation failed");
     return NextResponse.json({ message: "Não foi possível concluir a ação. Atualize a lista e tente novamente." }, { status: 500 });
   }
 }

@@ -1,0 +1,103 @@
+---
+title: "API de inscrição no Beta"
+description: "Extensão das operações de aquisição da campanha configurada."
+---
+
+## Configuração de homologação
+
+Habilite a aquisição com `FEATURE_ACQUISITION=true` e selecione uma campanha ativa com `SYMBACH_BETA_CAMPAIGN_SLUG` no servidor. Sem slug configurada, os formulários comuns permanecem iguais. A [inscrição no Beta](/beta-symbach) reutiliza o lead, a empresa isolada, o vínculo de cliente e o recibo transacional de `complete_acquisition_account`. Não há migração adicional.
+
+As duas operações recebem JSON, sem parâmetros de consulta. Use slug ou o alias token e values com os campos obrigatórios da campanha. O servidor consulta a razão social pelo CNPJ. Na campanha do Beta, `betaQualification` em `src/lib/contracts/acquisition-beta.ts` exige foco_beta (Copy e Vídeo, Revisão de criativos, Rotinas de gestão ou Outro processo) e periodo_preferido (Manhã, Tarde ou Combinar com a equipe). A camada de dados grava origem_beta a partir da campanha e agendamento_beta como Aguardando confirmação da equipe em field_values. As respostas de erro têm message.
+
+## POST /api/acquisition/register
+
+Público. Exige senha com pelo menos oito caracteres e e-mail novo. Exemplo ilustrativo com CNPJ fictício a substituir pelo registro do ambiente isolado.
+
+```json
+{"slug":"beta-teste","password":"Exemplo-local-123","values":{"nome":"Pessoa de teste","email":"cliente@example.invalid","cnpj":"00000000000000","foco_beta":"Copy e Vídeo","periodo_preferido":"Tarde"}}
+```
+
+201 retorna `{"ok":true,"email":"cliente@example.invalid"}`. A operação cria a credencial, limpa cookies de sessão anteriores e a tela tenta entrar com Auth.js. 400 indica falha de cadastro ou validação e 409 conflito de conta. O navegador só apresenta a confirmação após o cadastro ser aceito.
+
+## POST /api/acquisition/google-complete
+
+Exige sessão Google de aquisição e cookie de intenção válido da mesma campanha. O servidor usa nome e e-mail da sessão. O corpo não inclui senha.
+
+```json
+{"slug":"beta-teste","values":{"cnpj":"00000000000000","foco_beta":"Rotinas de gestão","periodo_preferido":"Manhã"}}
+```
+
+201 retorna ok verdadeiro e lead conforme `leadSchema` de `src/lib/contracts/admin.ts`. Exemplo parcial da resposta com dados fictícios.
+
+```json
+{"ok":true,"lead":{"campaignId":"beta-teste","status":"account_created","fieldValues":{"periodo_preferido":"Manhã"}}}
+```
+
+A operação consome a intenção e limpa o cookie do cadastro. 400 indica erro de validação ou conclusão, 401 sessão ausente ou incorreta e 409 intenção expirada ou divergência de identidade. A integração externa ainda requer homologação.
+
+## Evidência
+
+`tests/e2e/acquisition-beta.spec.ts` requer DIRECTSCAL_E2E_DISPOSABLE e DIRECTSCAL_E2E_BETA iguais a true, campanha beta-teste com nome, e-mail e CNPJ e consulta de CNPJ substituída por um serviço local. O teste cria contas. Execute somente com banco descartável. Em `npm run test:sprint -- --acquisition`, o PostgreSQL descartável deve conter quatro leads, quatro contas distintas e quatro empresas distintas ao fim das quatro inscrições por e-mail, mesmo com repetição de cada envio.
+
+Em 375 e 1440 px, o Playwright deixa uma inscrição entrar automaticamente e bloqueia no navegador a primeira chamada de credenciais da outra. Após o 201, a sessão da segunda inscrição continua anônima até a entrada manual em `/entrar`. O teste confere a sessão de cliente, a abertura da Visão geral e a aba de rotinas. O transporte local simula empresas novas sem ativos nem vínculos Slack. Não houve mudança nos contratos Zod ou nas operações HTTP.
+
+## Verificação de captação
+
+Em 25/12/2026, `npm run test:sprint -- --core` exercitou a [inscrição no Beta](/beta-symbach) em 375 e 1440 px. O cenário conferiu preferência inválida (400), criação (201), repetição (409), sessão de cliente e leitura exclusiva no Admin em /admin/leads e no detalhe por ID. PostgreSQL descartável, consulta de CNPJ simulada e transporte local. A origem confere com o campo source da campanha. Sem alterações em operações HTTP.
+
+## Escrita administrativa de campanhas
+
+`POST /api/admin/campaigns` cria uma campanha. `PUT /api/admin/campaigns` edita a existente pelo ID do corpo. Sem parâmetros de URL. Exigem sessão Auth.js definitiva de superadmin global, revalidado no banco. O contrato `campaignWriteSchema` está em `src/lib/contracts/admin.ts`.
+
+Exemplo fictício de criação em JSON
+
+```json
+{
+  "id": "camp_janeiro", "moduleId": "module_omdx", "name": "Ciclo de janeiro",
+  "source": "Site", "status": "ativo", "slug": "ciclo-janeiro",
+  "publicPath": "/a/ciclo-janeiro", "visits": 0,
+  "createdAt": "2026-12-25T12:00:00Z", "updatedAt": "2026-12-25T12:00:00Z",
+  "fields": [
+    {"id":"nome","label":"Nome","type":"text","required":true,"placeholder":null,"options":null,"order":0},
+    {"id":"email","label":"E-mail","type":"email","required":true,"placeholder":null,"options":null,"order":1}
+  ]
+}
+```
+
+Para editar, reenvie a campanha retornada, alterando por exemplo `name` para `Ciclo de fevereiro`. Preserve o valor exato de `updatedAt`. Os campos substituem a lista inteira e recebem ordem consecutiva. O servidor define datas, caminho e visitas. A edição preserva criação e visitas. A contagem de visitas não altera a versão editorial.
+
+| Código | Resultado |
+| --- | --- |
+| 200 | `ok` igual a true e `campaign` com a campanha e versão confirmadas |
+| 400 | JSON, configuração, módulo ou campos inválidos |
+| 401 | Sem sessão |
+| 403 | Sessão provisória ou sem acesso global |
+| 404 | ID inexistente na edição |
+| 409 | ID de criação ou link repetido, ou versão desatualizada |
+| 500 | Falha interna sem detalhes do banco |
+
+Os erros devolvem `message`, por exemplo `{"message":"Campanha não encontrada."}`. A função privada `save_acquisition_campaign` grava campanha e campos na mesma transação. A migração `20261225190000_atomic_campaign_editing.sql` precisa preceder a publicação. Em caso de reversão, suspenda as escritas até homologar o cliente compatível e preserve as tabelas e permissões restritas. Implementação local, sem implantação remota.
+
+A conferência da fila administrativa utilizou as leituras existentes de diagnósticos, especialistas e atribuições no ambiente descartável. Nenhuma operação HTTP da fila mudou.
+
+## Especialista principal
+
+`PATCH /api/admin/companies/[id]` recebe no caminho o identificador `company_<UUID>`. Sem parâmetros de consulta. A sessão Auth.js definitiva identifica o superadmin global. Sessões de aquisição ou convite e tokens incompatíveis são recusados antes da gravação.
+
+O JSON segue `companySpecialistInputSchema` em `src/lib/contracts/admin-operations.ts`. Os dois campos são obrigatórios. Exemplo fictício de primeira atribuição
+
+```json
+{"specialistId":"especialista-teste","expectedUpdatedAt":null}
+```
+
+A resposta 200 segue `companySpecialistAssignmentSchema` dentro de `assignment`. Exemplo fictício
+
+```json
+{"assignment":{"specialistId":"especialista-teste","updatedAt":"2026-12-25T15:00:00.123456Z"}}
+```
+
+Para retirar, envie `specialistId` nulo e copie o último `updatedAt` em `expectedUpdatedAt` sem arredondar. A RPC `assign_organization_specialist` revalida acesso, empresa e disponibilidade. Uma troca afeta a sugestão para novas entregas e preserva revisões existentes.
+
+Em erro, o corpo contém `message`. São previstos 400 para formato, empresa sem organização ou especialista indisponível, 401 sem sessão, 403 sem autorização, 404 para empresa inexistente, 409 para versão antiga e 500 para falha interna. Implementação validada em banco descartável. Sem migração nova para esta operação.
+
+A revisão da tela de PDFs preservou os contratos HTTP de envio, retirada e download. O cliente valida a resposta do envio com `customerDocumentSchema` de `src/lib/contracts/customer-documents.ts` e requer confirmação `ok` ao retirar um arquivo. O teste não autentica o armazenamento remoto.

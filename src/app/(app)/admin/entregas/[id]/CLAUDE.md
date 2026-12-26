@@ -17,3 +17,5 @@ Ambiente interno para interpretar dados consolidados, escrever o relatório, sel
 - Em Ativos, `Novo ativo` pede categoria e tipo; a escolha do tipo cria a versão inicial pelo modelo padrão e abre o editor, também nesta rota de entrega.
 
 O layout injeta SpecialistsProvider com o diretório real já lido no contexto da entrega. Provider do rascunho e shell compartilham os mesmos especialistas, sem duas consultas posteriores à montagem.
+
+O primeiro link do breadcrumb retorna à raiz Empresas em /admin/empresas, equivalente à demonstração. O segundo item identifica a empresa da entrega.

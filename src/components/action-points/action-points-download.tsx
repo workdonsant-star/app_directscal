@@ -14,7 +14,7 @@ export function ActionPointsDownload({ diagnosticId }: { diagnosticId: string })
       render={<a href={runtime.href(`/omdx/${diagnosticId}/action-points`)} download />}
     >
       <Download aria-hidden="true" className="size-4" />
-      Baixar Action Points
+      Baixar rotinas
     </Button>
   );
 }

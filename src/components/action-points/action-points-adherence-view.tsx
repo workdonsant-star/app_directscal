@@ -61,10 +61,10 @@ export function ActionPointsAdherenceView({ board }: { board: AdherenceBoard }) 
   }
 
   const metrics: ExecutiveCardMetric[] = [
-    { title: "Em dia", titleDotClassName: healthMeta.consistente.dot, value: String(total.consistente), classification: "Consistente", description: "Action points com aderência consistente." },
-    { title: "Em atenção", titleDotClassName: healthMeta.atencao.dot, value: String(total.atencao), classification: "Atenção", description: "Action points que precisam de atenção." },
-    { title: "Em risco", titleDotClassName: healthMeta.risco.dot, value: String(total.risco), classification: "Crítico", description: "Action points com aderência em risco." },
-    { title: "Aguardando resposta", titleDotClassName: "bg-muted-foreground", value: String(total.aguardando), classification: "Sem dados", description: "Action points aguardando relato do responsável." },
+    { title: "Em dia", titleDotClassName: healthMeta.consistente.dot, value: String(total.consistente), classification: "Consistente", description: "Rotinas com aderência consistente." },
+    { title: "Em atenção", titleDotClassName: healthMeta.atencao.dot, value: String(total.atencao), classification: "Atenção", description: "Rotinas que precisam de atenção." },
+    { title: "Em risco", titleDotClassName: healthMeta.risco.dot, value: String(total.risco), classification: "Crítico", description: "Rotinas com aderência em risco." },
+    { title: "Aguardando resposta", titleDotClassName: "bg-muted-foreground", value: String(total.aguardando), classification: "Sem dados", description: "Rotinas aguardando relato do responsável." },
   ];
 
   const filterCounts: Record<Filter, number> = {
@@ -93,12 +93,12 @@ export function ActionPointsAdherenceView({ board }: { board: AdherenceBoard }) 
 
         <Table
           variant="operational"
-          aria-label="Aderência dos action points"
+          aria-label="Aderência das rotinas"
           className="[&_tbody_td]:border-b-0 [&_tbody_td]:h-[53px] [&_tbody_td]:py-0 [&_tbody_tr:has([aria-expanded])]:bg-transparent"
         >
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[38%]">Categoria · action point</TableHead>
+              <TableHead className="w-[38%]">Categoria · rotina</TableHead>
               <TableHead>Responsável</TableHead>
               <TableHead>Aderência</TableHead>
               <TableHead>Ciclo / evidência</TableHead>

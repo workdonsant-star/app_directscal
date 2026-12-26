@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Rotinas — Admin Directscal" };
 export default async function AdminRoutinesPage({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const session = await getCurrentAuthSession();
-  if (!session || session.user.role !== "superadmin" || session.acquisition || session.leadershipInvitation) redirect("/entrar");
+  if (!session || session.user.role !== "superadmin" || session.token !== "authjs:" + session.user.id || session.acquisition || session.leadershipInvitation) redirect("/entrar");
   const { id } = await params;
   const [workspace, policy, review, baselines] = await Promise.all([getAdminRoutineWorkspace(id, session.user.id), getRoutineContactPolicy(id, session.user.id), getRoutineSupervision(id, session.user.id), getRoutineResultBaselines(id)]).catch(error => {
     if (error instanceof AssetAdherenceError && error.status === 404) notFound();

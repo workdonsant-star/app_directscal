@@ -1,20 +1,19 @@
 "use client";
 
-import { ChevronRight, LayoutGrid, Search, Table2 } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
 import { useAppRuntime } from "@/components/app-runtime";
 import { Button } from "@/components/ui/button";
 import type { ManagementAssetCategoryFolder } from "@/lib/data/management-asset-categories";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type RefObject } from "react";
 
-import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
-import { AssetCheckbox } from "@/components/management-assets/asset-checkbox";
+import type { CustomerDocument } from "@/lib/contracts/customer-documents";
+import { CustomerDocumentDownloadLink } from "@/components/management-assets/customer-document-download-link";
+import { AssetCheckbox } from "./asset-checkbox";
+import { TableSelectionBar } from "@/components/ui/table-selection";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import {
@@ -48,109 +47,28 @@ function getAssetHref(asset: ManagementAsset) {
   return getManagementAssetHref(asset.type, asset.id);
 }
 
-function ManagementAssetCard({ asset, showType }: { asset: ManagementAsset; showType: boolean }) {
-  const runtime = useAppRuntime();
-  const href = runtime.href(getAssetHref(asset) ?? "");
-  const card = (
-    <Card
-      className={
-        href
-          ? "h-full min-h-[277px] rounded-[5px] bg-card ring-0 transition-colors duration-150 group-hover:bg-muted/50 group-active:bg-muted"
-          : "h-full min-h-[277px] rounded-[5px] bg-card ring-0"
-      }
-    >
-      <CardHeader className="gap-3">
-        <div className="flex items-start justify-between gap-3">
-          {showType || asset.category ? (
-            <Badge className="h-5 rounded-[5px] px-2 text-xs leading-4" variant="outline">
-              {showType ? managementAssetTypeLabels[asset.type] : asset.category}
-            </Badge>
-          ) : (
-            <span />
-          )}
-          {href ? (
-            <ChevronRight
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
-            />
-          ) : null}
-        </div>
-        <CardTitle className="line-clamp-2 text-lg leading-7">
-          {asset.title}
-        </CardTitle>
-      </CardHeader>
-
-      <CardContent className="flex flex-1 flex-col justify-between gap-6">
-        <p className="line-clamp-3 text-sm leading-5 text-muted-foreground">
-          {asset.summary}
-        </p>
-
-        <div className="space-y-3 border-t pt-4">
-          <div className="flex min-w-0 items-center gap-2">
-            <Avatar size="sm">
-              {asset.author.avatarUrl ? (
-                <AvatarImage src={asset.author.avatarUrl} alt="" />
-              ) : null}
-              <AvatarFallback>
-                {authorInitials(asset.author.name)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <p className="truncate text-sm text-foreground">
-                {asset.author.name}
-              </p>
-              <p className="truncate text-xs text-muted-foreground">
-                {asset.author.role}
-              </p>
-            </div>
-          </div>
-
-          <p className="text-sm leading-5 text-muted-foreground">
-            <time
-              dateTime={asset.updatedAt}
-              aria-label={`Atualizado em ${dateFormatter.format(new Date(asset.updatedAt))}`}
-              className="tabular-nums"
-            >
-              {dateFormatter.format(new Date(asset.updatedAt))}
-            </time>
-          </p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-
-  return href ? (
-    <Link
-      href={href}
-      className="group block h-full rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-      aria-label={`Abrir ${managementAssetTypeLabels[asset.type]} ${asset.title}`}
-    >
-      {card}
-    </Link>
-  ) : (
-    card
-  );
-}
-
-function ManagementAssetsTable({ assets, canEdit, selected, saving, toggle, toggleAll }: {
-  assets: ManagementAsset[]; canEdit: boolean; selected: Set<string>; saving: boolean;
+function ManagementAssetsTable({ assets, files, folders, showCategory, canEdit, selected, saving, toggle, toggleAll, anchor, fromHeader }: {
+  anchor: RefObject<HTMLInputElement | null>; fromHeader: boolean;
+  assets: ManagementAsset[]; files: CustomerDocument[]; folders: ManagementAssetCategoryFolder[]; showCategory: boolean; canEdit: boolean; selected: Set<string>; saving: boolean;
   toggle: (id: string) => void; toggleAll: () => void;
 }) {
   const runtime = useAppRuntime();
+  const first = selected.values().next().value;
+  const all = assets.length > 0 && selected.size === assets.length;
+  const mixed = selected.size > 0 && !all;
   return (
-    <div className={cn(canEdit && "-ml-8 w-[calc(100%+2rem)]")}>
-    <Table variant="operational" aria-label="Ativos de gestão" className="min-w-[720px]">
+    <Table variant="operational" density="compact" selectionGutter={canEdit} aria-label="Ativos de gestão" className="min-w-[720px]">
       <TableHeader>
-        <TableRow className="group/selection">
-          {canEdit ? <TableHead scope="col" className="w-8 min-w-8 rounded-none! bg-transparent! px-0!">
-            <div className="flex items-center justify-center">
-            <AssetCheckbox label="Selecionar todos os resultados" checked={assets.every(asset => selected.has(asset.id))}
-              mixed={assets.some(asset => selected.has(asset.id)) && !assets.every(asset => selected.has(asset.id))}
-              disabled={saving} onChange={toggleAll} />
-            </div>
-          </TableHead> : null}
-          <TableHead scope="col" className={cn(canEdit && "rounded-l-[5px]!")}>Ativo</TableHead>
+        <TableRow>
+          <TableHead scope="col" className="relative">
+            {canEdit && assets.length > 0 && <AssetCheckbox
+              anchor={fromHeader ? anchor : undefined} mixed={mixed}
+              label="Selecionar todos os resultados" checked={all}
+              disabled={saving} onChange={toggleAll} />}
+            Ativo
+          </TableHead>
           <TableHead scope="col">Tipo</TableHead>
+          {showCategory && <TableHead scope="col">Categoria</TableHead>}
           <TableHead scope="col">Autoria</TableHead>
           <TableHead scope="col">Atualizado em</TableHead>
         </TableRow>
@@ -159,9 +77,12 @@ function ManagementAssetsTable({ assets, canEdit, selected, saving, toggle, togg
         {assets.map((asset) => {
           const href = runtime.href(getAssetHref(asset) ?? "");
           return (
-            <TableRow key={asset.id} className="group/selection">
-              {canEdit ? <TableCell className="border-b-0! px-0!"><div className="flex items-center justify-center"><AssetCheckbox label={`Selecionar ${asset.title}`} checked={selected.has(asset.id)} disabled={saving} onChange={() => toggle(asset.id)} /></div></TableCell> : null}
-              <TableCell className="w-1/2 min-w-64 whitespace-normal">
+            <TableRow key={asset.id}>
+              <TableCell className="relative w-1/2 min-w-64 whitespace-normal">
+                {canEdit && <AssetCheckbox
+                  anchor={!fromHeader && asset.id === first ? anchor : undefined}
+                  label={`Selecionar ${asset.title}`} checked={selected.has(asset.id)}
+                  disabled={saving} onChange={() => toggle(asset.id)} />}
                 {href ? (
                   <Link
                     href={href}
@@ -176,6 +97,7 @@ function ManagementAssetsTable({ assets, canEdit, selected, saving, toggle, togg
               <TableCell>
                 <Badge variant="outline">{managementAssetTypeLabels[asset.type]}</Badge>
               </TableCell>
+              {showCategory && <TableCell>{asset.category ?? "Sem categoria"}</TableCell>}
               <TableCell>
                 <div className="flex items-center gap-2">
                   <Avatar size="sm">
@@ -194,28 +116,42 @@ function ManagementAssetsTable({ assets, canEdit, selected, saving, toggle, togg
             </TableRow>
           );
         })}
+        {files.map(file => (
+          <TableRow key={file.id}>
+            <TableCell className="min-w-64 whitespace-normal">
+              <CustomerDocumentDownloadLink document={file} className="font-medium" />
+              <p className="text-xs text-muted-foreground">{file.fileName}</p>
+            </TableCell>
+            <TableCell><Badge variant="outline">{file.mimeType === "application/pdf" ? "PDF" : "DOCX"}</Badge></TableCell>
+            {showCategory && <TableCell>{folders.find(folder => folder.key === file.categoryKey)?.title ?? "Sem categoria"}</TableCell>}
+            <TableCell className="text-muted-foreground">DirectScal</TableCell>
+            <TableCell className="tabular-nums text-muted-foreground"><time dateTime={file.publishedAt}>{dateFormatter.format(new Date(file.publishedAt))}</time></TableCell>
+          </TableRow>
+        ))}
       </TableBody>
     </Table>
-    </div>
   );
 }
 
 export function ManagementAssetsLibrary({
   assets,
   categoryFilter,
-  showType = false,
+  files = [],
+  showCategory = false,
   folders = [],
   canEdit = false,
 }: {
   assets: ManagementAsset[];
   categoryFilter: boolean;
-  showType?: boolean;
+  files?: CustomerDocument[];
+  showCategory?: boolean;
   folders?: ManagementAssetCategoryFolder[];
   canEdit?: boolean;
 }) {
   const router = useRouter();
   const runtime = useAppRuntime();
-  const [view, setView] = useState("cards");
+  const anchor = useRef<HTMLInputElement>(null);
+  const [fromHeader, setFromHeader] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [targetType, setTargetType] = useState("keep");
   const [targetCategory, setTargetCategory] = useState("keep");
@@ -259,12 +195,20 @@ export function ManagementAssetsLibrary({
     });
   }, [assets, category, categoryFilter, query]);
 
-  const selected = new Set(assets.filter(asset => selectedIds.has(asset.id)).map(asset => asset.id));
+  const normalizedQuery = query.trim().toLocaleLowerCase("pt-BR");
+  const filteredFiles = files.filter(file => {
+    const categoryName = folders.find(folder => folder.key === file.categoryKey)?.title ?? "Sem categoria";
+    return (!categoryFilter || category === allCategories || categoryName === category) &&
+      `${file.title} ${file.fileName} ${categoryName}`.toLocaleLowerCase("pt-BR").includes(normalizedQuery);
+  });
+  const visibleIds = new Set(filteredAssets.map(asset => asset.id));
+  const selected = new Set([...selectedIds].filter(id => visibleIds.has(id)));
   const allSelected = filteredAssets.length > 0 && filteredAssets.every(asset => selected.has(asset.id));
   function clearSelection() {
     setSelectedIds(new Set()); setTargetType("keep"); setTargetCategory("keep"); setError("");
   }
   function toggle(id: string) {
+    setFromHeader(false);
     setSelectedIds(previous => {
       const next = new Set(previous);
       if (next.has(id)) next.delete(id); else next.add(id);
@@ -273,6 +217,7 @@ export function ManagementAssetsLibrary({
     setMessage("");
   }
   function toggleAll() {
+    setFromHeader(!allSelected);
     setSelectedIds(previous => {
       const next = new Set(previous);
       for (const asset of filteredAssets) { if (allSelected) next.delete(asset.id); else next.add(asset.id); }
@@ -305,7 +250,7 @@ export function ManagementAssetsLibrary({
   const typeItems = [{ value: "keep", label: "Manter tipo" }, ...Object.entries(managementAssetTypeLabels).map(([value, label]) => ({ value, label }))];
   const folderItems = [{ value: "keep", label: "Manter categoria" }, ...folders.map(folder => ({ value: folder.key, label: folder.title }))];
 
-  if (assets.length === 0) {
+  if (assets.length === 0 && files.length === 0) {
     return (
       <div className="rounded-lg bg-card px-6 py-12 text-center">
         <p className="font-heading text-base font-medium">
@@ -319,61 +264,54 @@ export function ManagementAssetsLibrary({
   }
 
   return (
-    <Tabs value={view} onValueChange={value => { if (!saving && typeof value === "string") { setView(value); clearSelection(); } }} className="relative gap-6">
-      <AppTopbarActionsPortal>
-        <div className="flex min-w-0 items-center gap-3">
-        <TabsList className="shrink-0" variant="selector" aria-label="Visualização dos ativos">
-          <TabsTrigger value="cards" disabled={saving}><LayoutGrid aria-hidden="true" />Quadro</TabsTrigger>
-          <TabsTrigger value="table" disabled={saving}><Table2 aria-hidden="true" />Tabela</TabsTrigger>
-        </TabsList>
-          {categoryFilter ? (
-            <Select
-              value={category}
-              disabled={saving}
-              items={categoryItems}
-              onValueChange={(value) => {
-                if (typeof value === "string") {
-                  setCategory(value);
-                  clearSelection();
-                }
-              }}
+    <div className="relative space-y-6">
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
+        {categoryFilter ? (
+          <Select
+            value={category}
+            disabled={saving}
+            items={categoryItems}
+            onValueChange={(value) => {
+              if (typeof value === "string") {
+                setCategory(value);
+                clearSelection();
+              }
+            }}
+          >
+            <SelectTrigger
+              aria-label="Filtrar por categoria"
+              className="w-44 xl:w-56"
             >
-              <SelectTrigger
-                aria-label="Filtrar por categoria"
-                className="w-44 xl:w-56"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {categories.map((item) => (
-                  <SelectItem key={item} value={item}>
-                    {item}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : null}
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {categories.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {item}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
 
-          <div className="relative min-w-24 w-56 xl:w-96">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              type="search"
-              value={query}
-              disabled={saving}
-              onChange={(event) => { setQuery(event.currentTarget.value); clearSelection(); }}
-              placeholder="Buscar por título ou conteúdo"
-              aria-label="Buscar ativos"
-              className="pl-8"
-            />
-          </div>
+        <div className="relative w-56 max-w-full min-w-24 xl:w-96">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            value={query}
+            disabled={saving}
+            onChange={(event) => { setQuery(event.currentTarget.value); clearSelection(); }}
+            placeholder="Buscar por título ou conteúdo"
+            aria-label="Buscar ativos"
+            className="pl-8"
+          />
         </div>
-      </AppTopbarActionsPortal>
+      </div>
 
-
-      {canEdit && view === "table" && selected.size > 0 ? <div role="region" className="flex max-w-full flex-wrap items-center gap-2 rounded-lg border bg-popover p-2 text-popover-foreground shadow-md" aria-label="Alterar ativos selecionados" aria-busy={saving}>
+      {canEdit && selected.size > 0 ? <TableSelectionBar anchor={anchor}><div role="region" className="flex max-w-full flex-wrap items-center gap-2 rounded-lg border bg-popover p-2 text-popover-foreground shadow-md" aria-label="Alterar ativos selecionados" aria-busy={saving}>
         <span className="text-sm tabular-nums">{selected.size} {selected.size === 1 ? "selecionado" : "selecionados"}</span>
         <Select value={targetType} items={typeItems} disabled={saving} onValueChange={value => { if (value) setTargetType(value); }}>
           <SelectTrigger aria-label="Novo tipo" className="w-44"><SelectValue /></SelectTrigger>
@@ -387,11 +325,11 @@ export function ManagementAssetsLibrary({
         <Button variant="ghost" disabled={saving} onClick={() => { clearSelection(); }}>Limpar seleção</Button>
         {error ? <p role="alert" className="w-full text-sm text-destructive">{error}</p> : null}
         {targetCategory !== "keep" ? <p className="w-full text-sm text-muted-foreground">Os ativos selecionados serão movidos para a pasta {folders.find(folder => folder.key === targetCategory)?.title}.</p> : null}
-      </div> : null}
+      </div></TableSelectionBar> : null}
 
       {message ? <p role="status" className="text-sm text-muted-foreground">{message}</p> : null}
 
-      {filteredAssets.length === 0 ? (
+      {filteredAssets.length === 0 && filteredFiles.length === 0 ? (
         <div className="rounded-lg bg-card px-6 py-12 text-center">
           <p className="font-heading text-base font-medium">
             Nenhum resultado encontrado
@@ -401,19 +339,8 @@ export function ManagementAssetsLibrary({
           </p>
         </div>
       ) : (
-        <>
-          <TabsContent value="cards">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-              {filteredAssets.map((asset) => (
-                <ManagementAssetCard key={asset.id} asset={asset} showType={showType} />
-              ))}
-            </div>
-          </TabsContent>
-          <TabsContent value="table">
-            <ManagementAssetsTable assets={filteredAssets} canEdit={canEdit} selected={selected} saving={saving} toggle={toggle} toggleAll={toggleAll} />
-          </TabsContent>
-        </>
+        <ManagementAssetsTable anchor={anchor} fromHeader={fromHeader} assets={filteredAssets} files={filteredFiles} folders={folders} showCategory={showCategory} canEdit={canEdit} selected={selected} saving={saving} toggle={toggle} toggleAll={toggleAll} />
       )}
-    </Tabs>
+    </div>
   );
 }

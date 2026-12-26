@@ -1,0 +1,76 @@
+---
+title: "Implementação de nomenclaturas"
+description: "Estado atual, requisitos para o editor de regras e avaliação automatizada de nomes."
+---
+
+**Estado** · Editor com rascunho local e versões compartilhadas nas esteiras autenticadas. Consulte [Nomenclaturas](/nomenclaturas) e [Esteiras operacionais](/esteiras).
+
+## Contratos e avaliação
+
+`src/lib/contracts/nomenclature.ts` define os contratos Zod de blocos, regras, entradas e resultados. Cada chave de `rulesSchema` deve coincidir com o objeto da regra. São aceitos de 1 a 24 blocos, pelo menos um campo e apenas referências do tipo escolhido. Texto fixo aceita até 60 caracteres. O avaliador puro `evaluateName` recebe uma regra e os valores, retorna nome ou erro e atende à prévia e à criação. A ativação é verificada por `activeRule` na criação. A largura de 1 a 6 dígitos é mínima. A operação fornece os números.
+
+## Persistência e permissões
+
+Em `/ativos-de-gestao/nomenclaturas`, a página usa a organização primária da leitura autorizada da biblioteca. Apenas o dono em sessão definitiva com organização recebe o editor. `LocalNomenclature` usa localStorage por organização e usuário. Cada gravação relê o conjunto e altera a seção escolhida. A última gravação de uma regra prevalece. O editor permite aplicar as regras válidas pelo [PUT de nomenclaturas](/api-operacoes#nomenclaturas-e-levas). Cada publicação gera uma versão em work_naming, validada por rulesSchema. O GET de pipelines entrega a última versão autorizada. O cliente sem rascunho local recebe essa versão como base.
+
+No POST de items, composeWork resolve os vínculos visíveis e chama evaluateName no servidor. O banco confere a versão da regra sob bloqueio, cria a mãe e grava os filhos em uma transação. Os índices únicos por oferta protegem o número da leva e o par anúncio e hook. Uma colisão retorna 409 e desfaz todas as inserções. O horário de criação é desempatado por leva, anúncio e hook. A transferência usa outro cartão e conserva o título salvo sem consumir uma nova sequência.
+
+Em `/demo/ativos-de-gestao/nomenclaturas`, `NomenclatureEditor` salva em `DemoState.namingRules` pelo demo-store. `demoNamingRules` fornece ao editor e à criação os padrões ativos de VSL e leva quando as respectivas chaves estão ausentes. Uma regra salva, inclusive desativada, tem prioridade. Isso não altera o formato persistido da versão 2. A migração abaixo trata a configuração anterior. Reiniciar restaura os padrões. Os blocos iniciais da VSL usam `offerCode`, `product` e `custom` separados por ` - `. O último recebe `title` e o limite de 160 caracteres vale para o resultado completo. As duas telas preservam os documentos da categoria e exibem a biblioteca quando existem documentos ou ativos, mantendo o estado vazio da biblioteca para usuários sem acesso ao editor. Nenhuma operação HTTP foi criada ou alterada.
+
+O editor salva automaticamente a cada alteração que passa por `ruleSchema`. Os rascunhos incompletos permanecem no estado do editor por tipo. O resultado de `evaluateName` utiliza os valores fictícios definidos no editor e aparece na coluna Nomes prontos, sem edição direta. Compositor e resultado compartilham as mesmas duas colunas em desktop. Erros de validação aparecem no resultado da própria regra. A chave reflete a ativação salva. Uma composição inválida impede ativação, mas permite desativar a última regra válida. Falhas de gravação mantêm a edição e exibem uma mensagem.
+
+## Versões da demo local
+
+A chave de armazenamento `directscal:presentation:v1` permanece estável para localizar os dados antigos. O campo `version` do conteúdo identifica o formato. Em `src/lib/data/demo/demo-state.ts`, `loadDemoState` distingue ausência, leitura atual, migração e conteúdo ilegível. O contrato Zod da versão 1 valida a entrada de `migrateV1ToV2`. A saída precisa passar pelo contrato da versão 2 antes da gravação.
+
+A transição mantém as conversões anteriores de cores, links e arquivos com seus marcadores. A regra de VSL ausente ou igual ao modelo original (literal `VSL - ` seguido de `offer` em formato original e largura 1) recebe o padrão ativo. A versão 1 não distinguia uma cópia desse exemplo de uma escolha intencional idêntica. Outras regras mantêm blocos e ativação. A versão 2 não repete a conversão.
+
+Na primeira assinatura, `demo-store.ts` grava a migração se o conteúdo de origem ainda for o mesmo. Eventos de armazenamento recarregam os dados entre abas da mesma origem. Conteúdo inválido ou de versão desconhecida coloca a demo em memória e impede gravações sobre a origem. Reiniciar explicitamente a demo limpa o estado. Não há sincronização entre navegadores nem operação HTTP.
+
+Para evoluir o formato, mantenha o leitor anterior, implemente a próxima transição e teste a restauração até a versão atual. Verifique também uma segunda abertura, personalizações e versões futuras em `tests/unit/nomenclature.test.ts` e `tests/e2e/demo-files.spec.ts`.
+
+## Integração e verificação
+
+`previewTaskNames` em `demo-state.ts` resolve a oferta antes da tarefa. `createDemoDrTask` recalcula na gravação, preserva a oferta existente por nome e cria os registros juntos. Novas ofertas podem guardar siglas e produto. A leva guarda o número utilizado. `SubtaskList` em `demo-dr-task-dialog.tsx` resolve o contexto da tarefa e usa o mesmo avaliador. As regras locais da demo atuam só na criação. A prévia e a gravação resolvem o padrão de VSL mesmo quando falta a regra no estado em memória. O formulário de VSL segue a regra salva, sem aviso de desativação, seletor de uso pontual ou dica de teclado. Na VSL, DemoDrNewTask só mostra os campos de nomenclatura e a ação de criação após resolver a oferta existente. A prévia válida aparece em tempo real e erros aparecem ao enviar. A correção pelo menu usa internamente `useDefaultVsl`. Para correção explícita pelo menu, `suggestedVslTitle` usa o mesmo avaliador e `saveDemoDrTaskFields` grava o título e a atividade. Nenhum cartão é reescrito em lote.
+
+Os testes em `tests/unit/nomenclature.test.ts` e `tests/unit/demo-dr-task-creation.test.ts` cobrem referências, ordem, formatação, campos ausentes, restauração e criação conjunta. Na demo, escolha Leva de criativos, selecione Atlas Essencial e informe 7. A prévia e o título após recarregar devem ser `[ATL] [Leva 07]`. A demo permanece local e não reserva sequências do servidor.
+
+Em tarefas operacionais, `activeRule` consulta `mother`. O tipo persistido continua `operational`. O formulário e a gravação usam `taskNamingRequirements` para exigir apenas os vínculos usados pelos blocos. VSL e leva continuam exigindo oferta e responsável.
+
+## Dados da leva
+
+Se a regra da leva ou do criativo pedir `batch`, `previewTaskNames` usa o valor informado ou sugere o maior número das levas em `drCreatedTasks` com o mesmo ID de oferta mais um. Sem histórico, sugere 1. Limpar o campo exige novo preenchimento. A criação repete o cálculo e fornece o mesmo número à tarefa e aos criativos. Não há reserva compartilhada, garantia de unicidade ou mudança de API.
+
+O seletor de criação usa `demoDrTaskTypeSchema.exclude(["mother"])`. O contrato persistido conserva `mother` para ler tarefas antigas. A opção **Nova oferta** fica em `creative_batch`. A prévia resolve a regra da oferta antes da leva. A gravação usa o ID da oferta encontrada pelo nome ou recém-criada para gerar as combinações e manter a sequência. As etiquetas da leva começam vazias. Sem alteração de API HTTP.
+
+Na [criação da tarefa](/esteiras) da demo, o número usado na nomenclatura continua em `batch`. Independentemente da regra ativa, `createDemoDrTask` exige `creativeBrief` para novas levas. O contrato Zod `creativeBriefSchema` em `demo-dr-operations.ts` valida `hooks` e `bodies` como inteiros positivos. O campo `sourceId` é nulo para criação original ou identifica uma tarefa ou subtarefa (`tarefa~subtarefa`). O campo `creativeBrief` é opcional nos registros antigos de `drCreatedTasks`.
+
+O formulário e a gravação consultam `creativeSources` em `demo-state.ts`. A lista reúne os criativos identificados nas fixtures, tarefas operacionais de Tráfego e subtarefas marcadas como criativo. Usa títulos e ofertas atuais. Tarefas arquivadas ou excluídas e suas subtarefas ficam fora da seleção. Se a origem sair da lista depois da criação, o detalhe indica que está indisponível. O estado fica no navegador, sem alteração de API HTTP.
+
+### Geração de subtarefas
+
+Na conta autenticada, `workCommandsSchema` limita a leva a 500 combinações. `composeWork` calcula os títulos. A RPC `write_editing_items` grava grupos de até 100 peças na mesma transação da mãe. Uma colisão no último grupo desfaz a leva inteira. O formulário envia valores explícitos. Para cada oferta, ItemEditor soma um ao maior valor de cada campo entre as linhas disponíveis, incluindo as arquivadas. Trocar de oferta reinicia as sugestões. Itens excluídos ou inacessíveis ficam fora do cálculo. A sugestão não reserva a sequência.
+
+Na criação conjunta, `previewInlineOffer` avalia o nome final no cliente e no servidor. A comparação normaliza espaços e ignora caixa. `composeWork` usa a oferta acessível encontrada ou compõe um rascunho interno com a mesma versão das regras. A RPC cria primeiro a oferta no portfólio Ofertas, preenche os vínculos da mãe e das peças e grava a composição original em `work_creative_briefs`. Uma falha reverte toda a transação. O número de peças de levas antigas não é reconstruído. Consulte a [API de operações](/api-operacoes#nomenclaturas-e-levas).
+
+A prévia de VSL e leva usa `evaluateName`. O servidor recalcula o título com `composeWork` e aproveita `namingValues` só para completar campos ausentes. Os valores auxiliares não entram na RPC como propriedades da tarefa. A migração `20261224142448_work_portfolio_creation.sql` resolve a primeira etapa aberta de Ofertas e mantém o responsável apenas quando autorizado no destino. Se o portfólio ainda não existe, a criação pelo dono usa as seis etapas iniciais de Ofertas e não adiciona participantes.
+
+Na correção de VSL, TaskMenu consulta a oferta e o produto no conjunto autorizado de tarefas, aplica `evaluateName` com `example("vsl")` e envia o título pelo comando `update` com a versão atual em `PATCH /api/operations/items`. A criação continua usando a configuração da empresa. Os contratos HTTP permanecem iguais.
+
+Na demo, `createDemoDrTask` valida o limite local de 500 combinações antes de percorrer os bodies e, dentro de cada body, os hooks. A gravação inclui a leva, as subtarefas em `drTaskDetails[id].subtasks` e o último anúncio em `drLastAdByOffer[offerId]`. Esse contador opcional começa em zero e acompanha apenas as novas gerações automáticas no navegador. A exclusão de uma leva não libera seus números. Cada item recebe ID próprio, `creative: true`, `done: false` e o par `combination` com inteiros positivos `ad` e `hook`. Os campos opcionais preservam snapshots anteriores.
+
+O avaliador recebe os dados da oferta, o responsável, o título da leva como `parent`, o texto digitado como `custom` e os índices gerados. A regra ativa de criativo tem prioridade sobre o modelo inicial. Sem regra ativa nem sigla, usa-se o título descritivo. Uma falha de composição ou nomes repetidos dentro da leva interrompem a criação antes de alterar o estado. Os testes de nomenclatura verificam a sequência por oferta, a restauração e os blocos personalizados. Sem impacto em HTTP.
+
+Em work-generation, composeWork fornece ad e hook da peça avulsa ao avaliador e usa o número da leva da tarefa mãe quando disponível. Consulte a [API de operações](/api-operacoes#criativo-avulso).
+
+## Subtarefas na conta autenticada
+
+A linha de criação em `Subtasks` e o servidor em `composeWork` usam `linkedTaskValues` para resolver os dados vinculados. O servidor recalcula o nome com os registros autorizados e dá preferência a eles sobre os complementos de `namingValues`. O comando enviado à RPC omite esses complementos. A versão da regra acompanha a criação. Uma tarefa `operational` com `parentId` mantém o título informado. A regra de mãe continua aplicável na raiz.
+
+O contrato `workCommandsSchema` e os [parâmetros de criação](/api-operacoes#subtarefa-manual-e-nomenclatura-de-criativo) limitam os complementos por tipo. A prévia detecta pares repetidos nos registros disponíveis. O índice do banco garante a unicidade também sob concorrência. Os testes de Esteiras cobrem a precedência dos vínculos, a preservação dos campos em conflito e a releitura após salvar.
+
+## Tarefa mãe vinculada à oferta
+
+`previewInlineOffer` identifica um cadastro ativo acessível pelo título final normalizado. `previewTask` antecipa o nome e `composeWork` refaz a composição com os vínculos autorizados. O cliente envia `newOffer` na raiz da tarefa mãe. Na leva o campo continua dentro de `brief`. O servidor converte a oferta inédita em `offerDraft` interno e a RPC a cadastra no portfólio na mesma transação.
+
+`initialOfferProperties` usa o catálogo da esteira atual. Em cada campo de tags ou categoria, considera somente opções válidas das tarefas raiz ativas dessa oferta. O painel envia o mapa final. Se o cliente omitir `properties`, o servidor calcula as sugestões com os registros acessíveis antes da gravação. O mapa vazio explícito impede o preenchimento. Veja o [contrato de criação](/api-operacoes#oferta-da-tarefa-mae).

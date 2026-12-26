@@ -1,0 +1,70 @@
+---
+title: "Agente de gestão de rotinas"
+description: "Acompanhamento de rotinas dos líderes no Slack e atualização dos registros de gestão."
+---
+
+**Estado** · Implementado no código do Symbach. A execução em cada empresa depende do Slack conectado, dos responsáveis, dos ativos publicados, do motor de IA e da agenda configurados.
+
+## Objetivo
+
+Acompanhar de forma recorrente as práticas de gestão que os líderes precisam sustentar, inclusive rotinas de comunicação, alinhamento e execução dos processos definidos nos ativos de gestão. O agente solicita atualizações, entende os relatos, esclarece dúvidas e registra o andamento na rotina correspondente, disponibilizando informações para supervisão e indicadores de execução.
+
+## Fluxo existente
+
+1. A operação DirectScal cadastra a rotina, a pessoa responsável no Slack, o ativo publicado que a fundamenta, a prática esperada e sua programação, quando recorrente.
+2. Na ocorrência programada, ou no acionamento explícito pela operação, o sistema verifica se a rotina está válida, o líder está ativo no Slack e os recursos necessários estão disponíveis.
+3. O agente gera uma pergunta contextual sobre o andamento da prática, considerando as perguntas anteriores, e envia uma mensagem privada ao líder.
+4. O líder responde na conversa vinculada àquela rotina. O agente interpreta o relato em contexto. Se houver uma dúvida da prática, pode orientar com base no ativo publicado vinculado. Se faltar informação, pede esclarecimento.
+5. Uma declaração clara de conclusão integral é registrada como execução relatada. Nas demais situações conclusivas, o agente apresenta um resumo que a pessoa pode confirmar ou corrigir. Uma resposta inconclusiva exige esclarecimento.
+6. O acompanhamento e o relato são registrados com vínculo à rotina e à pessoa responsável. A operação consegue consultar o histórico e a visão de execução.
+
+Além do acompanhamento das rotinas manuais, a plataforma possui acordos versionados, ciclos de acompanhamento e políticas de contato por empresa, com público autorizado, janela, cotas, confirmação de relatos e supervisão. Esses fluxos têm regras de ativação próprias.
+
+## Exemplo
+
+Uma líder é responsável pela reunião diária da equipe, prevista em um ativo de gestão publicado. O agente pergunta pelo Slack se a prática foi realizada. A líder informa que a reunião ocorreu, mas que um impedimento ainda está pendente. O agente identifica o avanço parcial ou bloqueio conforme o contexto, solicita esclarecimento se necessário e registra o relato confirmado na rotina. A próxima consulta considera o histórico disponível.
+
+## Critérios de aceite
+
+- O contato chega ao responsável definido para a rotina e fica vinculado à ocorrência correspondente.
+- O agente mantém o contexto da conversa e da prática vinculada ao responder dúvidas ou pedir esclarecimentos.
+- O registro distingue execução relatada, avanço parcial, não execução, bloqueio, dúvida e informação inconclusiva.
+- Um relato confirmado atualiza o acompanhamento e fica disponível para consulta e supervisão.
+- Eventos repetidos preservam um único registro pertinente; envios incertos exigem verificação antes de nova tentativa.
+- A execução relatada é distinguida da evidência verificada por critérios de aceite ou revisão humana.
+
+Veja [Rotinas e Action Points](/rotinas) para as regras do objeto de gestão e a [implementação dos agentes operacionais](/implementacao-agentes-operacionais) para o código e as APIs utilizados.
+
+## Verificação do Beta
+
+Em 25 de dezembro de 2026, a suíte local verificou a agenda de Brasília, os controles de contato e a confirmação dos relatos com transporte simulado. Sem resposta, a pergunta permanece enviada e não há declaração de execução ou de falha. Um envio incerto exige conciliação humana. A instalação em workspace de teste e a execução do cron remoto permanecem pendentes.
+
+Para o aceite, use uma organização de teste com responsável ativo, ativo de gestão publicado e política de contato restrita. Confira uma ocorrência com resposta, outra sem resposta e uma dúvida sem fonte. Verifique o horário, o canal privado e a versão do ativo. Confira no histórico que uma repetição não cria um segundo registro. Veja a [matriz técnica](/implementacao-agentes-operacionais#homologacao-local-de-rotinas).
+
+## Teste manual em duas abas
+
+No painel da empresa, a operação pode testar uma rotina com ativo publicado e líder ativo. Se duas abas mostram o mesmo último envio, apenas uma pode iniciar a próxima pergunta. Ao receber um aviso de alteração, confira a rotina e o último envio antes de testar novamente. Uma entrega incerta exige conferência no Slack. Uma pergunta entregue sem resposta permite o próximo horário previsto.
+
+O cadastro, a edição e o bloqueio de repetição foram verificados localmente. A demo guarda a simulação no navegador. A entrega real ainda precisa de homologação em workspace autorizado.
+
+No [ensaio de retorno à versão anterior](/producao-symbach#retorno-a-versao-anterior-apos-novas-gravacoes), a entrega incerta continuou visível apenas na empresa de origem. Ao retomar o sistema atual, a mesma rotina permaneceu bloqueada para novo envio. A equipe precisa conferir a conversa antes de decidir como prosseguir.
+
+## Conferir limites de acompanhamento
+
+O superadmin global abre **Configurar acompanhamento** nos acordos da empresa. A cada abertura, o painel consulta a revisão vigente. A configuração começa desativada. Escolha setores ativos, dias úteis, fuso, início e fim da janela e um motivo. O limite diário vai de 1 a 50 contatos na empresa e de 1 a 5 por pessoa. O limite individual precisa caber no total. O horário final fica fora da janela.
+
+**Autorizar contatos no Slack** exige um setor selecionado e uma instalação com as permissões necessárias. Salvar cria uma revisão. O agendador avalia separadamente a elegibilidade para contato.
+
+Se outra pessoa alterar os limites ou a confirmação falhar, o painel mantém os campos visíveis. **Conferir configuração** lê a revisão atual sem reenviar a alteração. Se a leitura continuar indisponível, tente a conferência de novo. Antes de editar, reabra o formulário e confira os valores. Ocorrências ficam bloqueadas enquanto a configuração estiver pendente de conferência.
+
+Na demo, o histórico fica no navegador. A validação local comparou o painel com a demo em claro e escuro, com o fuso de Manaus e os envios desativados. A confirmação com Slack autorizado permanece pendente.
+
+## Se a conexão mudar durante a pergunta
+
+Antes de enviar, o Symbach confere novamente a conexão do Slack. Se a conexão da rotina manual mudar enquanto a conversa é aberta, a pergunta não sai e o horário reservado não se repete. Confira a instalação antes de fazer um novo teste.
+
+Antes de postar, o agente confirma se o perfil e a conversa privada pertencem à pessoa prevista. Se a identificação divergir, a mensagem não sai. Ao recuperar uma pergunta preparada, a fila exige a mesma conversa. Confira a pessoa e a instalação antes de iniciar outro teste.
+
+Depois da postagem, se o recibo indicar outra conversa ou um horário de mensagem inválido, o envio fica **Incerto**. Verifique a conversa antes de qualquer nova tentativa. Na rotina manual, a dúvida sobre a entrega bloqueia também o próximo horário. O estado do envio não determina se a pessoa executou a rotina.
+
+Validação local com transporte simulado. A homologação em workspace de teste continua pendente.

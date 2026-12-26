@@ -1,0 +1,495 @@
+---
+title: "Mapa técnico"
+description: "Entradas do módulo Maturidade e responsabilidades do código, das integrações e do banco."
+---
+
+O app usa Next.js com App Router e TypeScript. A camada de dados roda no servidor, com contratos Zod e persistência em Supabase. Auth.js resolve as sessões do app. As migrações do banco ficam em `supabase/`.
+
+| Área | Entrada | Onde investigar no Git |
+| --- | --- | --- |
+| [Pesquisas](/implementacao-pesquisas) | `/omdx/diagnosticos` e formulário público `/r/[token]` | Rotas em `src/app/(app)/omdx/` e `src/app/r/`, APIs em `src/app/api/omdx/` e camada `src/lib/data/` |
+| [Agente de consulta](/implementacao-agente) | `/assistente` e Slack conectado | APIs em `src/app/api/assistant/`, núcleo em `src/lib/agent/` e integração em `src/app/api/integrations/slack/` |
+| [Agentes operacionais](/implementacao-agentes-operacionais) | Gestão de rotinas via Slack e evolução planejada para tarefas | Agenda e dados de acompanhamento em `src/lib/data/`, interpretação em `src/lib/agent/follow-up/` e entrega Slack em `src/lib/integrations/` |
+| [Nomenclaturas](/implementacao-nomenclaturas) | Editor local e consulta documental | Motor compartilhado pela prévia e pela criação nas esteiras da demo |
+| [Ativos de gestão](/ativos-de-gestao) | `/ativos-de-gestao` e edição interna em `/admin/ativos` | Código em `src/components/management-assets/` e API em `src/app/api/management-assets/` |
+| [Relatórios](/relatorios) | `/relatorios` e download autenticado | `src/lib/data/customer-documents-data-source.ts` e `src/app/api/customer-documents/` |
+| [Rotinas](/rotinas) | `/action-points` | `src/lib/data/published-action-points.ts`, `src/lib/data/customer-company-action-points.ts` e `src/app/api/action-points/` |
+| [Acesso](/acesso-e-permissoes) | Sessão do app e permissões por empresa | `src/lib/auth/`, `src/lib/supabase/` e migrações em `supabase/` |
+
+Para mudanças técnicas, comece pelo `CLAUDE.md` da pasta afetada. Para testar o comportamento, use os cenários de aceite da página funcional e registre qual ambiente e revisão do código foram exercitados.
+
+## Navegação da empresa e do perfil
+
+O `AppSidebar` usa `SymbachLogo` no cabeçalho. O componente compartilhado mostra “beta” em 12 px à direita da marca completa e apenas o símbolo na variante `compact`. O ícone de Configurações fica à direita do perfil no rodapé para o dono; Voltar fica no início da navegação de Configurações. O contexto e as permissões continuam definidos pelo servidor. `NavUser` mantém o menu pessoal no rodapé, inclusive na sidebar recolhida. Ver [Acesso e permissões](/acesso-e-permissoes).
+
+### Atualização do logo da empresa
+
+`PATCH /api/profile` mantém o contrato `updateProfileCommercialInputSchema` em `src/lib/contracts/profile.ts`. Requer sessão autenticada e membership `cliente` para escrita empresarial. O corpo JSON recebe os campos comerciais existentes e `logoUrl` opcional, com data URL JPEG, PNG ou WebP de até 1.000.000 caracteres. Omitir conserva o logo; enviar `null` remove. Exemplo fictício de remoção: acrescentar `"logoUrl": null` ao corpo comercial completo. A resposta de sucesso é 200 com `ok: true` e `commercialData`; 400 indica validação ou falha de gravação, 401 falta de sessão e 403 papel global. Admin da empresa mantém apenas a escrita da própria posição. O `ProfileImageField` compartilhado usa `AvatarCropDialog` com enquadramento quadrado para logos. A imagem é persistida em `acquisition_leads.field_values.logo_empresa` da organização e lida pela página Empresa. A demo guarda o mesmo campo apenas no estado local. Estado implementado no código.
+
+## Navegação de Configurações
+
+O `AppSidebar` compartilhado mostra a navegação de Configurações na rota `/configuracoes` e, para o dono, nas páginas de Coletas (`/omdx/diagnosticos`, conforme o módulo habilitado) e Relatórios (`/relatorios`), incluindo seus detalhes. O estado ativo acompanha o pathname; as seções Setores, Empresa e Slack acompanham `secao` apenas em `/configuracoes`. Admins da empresa conservam os atalhos Coletas e Relatórios na navegação principal, que também permanece nas páginas de Biblioteca e resultados. Biblioteca abre diretamente `/ativos-de-gestao` e usa `ManagementAssetCategoryTabs` para categorias, com `ManagementAssetsLibrary` em lista compacta compartilhando `Table density="compact"` com Esteiras. A página carrega os dados empresariais e as preferências de categoria sob autorização; os menus de categoria e a criação continuam pelas APIs existentes. As permissões continuam definidas no servidor. Os atalhos Playbooks (`/ativos-de-gestao/playbooks`) e Nomenclaturas (`/ativos-de-gestao/nomenclaturas`) usam a listagem existente por tipo e por nome de categoria, respectivamente, sob a mesma autorização da biblioteca. A demo resolve seus equivalentes pelo runtime. Estado implementado no código compartilhado.
+
+Na demo, `DemoAssets` fornece breadcrumb e controles da apresentação ao `ManagementAssetEditableReader`, que usa `AppPageHeader variant="cover"` no detalhe. A capa alinha o conteúdo à coluna documental de `ManagementAssetDocumentView`. Os metadados têm duas colunas e rótulos em Funnel Sans. `ManagementAssetDocument` aceita `operationalOwnerAvatarUrl` opcional. A página de leitura resolve a foto por correspondência única de nome no diretório da organização autorizada, em paralelo com a leitura das categorias. A demo usa os setores do estado local. Sem correspondência ou foto disponível, o Avatar exibe iniciais. A leitura de `RichTextView` usa entrelinha de 24px e 12px entre blocos, sem bordas entre seções. O leitor compartilhado monta `AssetAssistantChat` durante a leitura, que mantém o contexto do ativo e reutiliza `AiChatWorkspace` e as operações HTTP existentes. Ver [Implementação do agente de consulta](/implementacao-agente).
+
+## Esteiras operacionais da demonstração
+
+O [rateio mensal das esteiras](/esteiras) é uma demonstração local na visão do dono. O contrato estrito `src/lib/contracts/administrative-cost.ts` valida `drCosts` opcional com `selectedMonth` e `months` por competência AAAA-MM. Cada registro contém apenas `totalCents` inteiro não negativo e `capacityHours` positiva. Não há cadastro de remuneração nem tarifa individual. O estado local não é uma barreira de acesso. Uma implantação com valores reais exigiria autorização e cálculo em servidor, além de revisão de exposição de agregados. Sem alterações HTTP, Supabase ou Slack.
+
+`buildDemoDrAllocation` em `demo-dr-offer-summary.ts` delimita os intervalos do histórico por mês local, início, relógio, arquivamento e trocas de responsável. As novas atribuições registram `previousOwner` na atividade. Quando falta histórico de troca, usa-se o responsável disponível. Arquivar e restaurar usam os textos de atividade da demo. O vínculo da oferta é o atual. As etapas são interpretadas pelos IDs internos. `demoDrTaskMetrics` mantém o lead time independente.
+
+`allocateDemoDrCosts` em `demo-dr-costs.ts` divide intervalos concorrentes por responsável entre todas as esteiras antes de aplicar filtros. O denominador é o maior entre capacidade e consumo. Arredondar o acumulado em ordem estável de ID conserva os centavos. A tarefa mãe incorpora parcelas das subtarefas da mesma oferta. A consolidação por oferta usa cada parcela uma vez. A interface apresenta o rateio no mês selecionado e atualiza o relógio a cada minuto. O quadro só calcula o rateio em Ofertas. A leitura Zod das preferências descarta `cost` em `visible` e `columnOrder` e limpa a ordenação antiga por custo, preservando as demais escolhas das abas, de Arquivadas e de Ads prontos. O detalhe de tarefa recebe apenas o relógio para lead time. Verifique a conciliação e a restauração em `tests/unit/demo-dr-offer-summary.test.ts`.
+
+**Escopo das preferências pessoais nas esteiras** · A [regra de produto](/esteiras#preferencias-pessoais-em-todas-as-esteiras) vale para todas as esteiras. Na versão autenticada, a chave da favorita deve combinar organização, usuário e esteira. Para filtros, ordenação e apresentação, inclua também o ID estável da visualização. Resolva a identidade pela sessão, valide o acesso à esteira e restrinja leitura, escrita e cache ao titular. Nunca grave essas escolhas como configuração coletiva. Mantenha os dados das tarefas e o cabeçalho fora das preferências pessoais.
+
+A demo simula uma única identidade em `demo-store.ts` com `DEMO_STORAGE_KEY`. O navegador compartilhado reutiliza o estado local. A validação entre contas permanece pendente para a versão autenticada. Teste duas sessões na mesma organização, a troca de conta no mesmo navegador e duas esteiras para a mesma pessoa.
+
+Nas [esteiras da demo](/esteiras), `demoDrBoardViewSchema` valida `drBoardViews[quadro]`. O campo opcional `tabs` registra ID, nome único e formato. A aba Todas usa o ID `todas` e lê as preferências da raiz por compatibilidade. As abas criadas usam UUID e `tabs[].preferences`. Arquivadas usa `archivedPreferences`. A favorita usa `preferredTab`, com suporte aos valores antigos `kanban` e `lista` como formato inicial de Todas. A seleção temporária fica no contexto React.
+
+`useDemoDrBoardView` separa `board` e `saveBoard` para o cabeçalho e cadastro de abas de `view` e `save` para as preferências da seleção ativa. `withBoardPreferences` aplica mudanças ao estado atual, inclusive durante arrastes. Filtros, ordenação, agrupamento, grupos recolhidos, propriedades visíveis, ordem de cartões e colunas e apresentação dos status são locais à aba. Alterações nas tarefas e no cadastro de status continuam compartilhadas. Excluir a aba remove suas preferências e limpa a referência se era favorita. Verifique em `tests/e2e/demo-task-selection.spec.ts` nos dois temas. Sem mudança em permissões ou operações HTTP.
+
+Quando há `coverImage`, `DemoDrBoardCover` aplica a classe `.coverImage` de `demo-dr-board.module.css`. No tema claro, `--cover-scrim` combina gradientes laterais com uma elipse proporcional à largura e uma transição vertical até `--background`. A aba ativa usa fundo neutro. O tema escuro mantém os dois gradientes laterais. O recorte central da imagem permanece igual nos dois temas. As capas de cor e o estado sem capa mantêm os estilos próprios.
+
+Na demo, `demoDrTaskProperties` em `demo-state.ts` resolve os [campos personalizados](/esteiras#campos-personalizados-da-tarefa) pela esteira. O catálogo inclui os seis campos de `demoDrTaskDefaults`. A leitura de configurações anteriores reaproveita IDs e nomes equivalentes sem distinguir caixa e acentos. A primeira edição do catálogo grava `taskDefaultsApplied`, preservando futuras remoções e renomeações. O limite de 18 acomoda 12 campos anteriores e seis padrões. Os valores continuam nos registros da tarefa. País e Mercado têm IDs de opções distintos.
+
+O campo opcional `drPropertyShares` do estado da demo usa `demoDrPropertySharesSchema` em `demo-dr-operations.ts`. Cada registro identifica origem, destino, propriedade e vínculo ativo (`source`, `target`, `propertyId`, `linked`). A validação rejeita vínculos consigo mesmo, Ofertas, registros duplicados, múltiplas origens vinculadas ao mesmo campo no destino e repasse por quem recebeu o campo.
+
+Em `demo-dr-property-sharing.ts`, `authorizeProperty` define os destinos ativos e `linkSharedProperty` exige autorização, compatibilidade e espaço no catálogo. O vínculo materializa a definição com o mesmo ID no destino. `updatePropertyCatalog` sincroniza as definições vinculadas em uma atualização local, inclusive ao incorporar opções da passagem de VSL para Vídeo. Não copie valores de tarefas ou preferências de visualização ao vincular. A remoção no destino restaura a disponibilidade. Revogar a autorização ou excluir a origem desfaz os vínculos e mantém os catálogos dos destinos. A exclusão de uma esteira limpa suas referências. Sem nova operação HTTP ou alteração de acesso em produção.
+
+`orderTaskProperties` percorre os tipos em ordem fixa e conserva a sequência do catálogo dentro de cada tipo no detalhe e nas colunas das subtarefas. O schema Zod de preferências descarta a chave antiga `propertyOrder` e preserva `columnOrder` da Lista. Após o filtro de visibilidade, o CSS Grid de `DemoDrTagProperties` posiciona os campos em fluxo contínuo, sem início de linha por tipo. O teste `tests/e2e/demo-task-selection.spec.ts` verifica as coordenadas com totais pares e ímpares e a leitura de dados antigos. Mudança local da demo, sem impacto em HTTP ou permissões.
+
+A [referência das esteiras](/esteiras) descreve a visibilidade dos cartões. `src/components/demo/demo-dr-board.tsx` renderiza os cinco tipos personalizados a partir do estado validado em `src/lib/data/demo/demo-state.ts`. `drBoardViews` define a seleção por aba e `drTaskDetails` guarda os valores por tarefa; na visão consolidada, a chave de visibilidade inclui a esteira de origem.
+
+Os quadros autenticado e de demonstração compartilham `src/components/demo/board-scroll.tsx`. A referência `measureBoard` calcula `--board-top` na montagem e ao redimensionar a janela. No Kanban, `ColumnTaskList` observa a altura do conteúdo e da área rolável com ResizeObserver. A posição da rolagem determina a extensão da máscara CSS de transparência (até 32px), que revela a superfície da coluna em qualquer tema ou cor. Cabeçalho e Nova tarefa permanecem fora dessa área.
+
+Os formatos compartilham a seleção na mesma aba. Arquivadas tem seleção independente e lê os mesmos dados das tarefas. A Lista usa o componente de tabela operacional com dimensões compactas locais e reutiliza os seletores do painel para edição das células. `saveDemoDrTaskFields` em `src/components/demo/demo-store.ts` valida a alteração, mantém os demais campos e registra a atividade. O contexto de cada linha corresponde à esteira de origem, inclusive em Todas as esteiras.
+
+`DemoDrPersonProperty` usa `ring-2 ring-background` nos avatares sobrepostos do painel de tarefas, acompanhando a superfície do tema. O ajuste é exclusivamente visual.
+
+Ofertas conserva a rota da demo `/demo/operacoes/esteiras/kickoff` e o mesmo contrato Zod dos quadros. O ID fixo `kickoff` tem etapas iniciais próprias em `demoDrPipelineSettings`. O nome visível Ofertas prevalece sobre nomes de apresentação salvos anteriormente. Os cartões e suas mudanças permanecem no estado local.
+
+A criação de tarefas usa `createDemoDrTask` em `src/lib/data/demo/demo-state.ts`. `drCreatedTasks` guarda o tipo opcional; `drCreatedOffers` guarda ofertas locais e `drTaskDetails` mantém tags herdadas. Nova oferta e tarefa mãe são gravadas juntas, incluindo um registro no portfólio `kickoff`. O schema preserva snapshots anteriores e aceita IDs locais das novas ofertas em seletores e detalhes. Estado: demonstração local.
+
+### Participantes e líderes
+
+O modal `DemoDrPipelineSettings` abre pelo menu individual da sidebar. `pipelineMembershipSchema` em `src/lib/contracts/pipeline-membership.ts` valida o mapa de IDs de pessoa para os papéis `member` e `leader`. A ausência do ID significa que a pessoa está fora da esteira. `demo-state.ts` restringe os IDs ao diretório fictício, guarda o mapa opcional em `drPipelineSettings[pipeline].membership` e fornece os papéis iniciais para snapshots antigos. Salvar preserva as preferências existentes; copiar e excluir a esteira seguem seu ciclo de vida.
+
+Em `DemoDrTaskComments`, `root.decision` define o fundo azul da conversa nos dois temas. O destaque é visual e preserva a identificação da decisão, as permissões e os contratos existentes.
+
+`demoDrIsLeader` verifica o ID estável do perfil local e a esteira da tarefa no compositor e no momento do registro da decisão. Alterar nome ou papel não altera decisões anteriores. As operações são locais, sem impacto em HTTP. A autorização real de acesso e decisão permanece em especificação.
+
+### Recibo de acompanhamento na demo local
+
+`GET /api/internal/demo-task-followup` é uma operação exclusiva do servidor de desenvolvimento local, habilitada por `SYMBACH_TASK_FOLLOWUP_TEST_FILE`. A interface habilita a consulta com `NEXT_PUBLIC_SYMBACH_TASK_FOLLOWUP_TEST=1`. Não recebe parâmetros nem corpo. Responde 404 fora do ambiente habilitado, 204 enquanto não há recibo, ou 200 com `id` (UUID), `taskId` (t6), `askedAt`, `repliedAt` (ISO 8601) e `status` (Em revisão), conforme `demoTaskFollowupTestReceiptSchema`. A rota não envia mensagens e não altera dados operacionais. O shell atualiza o estado local da tarefa e registra comentário e atividade de modo idempotente. A distribuição isolada continua sem integração com serviços operacionais.
+
+## Ordenação das esteiras na demo
+
+Em Lista e Arquivadas, `TaskTitleHead` e `ListColumnHead` usam `useColumnSort` para atualizar a mesma preferência do menu. Tarefa usa `title`, Datas usa `dueOn` ou mantém `startOn` ativo e propriedades usam `prop:<id>` sem o prefixo da esteira. O cabeçalho ativo expõe `aria-sort`. O sensor de arraste do dnd-kit suprime o clique após o deslocamento de 5 px. O contrato Zod existente cobre esses valores.
+
+Em [Esteiras operacionais](/esteiras), o contrato Zod `demoDrBoardViewSchema` em `src/lib/data/demo/demo-dr-operations.ts` valida `sort` da visualização, com campo e direção (`asc` ou `desc`). O botão `DemoDrBoardSort` edita essa preferência em um menu próprio à esquerda de `DemoDrBoardFilter`. Cada botão sinaliza seu estado de forma independente. Sem ordenação, o Kanban usa `taskOrder` da aba. Todas aceita `drTaskOrder` legado. Criação e duplicação em `demo-state.ts` gravam `createdAt` em UTC. Tarefas legadas seguem a sequência de inclusão anterior às novas.
+
+`demo-dr-board.tsx` aplica `sortDemoDrTasks` sobre os valores atuais antes de filtrar e agrupar. Campos personalizados usam o ID da propriedade e os valores da esteira de origem. A comparação de texto usa pt-BR com números naturais. Para verificar, inverta Nome, agrupe por status e recarregue. A preferência deve permanecer sem alterar a ordem manual. Funcionalidade local, sem mudança de permissões ou operações HTTP.
+
+## Seleção em lote na demo
+
+Na demo, `BulkProperties` aplica `batchFieldClass` a todos os tipos e à renomeação. `batchSelector` fornece o texto e a seta dos seletores. `DemoDrOptionsProperty` permite buscar opções em ambos os lotes e mantém a criação e edição de opções apenas no lote de subtarefas. O teste `demo-task-selection.spec.ts` cobre Mercado e País. Contratos e operações HTTP permanecem iguais.
+
+Na edição coletiva de URLs, `TaskSelection` mostra `DemoDrUrlEditor` diretamente. Enter adiciona ao rascunho e Aplicar inclui o endereço pendente. Ambos usam `demoDrTaskLinkSchema` e rejeitam duplicatas antes de gravar. Verifique nos dois temas com duas tarefas selecionadas. Sem alteração de API.
+
+Na [tabela de subtarefas](/esteiras#editar-varias-subtarefas), `SubtaskList` fornece a `TaskSelection` os IDs compostos de uma única tarefa. A seleção é temporária. As células validam etiquetas, pessoas, URLs e arquivos com o contrato parcial derivado de `demoDrTaskFieldsSchema`. O lote reutiliza `saveDemoDrTaskBatch` e, para status, `withDemoDrMove` em uma atualização local. As propriedades seguem a ordem da visualização e incluem os padrões vazios. Durante a rolagem horizontal, a coluna fixa estende o fundo do tema com a mesma máscara CSS dos links por 2,5 rem. O lote de subtarefas usa `changeDemoDrSubtaskLifecycle` em uma única atualização local. O contrato Zod existente de `drArchivedTaskIds` aceita IDs compostos. A exclusão grava a lista restante na tarefa mãe, inclusive quando vazia, e remove os detalhes, status e referências de arquivo das linhas excluídas. O cálculo de horas considera separadamente os períodos de arquivamento da mãe e de cada subtarefa. Sem alteração de permissões ou API HTTP.
+
+O componente compartilhado `Table` usa `ResizeObserver` para fixar a primeira coluna de identificação quando há rolagem horizontal e restam pelo menos 96 px para os demais campos. Uma coluna exclusiva de seleção fica fixa antes do nome. O atributo `data-scrolled` ativa a máscara de 2,5 rem no cabeçalho e nas linhas, sem interceptar cliques nem cobrir linhas de agrupamento com `colSpan`.
+
+Na [Lista de tarefas](/esteiras), `demo-dr-board.tsx` fornece as linhas filtradas dos grupos expandidos a `TaskSelection`. O componente mantém a seleção em memória por ID, sem duplicar tarefas que aparecem em vários grupos. O `TableSelectionCheckbox` mantém o input nativo e uniformiza o desenho dos estados vazio, marcado e parcial em `table-selection.module.css`. Em cores forçadas, o navegador desenha o controle. A barra de `BulkActions` usa uma superfície contínua com botões de 28 px de altura, foco visível e rolagem horizontal quando falta espaço. Na visão consolidada, compara ID e nome dos status ativos e exige propriedades com mesmo ID, nome, tipo e opções.
+
+Em `demo-store.ts`, `saveDemoDrTaskBatch` valida cada alteração pelo contrato parcial de `demoDrTaskFieldsSchema` antes da escrita única em `updateDemo`. Se uma alteração falhar na validação, nenhuma entra. Campos personalizados preservam os demais valores de cada tarefa. Mudanças de status registram origem e destino. Arquivar, restaurar e excluir usam `changeDemoDrTaskLifecycle`. A demo mantém as permissões existentes e não altera operações HTTP.
+
+A opção compartilhada de seleção de tabelas usa `TableSelectionCheckbox` e `TableSelectionBar` em `src/components/ui/table-selection.tsx`. A primeira linha marcada ancora a barra durante a rolagem. Selecionar todas pelo cabeçalho usa o próprio seletor geral como referência. A barra mede a célula e o cabeçalho e mantém 6 px de distância vertical, alternando de lado quando falta espaço. A animação CSS do seletor respeita a preferência de movimento reduzido. Ao desmarcá-la, a próxima na ordem de seleção assume a posição de referência. A opção `selectionGutter` da Table aproveita a margem esquerda existente. A primeira célula permanece em `left-0` e o seletor fica fora dela, visível no hover do próprio label externo, foco por teclado, toque e seleção. O hover das células não ativa o controle.
+
+Para verificar, execute `tests/e2e/demo-task-selection.spec.ts` com Playwright. Confira também que recolher um grupo retira da seleção as tarefas que deixaram de aparecer e que selecionar todas respeita o filtro ativo.
+
+## Criação de tarefas pelo cabeçalho da demo
+
+`DemoDrNewTaskButton` abre `DemoDrNewTask` em popover com o status interno `A fazer`. A visão consolidada usa as esteiras ativas, exceto Ofertas. O formulário reaproveita a prévia e a validação de `createDemoDrTask`, os contratos atuais e a atividade local. A criação pelo cabeçalho fecha o popover após salvar. O teste de seleção em lote cria uma tarefa pelo botão Nova. Sem alterações de API ou permissões.
+
+## Posição das colunas na demo
+
+Em [Esteiras operacionais](/esteiras), `demoDrBoardViewSchema` valida `columnOrder` da aba como sequência opcional de IDs únicos. A ausência da preferência mantém a ordem original. Tarefa fica fora da sequência. Propriedades usam `prop:<id>`, com o ID da esteira de origem antes do ID da propriedade na visão consolidada. A ordem inclui campos ocultos e ignora IDs que deixaram de existir.
+
+`DemoDrBoard` monta cabeçalho e células a partir da sequência de cada aba. `demo-dr-list-columns.tsx` usa o dnd-kit com contexto próprio e atalhos de teclado. Apenas a preferência local muda, sem modificar tarefas, permissões ou operações HTTP. Para verificar, mova Oferta antes de Status, mova Mercado pelo teclado e confira as células em Lista, a independência do cabeçalho em Arquivadas e a ordem após recarregar.
+
+## Envio para edição
+
+No aplicativo autenticado, a migração `20261223232452_work_editing.sql` adiciona a preferência compartilhada de Copywriting. `read_editing_workspace` enriquece apenas as esteiras autorizadas. `configure_work_pipeline` usa a revisão da configuração do dono. A alteração de preferência pessoal não troca o modo da equipe.
+
+A RPC privada `write_editing_items` verifica a passagem para uma etapa de conclusão nos eventos registrados por `write_work_items`. As etapas são identificadas pela marca de conclusão e as esteiras pelo título normalizado. Origem e destino são gravados na mesma transação, sob a trava das transferências da organização. `create_work_edit` mapeia campos por nome e tipo, copia o material, valida os participantes e registra o par. O catálogo de Vídeo recebe nova versão se mudar. A chave por origem impede duplicação. A conclusão em Vídeo não publica anúncios. Consulte a [API de operações](/api-operacoes#conclusao-e-edicao-automatica).
+
+Na [demo das esteiras](/esteiras#de-copywriting-para-edicao), `withDemoDrMove` em `demo-dr-subtasks.ts` aplica a mudança de status e o envio na mesma atualização local. Para criativos, o gatilho é a entrada em `Concluída` no quadro `copywriting`, inclusive ao criar nessa coluna. O contrato Zod de configuração aceita `drPipelineSettings.copywriting.editingMode` opcional. O valor `batch` ou ausente aguarda a conclusão da mãe e gera um cartão `creative_batch` com as peças ativas pendentes. O valor `individual` envia cada peça ao concluí-la ou as restantes ao concluir a mãe. A da mãe percorre as subtarefas com `creative`, preservando as demais. Os IDs das esteiras e dos status permanecem os mesmos quando o usuário altera os nomes.
+
+Cada cartão de `video` começa em `A fazer`, com atividade própria e referência à mãe em `relatedTaskIds`. O contrato Zod `demoDrCreatedTasksSchema` aceita `editingSourceId` opcional com o ID simples da mãe para a leva ou tarefa~subtarefa para uma peça. A entrega em grupo reconcilia Produto na mãe e em cada subtarefa de destino. O vínculo evita duplicação ao alternar o modo e também após recarga ou arquivamento. Se o cartão de edição for excluído, uma nova conclusão pode recriá-lo. O seletor de modelagem evita listar a versão de edição em duplicidade. Os cartões automáticos ficam fora da cota de 300 criações manuais, permitindo receber levas de até 500 peças.
+
+Nas [levas de criativos](/esteiras#campos-comuns-da-leva), `creativeFields` em `demo-state.ts` resolve a subtarefa criativa pelo ID composto e pelo catálogo da esteira. O responsável vem da tarefa ou da exceção individual. Canal, Editor, País, Produto, KPI, Categoria e Link Copy são identificados pela chave ou pelo nome normalizado. O modo de envio preserva os materiais comuns e exclui o Link Vídeo da mãe.
+
+A tabela, o detalhe e a edição em lote leem os valores efetivos. Na gravação, `creativeOverrides` evita copiar valores herdados de outros campos. O contrato Zod `demoDrTaskDetailsSchema` aceita `clearedBatchFields` opcional para distinguir a remoção explícita de uma opção de uma propriedade ainda herdada. Pessoas e URLs usam listas vazias para a remoção. A demo mantém o armazenamento local e as permissões existentes, sem operação HTTP nova ou alterada.
+
+Na entrega dos criativos, `resolveVideoProducts` em `demo-dr-vsl.ts` reconcilia os IDs de Produto em `tags` com o catálogo de Vídeo. A correspondência considera o rótulo normalizado. Opções ausentes usam o ID livre da origem ou um novo ID em caso de colisão. A importação automática usa o marcador existente `importedFromVsl` para as cotas. O catálogo e os cartões são atualizados no mesmo estado local. O campo opcional `videoProductResolved` em `demoDrTaskDetailsSchema` impede repetir a conversão. Ao ler o armazenamento, o store corrige apenas referências órfãs de cartões de edição com origem composta, sem substituir uma seleção válida nem inferir um produto ausente a partir da leva atual. Sem mudança de API ou permissões.
+
+O envio preserva os valores da peça ou os dados comuns da leva, incluindo as propriedades de pessoa, links e arquivos da demo. A edição tem status e prazos próprios. Se o destino foi excluído, o envio falha antes de persistir a atualização. Não há operação HTTP, nova permissão ou integração externa. Verificações em `demo-dr-ready-ads.test.ts` e `demo-files.spec.ts`.
+
+### Envio de VSL
+
+Antes da regra de criativos, `withDemoDrMove` verifica a tarefa principal com `taskType = vsl` fora de `video`. O contrato de `editingSourceId` também aceita o ID simples da tarefa de origem. O vínculo preserva o cartão existente na reconclusão. O status da origem, o catálogo de Vídeo e o cartão de destino são gravados juntos na demo.
+
+`videoVslProperties` em `demo-dr-vsl.ts` compara nome normalizado e tipo, cria campos incompatíveis com o sufixo (VSL) numerado quando necessário e concilia opções pelo rótulo dentro do campo. Remapeia os IDs em `tags`, `people`, `urls` e `files` e valida o resultado com Zod. Campos e opções criados automaticamente recebem `importedFromVsl` e ficam fora das cotas manuais de 18 campos e 50 opções por campo. Sem mudança em APIs ou permissões.
+
+## Ads prontos
+
+Na demo, `DemoDrBoard` usa o mesmo agrupamento por ID, nome e tipo para as colunas personalizadas e os controles de visibilidade de Ads prontos. Cada controle atualiza juntos os IDs de origem em `customVisible`. Se uma preferência anterior omitir uma origem, o campo fica oculto por inteiro. A sequência `visibleColumns` exclui cabeçalho e células sem alterar `columnOrder` nem os dados. O teste em `demo-task-selection.spec.ts` verifica ocultação, recarga e restauração. Sem alteração de contrato Zod ou API HTTP.
+
+Na demo, `DemoDrAdUrl` deriva a URL de leitura dos IDs de oferta e peça (`sb_offer` e `sb_ad`), com origem Meta e parâmetros dinâmicos de campanha, conjunto e anúncio. O domínio reservado `vendas.example` é ilustrativo. Confira a cópia do mesmo endereço na Lista e no detalhe. A preferência opcional `hideAdUrl` controla Lista e Kanban por visualização e `adUrl` identifica a coluna em `columnOrder`. Não há URL gravada em campos personalizados nem operação HTTP nova ou alterada.
+
+Em Ads prontos, `TaskSelection` agrupa os IDs compostos por tarefa mãe e aplica `changeDemoDrSubtaskLifecycle` por grupo e `changeDemoDrTaskLifecycle` por anúncio avulso em uma atualização local. Após excluir a última peça, a leva `creative_batch` continua na origem e fica fora da projeção. Verifique arquivamento, cancelamento e exclusão após recarregar.
+
+Na demonstração, `/demo/operacoes/esteiras/ads-prontos` é o [destino dos criativos editados](/esteiras#ads-prontos). O catch-all resolve o endereço antes de validar os IDs de esteiras. Não há novo destino para criação de tarefas, controle de acesso por cargo ou mudança de API HTTP. O estado permanece local e reiniciável.
+
+`DemoDrReadyAds` usa `demoDrResolvedTasks` e `demoDrReadyAds` com os contratos Zod existentes da demo. Exclui anúncios arquivados ou excluídos. A remoção da esteira de edição preserva os registros transferidos. Em Vídeo, a conclusão transfere peças criativas ou anúncios avulsos identificados por `creative`, `ads-video` ou `ads-imagem`. VSLs e levas vazias ficam de fora. Em Tráfego, aceita criativos e tarefas operacionais em qualquer fase. Subtarefas marcadas como criativo substituem a mãe e usam o próprio status, com oferta e responsável herdados quando não definidos. O diálogo edita o registro original. A suíte `demo-dr-ready-ads.test.ts` verifica a composição e as mudanças de estado.
+
+Em Vídeo, ao mover a mãe para `Concluída`, `withDemoDrMove` registra a transição das subtarefas criativas ativas ainda pendentes em `drTaskStatuses` e no histórico de cada peça na mesma atualização local. A projeção usa os IDs compostos existentes e preserva `readyAdStatus`. A conclusão individual afeta só a peça selecionada. A automação não cria cartões em Tráfego.
+
+`moveVideoAds` grava `drTaskDetails[id].readyAdMovedAt` (ISO opcional validado por Zod) e a atividade de transferência. O ID e a esteira de produção preservam os vínculos, as métricas e o catálogo. `inDemoEditingQueue` e `editingSubtasks` retiram as peças transferidas da fila. Para registros anteriores, a conclusão continua identificando os anúncios. Devolver para edição limpa a marca e move a peça para Ajuste. Duplicar não copia a marca.
+
+`DemoDrTaskDialog` mantém a conversa no ID da peça. A conversa da leva e os tópicos de Copywriting localizados por `editingSourceId` usam seus próprios IDs para respostas, edições e reações. Excluir a leva de origem mantém o vínculo das peças já transferidas e remove as demais subtarefas. Verifique a saída do quadro, a persistência da conversa e a devolução individual em `demo-dr-ready-ads.test.ts`.
+
+O modo `readyAds` de `DemoDrBoard` reutiliza a tabela compacta, o diálogo e a seleção em lote. O schema Zod opcional `drReadyAdsView` aceita as preferências antigas de ordenação e colunas e isola Todas, abas personalizadas, favorita e Arquivadas de `drBoardViews.all`. Cada aba salva filtros, agrupamento, grupos recolhidos, campos visíveis e ordem. O Kanban usa as etapas de Tráfego e aplica `withReadyAdStatus` ao mover cartões. A consulta com `includeArchived` permite separar anúncios arquivados por ID antes da renderização. Valide a persistência recarregando a favorita e alternando entre Lista e Kanban. A demo não altera operações HTTP. A coluna de chegada usa `createdAt` na projeção, preservando o registro original. Vídeo usa `readyAdMovedAt` ou, em dados anteriores, a última conclusão em `demoDrDoneAt`. Tráfego usa a criação da subtarefa ou a primeira fase da fixture. Na ausência desses registros, usa a criação da tarefa, se disponível. A exibição usa `America/Sao_Paulo`.
+
+`withReadyAdStatus` registra a fase de teste de Vídeo em `drTaskDetails[id].readyAdStatus` validado por `demoDrStatusIdSchema`. A atividade não gera movimento de produção. Em Tráfego, grava `drTaskStatuses` e o movimento original. As opções vêm de Tráfego. Responsável, oferta e chegada não têm controles de edição na lista, no detalhe ou em lote.
+
+`readyAdFields` conserva as etiquetas da leva quando a peça não define etiquetas e combina pessoas, URLs e arquivos por ID, dando preferência à peça. As definições de origem prevalecem sobre as de Copywriting com o mesmo ID. Verifique a persistência alterando um status e um link, recarregando a demo e conferindo a conclusão de Vídeo e a data de chegada.
+
+### Meta Ads na demo
+
+Na simulação distribuída, o painel de [Ads prontos](/esteiras#ads-prontos) e a seção `/demo/configuracoes?secao=meta` usam o mesmo campo opcional `DemoState.metaAds`, validado em `src/lib/contracts/demo-meta.ts`. O estado inicial contém duas autorizações fictícias. O controle por perfil é uma simulação local, sem autenticação, tokens, OAuth, webhooks ou operações HTTP novas ou alteradas.
+
+Em `src/lib/data/demo/demo-meta.ts`, planMeta revalida perfil, BM e conta e elimina duplicatas por ID da peça, conta e modelo. A prévia captura o plano serializado e revalida a seleção antes de gravar. A publicação guarda uma cópia do título, oferta, origem, autor, instante, links e metadados de arquivos disponíveis, sem os bytes. failures armazena tentativas recusadas antes da criação. Uma resposta incerta mantém o ID fictício reservado em publications com uncertain até conferir a linha. O teste de 25/12/2026 recuperou uma falha em quatro combinações e confirmou quatro IDs distintos sem chamadas externas. O histórico permanece após arquivar ou excluir a peça. metaMetrics gera valores estáveis por UUID após a primeira ativação e soma centavos antes de calcular os índices. Sem denominador, a interface mostra um traço. Verifique duplicatas, permissões e recarga com `tests/unit/demo-meta.test.ts`.
+
+Em `demo-meta.tsx`, MetaProfiles limpa a permissão ao desconectar e ao reconectar. Novos perfis começam com publish desligado. Publications verifica o perfil, a BM, a conta e o estado da linha ao aplicar cada ação. DestinationPicker agrupa por conta fictícia e separa a escolha de perfil e BM nas contas compartilhadas. A mudança nos destinos autorizados reinicia a seleção, inclusive por evento de outra aba. O cenário **Meta na demo** em `tests/e2e/work-pipelines.spec.ts` verifica quatro anúncios fictícios pausados, histórico após recarga e repetição pela conta compartilhada. O teste interrompe e contabiliza chamadas de integração. Nenhuma foi observada. A simulação não verifica persistência de credenciais no servidor.
+
+No controle de anúncios, updateDemoPublication usa Web Locks para reler o estado persistido antes da troca. Sem suporte a Web Locks, a leitura é atualizada, sem garantia de exclusão mútua. A versão observada depende da quantidade de eventos, do estado e da pendência. remoteActive representa a origem simulada. A conciliação sincroniza active sem repetir o comando. started preserva as métricas após pausa. Em 25/12/2026 duas abas Chromium geraram uma ativação, verificaram uma pausa incerta e uma alteração externa simulada. Não existe política real de orçamento neste fluxo. Nenhuma operação HTTP foi alterada.
+
+## Datas nos cartões do Kanban
+
+Na demo, `formatDemoDrCardDates` em `demo-dr-date-range.tsx` compara os períodos ISO e formata os dias em UTC. Apenas o cartão usa o texto compacto. O leitor de tela recebe a descrição com horários. A Lista e o seletor continuam com `formatDemoDrDateRange`. Sem alteração de contratos, persistência ou API HTTP.
+
+## Conexão direta com a Meta
+
+Implementada para teste de leitura no [painel do dono](/acesso-e-permissoes#meta-ads-no-sistema-autenticado). Validação local com provedor simulado em `tests/unit/meta-ads.test.ts`. Homologação com credencial real pendente. Contratos Zod em `src/lib/contracts/meta-ads.ts`.
+
+Use PUBLIC_APP_URL com a origem exata da aplicação, HTTPS fora de localhost e AUTH_SECRET no servidor. A DirectScal configura o OAuth por ambiente. Configure META_APP_ID e META_APP_SECRET e registre o retorno exato, por exemplo `https://app.example.org/api/integrations/meta`. Para Login do Facebook para Empresas, configure META_CONFIG_ID com permissão de leitura ads_read. Sem configuração empresarial, o fluxo solicita ads_read diretamente.
+
+- **POST /api/integrations/meta** recebe formulário da mesma origem. Exemplo fictício `action=connect`. O envio manual de token foi removido e `action=token` retorna 303 com resultado invalido. A ação connect inicia OAuth com redirecionamento 303 ao provedor e estado de dez minutos. Ação disconnect apaga o cookie local. Origem divergente retorna 403.
+- **GET /api/integrations/meta** recebe o retorno OAuth com state e code ou error. Exemplo fictício `?state=estado-aleatorio-do-fluxo-de-teste&code=exemplo`. Valida estado e troca código no servidor. Não envie tokens na URL.
+- Ambos exigem sessão Auth.js definitiva e vínculo de dono na organização primária, com 403 para acesso negado. O resultado volta por 303 para `/configuracoes?secao=meta&meta=conectado` ou outro indicador de resultado, incluindo cancelado, expirado, invalido, indisponivel, vazia, falha e desconectado. Não retornam JSON ou credenciais à interface.
+- A Graph API v25.0 fornece contas por GET /me/adaccounts, com Bearer, paginação por cursor e deduplicação por account_id. A listagem é consultada na conexão e ao abrir a seção. O cookie HttpOnly cifrado com Auth.js tem escopo de dono e organização, caminho /configuracoes e duração máxima de uma hora. Não há persistência no banco, renovação, escrita de campanhas ou ingestão de vendas.
+
+## Visão geral da operação
+
+Em `/demo`, DemoOverview passa DemoPerformance a OperationsOverview. Quando recebe esse conteúdo, OperationsOverview usa TabsList com a variante selector. A aba inicial Operação contém DemoPerformance e a aba Rotinas e ativos de gestão contém os resumos de gestão e o acompanhamento por liderança. O componente lê o DemoState local via useDemo e deriva os indicadores no calendário do navegador. Em `/inicio`, WorkPerformance fornece ao mesmo PerformancePanel os eventos autorizados pela [API de operações](/api-operacoes#visao-geral). A aba de gestão preserva rotinas e consultas. A leitura de Custos é exclusiva do dono. Sem rateio completo, o indicador fica indisponível. Os cálculos a seguir descrevem a apresentação.
+
+- Exclua arquivados e esteiras removidas. No Tráfego, considere criativos marcados e cartões locais não operacionais. A primeira entrada registrada em Em produção define o teste por peça. O menor instante por oferta define seu primeiro teste.
+- A taxa usa a última fase registrada por peça quando a decisão ocorreu no mês. Concluída representa validação e Ajuste representa rejeição. Sem decisões, a taxa fica indisponível.
+- Para as ofertas com primeiro teste no mês, calcule a mediana desde o primeiro evento de Copywriting ou Vídeo anterior ou simultâneo ao teste. Ignore intervalos ausentes. A média dos custos usa buildDemoDrAllocation do mês corrente e exige rateio para todas as ofertas do grupo.
+- O gráfico mostra posições diárias de buildDemoDrStatusFlow. As filas usam o status atual das tarefas, independentemente do mês. Confira os [critérios da home](/esteiras#visao-geral-da-operacao).
+
+### Capacidade de teste
+
+Na demo, DemoState.testCapacity é um mapa opcional por mês local validado por costMonthSchema e testCapacitySchema em demo-state.ts. Cada mês aceita offers e creatives inteiros positivos opcionais. Um registro vazio suprime o exemplo de dezembro de 2026. CapacitySettings salva via updateDemo. Estados antigos continuam válidos, sem migração ou API nova.
+
+A utilização divide os primeiros testes do mês pelo plano de cada grupo. Apenas a barra é limitada a 100%. O ritmo compara o realizado com a parte inteira do plano proporcional aos dias encerrados. Atingir ou superar o plano prevalece sobre essa comparação. Veja [Capacidade de teste](/esteiras#capacidade-de-teste).
+
+
+## Indicadores de Ads prontos
+
+A página autenticada `/configuracoes?secao=meta&conta=123` aceita o ID decimal da conta e renderiza HTML. A sessão de dono e o cookie da conexão continuam obrigatórios. O servidor cruza o ID com a lista autorizada antes de consultar os anúncios. Sem acesso, mostra o seletor com aviso ou solicita login. Nenhum endpoint HTTP interno novo.
+
+**GET /v25.0/act_123/ads** é uma leitura externa da Graph API com Bearer de usuário autorizado para relatórios. Parâmetros de exemplo para conta fictícia — `limit=100`, cursor opcional `after` e `fields=id,name,effective_status,insights.date_preset(last_30d){spend,account_currency,action_values}`. A resposta 200 inclui data e paginação opcional. Exemplo de valores de uma linha — gasto de 50 BRL e compra atribuída de 150 BRL geram 3,00x e 200%. O contrato metaAdsPage em `src/lib/contracts/meta-ads.ts` valida os dados. O servidor deduplica por ID do anúncio e usa o primeiro valor disponível entre omni_purchase, purchase e offsite_conversion.fb_pixel_purchase. Sem insights, a tela autenticada omite a linha e a lista da demo local preserva o anúncio com métricas ausentes. Respostas não exitosas, inclusive 400, 403, 429 e 5xx, prazo excedido e páginas inválidas mostram falha sem exibir resultados parciais.
+
+Sem persistência ou escrita na Meta. Cálculo compartilhado em `src/lib/ad-performance.ts`. A simulação distribuída agrega somente suas publicações locais, por ID da peça. Consulte as [regras de exibição](/esteiras#indicadores-de-midia). Testado com respostas simuladas. Validação com conta real pendente.
+
+### Consulta da Meta na demo local
+
+A [lista de Ads prontos](/esteiras#indicadores-de-midia) usa o projeto completo em desenvolvimento, com PUBLIC_APP_URL em localhost ou 127.0.0.1 e credenciais do aplicativo configuradas. As rotas abaixo exigem sessão definitiva de dono, host configurado e requisição de mesma origem. A identidade fictícia não dá acesso. A distribuição de apresentação não inclui os handlers.
+
+**POST /api/integrations/meta** também aceita formulário `action=connect-local` ou `action=disconnect-local`. O primeiro inicia OAuth e o segundo remove somente o cookie adicional. **GET /api/integrations/meta** valida o estado com prefixo local e retorna por 303 para `/demo/configuracoes?secao=meta&meta=conectado` ou indicador de erro. Mantém as [validações da conexão principal](/arquitetura#conexao-direta-com-a-meta), incluindo 403 sem acesso e 404 para operações locais fora do ambiente. O cookie adicional é cifrado e HttpOnly, com escopo de Configurações, dono e organização por até uma hora. Uma conexão válida substitui somente a adicional. Sem META_CONFIG_ID o fluxo adicional solicita ads_read, ads_management, pages_show_list e pages_manage_ads. Com login empresarial, configure as permissões de gestão e página na configuração da Meta. Leitura isolada é insuficiente para criar anúncios.
+
+**GET /configuracoes/meta-local** não tem corpo. `localMetaQuery` em `src/lib/contracts/meta-ads.ts` valida os parâmetros opcionais. A consulta combina contas por ID, com preferência pela autorização adicional em duplicatas. Sem `conta`, seleciona somente quando há uma única conta. Exemplo de resposta 200 de `?conta=123` conforme `localMetaResult`.
+
+```json
+{"accounts":[{"account_id":"123","name":"Atlas"}],"additional":true,"selected":"123","rows":[{"id":"99","name":"Peça A","status":"PAUSED","metrics":{"currency":"BRL"}}]}
+```
+
+Com `?lista=contas` a resposta não inclui anúncios em rows. Com `?lista=destinos&conta=123`, retorna 200 conforme `metaDestinations`, por exemplo `{"sets":[{"id":"78","name":"Teste"}]}`. Consulta externa GET /v25.0/act_123/adsets com Bearer da conta, campos id, name e campaign{name}, paginação por cursor e estados ativos ou pausados. A interface descarta a consulta anterior ao trocar de conta e não copia linhas reais para DemoState.
+
+**POST /configuracoes/meta-local** exige também Origin exata e conta ativa autorizada. Recebe multipart/form-data validado por `metaTestAd`. Exemplo fictício com criativo existente — `mode=creative`, `conta=123`, `adset=78`, `name=Teste`, `creative=456`. Para `mode=image`, substitua creative por `image` (PNG ou JPEG até 5 MB), `page=12`, `message=Exemplo` e `link=https://example.org`. O servidor confirma o conjunto na conta. Na Graph API v25.0 usa o mesmo Bearer para POST /act_123/adimages com arquivo, lê images e hash via metaImage, depois POST /act_123/adcreatives com name e object_story_spec contendo página, hash, texto e link. Com ID existente pula essas duas etapas. POST /act_123/ads recebe name, adset_id, creative com creative_id e status fixo PAUSED. A Graph API devolve ID para criativo e anúncio. A rota local devolve 201 com `{"id":"987"}` conforme metaCreated. Não cria campanha nem altera orçamento.
+
+As duas operações locais retornam respostas privadas sem cache. Erros incluem 400 para entrada inválida, 401 sem dono, 403 para destino não autorizado, 404 fora do ambiente ou origem, 409 sem conexão e 502 para falha de consulta ou resultado incerto. O envio também retorna 413 por tamanho e 422 com `{"stage":"ads"}`, adimages ou adcreatives quando a Meta recusa a etapa. Não há reversão automática de recursos parciais nem repetição automática de envios. Consulte a conta antes de repetir.
+
+Testado com respostas simuladas em `tests/unit/meta-ads.test.ts` e `tests/e2e/demo-task-selection.spec.ts`. Autorização, métricas e criação em conta real seguem pendentes de homologação.
+
+## Navegação das esteiras autenticadas
+
+AppSidebar compartilha a estrutura das [esteiras](/esteiras), o sino e o controle lateral com a apresentação. O app usa a [API de operações](/api-operacoes) e reaproveita a leitura do workspace. A apresentação mantém dados locais. A prévia de acesso só filtra atalhos. A autorização continua no servidor. A seleção por modelo não cria registros durante a leitura.
+
+## Evolução e portfólio autenticados
+
+CompanyEvolution lê a organização da sessão em /api/operations/evolution. A função privada company_evolution exige dono, serializa escritas por empresa e confere a revisão. O histórico company_evolution_events aceita inclusão e leitura pelo servidor. O banco confere ator, revisão, alvo, etapa e validade de uma autorização antes da transição simulada. Nenhum agendamento, envio ou provedor participa dessa operação.
+
+O portfólio em /operacoes/esteiras usa work_portfolio para obter eventos mínimos de tarefas ligadas a ofertas ativas. A leitura verifica a participação tanto na origem quanto no destino. O detalhe reúne comentários identificados como decisões. O cálculo de custos usa a competência do mês e os intervalos declarados do dono. As rotas e contratos constam na [API de operações](/api-operacoes).
+
+O detalhe e a demo compartilham os campos editáveis, os indicadores, a tabela de pessoas e os cartões em `src/components/offer-details.tsx`. A aplicação autenticada agrupa por ID de responsável, consulta os campos Pessoa das esteiras acessíveis e usa iniciais. As decisões vêm da conversa da oferta e do histórico autorizado de tarefas. Cada cartão abre o item original. O cálculo da participação na capacidade divide as horas rateadas das tarefas ativas pela capacidade da planilha mensal disponível ao dono.
+
+Em `operations/stages.ts`, dailyStages reproduz as transições em ordem cronológica. Cada tarefa contribui com um status por vez e sai da contagem quando arquivada. Cada ponto fecha o dia local do navegador e o último usa o instante atual. O detalhe começa no primeiro evento. A Visão geral usa até 14 pontos e considera o estado acumulado antes do recorte. Estes ajustes de apresentação e cálculo reutilizam os contratos Zod e as operações HTTP existentes.
+
+O parâmetro include=items de pipelines usa read_work_workspace em uma única consulta. A leitura reaproveita read_work_pipelines e read_work_items sem histórico detalhado. Memória mantém os filtros por empresa e usuário na pesquisa por título ou conteúdo. O painel de leitura e as capas dos ativos não criam operações HTTP.
+
+## Leitura das esteiras autenticadas
+
+A migração `20261224003856_symbach_ad_status_offer_decisions_shared_fields.sql` sucede work_editing. O cliente administrativo em `src/lib/supabase/server.ts` envia `x-symbach-work: 2` ao PostgREST. A função privada `work_format_v2` habilita o formato novo nessa leitura e em SQL direto. Sem o cabeçalho, o PostgREST preserva o formato anterior, inclusive em snapshots e preferências. O cabeçalho só escolhe o formato. As verificações de empresa e participação permanecem obrigatórias.
+
+A atualização de ad_status grava evento e incrementa a versão sob trava da organização. O vínculo decision_offer_id guarda a oferta da decisão. A migração associa as decisões anteriores à oferta conhecida na atualização. O portfólio verifica os acessos na leitura. A tabela privada work_field_shares tem RLS e controla destinos autorizados para adoção. O UUID comum vincula definições e uma alteração incrementa as versões afetadas. Os valores ficam nas tarefas. Consulte os [contratos de operações](/api-operacoes).
+
+### Controles rápidos da visualização
+
+`board-view-controls.tsx` compartilha a ordenação, os rótulos e as opções com a demo. O componente autenticado `ViewControls` usa somente dados autorizados da esteira. O workspace grava a preferência completa em work_views ou work_ad_views e conserva a aba selecionada. Limpar filtros mantém a ordenação, as colunas e os grupos. Arquivadas permanece em Lista e não aceita agrupamento pela interface. A seleção de linhas continua temporária.
+
+A migração `20261224181239_work_group_visibility` foi aplicada ao OMDx para o app local. O servidor envia `x-symbach-group-visibility: 1` ao PostgREST. Para clientes anteriores, read_editing_workspace retira apenas os novos campos das preferências devolvidas, inclusive as de Ads prontos. O conteúdo armazenado permanece intacto durante a leitura. Veja os [contratos das esteiras](/api-operacoes#esteiras).
+
+### Agrupamento por propriedade
+
+A migração `20261224150602_work_field_groups.sql` preserva o formato de work_views e adapta read_editing_workspace. O cliente administrativo envia `x-symbach-groups: 1` ao PostgREST. Para leitores sem esse cabeçalho, view_without_field_groups omite o agrupamento por UUID nas preferências e em cada aba da resposta. Essa transformação não altera a preferência armazenada. copy_view_fields troca o UUID da propriedade ao duplicar uma esteira.
+
+WorkList monta os grupos sobre as linhas já filtradas e ordenadas. As chaves de recolhimento ficam em collapsedGroups, por aba e critério. O arquivo tem um conjunto próprio de filtros em archivedPreferences. A seleção associa o ID da tarefa ao grupo clicado, mantém uma só versão por tarefa e exclui IDs totalmente ocultos do lote. O seletor geral opera sobre até 100 tarefas visíveis distintas.
+
+FieldSettings envia a configuração da esteira pelo workspace do dono e relê o catálogo sem fechar a tarefa. FieldPicker usa os IDs de participantes autorizados e valida URLs HTTP e HTTPS antes de abrir ou adicionar. Em Ads prontos, a Lista e o lote preservam responsável, oferta e chegada. O horário de chegada usa Brasília.
+
+### Edição automática no painel da tarefa
+
+O ItemEditor agrupa mudanças por 140 ms e aguarda o fim da edição de texto. Fechar com uma edição válida antecipa a gravação. Somente tarefas existentes e ativas usam esse fluxo. O cliente envia o comando de atualização com a versão exibida para `PATCH /api/operations/items`. Omite `schedule` e `properties` quando os respectivos campos não mudaram, preservando inclusive prazos legados sem horário.
+
+Após o recibo, o workspace relê o detalhe e o quadro. Confere a identidade e a versão retornadas antes de atualizar a tarefa sem remontar o editor. Uma falha suspende novas tentativas automáticas e mantém o rascunho no painel. Um conflito HTTP 409 exige recuperar a versão atual para retomar a edição. Permanecem os contratos Zod de `src/lib/contracts/work-items.ts`, as permissões e as rotas existentes.
+
+### Descrição e propriedades das tarefas
+
+O painel autenticado carrega WorkDescription sob demanda. TaskDescriptionEditor compartilha as extensões Tiptap e o menu de seleção com a demo. Na aplicação autenticada, cada mudança atualiza o rascunho do ItemEditor e a saída do editor libera a gravação automática de uma tarefa existente. A criação exige confirmação. A apresentação mantém seu armazenamento HTML local. O editor autenticado lê texto ou um documento JSON versionado, valida nós e marcas com Zod e confere a estrutura com o esquema ProseMirror. Um registro inválido aparece como texto literal.
+
+TaskProperties usa o diretório autorizado e o marcador do Kanban. Em Ads prontos, o detalhe de uma edição de Vídeo envia o comando adStatus isolado e lê o recibo antes de atualizar o painel. Em Tráfego usa a etapa da origem. A chegada corresponde à conclusão em Vídeo ou à criação em Tráfego.
+
+O painel e o portfólio usam demoDrLeadTimeWindow com datas e horários da tarefa. Para uma tarefa concluída, usam completedAt ou a transição de conclusão do histórico, com prazo final ou relógio como alternativas quando o registro falta. O portfólio separa a contagem por pessoa do denominador da média. Uma janela futura contribui com zero, uma tarefa sem início fica fora da média e apenas intervalos iniciados alimentam o gráfico.
+
+### Datas e horários das esteiras
+
+A migração `20261224131900_work_schedule.sql` mantém deadline como data final e acrescenta schedule em JSONB. A edição grava o período antes de registrar o evento na mesma transação. O envio inicial para Vídeo copia o período e as edições seguintes são independentes. A leitura das funções privadas usa `x-symbach-dates: 1` além do cabeçalho de versão. Sem esse sinal, as funções removem schedule inclusive dos eventos e ocultam a ordenação startOn dos clientes anteriores. Veja os [campos de período](/api-operacoes#periodos-dos-itens).
+
+### Vínculos entre tarefas
+
+A migração `20261224133043_work_task_links.sql` registra cada operação em work_task_links na mesma transação do evento da origem. O último evento por par determina se a relação está ativa. O histórico referencia o destino por ID e a interface consulta o título atual. Snapshots da tarefa não armazenam esse vínculo. O servidor exige acesso atual a ambas as esteiras na gravação e filtra a leitura por participação. Clientes sem `x-symbach-links: 1` mantêm o formato anterior. A tabela privada tem RLS sem políticas de cliente e sem permissões para anon ou authenticated. O acesso ocorre apenas pelo serviço. Consulte a [referência HTTP](/api-operacoes#tarefas-relacionadas).
+
+### Cópia e exclusão nas esteiras
+
+A migração `20261224134041_work_lifecycle.sql` mantém as assinaturas de configure_work_pipeline e write_editing_items. Os comandos passam pela trava por organização, validação de papel e versão. work_lifecycle cria os itens em ordem de dependência e remapeia referências internas, IDs de campos e visualizações. Em uma mesma oferta, uma cópia não recebe os identificadores numéricos exclusivos da produção anterior. A cópia não dispara integrações.
+
+delete_work_tree é privada e usa SECURITY DEFINER com search_path vazio para evitar DELETE geral nas tabelas de produção. Só o serviço tem execução entre os papéis da API. A função revalida membership, participação, versão, tipo, contatos, decisões e dependências. Peças entregues de uma tarefa mãe passam a avulsas antes da exclusão, na mesma transação. Uma falha reverte a operação inteira. Consulte a [referência de operações](/api-operacoes).
+
+## Ordem manual dos cartões autenticados
+
+A migração `20261224152211_work_card_order.sql` acrescenta `work_views.task_orders`, um mapa de aba para sequência de IDs por empresa, esteira e usuário. Alterações de preferências removem só as sequências das abas excluídas. O carregamento com itens negocia `x-symbach-order: 1` entre servidor e PostgREST. A leitura antiga omite taskOrders. O app ignora IDs ausentes e posiciona cartões novos ao fim da sequência.
+
+O comando position bloqueia a esteira para leitura, os dois itens em ordem de ID e a visão do ator para escrita. Confere acesso, versão, referência, etapa de destino e aba sem ordenação explícita. Reconstrói a sequência incluindo cartões fora do filtro e descarta IDs excluídos. Se a etapa mudar, usa a mesma transação e o fluxo existente de atualização e transferência. A alteração exclusivamente pessoal não cria evento de tarefa. Veja a [API das operações](/api-operacoes).
+
+## Criação rápida nas esteiras autenticadas
+
+QuickTask usa o mesmo formulário na capa e no fim da coluna. O estado local do formulário é descartado ao cancelar. Mais opções transfere TaskDraft para ItemEditor. task-creation.ts compartilha a prévia de nomenclatura, os campos faltantes, os números sugeridos da leva e as referências elegíveis. A composição definitiva continua no servidor.
+
+O fluxo usa os contratos existentes de [operações](/api-operacoes). Workspace materializa a esteira de modelo no primeiro salvamento e envia um único comando create em POST /api/operations/items. Após o recibo, GET /api/operations/pipelines?include=items atualiza o quadro. Uma falha nessa segunda leitura gera aviso para recarregar, sem reenviar a criação. API, permissões e esquema do banco permanecem iguais.
+
+## Controles de coluna no Kanban autenticado
+
+O componente `BoardStatusPanel` apresenta os mesmos controles de cor, visibilidade e ordem na demo e na aplicação autenticada. O adaptador da demo usa useDemoDrStatuses. ViewControls no app recebe etapas na ordem pessoal e delega a Workspace as gravações da aba. A restauração pelo dono usa a ação update com a versão da esteira e sua ordem original de equipe, sem promover a ordenação pessoal. A lista de etapas removidas vem de retiredStages. Não houve mudança nas operações HTTP ou nos contratos Zod para esse painel.
+
+A migração `20261224154032_work_stage_controls.sql` mantém a ordem da equipe em work_pipelines.stages. A visualização pessoal usa stageOrder, stageColors e collapsedStages em work_views.preferences por aba. IDs ausentes são ignorados. Etapas novas entram antes da primeira etapa de conclusão na visualização ordenada. O leitor read_editing_workspace só inclui as novas chaves de apresentação para servidores com `x-symbach-stages: 1`. A lista retiredStages requer também o papel owner.
+
+A ação removeStage de configure_work_pipeline exige o dono e a versão vigente. Sob bloqueio da esteira, resolve a etapa aberta inicial, move todos os itens da origem e grava a versão e o snapshot de cada movimentação em work_events. A operação preserva os atributos de arquivamento. O gatilho de proteção continua a impedir que update remova uma etapa em uso. O gatilho remember_work_stages registra até 100 retiradas e descarta do registro as etapas restauradas. Falhas desfazem a transação.
+
+A leitura de itens sem eventos converte o resultado nulo da agregação em lista vazia antes de percorrer o histórico. Consulte os [contratos das operações](/api-operacoes).
+
+### Ações em lote nas esteiras autenticadas
+
+WorkList determina os IDs visíveis distintos. BulkEdit envia um array por operação para [PATCH de itens](/api-operacoes). A camada de dados usa uma chamada a `app_private.write_editing_items`. A migração `20261224155547_work_bulk_actions.sql` mantém o contrato de recibos, bloqueia as linhas em ordem estável e valida o acesso do ator a todas as origens na mesma transação.
+
+Em exclusões, a função usa `delete_work_tree` por tarefa, começando pelas filhas selecionadas. Em Ads prontos, a operação `adStatus` combina o status da edição com a movimentação pelo título único da etapa de Tráfego. O histórico de cada origem permanece independente. A aplicação recarrega os dados após a gravação. Um conflito exige revisar os registros antes de repetir a ação.
+
+### Opções compartilhadas nas esteiras autenticadas
+
+A opção é identificada pelo texto dentro do UUID da propriedade. O cliente administrativo envia `x-symbach-options: 1` ao ler o workspace. A função read_editing_workspace remove colors para clientes anteriores e o gatilho retain_work_option_colors mantém as cores dos rótulos reenviados sem a paleta.
+
+Na [edição de opções](/api-operacoes#cores-e-nomes-de-opcoes), configure_work_pipeline serializa as mudanças por empresa, confere o dono e a versão da esteira, atualiza os valores atuais e grava os eventos na mesma transação. preserve_used_stages protege as opções em uso e sync_shared_fields propaga o catálogo. A ordem das etiquetas e os eventos anteriores permanecem intactos. O painel relê o detalhe ao renomear um valor selecionado antes de permitir nova edição automática.
+
+### Arquivos por propriedade
+
+`20261224174002_work_file_fields.sql` acrescenta field_id opcional a work_attachments com índice por empresa, item e campo. A coluna nula identifica um anexo geral. O cliente administrativo negocia `x-symbach-files: 1`. O leitor anterior omite as definições Arquivo e uma atualização antiga não pode apagá-las. Na leitura agregada, a função usa apenas as linhas já autorizadas para obter metadados, sem incluir bytes, em [fieldFiles](/api-operacoes#arquivos-em-propriedades).
+
+A RPC work_files valida o conjunto de IDs atual por destino e bloqueia as tarefas em ordem estável dentro da transação. A gravação pode adicionar, substituir ou limpar. A remoção individual continua verificando a autoria. O campo não recebe strings em work_items.properties. Não há alteração de versão ou evento da tarefa ao gravar um anexo. O limite de cópias protege o banco e o transporte continua usando base64 apenas entre servidor e RPC.
+
+work_lifecycle remapeia as definições da esteira duplicada. create_work_edit aproveita o mapa de campos da edição automática. transfer_work preserva o vínculo por nome compatível ou grava como anexo geral quando a esteira de destino não possui a definição. Todas as cópias são privadas e independentes.
+
+## Fila autenticada de anúncios
+
+O módulo `ad-views.ts` consolida as linhas autorizadas sem criar uma esteira auxiliar. As chaves dos seis status de teste são estáveis para filtros e agrupamentos. Vídeo recebe `adStatus` e mantém a conclusão. Em Tráfego, o destino precisa corresponder a uma única etapa da origem pelo título. Um destino incompatível não produz escrita. As colunas personalizadas usam UUID e a edição lê a definição na esteira da linha.
+
+A tabela privada `work_ad_views` armazena preferências por empresa e usuário. A exclusão do vínculo remove a preferência. A migração `20261224175018_work_ad_views` preserva leitores anteriores. O servidor sinaliza `x-symbach-ad-views: 1` ao ler com itens. A gravação exige a versão vigente. Consulte a [API de preferências](/api-operacoes#visualizacoes-pessoais-de-ads-prontos).
+
+### Leitura da Meta na lista autenticada
+
+**GET /configuracoes/meta-ads** está implementado sob o caminho do cookie principal HttpOnly. Exige sessão definitiva de dono na organização primária. Sem corpo. Aceita apenas `conta` numérica opcional, uma vez, conforme `metaBoardQuery` em `src/lib/contracts/meta-ads.ts`. Exemplo fictício de consulta por `?conta=123` com resposta 200 privada sem cache, projetada por `localMetaResult`.
+
+```json
+{"accounts":[{"account_id":"123","name":"Atlas"}],"selected":"123","rows":[{"id":"99","name":"Teste","status":"ACTIVE","metrics":{"currency":"BRL","adSpend":10,"adRevenue":30,"adRoas":3,"adRoi":2}}]}
+```
+
+A conta única abre automaticamente. Com várias contas e sem escolha, selected é nulo e rows fica vazio. A consulta relê a autorização, inclui anúncios sem veiculação e limita os indicadores aos últimos 30 dias. Retorna 400 para parâmetros inválidos, 403 sem vínculo de dono ou conta permitida, 409 sem conexão e 502 em falha de consulta. A interface mantém as tarefas locais e separa as linhas externas da edição, seleção e agrupamento. Não há associação por nome, gravação de métricas ou conciliação de vendas.
+
+Em desenvolvimento configurado em loopback, **POST /api/integrations/meta** também aceita `action=connect-board` ou `action=disconnect-board` em formulário da mesma origem. A primeira inicia OAuth com gestão de anúncios e a segunda remove apenas a autorização adicional. **GET /api/integrations/meta** mantém os parâmetros e respostas da [conexão direta](/arquitetura#conexao-direta-com-a-meta). O estado validado com prefixo `board.` direciona o retorno 303 a Configurações da aplicação autenticada. Acesso negado retorna 403 e o modo adicional fora do ambiente local retorna 404. O cookie adicional de até uma hora é compartilhado com a demo local. A fila usa [GET e POST de teste em loopback](/arquitetura#consulta-da-meta-na-demo-local) nesse modo. Validação com provedor simulado.
+
+## Cabeçalho das esteiras autenticadas
+
+A migração `20261224182303_work_appearance` adiciona appearance e cover_image em app_private.work_pipelines. O servidor sinaliza `x-symbach-appearance: 1` na leitura de read_editing_workspace. Clientes anteriores continuam recebendo a estrutura antiga. A consulta acrescenta metadados só às esteiras já autorizadas. O JPEG fica fora das listagens compartilhadas e passa por read_work_cover com a organização, o ator e a versão em cada leitura.
+
+configure_work_pipeline exige dono, bloqueia a linha e compara a versão de appearance separadamente da versão de configuração. A imagem é substituída apenas ao gravar o fundo. Nenhum conteúdo pessoal de work_views é migrado. A cópia recebe versão independente e copy_view_fields remapeia também collapsedGroups e archivedPreferences. Veja a [referência de operações](/api-operacoes#cabecalho-compartilhado-das-esteiras).
+
+CardLinks no Kanban usa âncoras HTTP e HTTPS fora do botão arrastável. A prévia de arraste e valores inválidos são estáticos. A abertura dos links usa o navegador e preserva a API de tarefas.
+
+## Seleção e publicação de ativos
+
+Na [Biblioteca](/ativos-de-gestao), AssetCheckbox usa TableSelectionCheckbox na margem de seleção da tabela. A mesma implementação atende à administração de entregas. TableSelectionBar acompanha a primeira seleção ainda visível ou o seletor geral. A interface do cliente envia somente IDs de documentos publicados da lista filtrada.
+
+ManagementAssetEditableReader conserva o documento inicial durante a edição. A atualização de dados ao recuperar o foco pode renovar os dados de leitura, mas preserva a versão de origem enviada em `expectedVersionId`. Se a versão mudou, o servidor responde com 409 e a pessoa pode copiar o texto antes de recarregar. Permanecem os contratos Zod de `src/lib/contracts/management-asset-update.ts` e as operações PATCH de atualização individual e em lote.
+
+Para reproduzir, execute `npm run test:sprint -- --pipelines --grep="Biblioteca altera|Playbook preserva"` em banco descartável e `npx playwright test demo-asset-selection` na demonstração.
+
+## Categorias e arquivos privados
+
+A migração `20261224194309_asset_folder_files.sql` foi aplicada no OMDx para o aplicativo local. As funções de contagem e exclusão validam o dono e usam `folder_file_ids` para incluir os arquivos da empresa. A transferência atualiza apenas `category_key` dos arquivos. Não há cópia no Storage. Um bloqueio por organização coordena exclusão e novos envios. Vínculos antigos sem pasta válida podem ser transferidos pela categoria Sem categoria. A migração não reescreve registros existentes ao instalar.
+
+### GET e DELETE /api/settings/asset-categories
+
+Implementados. Exigem sessão definitiva do dono, com organização e identidade resolvidas pelo servidor. Contratos em `src/lib/contracts/asset-navigation.ts`. Falhas retornam JSON com `message`. Ambas as operações retornam 401 sem sessão e 403 quando o acesso é insuficiente.
+
+- **GET** recebe `?key=cultura`. Retorna 200 com `{"count":2}`, sem cache. Conta todas as situações editoriais e os arquivos de ativos. Chave ausente ou maior que 160 caracteres retorna 400. Consulta indisponível retorna 409.
+- **DELETE** recebe JSON validado por `deleteAssetCategoryInputSchema`. Por exemplo, `{"key":"cultura","destinationKey":"governanca"}` ou `{"key":"cultura","newTitle":"Materiais internos"}`. Uma pasta vazia aceita apenas `key`. Sucesso retorna 200 com `{"movedCount":2,"destinationKey":"governanca"}`. Sem destino, a chave retornada é nula. A transação move os documentos e retira a origem da navegação. Entrada inválida, destino igual à origem ou desconhecido retorna 400. Nome ocupado, ausência de destino obrigatório ou conflito na gravação retorna 409.
+
+### POST /api/admin/companies/[id]/documents
+
+Implementado para o superadmin global com sessão definitiva. O identificador da empresa na URL determina a organização. Recebe multipart com `file`, `title`, `kind` e, para ativos, `categoryKey`. Exemplo fictício em `/api/admin/companies/company_exemplo/documents` com `file=manual.pdf`, `title=Manual da equipe`, `kind=asset`, `categoryKey=cultura`. Aceita até 10 MB, PDF ou DOCX para ativos e PDF para relatório (`kind=report`, sem categoria). Publica no bucket privado e retorna 201 com `document` conforme `customerDocumentSchema` em `src/lib/contracts/customer-documents.ts`.
+
+Formato ou pasta inválida retorna 400, sessão ausente 401, papel insuficiente 403 e empresa ausente 404. Se a pasta desaparecer durante o envio, o servidor tenta remover a cópia recém-enviada e retorna 409. Falhas inesperadas retornam 500. Respostas de erro incluem `message`.
+
+## Seleção na Lista de Esteiras
+
+A demonstração e a sessão autenticada usam TableSelectionBar. A referência ao primeiro seletor é lida depois que o React atualiza os elementos da tabela, inclusive quando a barra vem antes das linhas. A posição acompanha a rolagem e o redimensionamento. Em 25/12/2026, os testes de [Esteiras](/esteiras) cobriram seleção em dois temas, teclado, toque e rolagem na demo. O laboratório autenticado verificou lote, agrupamento por usuário, preferências e redistribuição de coluna com responsável e oferta preservados. Sem alteração de API, dados persistidos ou contratos Zod.
+
+## Biblioteca e fontes publicadas
+
+Em 25/12/2026, o runner de Esteiras incluiu a função de busca da migração 20261001120000 e a configuração textual em português no PostgreSQL descartável. O teste de lote da [Biblioteca](/ativos-de-gestao) publica a revisão e o runner confere se os resultados da busca pertencem à empresa e apontam para a versão publicada vigente. A empresa vazia retorna zero fontes. Não há chamada ao provedor de IA.
+
+O teste de URL privada usa metadados locais e conteúdo de arquivo simulado. A mesma URL retorna 200 para o membro, 401 após limpar a sessão e 404 para outra empresa. O laboratório não acessa Storage externo. As operações e contratos do aplicativo permanecem iguais.
+
+## Armazenamento de Iniciativas
+
+Em 25/12/2026, o hook useInitiatives em src/lib/initiatives/storage.ts passou a distinguir lista ausente, armazenamento bloqueado e conteúdo incompatível. O contrato local Zod rejeita chaves desconhecidas e IDs duplicados. Antes de escrever, compara o conteúdo atual da chave com a leitura usada na renderização. Essa conferência não garante exclusão mútua entre abas. O teste **Iniciativas preserva a cópia local** cobre JSON inválido, IDs repetidos, campo futuro, recuperação e separação das chaves entre usuários e empresas. Ver [proteção do cadastro](/evolucao-symbach#protecao-do-cadastro-local-de-iniciativas). Sem importação, nova API ou mudança de banco.
+
+O [painel de Projetos](/evolucao-symbach#painel-de-projetos-em-iniciativas) usa `src/components/initiatives/project-overview.tsx`. O adaptador autenticado combina registros locais e compartilhados depois da hidratação. Após a busca, weeklyDeliveries considera apenas tarefas próprias e vínculos autorizados dos projetos compartilhados. Compara datas civis de segunda a sexta, separa os IDs por origem e conta uma vez cada ID. A conclusão vem de done no contrato sharedProject. O resumo usa o motivo do primeiro bloqueio aberto, sem inferir a dependência ou sua duração. O cálculo não altera a API nem grava estados na esteira. Valida prazos com Zod, lê a data civil do navegador e compara dias em UTC. Sem início registrado, a linha do tempo usa um ponto. A demo injeta sua própria data, fixtures e ações. A seleção resolve o ID na lista atual. O painel autenticado combina o cadastro local com a [API de projetos](/api-operacoes#projetos-compartilhados). O cliente atualiza ao recuperar foco ou visibilidade e a cada 30 segundos em aba visível. A importação mapeia empresa, criador e ID local sem remover a chave. A RPC initiative_projects mantém iniciativas, participantes, tarefas próprias, eventos e referências às tarefas operacionais em app_private. A consulta reavalia work_role e resolve a etapa na esteira. Cada escrita válida incrementa a versão e registra um evento na mesma transação.
+
+Em Projetos compartilhados, `useSharedProjects` descarta o resultado em memória e a tentativa de envio ao receber 401, 403 ou o 409 de troca de sessão da [API de projetos](/api-operacoes#projetos-compartilhados). A lista bloqueada esconde também os cadastros locais daquele contexto, sem remover a chave do navegador. Uma leitura autorizada restabelece a lista. A gravação recusada por versão antiga mantém o formulário. A verificação ocorre na requisição, sem monitoramento contínuo dos cookies.
+
+Em 25/12/2026, o cenário Iniciativas de `npm run test:sprint -- --pipelines --grep=Iniciativas` verificou isolamento, busca, teclado, navegação e a geometria dos elementos comuns nos dois temas em Chromium local. A verificação de Ads prontos com três peças e duas sessões confirmou o retorno individual à edição, a preservação dos IDs e do teste da peça vizinha após arquivar e restaurar. O ambiente descartável não homologa a Meta.
+
+O detalhe guarda o registro inicial da edição em memória, associado ao usuário, à empresa e ao ID do projeto. Se o conteúdo atual divergir, desaparecer ou ficar ilegível, o formulário mantém o texto e bloqueia a submissão. O hook ainda confere a lista antes de gravar. Essa proteção local não oferece transação entre navegadores. O cenário de duas abas cobre conflito, envio por Enter e reabertura. A prévia de decisões foi verificada com o exemplo local `novo-website`, sem persistir as tarefas.
+
+## Repetição de transferências entre Copy e Vídeo
+
+Em 25/12/2026, o cenário **Leva de dez peças** em `tests/e2e/work-pipelines.spec.ts` exercitou a [API de operações](/api-operacoes) em duas sessões fictícias com banco descartável. Após duas peças avulsas, um lote com destino inacessível foi recusado por inteiro. O envio seguinte criou oito edições. Repetir o pedido preservou os dez pares. A devolução invalidou a versão anterior e o reenvio manteve o ID, o calendário da edição, o responsável, a oferta e o histórico nas duas pontas. Nenhuma operação HTTP foi alterada. Falta homologação externa.
+
+## Recuperação e isolamento da demonstração
+
+`RecoveryRequest` compartilha marcação e estilos entre `DemoAuth` e `PasswordResetForm`. O primeiro fornece confirmação local. O segundo mantém a solicitação no aplicativo e trata o código em memória. A mudança de interface preserva os contratos Zod e as operações HTTP existentes.
+
+Em Evolução, o estado local `published` e o campo autenticado `guideSimulatedAt` controlam somente a indicação de simulação. A lista de publicações do mês é independente. Não inferir vínculo por título ou data. A correção dos rótulos preserva as operações HTTP e os contratos existentes.
+
+O painel e a demo usam `performance-alert.tsx` para mapear `alerta=analise`, `fila` e `ajustes` à esteira e ao status interno. A URL não inclui identificadores de tarefas. O recorte temporário usa apenas as linhas já autorizadas e ativas. A filtragem ignora parâmetros desconhecidos ou incompatíveis com a esteira e preserva as preferências salvas. Na falha de custos, os demais indicadores permanecem disponíveis e o custo fica sem valor. Sem alteração de API.
+
+O teste de Visão geral em `work-pipelines.spec.ts` percorre o alerta de análise, repete a entrada em teste e avança o relógio do navegador até o mês seguinte. A competência de capacidade e a primeira entrada são verificadas separadamente. A restrição por pessoa e a retirada do acesso são testadas em `work-pipelines.test.ts`. Sem alteração de API.
+
+## Ensaio de atribuição na demo
+
+No painel de Meta Ads, a aba Performance usa `keepMounted` para preservar a simulação ao mudar de aba. A referência e o pedido continuam em memória. A ordem das linhas segue a primeira confirmação. Uma reversão substitui o estado na mesma posição, com o mesmo identificador, valor e referência. O saldo sem atribuição corresponde à soma confirmada menos a parcela vinculada. As ações usam o próprio registro e ficam indisponíveis após a reversão. O cenário em `work-pipelines.spec.ts` verifica a troca de abas, as duas origens, a venda sem referência, a recusa de outra empresa e a ausência de POST.
+
+`DemoCheckout` mantém em memória eventos fictícios validados por Zod. Um UUID por publicação aponta para a empresa, oferta, criativo e conta do exemplo. O identificador de pedido preserva um único estado e valores em centavos. Somente pedidos vinculados e confirmados entram na receita após cancelamentos e estornos integrais. A simulação não modela tributos, taxas ou devoluções parciais.
+
+A leitura de mídia separa conta e publicação no mesmo período, fuso e moeda. Sincronizar substitui a amostra. CPA divide gasto pelas vendas válidas. ROAS divide receita vinculada pelo gasto positivo. A simulação não apresenta ROI sem os custos totais.
+
+### Performance das publicações simuladas
+
+O lote local grava `offerId` em `metaPublicationSchema`. Um valor nulo representa uma peça sem oferta. O campo ausente identifica versões anteriores, mantidas por publicação e fora dos totais da lista. `publicationResults` agrupa por criativo e oferta. `metaMetrics` conta uma vez cada par de conta e publicação iniciada. A amostra é acumulada em BRL, com atualização em Brasília pela criação ou última ação confirmada. A data não representa sincronização externa.
+
+A leitura verifica perfil conectado, BM e conta de origem. Outra conexão na mesma conta não substitui o perfil original. Uma lacuna deixa as métricas de mídia do grupo indisponíveis. Receita e quantidade de vendas simuladas ficam separadas da atribuição da Meta. O cenário de checkout independente conserva suas próprias referências e valores. Sem mudanças nas operações HTTP, no adaptador real ou nas permissões externas.
+
+Não há operação HTTP nova. Uma integração real dependerá de autenticação do evento pelo servidor, autorização da empresa, idempotência persistente por checkout e pedido, reconciliação de eventos fora de ordem e autorização da conta. Não considerar o parâmetro de URL prova de pagamento.
+
+## Atualização do perfil no painel
+
+`ProfileSettings` conserva os valores confirmados por `PUT /api/profile` até que a atualização do servidor devolva o mesmo nome e foto ou a pessoa volte a editar. A falha posterior de `POST /api/profile/password` também dispara a atualização do painel. A mudança é de estado da interface. Os contratos HTTP, a autorização e o armazenamento continuam iguais.
+
+O ensaio `npm run test:sprint -- --account` usa sessões fictícias e PostgreSQL descartável. A leitura por conjunto de usuários inclui o identificador de cada perfil para que Coletas possa associar criadores. A demo mantém o estado local.
+
+## Revalidação do diretório administrativo
+
+A página de Especialistas e `SpecialistsProvider` usam `useSpecialistDirectory` com a lista inicial do servidor. A leitura em segundo plano acontece ao recuperar foco ou visibilidade e a cada minuto visível. Uma sequência de consultas impede que uma resposta antiga substitua a atual. O componente mantém a lista confirmada em falha temporária. Quando a consulta ou a gravação retorna 401 ou 403, a interface oculta o diretório e encerra a edição. O acesso seguinte exige nova navegação. O transporte da demo continua local. Os contratos de GET, POST e PATCH em `/api/admin/specialists` permanecem iguais.
+
+## Sessão em Evolução empresarial
+
+O servidor deriva `squadScope` da empresa e do ator ao renderizar `/evolucao`. O painel devolve esse identificador em `X-Evolution-Scope`. A API recalcula o valor com `getWorkContext` e verifica a correspondência antes de chamar `evolution_workspace`. O identificador é público e não concede acesso. A sessão, o vínculo de dono, a autoria da autorização e a revisão da operação continuam sendo verificados separadamente. Consulte [Operações](/api-operacoes).
+
+## Central de aprovações
+
+`PlanOverview` e `ApprovalCenter` em `src/components/evolution-ui.tsx` renderizam as etapas e a proposta nos dois ambientes. A demo mantém o estado local. No painel, `nextEntry` aplica a mudança opcional de oferta em `edit` com a revisão vigente. A RPC existente verifica a empresa, a oferta ativa e o destinatário. A troca volta à primeira etapa e mantém o consumo. A interface conta os eventos `execute` desde o último `start` para que a troca de oferta não apague tentativas. Não há migração adicional nem execução externa.
+
+## Revisões da linha de base na demo
+
+Cada ajuste em `evolution.references` registra `author` e `revision` opcionais no contrato de leitura `demo-evolution.ts`. A gravação compara data e versão do indicador no processo escolhido, dentro de `updateDemoPublication`, que usa Web Locks quando disponível. Sem esse suporte, a releitura local não garante exclusão mútua entre abas. O perfil fictício fornece o nome exibido na gravação. A demo não chama uma API para essa operação.
+
+No painel, a tabela e o formulário de Linha de base usam `BaselineTable` com o período da página. O histórico usa o campo `mine` de cada revisão para mostrar a autoria relativa à sessão. A edição passa por `evolutionWrite` e mantém o rascunho aberto quando a revisão global da empresa diverge. O contrato HTTP e a estrutura no banco permanecem iguais.
+
+## Decisões de intervenção na demo
+
+Em `demo-evolution.tsx`, `commit` compara a última decisão da vulnerabilidade em memória com a armazenada, incluindo a etapa editorial, dentro de `saveEvolution`. A atualização usa o mesmo bloqueio local das publicações quando Web Locks está disponível. Sem Web Locks, a releitura identifica alterações já persistidas, mas não garante exclusão entre abas simultâneas. Em caso de divergência, a tentativa não acrescenta decisão nem muda a etapa. O contrato `evolutionSchema` preserva decisões antigas sem `record`. Novas entradas guardam UUID, perfil e evidência fictícia no histórico local. A prévia editorial usa somente a síntese do caso e o modelo aprovado. Não há alteração de API, banco ou publicação.
+
+## Acesso aos resumos simulados
+
+`refreshDemoState` relê a apresentação persistida antes de abrir Resumos e Resultados, mudar o período ou o fuso e consultar uma versão. `currentManagerAccess` verifica a autorização local e a versão `accessRevision` de `demo-evolution.ts`. A resposta usa os registros congelados da versão lida, identificada por período, fuso e criação. Uma nova pergunta ou versão descarta a resposta anterior. `answerReport` reconhece volume, bloqueios, recorrência e códigos de fonte sem provedor de IA. `reportAgenda` calcula os limites do calendário e a data seguinte sem converter a meia-noite pelo fuso do navegador. A tabela e o instante de criação usam o fuso da versão. O contrato Zod permanece igual. O envio, a leitura e as mudanças de acesso conferem a versão vigente na atualização local. Sem armazenamento persistente, o estado é restrito à aba. Esse controle simula o fluxo da gestora, sem autenticação ou entrega externa. A API do painel permanece inalterada.
+
+Em `/demo/evolucao`, `compare` em `demo-evolution-model.ts` aplica o cenário de base zero apenas à cópia de uma referência existente. A variação não finita retorna nulo e não alimenta conclusões no resumo. O cenário não grava revisões nem altera APIs.
+
+## Gravação de perfil e empresa
+
+Implementada no projeto completo. `PUT /api/profile` e `PATCH /api/profile` recebem JSON, sem parâmetros de rota ou consulta. Exigem sessão definitiva e o cabeçalho `X-Profile-Scope` gerado pela página no servidor. O contrato `profileScopeSchema` em `src/lib/contracts/profile.ts` exige 64 caracteres hexadecimais minúsculos. O identificador confere a origem do formulário. Nunca seleciona a conta de destino nem substitui a autorização. As páginas fornecem valores diferentes para os dois métodos.
+
+- **PUT** permite a qualquer papel salvar o próprio nome e foto. O escopo compara conta e papel. `personalProfileInputSchema` aceita somente `name` (1 a 160 caracteres após remoção de espaços externos) e `avatarUrl` (foto aceita por `persistedAvatarSchema` ou nulo). Exemplo de remoção de foto com `{"name":"Pessoa de teste","avatarUrl":null}`. Resposta 200 com `{"profile":{"name":"Pessoa de teste","avatarUrl":null,"profilePersisted":true}}` após gravar em `account_profiles`. O handler valida `personalProfileSavedSchema` antes de responder. Falha na gravação ou confirmação inválida retorna 500. O formulário global exige essa confirmação para mostrar sucesso.
+- **PATCH** usa o escopo da conta, papel e organização e o contrato `updateProfileCommercialInputSchema`. Exemplo de corpo completo com `{"socialName":"Oficina de teste","position":"Diretor","industry":null,"instagram":null,"website":null,"companySize":null,"lastQuarterRevenue":null}`. O dono altera os dados comerciais do cadastro e pode incluir `logoUrl`. O Admin altera somente a própria posição na empresa ativa. Resposta 200 com `ok` verdadeiro e `commercialData` contendo os campos recebidos após validação. Esse retorno não confirma edição empresarial pelo Admin. Erros de gravação comercial retornam 400. Superadmin global recebe 403.
+- **Ambos** retornam `message` em erros. Corpo inválido retorna 400, ausência de sessão retorna 401 e uma intenção de entrada ou escopo ausente, inválido ou divergente com corpo válido retorna 403. A apresentação usa estado local, sem requisição operacional.
+
+Suba os formulários e o handler na mesma versão. Abas antigas precisam ser recarregadas. Em caso de incompatibilidade, interrompa a liberação do grupo e reverta o conjunto. Nunca repita o envio com o escopo de outra conta.
+
+## Campanha fictícia do Beta
+
+Em `/demo/a/beta-teste`, DemoAcquisition usa AcquisitionProgressiveForm e a campanha definida em demo-admin-data. A coleção inclui o exemplo quando há espaço e o identificador e o slug estão livres. O adaptador local responde à consulta de CNPJ, rejeitando número incompleto ou com todos os dígitos iguais. Não faz verificação cadastral.
+
+No envio, updateDemoPublication aplica registerDemoLead ao estado local. A campanha de teste exige a identidade da tela e aceita apenas as opções de betaQualification. O lead guarda a identidade de exemplo, a origem da campanha, o provedor simulado e as opções validadas. A senha não entra no registro. E-mail e campanha identificam a duplicidade entre provedores. restartDemoBeta remove somente esse par. A falha de entrada é simulada na interface. Nenhuma operação HTTP, permissão ou tabela foi alterada.

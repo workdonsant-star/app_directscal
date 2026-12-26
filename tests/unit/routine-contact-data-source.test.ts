@@ -16,6 +16,14 @@ describe("fonte do agendamento de rotina", () => {
     await expect(saveRoutineContactPolicy(`company_${id(1)}`, id(2), input)).rejects.toMatchObject({ status: 409 });
     expect(rpc).toHaveBeenLastCalledWith("save_routine_contact_policy", { p_organization_id: id(1), p_actor_user_id: id(2), p_input: input });
   });
+  it("distingue empresa ausente de erro interno e valida o recibo do banco", async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "PT404" } });
+    await expect(saveRoutineContactPolicy(id(1), id(2), input)).rejects.toMatchObject({ status: 404 });
+    rpc.mockResolvedValueOnce({ data: 2, error: null });
+    await expect(saveRoutineContactPolicy(id(1), id(2), input)).rejects.toMatchObject({ status: 500 });
+    rpc.mockResolvedValueOnce({ data: 1, error: null });
+    expect(await saveRoutineContactPolicy(id(1), id(2), input)).toBe(1);
+  });
   it("mantém desativado quando nenhuma política foi salva", async () => {
     rpc.mockResolvedValue({ data: null, error: null });
     expect(await getRoutineContactPolicy(`company_${id(1)}`, id(2))).toBeNull();

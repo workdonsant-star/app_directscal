@@ -1,3 +1,16 @@
+type MeetConnection = {
+  organization_id: string
+  user_id: string
+  credential: string
+  automatic: boolean
+  ai_notes: boolean
+  connected_at: string
+  last_attempt: string | null
+  last_success: string | null
+  failed: boolean
+}
+type MeetTranscript = import("@/lib/contracts/google-meet").ImportedTranscript & { organization_id: string; user_id: string }
+
 export type Json =
   | string
   | number
@@ -14,6 +27,18 @@ export type Database = {
   }
   app_private: {
     Tables: {
+      meet_connections: {
+        Row: MeetConnection
+        Insert: MeetConnection
+        Update: Partial<MeetConnection>
+        Relationships: []
+      }
+      meet_transcripts: {
+        Row: MeetTranscript
+        Insert: MeetTranscript
+        Update: Partial<MeetTranscript>
+        Relationships: []
+      }
       manual_action_point_followups: {
         Row: { id: string; action_point_id: string; organization_id: string; asset_version_id: string; slack_team_id: string; slack_user_id: string; title: string; action: string; question: string; status: "preparado" | "enviando" | "enviado" | "respondido" | "falhou" | "incerto"; channel_id: string | null; message_ts: string | null; error_code: string | null; scheduled_slot: string | null; started_by: string | null; created_at: string; updated_at: string }
         Insert: { id: string; action_point_id: string; organization_id: string; asset_version_id: string; slack_team_id: string; slack_user_id: string; title: string; action: string; question: string; status: "preparado" | "enviando" | "enviado" | "respondido" | "falhou" | "incerto"; channel_id?: string | null; message_ts?: string | null; error_code?: string | null; scheduled_slot?: string | null; started_by: string | null; created_at?: string; updated_at?: string }
@@ -33,7 +58,7 @@ export type Database = {
         Relationships: []
       }
       agent_provider_connections: {
-        Row: { provider: "anthropic" | "openai" | "gemini"; model: string; sealed_key: Json | null; selected: boolean; updated_by: string | null; updated_at: string }
+        Row: { revision: string; provider: "anthropic" | "openai" | "gemini"; model: string; sealed_key: Json | null; selected: boolean; updated_by: string | null; updated_at: string }
         Insert: { provider: "anthropic" | "openai" | "gemini"; model: string; sealed_key?: Json | null; selected?: boolean; updated_by?: string | null; updated_at?: string }
         Update: { model?: string; sealed_key?: Json | null; selected?: boolean; updated_by?: string | null; updated_at?: string }
         Relationships: []
@@ -272,6 +297,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      reserve_manual_followup: {
+        Args: {
+          p_id: string; p_org: string; p_actor: string | null; p_point: string;
+          p_updated_at: string; p_previous: string | null; p_slot: string | null; p_question: string;
+        };
+        Returns: string;
+      };
+      admin_ai_catalog: {
+        Args: { p_actor: string; p_input: Json | null }
+        Returns: Json
+      }
+      change_agent_connection: {
+        Args: { p_actor: string; p_provider: string; p_versions: Json; p_model: string | null; p_sealed_key: Json | null; p_select: boolean; p_remove: boolean }
+        Returns: undefined
+      }
       save_agent_provider_connection: {
         Args: { p_actor_user_id: string; p_provider: string; p_model: string; p_sealed_key: Json | null; p_select: boolean }
         Returns: undefined
@@ -303,6 +343,21 @@ export type Database = {
       save_routine_supervision: { Args: { p_organization_id: string; p_actor_user_id: string; p_input: Json }; Returns: string }
       enqueue_routine_reminders: { Args: Record<string, never>; Returns: Json }
       get_user_session_version: { Args: { p_user_id: string }; Returns: string }
+      work_files: { Args: { p_org: string; p_actor: string; p_item: string; p_input: Json }; Returns: Json }
+      work_conversation: { Args: { p_org: string; p_actor: string; p_item: string; p_input: Json }; Returns: Json }
+      work_collaboration: { Args: { p_org: string; p_actor: string; p_item: string; p_input: Json }; Returns: Json }
+      read_work_items: { Args: { p_org: string; p_actor: string; p_pipeline: string; p_item: string | null }; Returns: Json }
+      write_work_items: { Args: { p_org: string; p_actor: string; p_commands: Json }; Returns: Json }
+      write_editing_items: { Args: { p_org: string; p_actor: string; p_commands: Json }; Returns: Json }
+      read_work_pipelines: { Args: { p_org: string; p_actor: string; p_ids: string[] | null }; Returns: Json }
+      read_work_cover: { Args: { p_org: string; p_actor: string; p_pipeline: string; p_version: number }; Returns: string }
+      read_editing_workspace: { Args: { p_org: string; p_actor: string; p_ids: string[] | null; p_items: boolean }; Returns: Json }
+      process_workspace: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      editorial_generation: { Args: { p_actor: string; p_input: Json }; Returns: Json }
+      method_catalog: { Args: { p_actor: string; p_input: Json }; Returns: Json }
+      save_work_naming: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: number }
+      write_work_pipeline: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: string }
+      configure_work_pipeline: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: string }
       get_user_access_snapshot: { Args: { p_user_id: string }; Returns: Json }
       start_customer_password_reset: { Args: { p_id: string; p_email: string; p_token_hash: string; p_sealed_token: Json }; Returns: string | null }
       claim_password_reset_delivery: { Args: { p_id?: string }; Returns: Json }
@@ -312,11 +367,30 @@ export type Database = {
       start_customer_password_change: { Args: { p_user_id: string }; Returns: boolean }
       change_customer_password: { Args: { p_user_id: string; p_expected_hash: string; p_new_hash: string }; Returns: undefined }
       complete_customer_password_reset: { Args: { p_token_hash: string; p_expected_hash: string; p_new_hash: string }; Returns: boolean }
+      save_acquisition_campaign: { Args: { p_actor: string; p_create: boolean; p_input: Json }; Returns: Json }
       complete_acquisition_account: { Args: { p_user_id: string | null; p_input: Json }; Returns: Json }
       unlink_slack_identity: { Args: { p_organization_id: string; p_user_id: string }; Returns: undefined }
       get_verified_slack_identities: { Args: { p_organization_id: string }; Returns: Json }
 
       enqueue_slack_delivery: { Args: { p_event_id: string; p_team_id: string; p_question: Json }; Returns: string | null }
+      read_work_workspace: { Args: { p_org: string; p_actor:string; p_ids:string[] | null }; Returns:Json }
+      work_portfolio: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      memory_search: { Args: { p_org: string; p_actor: string; p_query: string; p_page: number }; Returns: Json }
+      meet_sync_guard: { Args: { p_org: string; p_actor: string; p_connected_at: string; p_action: "check" | "save" | "finish"; p_item: Json }; Returns: boolean }
+      evolution_guides: { Args: { p_org: string; p_actor: string }; Returns: Json }
+      evolution_workspace: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      company_evolution: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      work_overview: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      agent_profiles: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      initiative_projects: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      work_squads_board: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      monthly_costs: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      management_digest: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      digest_release: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      project_settings: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      schedule_projects: { Args: Record<string, never>; Returns: number }
+      project_contact_context: { Args: { p_job: string; p_lease: string; p_reserve: boolean }; Returns: Json }
+      project_reply: { Args: { p_job: string; p_lease: string; p_active: boolean }; Returns: string | null }
       claim_slack_delivery: { Args: { p_job_id?: string | null }; Returns: Json }
       transition_slack_delivery: { Args: { p_id: string; p_lease_id: string; p_operation: string; p_value?: Json }; Returns: undefined }
       retry_slack_delivery: { Args: { p_id: string; p_organization_id: string; p_actor_user_id: string; p_expected_updated_at: string }; Returns: undefined }
@@ -424,6 +498,10 @@ export type Database = {
           p_version_id: string
         }
         Returns: Json
+      }
+      folder_file_ids: {
+        Args: { p_org: string; p_folder: string }
+        Returns: string[]
       }
       management_asset_category_document_count: {
         Args: { p_organization_id: string; p_actor_user_id: string; p_key: string }

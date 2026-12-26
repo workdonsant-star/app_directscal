@@ -185,6 +185,7 @@ export function CampaignEditorDrawer({
         const data = (await response.json().catch(() => null)) as
           | { message?: string }
           | null;
+        if (response.status === 409) notifyAdminDataChanged();
         setSaveError(data?.message ?? "Não foi possível salvar a campanha.");
         setIsSaving(false);
         return;
@@ -199,7 +200,7 @@ export function CampaignEditorDrawer({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={(next) => { if (!isSaving) onOpenChange(next); }}>
       <SheetContent className="overflow-y-auto data-[side=right]:!w-[min(100vw,58rem)] data-[side=right]:!max-w-none">
         <SheetHeader className="border-b">
           <SheetTitle>
@@ -212,7 +213,7 @@ export function CampaignEditorDrawer({
         </SheetHeader>
 
         {draft && (
-          <div className="flex flex-col gap-6 p-4">
+          <div inert={isSaving} className="flex flex-col gap-6 p-4">
             <section className="grid gap-4 rounded-lg bg-card p-4 lg:grid-cols-[1fr_14rem_12rem]">
               <div className="flex flex-col gap-2">
                 <label
@@ -480,13 +481,12 @@ export function CampaignEditorDrawer({
               </div>
             </section>
 
-            {saveError ? (
-              <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                {saveError}
-              </p>
-            ) : null}
-
-            <div className="sticky bottom-0 -mx-4 -mb-4 flex justify-end gap-2 border-t bg-popover p-4">
+            <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap items-center justify-end gap-2 border-t bg-popover p-4">
+              {saveError && (
+                <p role="alert" className="mr-auto text-sm text-destructive">
+                  {saveError}
+                </p>
+              )}
               <Button variant="outline" onClick={() => onOpenChange(false)}>
                 Cancelar
               </Button>

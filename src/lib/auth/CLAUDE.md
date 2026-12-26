@@ -47,6 +47,8 @@ Provisionamento corporativo preserva um membership superadmin já existente e re
 `access-snapshot.ts` carrega em uma ida ao banco (`app_private.get_user_access_snapshot`) a versão de sessão, conta, vínculos, empresa da sessão, perfil, módulos, onboarding e conexão Slack da empresa principal. É memoizado só por request com `cache` do React; nada persiste entre requests. O callback JWT, `getCurrentAuthSession` (perfil), `getAccessibleOrganizationIdsForUser`, módulos de `getCurrentAppAccessContext` e `getClientOnboardingForUser` leem desse snapshot, então a revalidação de cada página deixa de repetir consultas em série.
 
 - `buildSupabaseAuthUser` (em `supabase-auth.ts`) é a regra única que monta o usuário da sessão a partir dos registros: papel superadmin primeiro, senão o vínculo mais antigo. RPC e caminho avulso usam a mesma função.
-- Sem a migração aplicada (erro `PGRST202`), o snapshot cai em duas rodadas paralelas de consultas e não tenta a RPC de novo no mesmo processo. Depois de aplicar a migração, reinicie o servidor (em produção, um novo deploy) para voltar à RPC.
+- Só `PGRST202` permite duas rodadas de consultas paralelas. O processo guarda apenas um prazo de 60 segundos até a próxima tentativa da RPC. Ambos os caminhos passam pelo mesmo schema Zod. Erro de leitura dos módulos interrompe a verificação, inclusive em consultas fora do snapshot. Uma lista vazia válida preserva o padrão dos módulos.
 - Outros erros da RPC derrubam a sessão (`auth()` falha → `/entrar`), como antes; nunca liberar acesso por falha.
 - Login (callback com `account`) continua pelo caminho original. Sessões de aquisição/convite usam o snapshot só para a versão de sessão; a promoção segue em `resolveSupabaseAuthUser`.
+
+A entrada de cliente e admin de empresa resolve para `/inicio`.

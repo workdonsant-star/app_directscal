@@ -44,8 +44,8 @@ export default async function MaturityPage({
   ] = await Promise.all([
     getOmdxOverviewPageData(requestedDiagnostic),
     // Indicadores de uso são complementares: uma falha aqui não derruba o Overview.
-    getProcessUsageOverview().catch((error: unknown) => {
-      console.error("[overview] process usage failed", error);
+    getProcessUsageOverview().catch(() => {
+      console.error("[overview] process usage failed");
       return null;
     }),
   ]);

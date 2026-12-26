@@ -36,8 +36,8 @@ export async function GET() {
     const users = await listSlackWorkspaceUsers(installation.botToken);
 
     return NextResponse.json({ users }, { headers: { "Cache-Control": "no-store" } });
-  } catch (error) {
-    console.error("[action-points] slack users failed", error);
+  } catch {
+    console.error("[action-points] slack users failed");
     return NextResponse.json(
       {
         message:

@@ -14,3 +14,5 @@ A lista mostra um único título, `Especialistas` (ou `Especialistas arquivados`
 - O nome do especialista e a ação `Editar perfil` abrem um drawer compacto com foto, dados profissionais e capacidade atual.
 - A foto aceita JPG, PNG ou WebP de até 5 MB, pode ser removida e aparece imediatamente no avatar da tabela após salvar.
 - Inclusões, nome, foto, status e arquivamento persistem em specialists. Exclusão é lógica, preservando autoria histórica. APIs exigem superadmin global. O foco e uma atualização a cada minuto recarregam os dados compartilhados.
+
+A página aguarda connection() e revalida a sessão definitiva de superadmin antes de getSpecialists. A consulta ao diretório depende de uma requisição autorizada e não deve ocorrer durante o build. Não substituir por dados fictícios em caso de indisponibilidade.

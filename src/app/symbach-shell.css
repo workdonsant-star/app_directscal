@@ -1,0 +1,127 @@
+.symbach-shell {
+  height: 100svh;
+  overflow: hidden;
+  color: var(--foreground);
+  background: var(--background);
+}
+
+.symbach-navigation {
+  color: var(--sidebar-foreground);
+  background: var(--sidebar);
+}
+
+/* Recolher e abrir: a largura desliza numa curva que desacelera no fim (sem mola nem quique) e o conteúdo
+   troca de layout invisível, reaparecendo enquanto a faixa termina de deslizar. Dois nomes de animação, um
+   por estado, para ela recomeçar a cada troca; `symbach-navigation-motion` só entra após a primeira troca,
+   para nada piscar ao carregar. Até 280ms, como pede a marca. */
+.symbach-shell {
+  --sidebar-motion: 260ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.symbach-shell [data-slot="sidebar"] > [data-slot="sidebar-gap"],
+.symbach-shell [data-slot="sidebar"] > .symbach-navigation {
+  transition: width var(--sidebar-motion);
+}
+
+.symbach-shell [data-state="collapsed"] .symbach-navigation-motion :is([data-sidebar="header"], [data-sidebar="content"], [data-sidebar="footer"]) {
+  animation: symbach-sidebar-collapse 260ms ease-out;
+}
+
+.symbach-shell [data-state="expanded"] .symbach-navigation-motion :is([data-sidebar="header"], [data-sidebar="content"], [data-sidebar="footer"]) {
+  animation: symbach-sidebar-expand 260ms ease-out;
+}
+
+@keyframes symbach-sidebar-collapse {
+  0%, 25% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes symbach-sidebar-expand {
+  0%, 35% { opacity: 0; transform: translateX(-4px); }
+  100% { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .symbach-shell [data-slot="sidebar"] > [data-slot="sidebar-gap"],
+  .symbach-shell [data-slot="sidebar"] > .symbach-navigation {
+    transition: none;
+  }
+
+  .symbach-shell .symbach-navigation :is([data-sidebar="header"], [data-sidebar="content"], [data-sidebar="footer"]) {
+    animation: none;
+  }
+}
+
+.symbach-shell [data-collapsible="icon"] > [data-slot="sidebar-gap"],
+.symbach-shell [data-collapsible="icon"] > .symbach-navigation {
+  width: var(--sidebar-width-icon);
+}
+
+.symbach-navigation [data-sidebar="group-label"] {
+  font-weight: 600;
+}
+
+.symbach-navigation [data-sidebar="menu-button"] {
+  min-height: 2.25rem;
+}
+
+.symbach-navigation .symbach-sidebar-profile [data-sidebar="menu-button"] {
+  min-height: 2rem;
+}
+
+[data-collapsible="icon"] .symbach-navigation [data-sidebar="group-label"],
+[data-collapsible="icon"] .symbach-navigation [data-slot="collapsible-content"],
+[data-collapsible="icon"] .symbach-navigation [data-slot="collapsible-trigger"] > svg:last-child,
+[data-collapsible="icon"] .symbach-navigation .symbach-sidebar-profile [data-sidebar="menu-button"] > :not([data-slot="avatar"]) {
+  display: none;
+}
+
+[data-collapsible="icon"] .symbach-navigation [data-sidebar="header"] {
+  height: 3.5rem;
+  flex-shrink: 0;
+  justify-content: center;
+  padding: 0;
+}
+
+[data-collapsible="icon"] .symbach-navigation-with-tools [data-sidebar="header"] {
+  height: 5rem;
+}
+
+[data-collapsible="icon"] .symbach-navigation [data-sidebar="content"],
+[data-collapsible="icon"] .symbach-navigation [data-sidebar="footer"],
+[data-collapsible="icon"] .symbach-navigation [data-sidebar="group"],
+[data-collapsible="icon"] .symbach-navigation .symbach-sidebar-profile {
+  padding-inline: 0;
+}
+
+[data-collapsible="icon"] .symbach-navigation [data-sidebar="menu-button"] {
+  position: relative;
+  justify-content: center;
+  width: 2rem;
+  max-width: 2rem;
+  height: 2rem;
+  min-height: 2rem;
+  margin-inline: auto;
+  transition: none;
+}
+
+[data-collapsible="icon"] .symbach-navigation [data-sidebar="menu-button"]:not([data-size="lg"]) > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-collapsible="icon"] .symbach-navigation .symbach-sidebar-profile {
+  margin-inline: auto;
+  width: 2rem;
+  flex: none;
+}
+
+.symbach-shell > [data-slot="sidebar-inset"] > main,
+.symbach-shell > [data-slot="sidebar-inset"] > [data-slot="app-content"] {
+  min-height: 0;
+  overflow: auto;
+}

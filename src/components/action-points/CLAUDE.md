@@ -207,3 +207,25 @@ O detalhe dos Action Points manuais segue a hierarquia da demo: situação/cadê
 A conversa manual é lida de baixo para cima: a pergunta mais antiga fica na base, seguida pelas mensagens da pessoa e do agente em ordem de envio; cada ciclo posterior é empilhado acima do anterior. A tabela usa o timestamp da interação mais recente.
 
 Na timeline, nome e mensagem ocupam linhas separadas para a pessoa e para o agente, inclusive nas respostas curtas. As mensagens do Slack não exibem chips de recebimento ou envio; permanecem o horário e, quando aplicável, a badge de classificação como `Validado`, `Dúvida` ou `Não respondido`.
+
+Desde 13/11/2026, a visão por liderança não exibe parágrafo explicativo abaixo da tabela, nem na fonte publicada nem no exemplo. A explicação do cálculo fica fora da tela; o painel de detalhe continua indicando a origem declarativa do sinal.
+
+## Nome visível: Rotinas (13/11/2026)
+
+Por decisão do produto (CloudScal), todo texto visível que dizia "Action Point(s)" passa a dizer "Rotina(s)", no feminino: telas do cliente e do superadmin, PDFs, guia, mensagens do Slack e erros de API. Rotas (`/action-points`), nomes de código, tabelas e chaves continuam com `action-point` para não quebrar links nem integrações. Instruções internas ao modelo e o filtro de vazamento em `manual-follow-up.ts` mantêm o termo antigo de propósito. Atenção à colisão com os acordos de rotina do superadmin (`/admin/empresas/[id]/rotinas`), cujo editor agora mostra "Rotina de origem".
+
+
+Os resumos de Aderência geral e Execução relatada reutilizam `MetricSummary`, também usado no Início: número acima do rótulo, rótulo em Funnel Sans de 14px alinhado à primeira linha da legenda ou contexto à direita. Meta e ausência de base ficam abaixo, sem deslocar esse alinhamento.
+
+
+## Apresentação executiva de Rotinas na demo — 13/11/2026
+
+`ActionPointsPeopleView` aceita `overview`, habilitado somente em `/demo` e `/demo/action-points`. Reutiliza a fonte, os cálculos, `MetricSummary`, a expansão por liderança e `AdherenceSheet`. Mostra a contagem de lideranças, o título Acompanhamento por liderança, cadência nas rotinas expandidas e relatos por ciclo em texto. Não inventa uma janela de 30 dias para os ciclos heterogêneos das fixtures, nem soma esses ciclos como se fossem o denominador da média simples existente.
+
+Pessoas começam recolhidas para manter a leitura executiva do conjunto. `DistributionDots showLabels` acrescenta os nomes dos estados nessa apresentação; os demais usos conservam bolinhas e contagens, com rótulos acessíveis. A tabela overview usa colunas 38/25/23/14 e largura mínima de 900px com rolagem própria. O rodapé distingue relato de verificação e sinaliza a origem demonstrativa. Sem `overview`, a apresentação operacional é preservada.
+
+
+`ActionPointsPeopleView` aceita `title` opcional para personalizar o h1 da entrada da demo. O padrão continua Rotinas, no `AppPageHeader` com o resumo da página logo abaixo. Entregas aninhadas mantêm título de seção.
+
+
+A visão geral reutiliza `RoutineExecutionSummary` para o resumo isolado e `ActionPointsPeopleView overview compact` para a tabela de três colunas (43/26/31, mínimo 480px). O modo compacto omite cabeçalhos duplicados e Último relato; a situação mostra a contagem do estado prioritário já calculado por liderança. Expansão, cadência, relatos e painel permanecem compartilhados. Sem `compact`, a apresentação completa continua igual. Nenhum denominador ou cálculo de execução foi alterado.

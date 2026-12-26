@@ -4,7 +4,7 @@ import { getAccessibleOrganizationIdsForUser } from "@/lib/auth/authorization";
 import { assistantHistoryCursorSchema, assistantHistoryPageSchema } from "@/lib/contracts/assistant-history";
 import { assetQuestionCitationSchema } from "@/lib/contracts";
 import { AssetAdherenceError } from "@/lib/data/asset-adherence-data-source";
-import { getManagementAssetHref } from "@/lib/data/management-asset-routes";
+import { getManagementAssetCitationHref } from "@/lib/data/management-asset-routes";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 export async function getOwnAssistantHistory(cursor?: string) {
  const session = await getCurrentAuthSession();
@@ -25,6 +25,6 @@ export async function getOwnAssistantHistory(cursor?: string) {
  if (error) throw new AssetAdherenceError("Não foi possível consultar o histórico.", 500);
  const page = data.slice(0, 25), last = page.at(-1);
  return assistantHistoryPageSchema.parse({ items: page.map(row => ({ id: row.id, question: row.question, answer: row.answer, status: row.answer_status, createdAt: row.created_at,
-   citations: (Array.isArray(row.citations) ? row.citations : []).flatMap(raw => { const parsed = assetQuestionCitationSchema.safeParse(raw); return parsed.success ? [{ ...parsed.data, href: getManagementAssetHref(parsed.data.assetType, parsed.data.assetId) }] : []; }),
+   citations: (Array.isArray(row.citations) ? row.citations : []).flatMap(raw => { const parsed = assetQuestionCitationSchema.safeParse(raw); return parsed.success ? [{ ...parsed.data, href: getManagementAssetCitationHref(parsed.data.assetType, parsed.data.assetId, parsed.data.title, parsed.data.section) }] : []; }),
   })), nextCursor: data.length > 25 && last ? Buffer.from(JSON.stringify({ createdAt: last.created_at, id: last.id })).toString("base64url") : null });
 }

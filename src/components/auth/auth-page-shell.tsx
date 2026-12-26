@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { AuthGradientVisual } from "@/components/auth/auth-gradient-visual";
+import { SymbachLogo } from "@/components/symbach-logo";
 import { cn } from "@/lib/utils";
 
 type AuthVisualVariant = "liquid" | "app" | "login";
@@ -53,36 +54,13 @@ function AuthVisual({
 const appReviewQuote =
   "“Em termos de capacidade de entrega, controle e gestão da operação, tivemos uma melhora de 100%. Hoje, a maior parte do meu dia já não é mais dedicada a apagar incêndios. Essa é uma transformação completa em relação à realidade que vivíamos antes.”";
 
-function DirectscalLogo({
-  className,
-  imageClassName,
-}: {
-  className?: string;
-  imageClassName?: string;
-}) {
+function AuthBrand({ className }: { className?: string }) {
   return (
     <Link
       href="/"
-      aria-label="Directscal"
-      className={cn(
-        "inline-flex w-fit rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        className,
-      )}
+      className={cn("inline-flex w-fit rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50", className)}
     >
-      <Image
-        src="/directscal-logo.svg"
-        alt="Directscal"
-        width={115}
-        height={16}
-        className={cn("h-5 w-auto dark:hidden", imageClassName)}
-      />
-      <Image
-        src="/directscal-logo-dark.svg"
-        alt="Directscal"
-        width={115}
-        height={16}
-        className={cn("hidden h-5 w-auto dark:block", imageClassName)}
-      />
+      <SymbachLogo />
     </Link>
   );
 }
@@ -107,26 +85,7 @@ export function AuthPageShell({
       <main className="min-h-dvh bg-background text-foreground">
         <section className="grid min-h-dvh lg:grid-cols-[42.5%_57.5%]">
           <div className="relative flex min-h-dvh items-center px-6 pb-12 pt-32 sm:px-10 lg:px-12 lg:py-10 xl:pl-[clamp(5rem,8.125vw,9.75rem)] xl:pr-16">
-            <Link
-              href="/"
-              aria-label="Directscal"
-              className="absolute left-6 top-8 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring sm:left-10 lg:left-12 lg:top-[88px] xl:left-[clamp(5rem,8.125vw,9.75rem)]"
-            >
-              <Image
-                src="/auth/login-collage/logo-primary.svg"
-                alt=""
-                width={134}
-                height={18}
-                className="h-[18px] w-auto dark:hidden"
-              />
-              <Image
-                src="/auth/login-collage/logo-primary-dark.svg"
-                alt=""
-                width={134}
-                height={18}
-                className="hidden h-[18px] w-auto dark:block"
-              />
-            </Link>
+            <AuthBrand className="absolute left-6 top-8 sm:left-10 lg:left-12 lg:top-[88px] xl:left-[clamp(5rem,8.125vw,9.75rem)]" />
             <div className="w-full max-w-[396px]">
               <header className="mb-5">
                 <h1 className="max-w-[360px] text-ui-page">{title}</h1>
@@ -186,9 +145,8 @@ export function AuthPageShell({
                 : "items-center lg:pt-10",
             )}
           >
-            <DirectscalLogo
+            <AuthBrand
               className="absolute left-6 top-8 sm:left-10 lg:left-[clamp(5rem,10.8vw,9.75rem)] lg:top-[88px]"
-              imageClassName="h-4"
             />
             <div className="mx-auto flex w-full max-w-[396px] flex-col lg:mx-0">
               <div className="mb-8 h-36 overflow-hidden rounded-[2rem] border bg-muted/20 lg:hidden">
@@ -251,23 +209,7 @@ export function AuthPageShell({
     <main className="min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-[minmax(360px,0.92fr)_minmax(0,1.08fr)]">
       <section className="flex min-h-dvh items-center justify-center px-4 py-10 sm:px-6 lg:px-12">
         <div className="w-full max-w-[420px]">
-          <Link
-            href="/"
-            aria-label="Directscal"
-            className="mb-10 inline-flex rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <picture>
-              <source
-                srcSet="/directscal-logo-dark.svg"
-                media="(prefers-color-scheme: dark)"
-              />
-              <img
-                src="/directscal-logo.svg"
-                alt="Directscal"
-                className="h-5 w-auto"
-              />
-            </picture>
-          </Link>
+          <AuthBrand className="mb-10" />
           <div className="mb-8 overflow-hidden rounded-lg border bg-muted/20 lg:hidden">
             <AuthVisual
               visualId="gradient-visual-mobile"

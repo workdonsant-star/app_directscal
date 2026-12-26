@@ -1,0 +1,61 @@
+---
+title: "Relatórios em PDF"
+description: "Envio de diagnósticos pela DirectScal, leitura do cliente e autorização de download."
+---
+
+**Estado** · Implementado no repositório
+
+## Fluxo
+
+Na administração da DirectScal, abra a empresa e escolha **Enviar PDF** na aba Diagnósticos. A área do cliente em `/relatorios` lista os PDFs enviados para a organização, por ordem de publicação. A pessoa autorizada pode baixar o arquivo pelo próprio card.
+
+Os resultados da coleta e o CSV seguem disponíveis pelo fluxo de [Pesquisas](/pesquisas). O relatório interpreta os dados. A análise deve preservar a ligação entre achado, dimensão, público respondente e pesquisa de origem.
+
+## Critérios de aceite
+
+- Um PDF enviado para a empresa aparece na listagem dessa empresa e pode ser baixado por uma conta com acesso.
+- Uma conta de outra empresa permanece sem acesso ao documento, inclusive quando tenta baixar pelo endereço direto.
+- Se a empresa ainda estiver sem PDFs enviados, a listagem informa esse estado.
+
+## Relatório gerencial de operações
+
+Em **Esteiras → Relatório gerencial**, o dono consulta o último período encerrado até a data escolhida. O corte é diário ou semanal na segunda-feira, no horário de Brasília. Cada dono escolhe sua frequência. O relatório é calculado ao abrir ou atualizar, sem envio externo.
+
+**Fatos** contam entradas de tarefas em etapas e tarefas distintas que entraram em etapa conclusiva. Reaberturas não anulam o evento anterior. Abra a memória de cálculo para conferir data, etapa, item e versão. **Declarações** incluem relatos confirmados de rotinas manuais e do gestor de projetos. Abra o bloqueio para consultar a fonte. A conversa privada da rotina permanece restrita. **Hipóteses** indicam recorrência quando há dois ou mais relatos de bloqueio no mesmo item. Confirme a causa com a equipe.
+
+O painel distingue ausência de registros de indisponibilidade de rotinas e não transforma erro de consulta em produção zero. Testado em ambiente autenticado local. Veja a [API de operações](/api-operacoes).
+
+## Resumos em Evolução empresarial
+
+Em `/evolucao?secao=resumos`, o dono seleciona a pessoa que representará a gestão, o dia ou mês e o fuso de Brasília ou UTC. O campo Gestor lista integrantes da empresa com acesso ao painel, incluindo o dono. É uma simulação privada. A pessoa escolhida não recebe mensagem, link ou permissão. O relatório individual e o horário de corte do dono continuam independentes.
+
+1. Confira a prévia. A contagem considera uma conclusão por tarefa no intervalo e separa os relatos confirmados de rotina e de projeto. A tabela identifica a origem, o horário local, a situação e o título. Uma tarefa pode envolver mais de uma peça. A contagem de tarefas não estima quantidades de peças.
+2. Depois que o dia ou mês terminar, clique em **Agendar resumo**. Os registros ficam congelados. Alterações posteriores nas fontes não modificam essa versão.
+3. Clique em **Simular entrega**. **Tentar novamente** preserva a versão e o estado de leitura. Não há disparo agendado.
+4. Use **Ler como gestor** e pergunte sobre bloqueios, volume ou o identificador da fonte. A consulta só usa a versão aberta. Sem evidência, a resposta informa a limitação.
+5. **Revogar acesso** suspende todas as versões dessa pessoa para o dono atual e a leitura simulada do resumo mensal em Resultados. **Restaurar acesso** recupera o estado anterior. O dono mantém acesso ao próprio relatório.
+
+Para conferir, alterne entre UTC e Brasília com um registro à 1h UTC. Ele pertence ao dia anterior em Brasília. Reabra o mesmo período e fuso, confira a versão e teste a revogação. Veja o [contrato HTTP](/api-operacoes#relatorio-gerencial).
+
+### Conferir o resumo na demo
+
+Em `/demo/evolucao?secao=resumos`, a gestora, os registros e a entrega são fictícios. A data selecionada determina se a agenda exibida é diária ou mensal. A agenda mostra as datas cobertas e a entrega simulada às 9h do dia seguinte. A data da versão e as fontes usam o fuso escolhido, mesmo quando o navegador está em outro fuso. Nenhuma mensagem sai do navegador.
+
+| Período | O que conferir |
+| --- | --- |
+| Novembro de 2026 | As confirmações CP-24 e VD-26 somam 14 peças em Brasília. Em UTC, CP-18 também entra no período e o total chega a 17. Dois relatos de bloqueio sugerem recorrência, sem comprovar a causa. |
+| 9 de novembro | Há relatos, mas o volume está indisponível porque nenhum lote foi confirmado. |
+| 15 de novembro | Não há registros. A execução continua desconhecida. |
+| 1º de dezembro | A fonte está indisponível e o agendamento fica bloqueado. |
+
+Depois de simular a entrega, clique em **Ler como gestora**. Pergunte “Quantas peças foram confirmadas?”, “Quais foram os bloqueios?” ou informe um código como **VD-23**. A consulta local reconhece essas categorias e pesquisa só a versão lida. Pedidos sobre outras empresas, pessoas ou fontes ausentes recebem uma indicação de falta de evidência. A resposta anterior é limpa ao editar a pergunta ou trocar de versão.
+
+Em 9 de novembro, pergunte “Quais rotinas ficaram sem resposta?”. RT-21 indica que a execução é desconhecida e precisa de confirmação. Pergunte “Quais foram as entregas parciais?”. CP-22 está em revisão e fica fora do volume confirmado. Ao abrir a leitura, o aviso de uma tentativa de reenvio anterior desaparece.
+
+Pergunte “Quantos bloqueios houve?” e “Os bloqueios se repetiram?” em novembro. Os dois relatos VD-23 e VD-25 sustentam a hipótese de recorrência. A causa continua em aberto. Repita a segunda pergunta em 9 de novembro. Apenas VD-23 está nessa janela e um relato isolado é insuficiente para avaliar repetição.
+
+Abra a mesma versão em duas abas e revogue o acesso em uma delas. A outra aba não pode responder a uma nova pergunta nem restaurar a permissão ao repetir **Revogar acesso**. A restauração explícita preserva o período e a versão anteriores.
+
+## Revisar um relatório publicado
+
+Na entrega administrativa, **Empresas** volta à lista de empresas. O especialista pode revisar os seis campos de análise e salvar um rascunho. Os gráficos vêm da coleta e permanecem em modo de leitura. Ao reabrir a entrega, o especialista encontra a revisão salva. O cliente continua vendo a última publicação até que a equipe publique outra versão.

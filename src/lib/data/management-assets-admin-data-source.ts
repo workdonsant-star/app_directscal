@@ -523,7 +523,7 @@ async function buildChunkPayload(title: string, content: RichTextDocument) {
     // A publicação não depende do vetor: o índice textual já permite busca
     // e "Reindexar" completa os vetores depois.
     embeddingError = error instanceof Error ? error.message : "Falha nos embeddings.";
-    console.error("[management-assets] embedding failed", error);
+    console.error("[management-assets] embedding failed");
   }
 
   return {

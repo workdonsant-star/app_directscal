@@ -265,6 +265,10 @@ export function fieldTypeLabel(type: AcquisitionFormFieldType) {
   return fieldTypeLabels[type];
 }
 
+export function hasCampaignModule(id: string) {
+  return seedModules.some(module => module.id === id);
+}
+
 export function createAcquisitionCampaignDraft(
   module: AdminModule,
 ): AcquisitionCampaign {

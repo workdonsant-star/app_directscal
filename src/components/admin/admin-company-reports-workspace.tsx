@@ -9,6 +9,7 @@ export function AdminCompanyReportsWorkspace({ companyId, documents }: {
   documents: CustomerDocument[];
 }) {
   return <CustomerDocumentsWorkspace
+    key={companyId}
     companyId={companyId}
     initialDocuments={documents}
     initialFolders={[]}

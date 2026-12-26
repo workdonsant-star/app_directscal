@@ -43,7 +43,7 @@ export function AnalyticsImpactMatrix({ points }: { points: AnalyticsLeverPoint[
     <AnalyticsCard
       className="h-full"
       aside={<IllustrativeTag />}
-      description="Cada ponto é uma alavanca: quanto mais à direita, mais action points em dia; quanto mais alto, mais a nota avançou pelas ações."
+      description="Cada ponto é uma alavanca: quanto mais à direita, mais rotinas em dia; quanto mais alto, mais a nota avançou pelas ações."
       title="Onde as ações estão dando resultado"
     >
       <div aria-hidden="true" className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -82,7 +82,7 @@ export function AnalyticsImpactMatrix({ points }: { points: AnalyticsLeverPoint[
                   className="absolute flex -translate-x-1/2 translate-y-1/2 flex-col items-center gap-1"
                   key={point.dimension}
                   style={{ left: `${Math.min(92, Math.max(8, point.execution))}%`, bottom: bottom(point.progress) }}
-                  title={`${point.shortDimension}: ${quadrant.label.toLowerCase()}, ${quadrant.reading}. ${point.execution}% dos action points em dia, ${
+                  title={`${point.shortDimension}: ${quadrant.label.toLowerCase()}, ${quadrant.reading}. ${point.execution}% das rotinas em dia, ${
                     point.hasSignal ? `progresso ${formatDelta(point.progress)}` : "sem ativo publicado ou sinal insuficiente"
                   }.`}
                 >
@@ -92,7 +92,7 @@ export function AnalyticsImpactMatrix({ points }: { points: AnalyticsLeverPoint[
               );
             })}
           </div>
-          <p className="text-center text-xs text-muted-foreground">Action points em dia →</p>
+          <p className="text-center text-xs text-muted-foreground">Rotinas em dia →</p>
         </div>
       </div>
 

@@ -199,21 +199,22 @@ export function LeaderCell({ leader }: { leader: AdherenceLeader | null }) {
 }
 
 // Pontinhos de distribuição no estilo da lista de iniciativas do Linear.
-export function DistributionDots({ dist }: { dist: AdherenceDistribution }) {
-  const entries: { count: number; dot: string; tone: string }[] = [
-    { count: dist.consistente, dot: healthMeta.consistente.dot, tone: healthMeta.consistente.text },
-    { count: dist.atencao, dot: healthMeta.atencao.dot, tone: healthMeta.atencao.text },
-    { count: dist.risco, dot: healthMeta.risco.dot, tone: healthMeta.risco.text },
-    { count: dist.aguardando, dot: healthMeta.aguardando.dot, tone: healthMeta.aguardando.text },
-    { count: dist.parado, dot: healthMeta.parado.dot, tone: healthMeta.parado.text },
+export function DistributionDots({ dist, showLabels = false }: { dist: AdherenceDistribution; showLabels?: boolean }) {
+  const entries = [
+    { count: dist.consistente, label: "em dia", dot: healthMeta.consistente.dot, tone: healthMeta.consistente.text },
+    { count: dist.atencao, label: "em atenção", dot: healthMeta.atencao.dot, tone: healthMeta.atencao.text },
+    { count: dist.risco, label: "em risco", dot: healthMeta.risco.dot, tone: healthMeta.risco.text },
+    { count: dist.aguardando, label: "aguardando", dot: healthMeta.aguardando.dot, tone: healthMeta.aguardando.text },
+    { count: dist.parado, label: "sem responsável", dot: healthMeta.parado.dot, tone: healthMeta.parado.text },
   ].filter((entry) => entry.count > 0);
 
   return (
-    <span className="inline-flex items-center gap-2.5 text-muted-foreground tabular-nums">
+    <span className={cn("inline-flex text-muted-foreground tabular-nums", showLabels ? "flex-col items-start gap-1" : "items-center gap-2.5")}>
       {entries.map((entry, index) => (
-        <span key={index} className={cn("inline-flex items-center gap-1.5", entry.tone)}>
-          <span className={cn("size-2 shrink-0 rounded-full", entry.dot)} />
+        <span key={index} className={cn("inline-flex items-center gap-1.5", entry.tone)} aria-label={showLabels ? undefined : `${entry.count} ${entry.label}`}>
+          <span className={cn("size-2 shrink-0 rounded-full", entry.dot)} aria-hidden="true" />
           {entry.count}
+          {showLabels ? ` ${entry.label}` : null}
         </span>
       ))}
     </span>
@@ -221,7 +222,7 @@ export function DistributionDots({ dist }: { dist: AdherenceDistribution }) {
 }
 
 // Evidência do ciclo: barra feito/total para ritual periódico; rótulo livre
-// para action point por evento; sem barra falsa quando não há denominador.
+// para rotina por evento; sem barra falsa quando não há denominador.
 export function EvidenceCell({ ap }: { ap: AdherenceActionPoint }) {
   if (ap.mode === "periodica" && typeof ap.cycleTotal === "number") {
     const done = ap.cycleDone ?? 0;

@@ -20,7 +20,7 @@ test("falha de solicitação preserva e-mail e não confirma envio", async ({ pa
  await page.route("**/api/auth/reset-password", route => route.fulfill({ status: 503, json: { message: "Recuperação indisponível. Tente novamente." } }));
  await page.goto("/recuperar-senha");
  await page.getByLabel("E-mail", { exact: true }).fill("teste@fixture.invalid");
- await page.getByRole("button", { name: "Enviar instruções" }).click();
+ await page.getByRole("button", { name: "Solicitar recuperação" }).click();
  await expect(page.locator('form [role="alert"]')).toHaveText("Recuperação indisponível. Tente novamente.");
  await expect(page.getByLabel("E-mail", { exact: true })).toHaveValue("teste@fixture.invalid");
  await expect(page.getByRole("status")).toHaveCount(0);
@@ -40,7 +40,7 @@ for (const theme of ["light", "dark"] as const) {
    await page.goto("/recuperar-senha");
    await expect(page.getByRole("heading", {name: "Recupere o acesso"})).toBeVisible();
    await expect(page.getByLabel("E-mail", {exact: true})).toBeVisible();
-   await expect(page.getByRole("link", {name: "Voltar para entrada", exact: true})).toBeVisible();
+   await expect(page.getByRole("link", {name: "Voltar para entrar", exact: true})).toBeVisible();
    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
    if (theme === "dark") await expect(page.locator("html")).toHaveClass(/dark/);
    else await expect(page.locator("html")).not.toHaveClass(/dark/);

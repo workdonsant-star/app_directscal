@@ -186,7 +186,7 @@ function ExecutionForm({
     <form
       onSubmit={save}
       className="space-y-4 rounded-lg bg-card p-4"
-      aria-label="Execução do action point"
+      aria-label="Execução da rotina"
     >
       <h2 className="text-sm font-medium">Execução</h2>
 
@@ -443,7 +443,7 @@ export function ActionPointSheet({
               variant="ghost"
               size="icon"
               className="absolute top-4 right-4"
-              aria-label="Fechar action point"
+              aria-label="Fechar rotina"
             />
           }
         >

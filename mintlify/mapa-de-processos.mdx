@@ -1,0 +1,67 @@
+---
+title: "Processos"
+description: "Mapeie a produção e avalie o uso de IA em cada etapa."
+---
+
+## Consultar processos
+
+A tabela mostra uma linha por processo, com o total de etapas e a quantidade em cada uma das quatro classificações. Clique em qualquer ponto da linha ou pressione Enter com o nome em foco para abrir o mapa. A página individual usa o nome como título e uma descrição curta abaixo. O link **Processos** no breadcrumb volta à tabela. Use o menu ao lado do título para editar nome e descrição ou excluir. Sem descrição, o sistema resume a primeira e a última etapa. Ao excluir um processo, você também volta à lista.
+
+## Gerar o diagnóstico
+
+Na tabela, escolha **Nova entrevista**, dê um nome único ao processo, informe o setor e cole a transcrição. Na demo, use **Usar entrevista de exemplo**. Escolha **Gerar diagnóstico**. A simulação local usa frases estruturadas, uma resposta por linha. Ela não grava áudio, transcreve reuniões nem interpreta livremente entrevistas com IA. Use dados fictícios.
+
+> Operação: Minha etapa é conferir pedidos. Faço 60 vezes por mês. Hoje levo 20 minutos. Com IA estimo 5 minutos. Posso usar IA. É tudo digital. Sigo um padrão. A validação é automática. Dispensa aprovação.
+
+O detalhe abre em **Diagnóstico**. Clique em uma linha para conferir a fala original, revisar a proposta e ajustar critérios ou tempos. A aba **Entrevista** preserva a transcrição original. Use **Etapas** para incluir atividades, corrigir a ordem e excluir etapas. Cada processo mantém ao menos uma etapa.
+
+## Estimar o ganho
+
+O ganho mensal de cada etapa é a diferença entre o tempo atual e o tempo projetado da equipe, incluindo revisão, multiplicada pelas execuções mensais. Uma etapa humana conserva o tempo atual. Etapas pendentes ou sem dados suficientes ficam fora dos dois totais comparados e a estimativa aparece como parcial. O ganho pode ser negativo. O percentual divide o ganho pela carga atual considerada.
+
+No exemplo fictício, 60 vídeos por mês passam de 80 para 45 minutos de edição cada. A estimativa é de 35 horas poupadas na edição e 70 horas no processo inteiro, de 180 para 110 horas. São projeções de trabalho humano, sem medição de economia financeira.
+
+## Ler o fluxograma
+
+Na aba **Fluxograma**, siga as setas do mapa. Cada raia reúne as etapas de um responsável. Siga as setas desde o início. Quando a entrega exige aprovação, o losango indica a decisão. **Sim** avança e **Não** retorna à mesma etapa para revisão. Esse retorno é uma sugestão visual.
+
+O azul e o rótulo **IA · Cursor** indicam oportunidades de automação. Na demo, abra **Produção de criativos** e veja como validar o formulário da campanha antes de gerar o briefing. Clique em uma etapa para editar as respostas e consultar a sugestão quando aplicável. O exemplo é um texto para orientar a criação de um script. O Symbach não envia dados ao Cursor.
+
+Use a aba **Etapas** para conferir entradas, entregas e justificativas ou alterar a ordem. Volte ao fluxograma para conferir a sequência atualizada.
+
+## Interpretar a recomendação
+
+| Resultado | Critério |
+| --- | --- |
+| Execução humana | A IA não tem autorização para usar os dados ou a etapa exige ação física. Esse bloqueio tem prioridade. |
+| A avaliar | Ainda há respostas pendentes e nenhum bloqueio confirmado. |
+| IA com revisão | A tarefa exige aprovação humana, varia por caso ou depende de conferência manual. |
+| Automatizável com IA | Uso autorizado, execução digital e repetível, validação automática e dispensa de aprovação humana. |
+
+A classificação orienta a escolha de tarefas para testar. Confirme a viabilidade técnica antes de automatizar. O Symbach não executa as etapas nem envia dados para modelos de IA.
+
+## Acesso e verificação
+
+No sistema autenticado, o dono da empresa salva os mapas no servidor em uma área individual. Os registros anteriores deste navegador permanecem locais. Use somente entrevistas autorizadas. Selecione o setor e a transcrição disponível em Memória ou cole o texto. Uma entrevista repetida não cria outro mapa.
+
+Confira a fala em **Etapas**, corrija a atividade e confirme o responsável. Uma fala ambígua permanece em avaliação. Confira as perguntas sobre devoluções, volume, tempos e divergências entre etapas de mesmo nome.
+
+Em **Referência**, registre indicador, unidade, período, data da intervenção quando conhecida e referências autorizadas de Maturidade, observação ou registros. Essas referências são informadas manualmente. Explique lacunas e como reconstruiu o valor. Cada revisão preserva o mapa e a medição anteriores. Excluir o mapa da lista não elimina as versões históricas do banco.
+
+Na demo, confira as quatro etapas de **Produção de criativos** na tabela. Uma é automatizável, duas exigem revisão e uma exige execução humana. Clique em uma contagem para abrir o mapa. A gravação exige execução humana. Ao marcar o uso de IA como não autorizado no briefing, a recomendação também deve mudar para execução humana. Salve, recarregue e confira a ordem e as respostas na aba Etapas. Reiniciar a demo restaura o exemplo.
+
+Consulte a [implementação do mapa](/implementacao-mapa-de-processos).
+
+## Autorizar uma intervenção
+
+No painel autenticado, abra a medição salva e informe a intervenção e uma referência da evidência que possa ser compartilhada com a DirectScal. Confira os dois campos antes do envio. Eles ficam vinculados à empresa e ao identificador da medição. O texto da intervenção pode entrar no documento do cliente. Não copie informações pessoais ou falas confidenciais. A [equipe editorial](/metodologia) não recebe os demais campos do mapa por esse fluxo.
+
+## Testar entrevistas na demo
+
+1. Em `/demo/memoria-organizacional`, procure **Entrevista de Copy** e **Entrevista de Vídeo**. Confira as perguntas e as falas.
+2. Abra `/demo/ativos-de-gestao/processos` e escolha **Nova entrevista**. Preencha nome e setor, selecione **Entrevista de Copy** em **Origem da entrevista** e gere o diagnóstico. Em **Referência**, confira a divergência entre os relatos de 45 e 60 minutos para escrever o roteiro. Compare os trechos antes de consolidar.
+3. Volte a **Processos** e repita com Vídeo. Em **Etapas**, avalie **Editar o vídeo**. Há 40 execuções e quatro devoluções por mês. O tempo não foi informado. Quem falou aparece no trecho, mas o responsável exige confirmação.
+4. Altere o nome para **Editar anúncio**, preencha o responsável fictício, marque a conferência e salve. Mova a etapa para cima, recarregue e abra **Trecho da entrevista**. O texto original continua disponível, assim como a transcrição completa em **Entrevista**.
+5. Em **Referência**, registre o período, o indicador e a unidade. Selecione **incompleto**, deixe o valor vazio e informe a fonte e a lacuna. A leitura mostra **Pendente**. Uma nova medição preserva o mapa e o valor de cada revisão.
+
+Apenas as duas entrevistas fictícias são oferecidas para importação. As transcrições importadas são de leitura. Corrija a proposta na etapa. A demo guarda mapas e referências no navegador. Depois de salvar a medição, use **Autorizar intervenção na demo** para incluir a proposta e a referência da evidência na fila local de [Modelos internos](/metodologia). A entrevista fica fora da fila. Reiniciar a apresentação apaga as alterações locais de toda a demo.

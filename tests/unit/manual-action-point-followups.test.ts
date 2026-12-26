@@ -107,12 +107,13 @@ describe("resposta direta ao teste manual", () => {
   it("responde claramente quando a leitura do Slack falha", async () => {
     fixtures.rows = [{ id: "cycle-a", status: "enviado", title: "Matriz de decisões" }];
     vi.mocked(getSlackWorkspaceUser).mockResolvedValue({ userId: "U1", name: "Pessoa fictícia", avatarUrl: null });
-    vi.mocked(fetchSlackActionPointThread).mockRejectedValue(new Error("indisponível"));
+    vi.mocked(fetchSlackActionPointThread).mockRejectedValue(Object.assign(new Error("indisponível"), { name: "identificador privado" }));
     const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
     const replyJob = { ...job, question: { ...job.question, text: "Conferi as decisões" } } as SlackDeliveryJob;
     expect(await prepareManualActionPointReply(replyJob, installation)).toEqual({ text: expect.stringContaining("Não consegui ler esta conversa") });
     expect(fixtures.inserts).toEqual([]);
     expect(extractManualFollowupReport).not.toHaveBeenCalled();
+    expect(errorLog).toHaveBeenCalledExactlyOnceWith("[manual-followup] thread read failed");
     errorLog.mockRestore();
   });
 
@@ -123,6 +124,7 @@ describe("resposta direta ao teste manual", () => {
     const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
     const replyJob = { ...job, question: { ...job.question, text: "Conferi as decisões" } } as SlackDeliveryJob;
     expect(await prepareManualActionPointReply(replyJob, installation)).toEqual({ text: expect.stringContaining("motor de IA deste acompanhamento não está selecionado") });
+    expect(errorLog).toHaveBeenCalledExactlyOnceWith("[manual-followup] analysis failed");
     expect(fixtures.inserts).toEqual([]);
     errorLog.mockRestore();
   });

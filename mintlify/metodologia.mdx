@@ -1,0 +1,42 @@
+---
+title: "Biblioteca metodológica"
+description: "Modelos internos da DirectScal e publicações versionadas."
+---
+
+Em **Metodologia → Modelos internos** (`/admin/metodologia`), o superadmin global cria e filtra modelos por categoria. O editor aceita os mesmos formatos da biblioteca de ativos. Para uma matriz de comunicação, por exemplo, escolha Governança e use uma tabela no editor.
+
+1. Selecione **Novo modelo**, informe título e categoria e escreva orientações sem evidências de clientes.
+2. Use **Salvar rascunho**. Só a revisão salva pode ser publicada.
+3. Selecione **Publicar versão**. A versão fica disponível internamente e pode ser lida pelo seletor de versões.
+4. Edite o texto e salve outro rascunho. A versão anterior permanece disponível antes e depois da nova publicação. Se houver conflito, copie as edições locais antes de recarregar.
+
+A publicação interna não cria documentos de cliente nem disponibiliza o modelo para consultas do assistente. Recomendações que usam um modelo precisam referenciar uma versão publicada. A biblioteca não aceita campos de evidência. A equipe deve revisar o texto livre para evitar inserir material confidencial de empresas.
+
+A validação local incluiu SOP, matriz de comunicação, duas publicações e tentativa de acesso por uma conta de cliente. O vínculo histórico foi testado diretamente no banco. A geração de ativos a partir de recomendações é uma etapa separada. Consulte a [API interna](/api-metodologia).
+
+## Gerar documentos de uma empresa
+
+O dono escolhe o que compartilhar em [Processos](/mapa-de-processos). Assim que **Atualizar intervenções** estiver disponível, clique para consultar os compartilhamentos atuais. Escolha a empresa e uma versão publicada de modelo por intervenção. Gere um documento ou vários. A geração acrescenta a proposta ao texto do modelo sem enviar dados a um provedor de IA. Se uma geração falhar, atualize a lista e selecione os documentos ainda ausentes.
+
+Confira a referência, o responsável pendente e a comparação com o texto gerado. **Abrir no editor** usa o fluxo editorial habitual. Cada publicação exige uma ação humana no editor. Registre o total de minutos de revisão e de correções de cada documento. Esses totais são informados pela equipe e não bloqueiam a publicação. **Rejeitar rascunho** arquiva apenas o ativo selecionado, antes de qualquer publicação. A geração e a rejeição não criam entradas no índice de consulta.
+
+Na validação local pelo navegador, a equipe gerou dois ativos, rejeitou um e abriu o outro no editor. Depois de informar o líder responsável, publicou a primeira versão e conferiu o trecho indexado. O teste não avaliou a qualidade de respostas de um provedor de IA.
+
+## Testar na apresentação
+
+1. Abra `/demo/admin` e escolha **Modelos internos** na mesma aba. A rota `/demo/admin/metodologia` exige que a aba já esteja na visão de superadmin.
+2. Crie **SOP de revisão** na categoria Comunicação. Escreva uma orientação fictícia, salve o rascunho e publique. Volte à biblioteca.
+3. Repita com **Matriz de comunicação** no formato Governança. Recarregue a página e confira os dois modelos.
+4. Abra o SOP, altere a orientação e publique outra versão. Use o seletor para conferir o texto original na versão 1 e a alteração na versão 2.
+5. Volte à central em `/demo/admin` e use **Demo → Visão do cliente**. A biblioteca interna sai da navegação e abrir sua URL na mesma aba devolve à Visão geral.
+
+A biblioteca da demo começa vazia. A fila recebe apenas as intervenções autorizadas na própria apresentação. Os modelos ficam no navegador e não aparecem na Biblioteca do cliente. **Reiniciar demo** na central administrativa apaga todas as alterações locais da apresentação. Use somente conteúdo fictício.
+
+### Gerar e revisar dois documentos na demo
+
+1. Em **Processos**, abra **Referência**. Informe o período de 1 a 30 de novembro de 2026, indicador Retrabalho, unidade peças e lacuna Amostra parcial. Use um registro fictício e salve o diagnóstico.
+2. Expanda **Referência inicial**. Autorize separadamente “Conferir storyboard” e “Revisar legendagem”, com a referência “Devoluções de novembro”.
+3. Na **central da demo**, abra **Modelos internos**. Crie o SOP “Protocolo”, categoria Vídeo, com o texto “Registre a conferência antes do envio.” Publique a versão 1 do modelo e volte à biblioteca.
+4. Use **Atualizar intervenções**. Para testar a repetição, abra a mesma fila em outra aba e escolha Protocolo v1 nas duas propostas. Na primeira aba, gere só a primeira proposta. Na segunda, gere o lote. Atualize a fila e confira os dois documentos. Ao comparar, a primeira linha vem da proposta e a seguinte do modelo.
+5. Informe 8 minutos e uma correção no primeiro documento e rejeite o rascunho. Abra o segundo no editor, revise o texto, defina Produção como líder responsável e publique a versão 1.
+6. No **Assistente**, pergunte por “storyboard” e depois por “legendagem”. Apenas a segunda consulta deve citar o novo documento. Abra a fonte e recarregue a página.

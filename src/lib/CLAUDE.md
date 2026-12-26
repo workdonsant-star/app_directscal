@@ -110,3 +110,11 @@ Os mocks devem continuar realistas, em pt-BR, sem dados pessoais reais e sem `Ma
 - Seletor de ícone usa catálogo completo da versão instalada lucide-react (1.14.0, 1952 entradas), em grade sem nomes visíveis; aria-label preserva identificação. Busca por nome Lucide e carregamento incremental de 120 itens. JSONs lucide-icon-catalog/names são gerados das exportações __iconNode de dist/esm/dynamicIconImports.mjs (licença ISC do Lucide); regenerar ao atualizar a dependência. Contrato valida nomes canônicos e preserva aliases dos 15 ícones legados.
 
 - Novas seleções persistem como `lucide:<nome>` para distinguir nomes canônicos de aliases legados (ex.: book legado era book-open; lucide:book seleciona o livro fechado).
+
+## Caixa da DSC
+
+`finance/` isola regras de importação, conciliação, planejamento e armazenamento local do caixa administrativo. O cálculo usa centavos inteiros e só propaga saldo realizado pelos dias com cobertura contínua. Ver `finance/CLAUDE.md`.
+
+ad-performance.ts calcula indicadores de mídia em unidades monetárias e formata com pt-BR. Receita ausente difere de zero.
+
+ad-performance.ts aceita também métricas opcionais do JSON de consulta local. Ausência de receita continua diferente de zero.

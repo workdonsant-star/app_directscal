@@ -12,13 +12,13 @@ const companyId = `company_${id(1)}`;
 const context = () => ({ params: Promise.resolve({ id: companyId }) });
 const input = { operation: "situacao", id: id(3), routineId: id(4), expectedEventId: null, action: "pausar", reason: "Aguardar revisão" };
 const request = (body: unknown) => new Request(`http://localhost/api/admin/companies/${companyId}/routines`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-const session = (role = "superadmin", flags = {}) => ({ user: { id: id(2), role }, ...flags }) as Awaited<ReturnType<typeof getCurrentAuthSession>>;
+const session = (role = "superadmin", flags = {}) => ({ token: "authjs:" + id(2), user: { id: id(2), role }, ...flags }) as Awaited<ReturnType<typeof getCurrentAuthSession>>;
 
 beforeEach(() => { vi.clearAllMocks(); vi.mocked(getCurrentAuthSession).mockResolvedValue(session()); vi.mocked(writeAdminRoutine).mockResolvedValue({ paused: true, eventId: id(3), recordedAt: "2026-10-20T00:00:00Z" }); });
 
 describe("API interna de rotinas", () => {
   it("exige autenticação e papel definitivo antes de acessar dados ou Slack", async () => {
-    for (const value of [null, session("cliente"), session("admin"), session("superadmin", { acquisition: true }), session("superadmin", { leadershipInvitation: true })]) {
+    for (const value of [null, session("superadmin", { token: "fixture" }), session("cliente"), session("admin"), session("superadmin", { acquisition: true }), session("superadmin", { leadershipInvitation: true })]) {
       vi.mocked(getCurrentAuthSession).mockResolvedValue(value);
       expect((await POST(request(input), context())).status).toBe(value ? 403 : 401);
       expect((await GET(new Request("http://localhost/api"), context())).status).toBe(value ? 403 : 401);

@@ -1,5 +1,5 @@
 import type { AuthUser } from "@/lib/contracts";
 
 export function getSignedInRedirectPath(user: Pick<AuthUser, "role">) {
-  return user.role === "superadmin" ? "/admin/empresas" : "/omdx";
+  return user.role === "superadmin" ? "/admin/empresas" : "/inicio";
 }

@@ -1,7 +1,7 @@
-// Dados de demonstração (frontend-only) da visão de aderência dos action points.
+// Dados de demonstração (frontend-only) da visão de aderência das rotinas.
 // Determinístico, em pt-BR, sem Math.random e sem leitura de dados reais.
-// Hierarquia de duas camadas: Categoria (ativo de gestão) → Action points.
-// O backend desse modelo (vínculo ativo↔action point, aderência vinda do agente,
+// Hierarquia de duas camadas: Categoria (ativo de gestão) → Rotinas.
+// O backend desse modelo (vínculo ativo↔rotina, aderência vinda do agente,
 // frequências do catálogo) ainda não existe; ver seção 18 de
 // docs/experiencia-agentica-projetos-e-action-points.md.
 
@@ -49,7 +49,7 @@ export type AdherenceActionPoint = {
   mode: AdherenceFrequencyMode;
   health: AdherenceHealth;
   trend: AdherenceTrend;
-  // Evidência periódica: feito/total no ciclo. Ausente em action points por evento.
+  // Evidência periódica: feito/total no ciclo. Ausente em rotinas por evento.
   cycleDone?: number;
   cycleTotal?: number;
   // Evidência por evento: rótulo livre ("3 tratados", "sem ocorrências").
@@ -64,7 +64,7 @@ export type AdherenceActionPoint = {
   manualDetails?: { assetAvailable: boolean; deadline: string | null; reason: string; action: string; continuity: string };
 };
 
-// Categoria = um ativo de gestão. Reúne os action points que o mantêm vivo.
+// Categoria = um ativo de gestão. Reúne as rotinas que o mantêm vivo.
 export type AdherenceCategory = {
   id: string;
   name: string;
@@ -163,7 +163,7 @@ export function checkInAgeHours(label: string): number | null {
   return null;
 }
 
-// Aderência de um action point periódico no ciclo (0 a 1); null quando não mede.
+// Aderência de uma rotina periódica no ciclo (0 a 1); null quando não mede.
 export function cycleRatio(ap: AdherenceActionPoint): number | null {
   if (ap.actualCounts) return ap.actualCounts.eligible ? ap.actualCounts.reported / ap.actualCounts.eligible : null;
   if (ap.health === "aguardando" || ap.health === "parado") return null;
@@ -171,7 +171,7 @@ export function cycleRatio(ap: AdherenceActionPoint): number | null {
   return Math.min(1, Math.max(0, (ap.cycleDone ?? 0) / ap.cycleTotal));
 }
 
-// Média simples, em %, dos action points que medem; null quando nenhum mede.
+// Média simples, em %, das rotinas que medem; null quando nenhum mede.
 export function averageAdherence(actionPoints: AdherenceActionPoint[]): number | null {
   if (actionPoints.some(point => point.actualCounts)) {
     const counts = actionPoints.reduce((sum, point) => ({ eligible: sum.eligible + (point.actualCounts?.eligible ?? 0), reported: sum.reported + (point.actualCounts?.reported ?? 0) }), { eligible: 0, reported: 0 });

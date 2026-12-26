@@ -6,7 +6,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { routineOrganizationId } from "@/lib/data/admin-adherence-data-source";
 
 export class AdminCompanyActionPointError extends Error {
-  constructor(message: string, readonly status: 400 | 404 | 409 | 500 = 400) { super(message); }
+  constructor(message: string, readonly status: 400 | 403 | 404 | 409 | 500 = 400) { super(message); }
 }
 
 async function company(organizationId: string) {
@@ -24,10 +24,10 @@ export async function getAdminCompanyActionPoints(companyId: string): Promise<{ 
     db.schema("app_private").from("admin_company_action_points").select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }),
     db.from("management_assets").select("id,title,current_published_version_id,status,archived_at").eq("organization_id", organizationId),
     getSlackBotTokenForOrganization(organizationId),
-    db.schema("app_private").from("manual_action_point_followups").select("id,action_point_id,status,created_at").eq("organization_id", organizationId).order("created_at", { ascending: false }),
+    db.schema("app_private").from("manual_action_point_followups").select("id,action_point_id,status,created_at").eq("organization_id", organizationId).order("created_at", { ascending: false }).order("id", { ascending: false }),
     db.schema("app_private").from("manual_action_point_reports").select("followup_id,status,summary,evidence,registered_at,confirmed_at").eq("organization_id", organizationId).order("registered_at", { ascending: false }),
   ]);
-  if (points.error || assetsResult.error || followups.error || reports.error) throw new AdminCompanyActionPointError("Não foi possível carregar os action points.", 500);
+  if (points.error || assetsResult.error || followups.error || reports.error) throw new AdminCompanyActionPointError("Não foi possível carregar as rotinas.", 500);
   const assets = (assetsResult.data ?? []).filter(asset => asset.current_published_version_id && asset.status === "publicado" && !asset.archived_at);
   const allAssets = new Map((assetsResult.data ?? []).map(asset => [asset.id, asset.title]));
   const leaders = installation ? await listSlackWorkspaceUsers(installation.botToken, true).catch(() => []) : [];
@@ -82,13 +82,13 @@ export async function saveAdminCompanyActionPoint(companyId: string, actorId: st
   };
   if (input.expectedUpdatedAt) {
     const { data, error } = await db.schema("app_private").from("admin_company_action_points")
-      .update({ ...values, updated_at: new Date().toISOString() }).eq("id", input.id).eq("organization_id", organizationId).eq("updated_at", input.expectedUpdatedAt).select("id").maybeSingle();
-    if (error) throw new AdminCompanyActionPointError("Não foi possível salvar o action point.", 500);
-    if (!data) throw new AdminCompanyActionPointError("O action point mudou. Recarregue antes de salvar novamente.", 409);
+      .update({ ...values, updated_at: new Date(Math.max(Date.now(), Date.parse(input.expectedUpdatedAt) + 1)).toISOString() }).eq("id", input.id).eq("organization_id", organizationId).eq("updated_at", input.expectedUpdatedAt).select("id").maybeSingle();
+    if (error) throw new AdminCompanyActionPointError("Não foi possível salvar a rotina.", 500);
+    if (!data) throw new AdminCompanyActionPointError("A rotina mudou. Recarregue antes de salvar novamente.", 409);
   } else {
     const { error } = await db.schema("app_private").from("admin_company_action_points").insert({ id: input.id, organization_id: organizationId, created_by: actorId, ...values });
-    if (error?.code === "23505") throw new AdminCompanyActionPointError("O action point já foi salvo. Recarregue a página.", 409);
-    if (error) throw new AdminCompanyActionPointError("Não foi possível salvar o action point.", 500);
+    if (error?.code === "23505") throw new AdminCompanyActionPointError("A rotina já foi salva. Recarregue a página.", 409);
+    if (error) throw new AdminCompanyActionPointError("Não foi possível salvar a rotina.", 500);
   }
   return { id: input.id };
 }

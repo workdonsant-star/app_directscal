@@ -32,3 +32,18 @@ SpecialistContactCard aceita compact opcional para a demo: nome, cargo e link te
 
 
 C1: o acesso a Action Points também aparece nas larguras compactas e conserva o ID da coleta, assim como no desktop.
+
+
+Textos visíveis de origem e metodologia usam CloudScal como nome do sistema. O identificador interno OmdxReportView e as rotas de download permanecem por compatibilidade.
+
+## Relatório gerencial
+
+/operacoes/relatorio usa GET e PUT /api/operations/digest. management_digest restringe o corte individual ao dono. Separar fatos, relatos confirmados e hipóteses sem expor conversas. Ver mintlify/relatorios.mdx e testes project-contacts.
+
+ManagementDigest também é exibido em /evolucao?secao=resumos. embedded conserva os controles sem repetir a capa.
+
+DigestRelease consulta POST /api/operations/digest por destinatário, dia ou mês e fuso. Remonte Version ao mudar o recorte para descartar respostas antigas. MonthlyReader confirma o acesso na abertura. Nunca enviar a simulação ao destinatário.
+
+MonthlyReader oculta o resumo mensal completo quando a simulação está revogada. Preserve a leitura do relatório individual.
+
+MonthlyReader sempre apresenta o período no MonthlyHeader compartilhado. Somente a leitura autorizada mostra a prévia. Na revogação, esconda o botão e o conteúdo mensal e preserve o relatório individual na aba Resumos.

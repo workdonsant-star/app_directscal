@@ -13,7 +13,9 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
-import { SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
+import { SymbachLogo } from "@/components/symbach-logo";
+import { cn } from "@/lib/utils";
 
 type AppTopbarProps = {
   breadcrumb?: { label: string; href?: string }[];
@@ -23,18 +25,24 @@ type AppTopbarProps = {
 export function AppTopbar({ breadcrumb = [], actions }: AppTopbarProps) {
   const runtime = useAppRuntime();
   const hasBreadcrumb = breadcrumb.length > 1;
+  const { isMobile, open, openMobile } = useSidebar();
+  const menuOpen = isMobile ? openMobile : open;
+  const menuLabel = isMobile
+    ? (menuOpen ? "Fechar navegação" : "Abrir navegação")
+    : (menuOpen ? "Recolher navegação" : "Expandir navegação");
   return (
     <header
       data-slot="app-topbar"
-      className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 bg-background"
+      className={cn("sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background", runtime.sidebarRail && "md:h-20")}
     >
       <div className="flex h-full min-w-0 flex-1 items-center gap-4 px-6 lg:px-10">
         <div className="flex min-w-0 items-center gap-2">
-          <SidebarTrigger className="-ml-1 self-center xl:hidden md:group-has-data-[collapsible=icon]/sidebar-wrapper:hidden" />
+          <SidebarTrigger aria-label={menuLabel} aria-expanded={menuOpen} className={cn("-ml-1 self-center", runtime.sidebarRail && "md:hidden")} />
+          {!hasBreadcrumb && <span className="md:hidden"><SymbachLogo /></span>}
           {hasBreadcrumb ? (
             <Separator
               orientation="vertical"
-              className="mr-2 self-center data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center"
+              className={cn("mr-2 self-center data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center", runtime.sidebarRail && "md:hidden")}
             />
           ) : null}
 
@@ -74,14 +82,13 @@ export function AppTopbar({ breadcrumb = [], actions }: AppTopbarProps) {
         </div>
 
         <div className="ml-auto flex min-w-0 items-center justify-end gap-2">
+          {runtime.utilities}
           <div
             data-slot="app-topbar-actions"
-            className="flex min-w-0 items-center justify-end gap-2"
+            className="flex min-w-0 items-center justify-end gap-2 empty:hidden"
           >
             {actions}
           </div>
-
-          {runtime.utilities}
         </div>
       </div>
     </header>

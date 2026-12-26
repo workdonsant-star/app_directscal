@@ -1,0 +1,63 @@
+---
+title: "API de metodologia"
+description: "Catálogo privado e versões imutáveis dos modelos internos."
+---
+
+Implementação local de [Modelos internos](/metodologia). As operações exigem sessão Auth.js definitiva de superadmin global. A RPC privada method_catalog revalida o vínculo. Respostas JSON sem cache. Não há parâmetros de URL. Os contratos estão em `src/lib/contracts/method-catalog.ts` e `rich-text.ts`.
+
+## GET /api/admin/methods
+
+Retorna 200 com o catálogo, ordenado por edição recente. Exemplo vazio `{"items":[],"selected":null}`. Cada item tem id, revision, editedAt, editedBy, draft opcionalmente nulo e versions em ordem decrescente. Versões contêm version, document, publishedAt e publishedBy. A leitura não modifica registros. A página usa a mesma camada de dados no servidor.
+
+## POST /api/admin/methods
+
+Corpo JSON de methodCommand. O servidor identifica o ator e retorna o catálogo com selected apontando para o UUID alterado. O documento requer título de até 160 caracteres, categoria de até 100, formato sop, playbook, governanca ou raci e texto estruturado não vazio com até 500000 caracteres serializados.
+
+Criação em rascunho, com revisão inicial 1 e resposta 201.
+
+```json
+{"action":"create","document":{"title":"Roteiro","category":"Comunicação","type":"sop","content":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Conferir a entrega."}]}]}}}
+```
+
+Atualização do rascunho, com resposta 200 e incremento de revisão.
+
+```json
+{"action":"save","id":"00000000-0000-4000-8000-000000000001","revision":1,"document":{"title":"Roteiro","category":"Comunicação","type":"sop","content":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Conferir o prazo."}]}]}}}
+```
+
+Publicação do rascunho salvo, com resposta 200. Incrementa a revisão, grava a próxima versão e limpa o rascunho em uma transação.
+
+```json
+{"action":"publish","id":"00000000-0000-4000-8000-000000000001","revision":2}
+```
+
+## Falhas e persistência
+
+Falhas retornam message. Ambas as operações admitem 401 sem sessão, 403 sem acesso e 503 indisponível. A escrita também retorna 400 para corpo inválido, 404 modelo ausente, 409 revisão divergente ou ausência de rascunho e 415 tipo de mídia incompatível.
+
+A migração `20261223195000_method_catalog.sql` separa method_frameworks de method_versions no schema app_private. method_uses referencia a versão por chave estrangeira composta e mantém uma referência por empresa e recomendação. A credencial de serviço não pode alterar versões publicadas. Não há indexação na base de ativos do cliente. Os testes estão em method-catalog.test.ts e method-catalog.spec.ts.
+
+## Rascunhos vinculados
+
+Implementação local com PostgreSQL. Aplique 20261223201000 após o catálogo, a área de Processos e as migrações editoriais. Sessão definitiva de superadmin global e vínculo revalidado no banco. Respostas privadas sem cache. Contrato em `src/lib/contracts/editorial-generation.ts`.
+
+- `GET /api/admin/methods/drafts` sem parâmetros lista as intervenções compartilhadas. Exemplo de resposta sem intervenções disponíveis é `[]`. Cada item inclui id, organizationId, company, diagnosisId, proposal, reference e asset, nulo até a geração. O documento inclui a versão do modelo, conteúdo inicial e atual, responsável, status, duração SQL em ms e totais informados da revisão.
+- `POST /api/admin/methods/drafts` recebe JSON para uma intervenção e retorna a lista com a linha atualizada. A interface executa uma transação por documento. O mesmo vínculo é idempotente, outra versão conflita. Limites de geração de 80 caracteres na categoria e 1.999 blocos no modelo. A publicação permanece no editor.
+
+```json
+{"action":"generate","organizationId":"00000000-0000-4000-8000-000000000001","id":"00000000-0000-4000-8000-000000000002","frameworkId":"00000000-0000-4000-8000-000000000003","version":1}
+```
+
+```json
+{"action":"review","organizationId":"00000000-0000-4000-8000-000000000001","id":"00000000-0000-4000-8000-000000000002","assetId":"00000000-0000-4000-8000-000000000004","updatedAt":"2026-12-01T13:30:00Z","minutes":8,"corrections":1}
+```
+
+`reject` usa o mesmo corpo de review e arquiva o rascunho na mesma transação. Sucesso 200, erros com message e 400 por dados inválidos, 401 sem sessão, 403 sem permissão, 404 por intervenção ou modelo inexistente, 409 por conflito ou rejeição após publicação, 415 por mídia e 503 por indisponibilidade. Testes method-catalog e process-workspace cobrem o transporte local, a publicação pela RPC e a ausência de indexação de rascunhos.
+
+No cliente, **Atualizar intervenções** aguarda a hidratação para disparar a primeira consulta de rascunhos. O contrato de GET /api/admin/methods/drafts permanece igual.
+
+## Demonstração local
+
+A apresentação reutiliza MethodLibrary com gravação local por updateDemoPublication. changeDemoMethods valida methodCommand e methodCatalog e mantém o rascunho, a revisão e as publicações em adminMethods. Uma revisão antiga é recusada sem limpar o texto do editor. O perfil de superadmin da apresentação é simulado por aba e o catálogo fica no armazenamento local do navegador. A separação visual não protege dados confidenciais.
+
+Na apresentação, AppRuntime intercepta GET e POST de `/api/admin/methods/drafts` com o acesso local a Modelos internos e fora da prévia de pessoa. O adaptador demo-editorial valida editorialCommand e editorialRows. Sob updateDemoPublication, a mesma intervenção com o mesmo modelo e versão mantém o ID do ativo. Outra versão gera conflito. A comparação preserva o original e lê o conteúdo atual do editor. A rejeição confere a data de alteração e arquiva apenas um rascunho sem publicação. Nenhuma ação do catálogo da demo consulta a API administrativa. As operações HTTP e os contratos do painel permanecem iguais. Para testar, execute `npm run test:sprint -- --core-operations --grep="modelos internos"` em banco descartável.

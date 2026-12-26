@@ -95,7 +95,7 @@ function List({ node, id, callouts }: { node: RichTextList; id: string; callouts
     <ListTag
       start={ordered ? node.attrs?.start : undefined}
       className={cn(
-        "space-y-2 pl-5",
+        "space-y-1.5 pl-5",
         ordered
           ? "list-decimal marker:font-mono marker:text-xs marker:text-foreground"
           : "list-disc marker:text-foreground",
@@ -143,7 +143,7 @@ function Block({
       return block.attrs.level === 2 ? (
         <h2
           id={headingId}
-          className="scroll-mt-24 border-t pt-8 font-doc-heading text-doc-h2 text-foreground first:border-t-0 first:pt-0"
+          className="scroll-mt-24 pt-3 font-doc-heading text-doc-h2 text-foreground first:pt-0"
         >
           {renderInline(block.content, id)}
         </h2>
@@ -262,7 +262,7 @@ export function RichTextView({
   return (
     <div
       className={cn(
-        "space-y-5 font-doc text-doc-body text-muted-foreground",
+        "space-y-3 font-doc text-doc-body leading-6 text-muted-foreground",
         className,
       )}
     >

@@ -8,7 +8,7 @@ Os cinco geradores em `/demo/admin/geradores/[tipo]` reutilizam os mesmos briefi
 
 Layout público com dados fictícios e os mesmos componentes do app autenticado. A base visual foi conferida com o commit 7a4854a, implantado no produto durante esta correção. Mudanças no produto devem ser reaproveitadas nos componentes, sem recriar navegação ou telas.
 
-O shell de demonstração também usa o frame Figma `318:2`: topbar e conteúdo ficam na mesma superfície arredondada, com fundo `bg-background`. O recuo externo preserva a sidebar visível no desktop e vira 12px no mobile; rotas públicas do respondente continuam fora desse shell.
+A demo inteira usa o shell Symbach compartilhado nas rotas de cliente e superadmin. As rotas públicas usam a marca com suas superfícies próprias.
 
 `demo-portraits.css` ancora no topo o recorte circular dos cinco retratos verticais locais para manter o rosto visível. O seletor fica restrito a `/demo/avatars/` e funciona também no namespace `/demo-static/demo/avatars/` do pacote isolado.
 
@@ -43,3 +43,7 @@ Action Points usa ActionPointsDownload nas actions da AppTopbar, com o diagnosti
 Na aba administrativa Action points da Vertex, `Configurar agente` abre a proposta de plano, revisão e ativação iniciais e os ciclos simulados locais. A aprovação acontece uma vez; não existe revisão por ciclo. A simulação não chama IA, Slack ou APIs e não atualiza indicadores operacionais.
 
 A empresa fictícia abre /demo/admin/empresas/demo-vertex/criacao-dos-ativos, seu editor /[assetId], /perguntas e /rotinas. /demo/admin/entregas/[id] resolve Dados por padrão e permite dados, relatorio, action-points, ativos (lista/editor/perguntas) e publicar. /demo/admin/guia reutiliza o guia de operação com URLs adaptadas. O catch-all não redireciona esses destinos para a biblioteca ou os relatórios do cliente.
+
+## Visão geral Symbach
+
+A raiz `/demo` renderiza o mesmo `OperationsOverview` do app autenticado, com `demoBoard` e `buildDemoUsage()`. A navegação usa os mesmos grupos e ações do app com URLs traduzidas pelo runtime. O título da home é Symbach — Vertex Logistics. A sidebar aplica a mesma largura aos ícones e ao espaço reservado no Safari quando recolhida.

@@ -1,3 +1,4 @@
+import { slugifyHeading } from "@/lib/data/rich-text";
 import type { ManagementAssetType } from "@/lib/contracts";
 
 const libraryPathByType: Record<ManagementAssetType, string> = {
@@ -13,4 +14,10 @@ export function getManagementAssetLibraryHref(type: ManagementAssetType) {
 
 export function getManagementAssetHref(type: ManagementAssetType, id: string) {
   return `${libraryPathByType[type]}/${id}`;
+}
+
+export function getManagementAssetCitationHref(type: ManagementAssetType, id: string, title: string, section: string) {
+  const href = getManagementAssetHref(type, id) ?? "/ativos-de-gestao";
+  const heading = section.split(" › ").at(-1);
+  return !heading || heading === title ? href : `${href}#${slugifyHeading(heading)}`;
 }

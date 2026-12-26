@@ -1,0 +1,40 @@
+---
+title: "Agente de consulta"
+description: "Fontes autorizadas, comportamento das respostas e verificação no app e no Slack."
+---
+
+**Estado** · Implementado no repositório. O canal Slack depende da conexão da empresa.
+
+## Objetivo
+
+Responder dúvidas operacionais com base em SOPs, playbooks e orientações de governança publicadas para a empresa. Veja como o conteúdo entra em vigor em [Ativos de gestão](/ativos-de-gestao).
+
+## Entradas e saídas
+
+A consulta começa com uma pergunta no app ou em uma interação autorizada no Slack. Durante a leitura de um ativo, o botão circular Consultar agente abre a conversa dentro da página, com o título do ativo como contexto da pergunta. Uma resposta fundamentada inclui referências ao documento, à seção e à versão. Quando a base disponível é insuficiente, o agente informa que faltam fontes. Falhas técnicas aparecem como erros de consulta.
+
+## Regras e permissões
+
+- A consulta respeita o contexto da empresa e usa as versões publicadas vigentes.
+- O histórico no app é próprio da pessoa autenticada.
+- No app, a pessoa pode avaliar a resposta como útil ou não útil. A operação pode usar as lacunas registradas para corrigir a orientação publicada.
+- O escopo desta capacidade é consulta. A coordenação de projetos e as alterações em ferramentas externas têm especificação e validação próprias.
+
+## Critérios de aceite
+
+- Uma pergunta com orientação publicada recupera uma fonte da empresa e identifica a versão.
+- Uma mudança disponível apenas em rascunho fica fora da resposta.
+- Uma pergunta sem orientação suficiente recebe uma indicação explícita de falta de fonte.
+- Uma pessoa com acesso ao histórico só consegue consultar as próprias conversas.
+
+Consulte a [Implementação do agente de consulta](/implementacao-agente) para localizar os pontos de entrada.
+
+Os demais agentes e suas responsabilidades operacionais estão no [catálogo de agentes do Symbach](/agentes).
+
+## Histórico e avaliação no Assistente
+
+Em **Histórico de consultas**, abra uma pergunta para rever a resposta. A referência identifica a seção e a versão consultadas. O link abre a publicação vigente na seção citada, quando o título da seção continua disponível. Se ela foi renomeada ou removida, confira a versão indicada e localize a orientação no documento atual. As consultas mais recentes aparecem primeiro, em páginas de 25.
+
+Ao avaliar uma resposta, aguarde a confirmação antes de escolher outra opção. Se a atualização for recusada pelo banco, o voto anterior permanece e é possível tentar novamente. Cada pessoa avalia apenas as próprias respostas no canal da consulta. Acesso provisório de campanha ou convite não permite perguntar nem avaliar.
+
+Na [demonstração](/implementacao-agente#historico-na-demonstracao), a busca é local e exibe um trecho da biblioteca publicada. O navegador conserva até 50 consultas e suas avaliações. O histórico é filtrado pela pessoa simulada. Reiniciar a apresentação descarta os registros. Documentos retirados da biblioteca deixam de aparecer como links. A resposta anterior permanece no histórico.

@@ -2,6 +2,10 @@
 
 Link principal: https://app.directscal.com/demo. Origem independente: https://directscal-demo.vercel.app/demo. Projeto Vercel dedicado directscal-demo. Dados fictícios da Vertex Logistics, estado local reiniciável e nenhuma credencial operacional.
 
+## Publicação de 06/11/2026
+
+O pacote isolado foi regenerado do commit `12da188` do app e publicado no repositório `demo_directscal` como commit `500adb5`. O deployment Vercel `dpl_6MRDgAWF9dJnakuLWag6Cnv8RZd5` ficou READY em produção. O pacote passou em 22 testes unitários, TypeScript e build; lint sem erros, com um aviso preexistente em Especialistas. `app.directscal.com/demo` e `/demo/admin/geradores/contratos` responderam HTTP 200; a segunda rota exibiu o formulário do gerador. O manifesto marcou `dirty: true` porque o script de distribuição foi corrigido localmente para copiar dependências importadas apenas pelo teste. Isso não representa aceite humano nem homologação de serviços operacionais.
+
 ## Fidelidade ao produto
 
 Atualização local em 05/11/2026: a sidebar compartilhada da visão administrativa também mostra os cinco geradores do app, e `/demo/admin/geradores/[tipo]` abre os mesmos briefings locais. A aba Action points da Vertex usa o workspace e o formulário atuais, incluindo ações publicadas em entregas, dias da semana e horário de Brasília em passos de cinco minutos. O botão de teste é rotulado como simulação e não chama Slack; a programação fica apenas no navegador, sem cron. `/demo/admin/perfil` reutiliza o formulário de nome e foto do superadmin com identidade fictícia local. Chromium headless confirmou o formulário e a seção de ações publicadas em claro e escuro a 1440px, o gerador em 375px sem overflow horizontal e o marcador após simular um envio. Ainda não foram publicados.
@@ -40,7 +44,7 @@ A sidebar conserva os ícones, grupos, perfil, pastas e seis dimensões do produ
 
 O provider AppRuntime altera apenas URLs, fonte de requisições e saída. Componentes sem provider continuam com os caminhos e fetch operacionais. O adapter local tem lista fechada; não repassa chamadas desconhecidas. Não há banco, e-mail, OAuth, modelo de IA ou mensagens reais do Slack.
 
-Estado em directscal:presentation:v1, no navegador. Recarregar preserva; reiniciar restaura o cenário e remove apenas os marcadores de resposta dos tokens fictícios enviados. Coletas históricas permanecem fixas; respostas da coleta aberta não alteram relatórios encerrados. Downloads dos ativos exportam o catálogo inicial; edições locais podem ser apresentadas na leitura, sem substituir a fixture do arquivo.
+O estado usa a chave histórica `directscal:presentation:v1` em cada navegador. Ao abrir a demo, a versão interna passa de 1 para 2 sem reiniciar. A migração ativa a regra de VSL quando ausente ou igual ao exemplo original e mantém regras personalizadas. Dados de versões desconhecidas permanecem no armazenamento e as alterações ficam só na aba. Recarregar preserva; reiniciar restaura o cenário e remove apenas os marcadores de resposta dos tokens fictícios enviados. Coletas históricas permanecem fixas; respostas da coleta aberta não alteram relatórios encerrados. Downloads dos ativos exportam o catálogo inicial; edições locais podem ser apresentadas na leitura, sem substituir a fixture do arquivo.
 
 Esta demo cobre as interfaces fictícias de cliente e superadmin. Não comprova homologação dos serviços operacionais nem oferece a administração global real.
 

@@ -158,7 +158,7 @@ export function buildGanttWorkspaceDataFromDelivery({
       ? [
           {
             id: "action_points",
-            title: "Action points",
+            title: "Rotinas",
             owner: "Operação",
             blocker: "Ações selecionadas pela Directscal para a entrega",
             status: "andamento",

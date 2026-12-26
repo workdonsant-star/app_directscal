@@ -52,7 +52,7 @@ function ProgressSource({ progress }: { progress: AnalyticsVerdictProgress }) {
   if (progress.status === "sem_base") {
     return (
       <p className="text-sm text-muted-foreground">
-        O progresso pelas ações aparece quando houver action points em andamento e ativos publicados.
+        O progresso pelas ações aparece quando houver rotinas em andamento e ativos publicados.
       </p>
     );
   }

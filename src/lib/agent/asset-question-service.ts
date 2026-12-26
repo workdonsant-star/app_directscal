@@ -39,9 +39,9 @@ export async function searchPublishedAssetChunks(
       queryEmbedding = toPgVector(embedding.vectors[0]);
       queryEmbeddingModel = embedding.modelKey;
     }
-  } catch (error) {
+  } catch {
     // Sem embedding da pergunta, a busca textual continua funcionando.
-    console.error("[asset-agent] query embedding failed", error);
+    console.error("[asset-agent] query embedding failed");
   }
 
   const supabase = createSupabaseAdminClient();
@@ -115,7 +115,7 @@ async function recordAudit(input: {
 
   if (error) {
     // A resposta ainda chega à pessoa; a falha fica visível nos logs.
-    console.error("[asset-agent] audit insert failed", error);
+    console.error("[asset-agent] audit insert failed");
     return null;
   }
 
@@ -175,8 +175,8 @@ export async function answerAssetQuestion(input: {
             buildRetrievalQuery(question, history),
           );
     }
-  } catch (error) {
-    console.error("[asset-agent] answer failed", error);
+  } catch {
+    console.error("[asset-agent] answer failed");
     failed = true;
     resolved = {
       status: "insufficient_evidence",
@@ -229,49 +229,47 @@ export async function recordAssetAnswerFeedback(input: {
   userId?: string | null;
   externalUserId?: string | null;
 }) {
+  if (Boolean(input.userId) === Boolean(input.externalUserId)) return false;
+  const identity = input.userId
+    ? { column: "user_id" as const, value: input.userId, channel: "app" }
+    : { column: "external_user_id" as const, value: input.externalUserId!, channel: "slack" };
   const supabase = createSupabaseAdminClient();
   const { data: audit, error: auditError } = await supabase
     .from("asset_question_audits")
-    .select("id,organization_id,user_id,external_user_id")
+    .select("id")
     .eq("id", input.auditId)
     .eq("organization_id", input.organizationId)
+    .eq("channel", identity.channel)
+    .eq(identity.column, identity.value)
     .maybeSingle();
 
-  if (auditError) throw auditError;
+  if (auditError) throw new Error("Não foi possível consultar a resposta.");
+  if (!audit) return false;
 
-  const ownsAudit =
-    audit &&
-    ((input.userId && audit.user_id === input.userId) ||
-      (input.externalUserId &&
-        audit.external_user_id === input.externalUserId));
+  const changes = { value: input.value, comment: input.comment?.trim() || null };
+  const updateExisting = async () => {
+    const { data, error } = await supabase
+      .from("asset_answer_feedback")
+      .update(changes)
+      .eq("organization_id", input.organizationId)
+      .eq("question_audit_id", audit.id)
+      .eq(identity.column, identity.value)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error("Não foi possível atualizar a avaliação.");
+    return Boolean(data);
+  };
 
-  if (!ownsAudit) return false;
-
-  const identity = input.userId
-    ? { column: "user_id" as const, value: input.userId }
-    : {
-        column: "external_user_id" as const,
-        value: input.externalUserId ?? "",
-      };
-
-  const { error: deleteError } = await supabase
-    .from("asset_answer_feedback")
-    .delete()
-    .eq("question_audit_id", input.auditId)
-    .eq(identity.column, identity.value);
-
-  if (deleteError) throw deleteError;
-
+  if (await updateExisting()) return true;
   const { error } = await supabase.from("asset_answer_feedback").insert({
-    question_audit_id: input.auditId,
+    question_audit_id: audit.id,
     organization_id: input.organizationId,
-    user_id: input.userId ?? null,
-    external_user_id: input.userId ? null : (input.externalUserId ?? null),
-    value: input.value,
-    comment: input.comment?.trim() || null,
+    user_id: input.userId || null,
+    external_user_id: input.externalUserId || null,
+    ...changes,
   });
 
-  if (error) throw error;
-
-  return true;
+  // Os índices parciais separam as identidades. Outra aba pode ter inserido o primeiro voto.
+  if (!error || (error.code === "23505" && await updateExisting())) return true;
+  throw new Error("Não foi possível salvar a avaliação.");
 }

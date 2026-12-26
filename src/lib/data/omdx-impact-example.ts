@@ -2,9 +2,9 @@
 // Determinístico, sem Math.random e sem leitura de dados reais.
 //
 // Partem das notas reais da coleta e acrescentam o que ainda não existe no
-// backend: o vínculo alavanca ↔ ativo, a execução dos action points e a nota
+// backend: o vínculo alavanca ↔ ativo, a execução das rotinas e a nota
 // estimada pelo agente entre coletas, a partir das conversas no Slack. A
-// execução reaproveita a demonstração da página Action Points para que as duas
+// execução reaproveita a demonstração da página Rotinas para que as duas
 // telas contem a mesma história. Ver docs/analytics-impacto.md.
 
 import {
@@ -68,9 +68,9 @@ export type OmdxImpactExample = {
   estimateByDimension: Map<string, number>;
   estimateByQuestion: Map<string, number>;
   general: { estimate: number; confidence: ImpactConfidence } | null;
-  // Action points da demonstração: em dia (saúde consistente) sobre o total.
+  // Rotinas da demonstração: em dia (saúde consistente) sobre o total.
   actionPoints: { onTrack: number; total: number };
-  // Avanço plotado da maturidade geral pelos action points, antes de ponderar a adoção.
+  // Avanço plotado da maturidade geral pelas rotinas, antes de ponderar a adoção.
   actionProgress: number;
   treatedDelta: number | null;
   untreatedDelta: number;
@@ -82,7 +82,7 @@ const UNTREATED_DELTA = 0.1;
 
 const ACTION_PROGRESS = 0.3;
 
-// Ativo de gestão que sustenta cada dimensão, pelos ids da demonstração de Action Points.
+// Ativo de gestão que sustenta cada dimensão, pelos ids da demonstração de Rotinas.
 const assetByDimension: Record<string, string> = {
   Comunicação: "ativo-rotina-comunicacao",
   Processos: "ativo-sops",
@@ -118,7 +118,7 @@ function average(values: number[]) {
     : values.reduce((total, value) => total + value, 0) / values.length;
 }
 
-// Execução em % pela saúde de cada action point: consistente conta inteiro,
+// Execução em % pela saúde de cada rotina: consistente conta inteiro,
 // atenção conta parcial e os parados quase nada.
 const executionWeight: Record<AdherenceHealth, number> = {
   consistente: 100,
@@ -170,7 +170,7 @@ export function buildOmdxImpactExample(
       dimension: dimension.dimension,
       shortDimension: dimension.shortDimension,
       score: dimension.maturity,
-      // Sem uso plotado, a alavanca só tem action points: o ativo ainda não foi publicado.
+      // Sem uso plotado, a alavanca só tem rotinas: o ativo ainda não foi publicado.
       assetName:
         plotted.assetUsage === null
           ? "Sem ativo publicado"
@@ -282,7 +282,7 @@ export function buildOmdxImpactExample(
     trend,
     milestones: [
       { label: "SOP publicado", position: 1.5 },
-      { label: "Action point concluído", position: 2.6 },
+      { label: "Rotina concluída", position: 2.6 },
     ],
   };
 }

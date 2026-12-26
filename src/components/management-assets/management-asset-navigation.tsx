@@ -1,14 +1,11 @@
 "use client";
 
-import { useRef, useState, type PointerEvent } from "react";
-import Link from "next/link";
+import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 
-import { IntentPrefetchLink } from "@/components/intent-prefetch-link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useAppRuntime } from "@/components/app-runtime";
-import { Icon, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2, X, type IconNode } from "lucide-react";
-import catalog from "@/lib/lucide-icon-catalog.json";
-import { lucideIconNames, resolveAssetIconName } from "@/lib/asset-navigation-icons";
+import { MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,34 +14,23 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { assetNavigationPreferencesSchema, type AssetNavigationPreferences } from "@/lib/contracts/asset-navigation";
 import type { ManagementAssetCategoryFolder } from "@/lib/data/management-asset-categories";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuAction,
-  SidebarMenuButton, SidebarMenuItem,
-} from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 
-const iconNodes = catalog as unknown as Record<string, IconNode>;
 type Preferences = AssetNavigationPreferences;
-const defaults: Record<string, string> = {
-  "gestao de pessoas": "users", governanca: "scale",
-  cultura: "heart-handshake", comunicacao: "message-square-text",
-};
+const allCategories = "__all";
 
-function CatalogIcon({ name, className = "size-4" }: { name: string; className?: string }) {
-  return <Icon iconNode={iconNodes[resolveAssetIconName(name)] ?? iconNodes.folder} className={className} aria-hidden="true" />;
-}
-
-export function ManagementAssetNavigation({ folders, initialPreferences, canManage, onNavigate }: {
+export function ManagementAssetCategoryTabs({ folders, initialPreferences, canManage, activeCategoryKey, children }: {
   folders: ManagementAssetCategoryFolder[];
   initialPreferences: Preferences;
   canManage: boolean;
-  onNavigate: () => void;
+  activeCategoryKey?: string;
+  children: ReactNode;
 }) {
   const runtime = useAppRuntime();
-  const pathname = runtime.pathname(usePathname());
-  const createAnchor = useRef<HTMLButtonElement | null>(null);
+  const activeTab = activeCategoryKey ?? allCategories;
   const [nameEditor, setNameEditor] = useState<{ folder: ManagementAssetCategoryFolder | null } | null>(null);
   const [categoryName, setCategoryName] = useState("");
   const [nameAnchor, setNameAnchor] = useState<HTMLButtonElement | null>(null);
@@ -61,13 +47,8 @@ export function ManagementAssetNavigation({ folders, initialPreferences, canMana
   const [dragOrder, setDragOrder] = useState<string[] | null>(null);
   const suppressClick = useRef(false);
   const [draggedKey, setDraggedKey] = useState<string | null>(null);
-  const dragSession = useRef<{ key: string; startY: number; order: string[]; originalOrder: string[]; rows: { key: string; center: number }[]; scrollArea: HTMLElement | null; initialScroll: number; moved: boolean } | null>(null);
-  const [editingFolder, setEditingFolder] = useState<ManagementAssetCategoryFolder | null>(null);
-  const iconAnchors = useRef(new Map<string, HTMLButtonElement>());
-  const [iconAnchor, setIconAnchor] = useState<HTMLButtonElement | null>(null);
-  const [search, setSearch] = useState("");
-  const [visibleCount, setVisibleCount] = useState(120);
-  const matchingIcons = lucideIconNames.filter(name => name.includes(search.trim().toLowerCase().replace(/\s+/g, "-")));
+  const dragSession = useRef<{ key: string; startX: number; order: string[]; originalOrder: string[]; rows: { key: string; center: number }[]; scrollArea: HTMLElement | null; initialScroll: number; moved: boolean } | null>(null);
+  const optionsButton = useRef<HTMLButtonElement>(null);
   const folderMap = new Map(folders.map(folder => [folder.key, folder]));
   for (const category of preferences.categories ?? []) {
     if (category.deleted) { folderMap.delete(category.key); continue; }
@@ -79,6 +60,7 @@ export function ManagementAssetNavigation({ folders, initialPreferences, canMana
     const second = (dragOrder ?? preferences.order).indexOf(b.key);
     return (first < 0 ? Infinity : first) - (second < 0 ? Infinity : second);
   });
+  const activeFolder = orderedFolders.find(folder => folder.key === activeCategoryKey);
 
   async function save(next: Preferences) {
     if (saving || !canManage) return;
@@ -93,7 +75,6 @@ export function ManagementAssetNavigation({ folders, initialPreferences, canMana
       });
       if (!response.ok) throw new Error("Não foi possível salvar a organização do menu.");
       setPreferences(assetNavigationPreferencesSchema.parse(await response.json()));
-      setEditingFolder(null);
       router.refresh();
     } catch {
       setPreferences(previous);
@@ -118,7 +99,9 @@ export function ManagementAssetNavigation({ folders, initialPreferences, canMana
       if (!response.ok) throw new Error(result.message || "Não foi possível salvar a categoria.");
       setPreferences(previous => ({ ...previous, categories: [...(previous.categories ?? []).filter(item => item.key !== result.key), { key: result.key, title: result.title }] }));
       setNameEditor(null);
-      if (!folder) router.push(runtime.href(`/ativos-de-gestao/categorias/${encodeURIComponent(result.key)}`));
+      if (!folder) {
+        router.push(runtime.href(`/ativos-de-gestao/categorias/${encodeURIComponent(result.key)}`));
+      }
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Não foi possível salvar a categoria.");
@@ -131,7 +114,7 @@ export function ManagementAssetNavigation({ folders, initialPreferences, canMana
     try {
       const response = await runtime.request(`/api/settings/asset-categories?key=${encodeURIComponent(folder.key)}`, { cache: "no-store" });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message || "Não foi possível consultar os documentos.");
+      if (!response.ok || !Number.isSafeInteger(result.count) || result.count < 0) throw new Error(result.message || "Não foi possível consultar os documentos.");
       if (requestId === deleteRequest.current) setDocumentCount(result.count);
     } catch (cause) {
       if (requestId === deleteRequest.current) setError(cause instanceof Error ? cause.message : "Não foi possível consultar os documentos.");
@@ -140,7 +123,7 @@ export function ManagementAssetNavigation({ folders, initialPreferences, canMana
 
   function openDelete(folder: ManagementAssetCategoryFolder) {
     setError(null); setDestination(""); setNewDestinationName("");
-    setDeleteAnchor(iconAnchors.current.get(folder.key) ?? null); setDeletingFolder(folder);
+    setDeleteAnchor(optionsButton.current); setDeletingFolder(folder);
     void loadDocumentCount(folder);
   }
 
@@ -181,35 +164,34 @@ export function ManagementAssetNavigation({ folders, initialPreferences, canMana
     void save({ ...preferences, order });
   }
 
-  function startDrag(event: PointerEvent<HTMLLIElement>, key: string) {
+  function startDrag(event: PointerEvent<HTMLButtonElement>, key: string) {
     if (saving || !canManage || event.button !== 0) return;
-    if ((event.target as HTMLElement).closest("button")) return;
     suppressClick.current = false;
-    const scrollArea = event.currentTarget.closest<HTMLElement>("[data-slot=sidebar-content]");
-    const rows = Array.from(event.currentTarget.closest("ul")?.querySelectorAll<HTMLElement>("[data-asset-category]") ?? [])
-      .map(row => ({ key: row.dataset.assetCategory!, center: row.getBoundingClientRect().top + row.getBoundingClientRect().height / 2 }));
-    dragSession.current = { key, startY: event.clientY, order: orderedFolders.map(folder => folder.key), originalOrder: orderedFolders.map(folder => folder.key), rows, scrollArea, initialScroll: scrollArea?.scrollTop ?? 0, moved: false };
+    const scrollArea = event.currentTarget.closest<HTMLElement>("[data-asset-tab-scroll]");
+    const rows = Array.from(scrollArea?.querySelectorAll<HTMLElement>("[data-asset-category]") ?? [])
+      .map(tab => ({ key: tab.dataset.assetCategory!, center: tab.getBoundingClientRect().left + tab.getBoundingClientRect().width / 2 }));
+    dragSession.current = { key, startX: event.clientX, order: orderedFolders.map(folder => folder.key), originalOrder: orderedFolders.map(folder => folder.key), rows, scrollArea: scrollArea ?? null, initialScroll: scrollArea?.scrollLeft ?? 0, moved: false };
   }
 
-  function drag(event: PointerEvent<HTMLUListElement>) {
+  function drag(event: PointerEvent<HTMLDivElement>) {
     const session = dragSession.current;
     if (!session) return;
-    if (!session.moved && Math.abs(event.clientY - session.startY) < 5) return;
+    if (!session.moved && Math.abs(event.clientX - session.startX) < 5) return;
     if (!session.moved) event.currentTarget.setPointerCapture(event.pointerId);
     session.moved = true;
     suppressClick.current = true;
     event.preventDefault();
     setDraggedKey(session.key);
     const next = session.originalOrder.filter(key => key !== session.key);
-    const position = event.clientY + (session.scrollArea?.scrollTop ?? 0) - session.initialScroll;
+    const position = event.clientX + (session.scrollArea?.scrollLeft ?? 0) - session.initialScroll;
     const index = session.rows.filter(row => row.key !== session.key && position > row.center).length;
     next.splice(index, 0, session.key);
     session.order = next;
     setDragOrder(next);
     if (session.scrollArea) {
       const area = session.scrollArea.getBoundingClientRect();
-      if (event.clientY < area.top + 32) session.scrollArea.scrollTop -= 12;
-      else if (event.clientY > area.bottom - 32) session.scrollArea.scrollTop += 12;
+      if (event.clientX < area.left + 32) session.scrollArea.scrollLeft -= 12;
+      else if (event.clientX > area.right - 32) session.scrollArea.scrollLeft += 12;
     }
   }
 
@@ -226,62 +208,51 @@ export function ManagementAssetNavigation({ folders, initialPreferences, canMana
 
   return (
     <>
-    <SidebarGroup>
-      <SidebarGroupLabel className="group/category-heading relative justify-between text-xs font-normal text-muted-foreground">
-        <Link href={runtime.href("/ativos-de-gestao")} onClick={onNavigate} className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          Ativos de gestão
-        </Link>
-        {canManage ? <Button ref={createAnchor} variant="ghost" size="icon-xs" disabled={saving} aria-label="Criar categoria"
-          className="absolute top-1/2 right-1 size-5 -translate-y-1/2 p-0 [&>svg]:size-4 opacity-0 group-hover/category-heading:opacity-100 group-focus-within/category-heading:opacity-100 focus-visible:opacity-100 [@media(pointer:coarse)]:opacity-100"
-          onClick={() => { setError(null); setCategoryName(""); setNameAnchor(createAnchor.current); setNameEditor({ folder: null }); }}><Plus aria-hidden="true" /></Button> : null}
-      </SidebarGroupLabel>
-      <p id="asset-drag-instructions" className="sr-only">Arraste para mudar a posição. Pelo teclado, use Alt e as setas para cima e para baixo. Escape cancela o arraste.</p>
-      <SidebarMenu className="gap-1" onClickCapture={event => {
-        if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false; }
-      }} onDragStart={event => event.preventDefault()} onPointerMove={drag} onPointerUp={() => finishDrag()}
-        onPointerCancel={() => finishDrag(true)}
-        onLostPointerCapture={() => { if (dragSession.current) finishDrag(true); }}>
-        {orderedFolders.map((folder, index) => {
-          const iconId = preferences.icons[folder.key] ?? defaults[folder.key] ?? "folder";
-          const isActive = pathname === folder.href || pathname.startsWith(`${folder.href}/`);
-          return (
-            <SidebarMenuItem key={folder.key} data-asset-category={folder.key}
-              onPointerDown={event => startDrag(event, folder.key)}
-              onKeyDown={event => {
-                if (event.key === "Escape") finishDrag(true);
-                if (canManage && event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
-                  event.preventDefault(); move(index, event.key === "ArrowUp" ? -1 : 1);
-                }
-              }} className={draggedKey === folder.key ? "rounded-md bg-muted ring-1 ring-foreground/30" : undefined}>
-              <SidebarMenuButton render={<IntentPrefetchLink href={runtime.href(folder.href)} />} tooltip={folder.title} isActive={isActive}
-                aria-current={isActive ? "page" : undefined} onClick={onNavigate} aria-describedby={canManage ? "asset-drag-instructions" : undefined} className={canManage ? "touch-none select-none pr-8 active:cursor-grabbing" : undefined}>
-                <CatalogIcon name={iconId} /><span>{folder.title}</span>
-              </SidebarMenuButton>
-              {canManage ? <DropdownMenu>
-                <DropdownMenuTrigger ref={node => { if (node) iconAnchors.current.set(folder.key, node); else iconAnchors.current.delete(folder.key); }} disabled={saving} aria-label={`Opções de ${folder.title}`} render={<SidebarMenuAction showOnHover />}>
-                  <MoreHorizontal aria-hidden="true" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent side="right" align="start" className="w-52">
-                  <DropdownMenuItem onClick={() => { setError(null); setCategoryName(folder.title); setNameAnchor(iconAnchors.current.get(folder.key) ?? null); setNameEditor({ folder }); }}>
-                    <Pencil aria-hidden="true" />Renomear categoria
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => { setError(null); setSearch(""); setVisibleCount(120); setIconAnchor(iconAnchors.current.get(folder.key) ?? null); setEditingFolder(folder); }}>
-                    <CatalogIcon name={iconId} />Alterar ícone
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => {
-                    const nextIcons = { ...preferences.icons }; delete nextIcons[folder.key];
-                    void save({ ...preferences, icons: nextIcons });
-                  }}><RotateCcw aria-hidden="true" />Restaurar ícone padrão</DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => openDelete(folder)}><Trash2 aria-hidden="true" />Excluir categoria</DropdownMenuItem>
+      <Tabs value={activeTab} onValueChange={value => {
+        if (value === activeTab || saving || suppressClick.current) return;
+        const destination = value === allCategories ? "/ativos-de-gestao" : orderedFolders.find(folder => folder.key === value)?.href;
+        if (destination) router.push(runtime.href(destination));
+      }} className="gap-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <div data-asset-tab-scroll className="min-w-0 flex-1 overflow-x-auto py-1" onClickCapture={event => {
+            if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false; }
+          }} onDragStart={event => event.preventDefault()} onPointerMove={drag} onPointerUp={() => finishDrag()}
+            onPointerCancel={() => finishDrag(true)} onLostPointerCapture={() => { if (dragSession.current) finishDrag(true); }}>
+            {canManage && <p id="asset-drag-instructions" className="sr-only">Arraste para mudar a posição. Pelo teclado, use Alt e as setas para esquerda e direita. Escape cancela o arraste.</p>}
+            <TabsList variant="selector" aria-label="Categorias de ativos" className="justify-start gap-1">
+              <TabsTrigger value={allCategories} disabled={saving} className="px-3 dark:data-active:text-foreground">Todos</TabsTrigger>
+              {orderedFolders.map((folder, index) => (
+                <TabsTrigger key={folder.key} value={folder.key} data-asset-category={folder.key} disabled={saving}
+                  aria-describedby={canManage ? "asset-drag-instructions" : undefined}
+                  onPointerDown={event => startDrag(event, folder.key)}
+                  onKeyDown={event => {
+                    if (event.key === "Escape") finishDrag(true);
+                    if (canManage && event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+                      event.preventDefault(); event.stopPropagation(); move(index, event.key === "ArrowLeft" ? -1 : 1);
+                    }
+                  }} className={cn("px-3 dark:data-active:text-foreground", canManage && "select-none", draggedKey === folder.key && "ring-1 ring-foreground/30")}>
+                  {folder.title}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+          {canManage && (
+            <div className="flex shrink-0 items-center gap-1">
+              {activeFolder && <DropdownMenu>
+                <DropdownMenuTrigger ref={optionsButton} disabled={saving} aria-label={`Opções de ${activeFolder.title}`} title={`Opções de ${activeFolder.title}`} render={<Button variant="ghost" size="icon" className="size-8" />}><MoreHorizontal aria-hidden="true" /></DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuItem onClick={() => { setError(null); setCategoryName(activeFolder.title); setNameAnchor(optionsButton.current); setNameEditor({ folder: activeFolder }); }}><Pencil aria-hidden="true" />Renomear categoria</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => openDelete(activeFolder)}><Trash2 aria-hidden="true" />Excluir categoria</DropdownMenuItem>
                 </DropdownMenuContent>
-              </DropdownMenu> : null}
-            </SidebarMenuItem>
-          );
-        })}
-      </SidebarMenu>
-      {error ? <p role="alert" className="px-2 py-1 text-xs text-destructive">{error}</p> : null}
-    </SidebarGroup>
+              </DropdownMenu>}
+              <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Adicionar categoria" title="Adicionar categoria" disabled={saving}
+                onClick={event => { setError(null); setCategoryName(""); setNameAnchor(event.currentTarget); setNameEditor({ folder: null }); }}><Plus aria-hidden="true" /></Button>
+            </div>
+          )}
+        </div>
+        {error && !nameEditor && !deletingFolder ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+        <TabsContent value={activeTab}>{children}</TabsContent>
+      </Tabs>
     <Popover modal={false} open={deletingFolder !== null} onOpenChange={open => { if (!open && !saving) closeDelete(); }}>
       <PopoverContent anchor={deleteAnchor} aria-label="Excluir categoria" className="w-96">
         <form onSubmit={removeCategory} className="space-y-4">
@@ -289,7 +260,7 @@ export function ManagementAssetNavigation({ folders, initialPreferences, canMana
             <span className="text-sm font-medium">Excluir {deletingFolder?.title}</span>
             <Button type="button" variant="ghost" size="icon-xs" aria-label="Fechar exclusão de categoria" disabled={saving} onClick={closeDelete}><X aria-hidden="true" /></Button>
           </div>
-          {documentCount === null ? <p role="status" className="text-sm text-muted-foreground">Verificando documentos…</p> : documentCount > 0 ? <>
+          {documentCount === null ? !error && <p role="status" className="text-sm text-muted-foreground">Verificando documentos…</p> : documentCount > 0 ? <>
             <p className="text-sm text-muted-foreground">Esta categoria contém {documentCount} {documentCount === 1 ? "documento" : "documentos"}. Escolha outra categoria ou crie uma nova para recebê-los.</p>
             <Select value={destination || null} items={destinationItems} disabled={saving} onValueChange={value => { if (value) setDestination(value); }}>
               <SelectTrigger aria-label="Categoria de destino" className="w-full"><SelectValue placeholder="Escolher categoria de destino" /></SelectTrigger>
@@ -309,52 +280,21 @@ export function ManagementAssetNavigation({ folders, initialPreferences, canMana
       </PopoverContent>
     </Popover>
     <Popover modal={false} open={nameEditor !== null} onOpenChange={open => { if (!open && !saving) setNameEditor(null); }}>
-      <PopoverContent anchor={nameAnchor} aria-label={nameEditor?.folder ? "Renomear categoria" : "Criar categoria"}>
+      <PopoverContent anchor={nameAnchor} aria-label={nameEditor?.folder ? "Renomear categoria" : "Adicionar categoria"} side="bottom" align="end">
         <form onSubmit={saveCategory} className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">{nameEditor?.folder ? "Renomear categoria" : "Nova categoria"}</span>
+            <span className="text-sm font-medium">{nameEditor?.folder ? "Renomear categoria" : "Adicionar categoria"}</span>
             <Button type="button" size="icon-xs" variant="ghost" aria-label="Fechar edição de categoria" disabled={saving} onClick={() => setNameEditor(null)}><X aria-hidden="true" /></Button>
           </div>
-          <label className="sr-only" htmlFor="asset-category-name">Nome da categoria</label>
+          <label className="sr-only" htmlFor="asset-category-name">{nameEditor?.folder ? "Nome da categoria" : "Adicionar categoria"}</label>
           <Input id="asset-category-name" autoFocus required maxLength={80} value={categoryName} disabled={saving}
             placeholder="Nome da categoria" onChange={event => setCategoryName(event.target.value)} />
           {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" disabled={saving} onClick={() => setNameEditor(null)}>Cancelar</Button>
-            <Button type="submit" disabled={saving || !categoryName.trim()}>{saving ? "Salvando…" : nameEditor?.folder ? "Salvar nome" : "Criar categoria"}</Button>
+            <Button type="submit" disabled={saving || !categoryName.trim()}>{saving ? "Salvando…" : nameEditor?.folder ? "Salvar nome" : "Adicionar"}</Button>
           </div>
         </form>
-      </PopoverContent>
-    </Popover>
-    <Popover modal={false} open={editingFolder !== null} onOpenChange={open => { if (!open && !saving) setEditingFolder(null); }}>
-      <PopoverContent anchor={iconAnchor} aria-label="Escolher ícone" className="grid gap-3">
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-medium">Ícones</span>
-          <Button size="icon-xs" variant="ghost" aria-label="Fechar seletor de ícones" disabled={saving} onClick={() => setEditingFolder(null)}><X aria-hidden="true" /></Button>
-        </div>
-        <Input className="focus-visible:border-foreground/40 focus-visible:ring-foreground/20" aria-label="Buscar ícone" placeholder="Buscar ícone" value={search} onChange={event => { setSearch(event.target.value); setVisibleCount(120); }} />
-        <div className="max-h-[min(45svh,300px)] overflow-y-auto p-1" onScroll={event => {
-          const area = event.currentTarget;
-          if (area.scrollHeight - area.scrollTop - area.clientHeight < 80) {
-            setVisibleCount(count => Math.min(count + 120, matchingIcons.length));
-          }
-        }}>
-          <div className="grid grid-cols-8 gap-1" aria-label="Ícones Lucide">
-            {matchingIcons.slice(0, visibleCount).map(name => {
-              const selected = editingFolder && resolveAssetIconName(preferences.icons[editingFolder.key] ?? defaults[editingFolder.key] ?? "folder") === name;
-              return <Button key={name} size="icon" variant="ghost" disabled={saving} aria-label={name} aria-pressed={Boolean(selected)}
-                className={selected ? "bg-muted ring-1 ring-foreground/30" : undefined}
-                onClick={() => {
-                  if (editingFolder) void save({ ...preferences, icons: { ...preferences.icons, [editingFolder.key]: `lucide:${name}` } });
-                }}>
-                <CatalogIcon name={name} className="size-5" />
-              </Button>;
-            })}
-          </div>
-          {matchingIcons.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">Nenhum ícone encontrado.</p> : null}
-        </div>
-
-        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       </PopoverContent>
     </Popover>
     </>

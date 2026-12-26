@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdherenceRule } from "@/lib/contracts/asset-adherence";
-import { currentRoutineOpportunity, localRoutineInstant } from "@/lib/data/routine-calendar";
+import { currentRoutineOpportunity, localRoutineInstant, nextProjectContact } from "@/lib/data/routine-calendar";
 const rule = (cadence: "diaria" | "semanal" | "quinzenal" | "mensal" | "trimestral" | "semestral" | "anual", createdAt = "2026-01-01T12:00:00Z"): Pick<AdherenceRule, "schedule" | "createdAt"> => ({ createdAt, schedule: { kind: "periodica", cadence, timeZone: "America/Sao_Paulo" } });
 describe("calendário de oportunidades explícitas", () => {
   it("considera o dia local, o horário de abertura e o fim de semana", () => {
@@ -30,5 +30,34 @@ describe("calendário de oportunidades explícitas", () => {
   it("resolve fuso por IANA sem fixar o deslocamento UTC", () => {
     expect(localRoutineInstant({ year: 2026, month: 10, day: 20 }, 9, "America/Manaus").toISOString()).toBe("2026-10-20T13:00:00.000Z");
     expect(() => currentRoutineOpportunity(rule("diaria"), new Date("invalid"))).toThrow("Instante inválido");
+  });
+});
+
+describe("próximo contato de projetos em Brasília", () => {
+  it("exclui o dia inteiro de Brasília e preserva os horários seguintes", () => {
+    const routine = { active: true, times: ["16:00", "10:00"], days: [0, 1] };
+    const now = new Date("2030-01-07T13:00Z");
+    expect(nextProjectContact(routine, now)?.toISOString()).toBe("2030-01-07T19:00:00.000Z");
+    expect(nextProjectContact(routine, now, ["2030-01-07"])?.toISOString()).toBe("2030-01-08T13:00:00.000Z");
+    expect(nextProjectContact(routine, now, ["2030-01-07", "2030-01-08", "2030-01-14"])?.toISOString())
+      .toBe("2030-01-15T13:00:00.000Z");
+  });
+  it("ignora 60 domingos excluídos incluindo a virada UTC", () => {
+    const routine = { active: true, times: ["23:30"], days: [6] };
+    const sunday = Date.parse("2026-10-18T00:00Z");
+    const excluded = Array.from({length:60}, (_, i) => new Date(sunday + i * 7 * 86400000).toISOString().slice(0,10));
+    const slot = nextProjectContact(routine, new Date("2026-10-19T02:15Z"), excluded);
+    expect(slot?.getTime()).toBe(Date.parse("2026-10-19T02:30Z") + 60 * 7 * 86400000);
+  });
+  it("considera domingo local mesmo na segunda UTC e preserva a ordem original", () => {
+    const routine = { active: true, times: ["23:50", "23:30"], days: [6] };
+    expect(nextProjectContact(routine, new Date("2026-10-19T02:15Z"))?.toISOString()).toBe("2026-10-19T02:30:00.000Z");
+    expect(routine.times).toEqual(["23:50", "23:30"]);
+  });
+  it("pula o horário já atingido e ignora rotinas inativas", () => {
+    const routine = { active: true, times: ["09:00"], days: [0] };
+    const now = new Date("2026-12-28T12:00Z");
+    expect(nextProjectContact(routine, now)?.toISOString()).toBe("2027-01-04T12:00:00.000Z");
+    expect(nextProjectContact({ ...routine, active: false }, now)).toBeNull();
   });
 });

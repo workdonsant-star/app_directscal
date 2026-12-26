@@ -55,7 +55,7 @@ export function SignUpForm() {
       return;
     }
 
-    router.push("/omdx");
+    router.push("/inicio");
     router.refresh();
   }
 

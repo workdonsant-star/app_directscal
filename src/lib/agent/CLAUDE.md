@@ -48,3 +48,7 @@ A17: instrução de segunda pessoa aplica-se a orientação de execução, não 
 A17 final: hasExplicitResponsibilityGap reconhece ausência explícita de ator com advérbios; teste/reprocessamento v3 confirma mudança apenas em amb-04 dentre cinquenta respostas guardadas. Não trata isso como verificação semântica geral nem nova rodada IA. Bruto v3=43/50; replay=44/50.
 
 `answer-providers.ts` aceita um prompt contextual para a conversa de Action Points sem alterar o prompt padrão de consulta aos ativos.
+
+Avaliações exigem uma identidade por vez, user_id no app ou external_user_id no Slack, e auditoria do canal e empresa correspondentes. Atualizar o voto existente sem exclusão. Se outra aba inserir primeiro, 23505 permite uma atualização com o mesmo filtro. Não expor detalhes de auditoria em erros. A resposta e o histórico usam getManagementAssetCitationHref.
+
+Falhas de busca vetorial, avaliação de repetição e geração de resposta usam mensagens fixas no console. Não encaminhe erros do provedor, perguntas ou trechos.

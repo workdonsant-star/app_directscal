@@ -130,7 +130,7 @@ export function ShareWorkspace({ diagnostic, links }: ShareWorkspaceProps) {
               render={<a href={`/omdx/${diagnostic.id}/action-points`} />}
             >
               <Download className="size-4" />
-              Baixar action points
+              Baixar rotinas
             </Button>
           )}
           {diagnostic.permissions?.canManage && (

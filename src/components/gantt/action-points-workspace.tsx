@@ -53,10 +53,10 @@ const tabs: { value: TabValue; label: string }[] = [
 ];
 
 const emptyMessages: Record<TabValue, string> = {
-  andamento: "Nenhum action point em andamento.",
-  planejados: "Nenhum action point planejado.",
-  concluidos: "Nenhum action point concluído.",
-  todos: "Nenhum action point.",
+  andamento: "Nenhuma rotina em andamento.",
+  planejados: "Nenhuma rotina planejada.",
+  concluidos: "Nenhuma rotina concluída.",
+  todos: "Nenhuma rotina.",
 };
 
 const groupOptions: { value: ActionPointGroupBy; label: string }[] = [
@@ -97,7 +97,7 @@ function GroupRow({
   onToggle: () => void;
 }) {
   const { summary } = group;
-  const count = `${summary.total} ${summary.total === 1 ? "action point" : "action points"}`;
+  const count = `${summary.total} ${summary.total === 1 ? "rotina" : "rotinas"}`;
 
   return (
     <TableRow>
@@ -216,7 +216,7 @@ function ActionPointTree({
   }
 
   return (
-    <Table variant="operational" aria-label="Action points">
+    <Table variant="operational" aria-label="Rotinas">
       <TableHeader>
         <TableRow>
           <TableHead className="w-[34%]">Nome</TableHead>
@@ -291,7 +291,7 @@ export function ActionPointsWorkspace({
     return (
       <div className="flex flex-1 flex-col items-start gap-1">
         <h2 className="text-ui-title">
-          Nenhum action point disponível
+          Nenhuma rotina disponível
         </h2>
         <p className="max-w-[60ch] text-sm text-muted-foreground">
           Eles aparecem aqui quando a Directscal publica a entrega do

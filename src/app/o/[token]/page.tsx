@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { SymbachLogo } from "@/components/symbach-logo";
+
 import { OperationalMemberRegistrationForm } from "@/components/omdx/operational-member-registration-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getOperationalMemberRegistrationWorkspace } from "@/lib/data/operational-onboarding-data-source";
@@ -9,7 +11,7 @@ type OperationalMemberRegistrationPageProps = {
 };
 
 export const metadata = {
-  title: "Cadastro de pessoa — Directscal",
+  title: "Cadastro de pessoa",
 };
 
 export default async function OperationalMemberRegistrationPage({
@@ -40,20 +42,9 @@ export default async function OperationalMemberRegistrationPage({
       <div className="mx-auto flex w-full max-w-lg flex-col gap-6">
         <Link
           href="/"
-          aria-label="Directscal"
           className="inline-flex w-fit rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          <picture>
-            <source
-              srcSet="/directscal-logo-dark.svg"
-              media="(prefers-color-scheme: dark)"
-            />
-            <img
-              src="/directscal-logo-light.svg"
-              alt="Directscal"
-              className="h-5 w-auto"
-            />
-          </picture>
+          <SymbachLogo />
         </Link>
 
         <div className="rounded-lg bg-card px-4 py-3 text-card-foreground">

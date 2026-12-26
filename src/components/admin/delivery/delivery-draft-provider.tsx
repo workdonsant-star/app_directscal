@@ -74,7 +74,7 @@ export function useDeliveryDraft() {
 }
 
 /**
- * Mantém o rascunho da entrega no layout para que relatório, action points e
+ * Mantém o rascunho da entrega no layout para que relatório, rotinas e
  * leituras sobrevivam à navegação entre as etapas.
  */
 export function DeliveryDraftProvider({

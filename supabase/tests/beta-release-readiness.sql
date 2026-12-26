@@ -1,0 +1,87 @@
+-- OMDx com pg_cron. Somente metadados. Presença e privilégios não comprovam a versão do corpo.
+with routines(name) as (
+  values ('get_user_session_version(uuid)'),
+         ('get_user_access_snapshot(uuid)'),
+         ('configure_work_pipeline(uuid,uuid,jsonb)'),
+         ('editing_key(text)'),
+         ('project_contact_context(uuid,uuid,boolean)'),
+         ('project_settings(uuid,uuid,jsonb)'),
+         ('save_agent_provider_connection(uuid,text,text,jsonb,boolean)'),
+         ('schedule_projects()'),
+         ('visible_creative(uuid,uuid,uuid)'),
+         ('work_role(uuid,uuid,uuid)'),
+         ('write_items_before_briefs(uuid,uuid,jsonb)'),
+         ('write_items_before_position(uuid,uuid,jsonb)'),
+         ('initiative_projects(uuid,uuid,jsonb)'),
+         ('agent_profiles(uuid,uuid,jsonb)'),
+         ('next_project_slot(jsonb,timestamptz,date[])'),
+         ('save_acquisition_campaign(uuid,boolean,jsonb)'),
+         ('reserve_manual_followup(uuid,uuid,uuid,uuid,timestamptz,uuid,text,text)'),
+         ('evolution_guides(uuid,uuid)'),
+         ('meet_sync_guard(uuid,uuid,timestamptz,text,jsonb)'),
+         ('admin_ai_catalog(uuid,jsonb)'),
+         ('change_agent_connection(uuid,text,jsonb,text,jsonb,boolean,boolean)')
+), functions as (
+  select name, to_regprocedure('app_private.' || name) as id from routines
+), relations(name) as (
+  values ('public.organization_module_access'), ('public.account_profiles'),
+         ('app_private.client_onboarding_completions'), ('app_private.initiatives'),
+         ('app_private.initiative_members'), ('app_private.initiative_links'),
+         ('app_private.initiative_tasks'), ('app_private.initiative_events'),
+         ('app_private.company_agent_profiles'), ('app_private.project_contact_schedules'),
+         ('app_private.ai_catalog')
+), dependencies(name,columns_needed,privileges) as (
+  values
+    ('app_private.meet_connections','organization_id user_id connected_at ai_notes failed last_success','SELECT UPDATE'),
+    ('app_private.meet_transcripts','organization_id user_id source title started_at minutes content participants notes','SELECT INSERT'),
+    ('public.organization_members','user_id role organization_id','SELECT UPDATE'),
+    ('public.management_assets','id organization_id status archived_at current_published_version_id','SELECT UPDATE'),
+    ('public.acquisition_campaigns','id module_id name source status token public_path updated_at','SELECT UPDATE INSERT'),
+    ('public.acquisition_campaign_fields','campaign_id id label type required order_index','SELECT INSERT'),
+    ('app_private.work_items','organization_id id pipeline_id kind title version assignee_id deadline archived','SELECT UPDATE'),
+    ('app_private.work_pipelines','organization_id id stages version','SELECT UPDATE'),
+    ('app_private.work_creative_briefs','organization_id item_id bodies hooks modeled source_id','SELECT INSERT'),
+    ('app_private.project_contacts','id organization_id item_id item_version board_version authorized_by target escalate question scheduled_at job_id state','SELECT INSERT UPDATE'),
+    ('app_private.agent_provider_connections','provider model sealed_key selected updated_by updated_at','SELECT INSERT UPDATE DELETE'),
+    ('app_private.admin_company_action_points','id organization_id updated_at asset_id asset_version_id slack_team_id slack_user_id title action','SELECT UPDATE'),
+    ('app_private.manual_action_point_followups','id action_point_id organization_id asset_version_id slack_team_id slack_user_id title action question status scheduled_slot started_by created_at','SELECT INSERT'),
+    ('app_private.routine_contact_reservations','job_id organization_id local_date team_id user_id','SELECT INSERT'),
+    ('app_private.slack_delivery_jobs','id event_id organization_id team_id question lease_id status lease_until','SELECT UPDATE INSERT')
+), checks as (
+  select name,
+    case when to_regclass(name) is null then 'ausente'
+         when exists (select from unnest(string_to_array(columns_needed,' ')) col
+                      where not exists (select from pg_attribute where attrelid=to_regclass(name)
+                                        and attname=col and not attisdropped)) then 'revisar colunas'
+         when exists (select from unnest(string_to_array(privileges,' ')) privilege
+                      where not has_table_privilege('service_role',to_regclass(name),privilege))
+           then 'revisar privilégios do servidor'
+         else 'colunas e privilégios conferidos' end as result
+  from dependencies
+  union all
+  select name,
+    case when id is null then 'ausente'
+         when not has_function_privilege('service_role',id,'EXECUTE') then 'sem EXECUTE do servidor'
+         when has_function_privilege('anon',id,'EXECUTE')
+           or has_function_privilege('authenticated',id,'EXECUTE') then 'revisar EXECUTE'
+         else 'assinatura e EXECUTE conferidos' end as result
+  from functions
+  union all
+  select name,
+    case when c.oid is null then 'ausente'
+         when not c.relrowsecurity then 'sem RLS'
+         when not has_table_privilege('service_role',c.oid,'SELECT') then 'sem SELECT do servidor'
+         else 'RLS e SELECT do servidor conferidos' end
+  from relations left join pg_class c on c.oid=to_regclass(name)
+  union all
+  select 'project_contacts.schedule_id',
+    case when exists (select from pg_attribute where attrelid=to_regclass('app_private.project_contacts')
+                        and attname='schedule_id' and not attisdropped) then 'presente'
+         when exists (select from pg_constraint where conrelid=to_regclass('app_private.project_contacts')
+                        and conname='project_contacts_organization_id_item_id_item_version_key')
+           then 'chave anterior presente' else 'revisar pré-requisito' end
+  union all
+  select 'directscal-manual-action-points', count(*) filter (where active)::text || ' job(s) ativo(s)'
+  from cron.job where jobname='directscal-manual-action-points'
+)
+select name,result from checks order by name;

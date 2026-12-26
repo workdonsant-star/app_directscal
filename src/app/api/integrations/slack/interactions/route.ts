@@ -92,8 +92,8 @@ export async function POST(request: Request) {
           blocks: replaceSlackFeedbackBlock(payload.message.blocks, value),
         });
       }
-    } catch (error) {
-      console.error("[slack] feedback failed", error);
+    } catch {
+      console.error("[slack] feedback failed");
     }
   });
 

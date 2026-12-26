@@ -1,0 +1,47 @@
+@media (forced-colors: none) {
+  .checkbox {
+    appearance: none;
+    border-radius: 32%;
+    color: color-mix(in srgb, var(--muted-foreground) 88%, var(--background));
+  }
+
+  .checkbox::before {
+    content: "";
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+
+  .checkbox:is(:checked, :indeterminate) {
+    background-color: var(--primary);
+  }
+
+  .checkbox:is(:checked, :indeterminate)::before {
+    box-shadow: none;
+    background-color: var(--primary-foreground);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8.5 3 3 6-7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  .checkbox:indeterminate::before {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8h8' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  label:not(:hover) > .checkbox:not(:is(:focus-visible, :checked, :indeterminate)) {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .checkbox {
+      transition: opacity 160ms ease-out, transform 210ms cubic-bezier(0.2, 0.75, 0.25, 1);
+    }
+
+    label:not(:hover) > .checkbox:not(:is(:focus-visible, :checked, :indeterminate)) {
+      transform: translateX(3px) scale(0.88);
+      transition-duration: 120ms, 150ms;
+    }
+  }
+}

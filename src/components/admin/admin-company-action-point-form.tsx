@@ -22,7 +22,7 @@ export function AdminCompanyActionPointForm({ companyId, item, open, assets, lea
 }) {
   return <Sheet open={open} onOpenChange={value => { if (!value) onClose(); }}>
     <SheetContent className="flex flex-col gap-0 data-[side=right]:w-full data-[side=right]:sm:w-[640px] data-[side=right]:sm:max-w-[min(640px,100vw)]">
-      <SheetHeader className="shrink-0 px-6 py-6"><SheetTitle>{item ? "Editar action point" : "Novo action point"}</SheetTitle><SheetDescription>Vincule um ativo publicado e escolha o líder no Slack da empresa.</SheetDescription></SheetHeader>
+      <SheetHeader className="shrink-0 px-6 py-6"><SheetTitle>{item ? "Editar rotina" : "Nova rotina"}</SheetTitle><SheetDescription>Vincule um ativo publicado e escolha o líder no Slack da empresa.</SheetDescription></SheetHeader>
       {open ? <Fields key={item?.id ?? "new"} companyId={companyId} item={item} assets={assets} leaders={leaders} onClose={onClose} onSaved={onSaved} save={save} /> : null}
     </SheetContent>
   </Sheet>;
@@ -72,9 +72,9 @@ function Fields({ companyId, item, assets, leaders, onClose, onSaved, save }: {
       }
       const response = await fetch(`/api/admin/companies/${companyId}/action-points`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const result = await response.json() as { message?: string };
-      if (!response.ok) throw new Error(result.message ?? "Não foi possível salvar o action point.");
+      if (!response.ok) throw new Error(result.message ?? "Não foi possível salvar a rotina.");
       onSaved();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível salvar o action point."); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível salvar a rotina."); }
     finally { setSaving(false); }
   }
 

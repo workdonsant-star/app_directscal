@@ -30,8 +30,8 @@ export async function listSlackDeliveries(companyId: string, actorId: string, cu
   return { items: page.map(row => {
     const question = row.question as { channel?: string; ts?: string; kind?: string; cycleId?: string };
     const reply = row.reply as { channel?: string } | null;
-    const routine = question.kind === "rotina";
-    return { id: row.id, eventId: row.event_id, source: routine ? "rotina" : "consulta", cycleId: question.cycleId ?? null, status: row.status, attempts: row.attempts, retryable: row.retryable, nextAttemptAt: row.available_at, channel: routine ? reply?.channel ?? null : question.channel ?? null, messageTs: routine ? null : question.ts ?? null, deliveredTs: row.delivered_ts, errorCode: row.error_code, receivedAt: row.received_at, updatedAt: row.updated_at };
+    const routine = question.kind === "rotina" || question.kind === "projeto";
+    return { id: row.id, eventId: row.event_id, source: question.kind === "projeto" ? "projeto" : routine ? "rotina" : "consulta", cycleId: question.cycleId ?? null, status: row.status, attempts: row.attempts, retryable: row.retryable, nextAttemptAt: row.available_at, channel: routine ? reply?.channel ?? null : question.channel ?? null, messageTs: routine ? null : question.ts ?? null, deliveredTs: row.delivered_ts, errorCode: row.error_code, receivedAt: row.received_at, updatedAt: row.updated_at };
   }), nextCursor: rows.length > 100 && last ? Buffer.from(JSON.stringify({ at: last.received_at, id: last.id })).toString("base64url") : null };
 }
 export async function retrySlackDelivery(companyId: string, actorId: string, id: string, expectedUpdatedAt: string) {

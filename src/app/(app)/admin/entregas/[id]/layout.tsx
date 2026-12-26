@@ -29,7 +29,7 @@ export default async function AdminDeliveryLayout({
     <>
       <AppTopbar
         breadcrumb={[
-          { label: "Operação", href: "/admin/operacao" },
+          { label: "Empresas", href: "/admin/empresas" },
           { label: context.delivery.companyName },
         ]}
       />

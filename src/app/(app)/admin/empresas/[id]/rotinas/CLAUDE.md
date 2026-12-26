@@ -11,3 +11,5 @@ A07: página carrega fila de revisão em paralelo ao workspace/política, com sn
 
 
 A10: carrega baselines privados autorizados em paralelo e injeta na seção Base de resultado. Carregamento não captura bases antigas nem inicia novas conversas.
+
+A página exige token Auth.js do próprio superadmin. Configurar acompanhamento relê a política e Atualizar dados consulta lista e política independentemente.
