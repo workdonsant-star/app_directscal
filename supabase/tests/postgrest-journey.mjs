@@ -1,0 +1,171 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { createServer, request } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import jwt from "jsonwebtoken";
+import { encode } from "next-auth/jwt";
+
+async function prepareTeams(db, dir, baseline, secret) {
+  const teams = [];
+  for (const [i, hasAsset] of [true, false].entries()) {
+    const { organization_id: org, user_id: owner } = baseline.find(row => Boolean(row.content) === hasAsset);
+    const company = i ? "Empresa B" : "Empresa A";
+    const title = i ? "Manual da equipe B" : "Conferir roteiro";
+    const label = i ? "Conferência da equipe B" : "Revisão semanal";
+    db.exec(`
+      update public.organizations set name='${company}' where id='${org}';
+      insert into app_private.client_onboarding_completions(organization_id,completed_by) values('${org}','${owner}');
+      insert into app_private.slack_installations(team_id,organization_id,bot_token) values('TE${i}','${org}','exemplo');
+      do $$
+      declare
+        asset uuid; draft uuid; point uuid; followup uuid; job uuid;
+      begin
+        insert into public.management_assets(organization_id,type,title,category,created_by_user_id)
+          values('${org}','sop','${title}','Comunicação','${owner}') returning id into asset;
+        insert into public.management_asset_versions(organization_id,asset_id,version_number,content_format,content,created_by_user_id)
+          values('${org}',asset,'1','json','{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Teste"}]}]}','${owner}')
+          returning id into draft;
+        perform app_private.publish_management_asset_version('${owner}',draft,
+          '[{"heading_path":"Teste","content":"Teste","token_count":1}]',now());
+        insert into app_private.admin_company_action_points(organization_id,asset_id,asset_version_id,slack_team_id,
+          slack_user_id,title,reason,action,continuity,created_by,updated_by)
+          values('${org}',asset,draft,'TE${i}','U1','${label}','Revisão','Verificar','Repetir','${owner}','${owner}')
+          returning id into point;
+        for n in 1..${i ? 1 : 2} loop
+          insert into app_private.manual_action_point_followups(action_point_id,organization_id,asset_version_id,
+            slack_team_id,slack_user_id,title,action,question,status,channel_id,message_ts,started_by,created_at)
+            values(point,'${org}',draft,'TE${i}','U1','${label}','Revisar','Teste','respondido','D1',n::text,'${owner}','2026-12-21')
+            returning id into followup;
+          insert into app_private.slack_delivery_jobs(event_id,organization_id,team_id,question,status)
+            values(gen_random_uuid()::text,'${org}','TE${i}','{}','concluido') returning id into job;
+          insert into app_private.manual_action_point_reports(organization_id,followup_id,slack_event_job_id,
+            status,summary,confirmed_at) values('${org}',followup,job,'${i ? "parcial" : "bloqueado"}',
+            'dado privado',timestamptz '2026-12-23T08:00Z' + n*interval '1 hour');
+        end loop;
+      end $$;
+    `);
+    const people = [];
+    for (let n = 0; n <= 8; n++) {
+      const id = n ? randomUUID() : owner;
+      const name = "Pessoa " + i + n;
+      const email = n ? "p" + i + n + "@example.invalid" : i ? "outra@example.invalid" : "cliente@example.invalid";
+      if (n) db.exec(`insert into next_auth.users(id,email,name) values('${id}','${email}','${name}');
+        insert into public.organization_members(organization_id,user_id,role) values('${org}','${id}','admin');`);
+      else db.exec(`update next_auth.users set name='${name}' where id='${id}';`);
+      const issue = async () => {
+        const salt = "authjs.session-token";
+        const token = { sub: id, id, userId: id, name, email, company, role: n ? "admin" : "cliente", organizationId: org };
+        const value = await encode({ secret, salt, token });
+        const path = join(dir, randomUUID()+".json");
+        writeFileSync(path, JSON.stringify({ cookies: [{ name: salt, value, domain: "127.0.0.1",
+          path: "/", expires: -1, httpOnly: true, secure: false, sameSite: "Lax" }], origins: [] }), { mode: 0o600 });
+        return path;
+      };
+      people.push({ id, path: await issue(), fresh: n === 4 ? await issue() : undefined });
+    }
+    teams.push(people);
+  }
+  return teams;
+}
+
+async function listen(server) {
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return "http://127.0.0.1:" + server.address().port;
+}
+
+export async function runJourney(db, dir, baseline, fallback = false) {
+  assert.ok(!readdirSync(".").some(file => /^\.env($|\.)/.test(file) && file !== ".env.example"),
+    "Use uma compilação limpa, sem .env");
+  console.log("Build", readFileSync(".next/BUILD_ID", "utf8").trim());
+  execFileSync("postgrest", ["--version"], { stdio: "inherit" });
+  const secret = randomUUID() + randomUUID();
+  const key = randomUUID() + randomUUID();
+  const service = jwt.sign({ role: "service_role" }, key, { expiresIn: "10m" });
+  const teams = await prepareTeams(db, dir, baseline, secret);
+  db.exec("alter role authenticator login noinherit; grant anon, authenticated, service_role to authenticator;");
+  const socketPath = join(dir, "rest.sock");
+  const calls = new Set();
+  // Só remove o prefixo do gateway. PostgREST recebe corpo, JWT e cabeçalhos originais.
+  const proxy = createServer((req, res) => {
+    if (!req.url.startsWith("/rest/v1/") || req.headers.apikey !== service) {
+      res.writeHead(403).end();
+      return;
+    }
+    const path = req.url.slice("/rest/v1".length);
+    const upstream = request({ socketPath, path, method: req.method, headers: req.headers }, response => {
+      calls.add(path.split("?")[0] + " " + response.statusCode);
+      res.writeHead(response.statusCode, response.headers);
+      response.pipe(res);
+    });
+    upstream.on("error", () => res.writeHead(503).end());
+    req.pipe(upstream);
+  });
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: tmpdir(), NEXT_TELEMETRY_DISABLED: "1" };
+  const children = [];
+  function start(binary, args, extra) {
+    const processChild = spawn(binary, args, { stdio: "inherit", env: { ...env, ...extra }, timeout: 390000 });
+    children.push(processChild);
+    return processChild;
+  }
+  try {
+    const api = await listen(proxy);
+    const probe = createServer();
+    const url = await listen(probe);
+    probe.close();
+    const rest = start("postgrest", [], {
+      DYLD_LIBRARY_PATH: process.env.DYLD_LIBRARY_PATH,
+      PGRST_DB_URI: "postgresql://authenticator@/copia?host=" + encodeURIComponent(dir),
+      PGRST_DB_SCHEMAS: "public, next_auth, app_private", PGRST_DB_EXTRA_SEARCH_PATH: "public, extensions",
+      PGRST_SERVER_UNIX_SOCKET: socketPath, PGRST_SERVER_UNIX_SOCKET_MODE: "600",
+      PGRST_SERVER_HOST: "127.0.0.1", PGRST_LOG_LEVEL: "warn", PGRST_JWT_SECRET: key,
+    });
+    for (let n=0; n<100 && !existsSync(socketPath); n++) {
+      assert.equal(rest.exitCode, null);
+      await delay(100);
+    }
+    assert.ok(existsSync(socketPath));
+    const next = start(process.execPath, ["--require", realpathSync("tests/e2e/sprint-fetch.cjs"),
+      "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", new URL(url).port], {
+      AUTH_URL: url, AUTH_SECRET: secret, AUTH_TRUST_HOST: "true", SUPABASE_URL: api,
+      SUPABASE_SERVICE_ROLE_KEY: service, SUPABASE_ANON_KEY: "local",
+    });
+    for (let n=0; n<100; n++) {
+      assert.equal(next.exitCode, null);
+      const response = await fetch(url + "/api/operations/pipelines").catch(() => null);
+      if (response?.status === 401) break;
+      if (n === 99) throw new Error("Aplicativo indisponível");
+      await delay(150);
+    }
+    const outputDir = mkdtempSync(join(tmpdir(), "symbach-native-"));
+    const config = join(dir, "play.cjs");
+    console.log("Evidências em", outputDir);
+    writeFileSync(config, "module.exports=" + JSON.stringify({ testDir: realpathSync("tests/e2e"),
+      workers: 1, outputDir, use: { baseURL: url }, expect: { timeout: 15000 } }));
+    const tests = start(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "--config="+config,
+      "company-journey.spec.ts"], { DIRECTSCAL_E2E_DISPOSABLE: "true", DIRECTSCAL_E2E_TEAMS: JSON.stringify(teams) });
+    const [status] = await once(tests, "exit");
+    assert.equal(status, 0);
+    for (const name of ["write_editing_items", "read_work_items", "work_collaboration", "work_files"]) {
+      assert.ok(calls.has("/rpc/" + name + " 200"), name);
+      if (name !== "write_editing_items") assert.ok(calls.has("/rpc/" + name + " 403"), name);
+    }
+    if (fallback) {
+      assert.ok(calls.has("/rpc/get_user_access_snapshot 404"));
+      assert.ok(calls.has("/rpc/get_user_session_version 200"));
+      assert.ok(calls.has("/organization_members 200"));
+    } else assert.ok(calls.has("/rpc/get_user_access_snapshot 200"));
+    console.log(fallback ? "✓ Leitura alternativa no PostgREST" : "✓ Leitura consolidada no PostgREST");
+  } finally {
+    for (const child of children.reverse()) if (child.exitCode === null && child.signalCode === null) {
+      child.kill();
+      await once(child, "exit");
+    }
+    proxy.close();
+  }
+}

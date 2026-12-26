@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+
+// Entradas fixas do banco descartável. Nenhum dado externo é aceito.
+export async function checkConcurrency(db, baseline) {
+  const { organization_id: org, user_id: owner, id: asset, current_published_version_id: version } =
+    baseline.find(row => row.content);
+  const { user_id: stranger } = baseline.find(row => row.organization_id !== org);
+  const admin = randomUUID();
+  const member = randomUUID();
+  const point = randomUUID();
+  const time = "2026-12-25T12:00:00Z";
+  const server = sql => db.exec("set role service_role; " + sql + ";");
+  db.exec(`
+    insert into next_auth.users(id,email)
+      values ('${admin}','operador@example.invalid'),('${member}','membro@example.invalid');
+    insert into public.organization_members(organization_id,user_id,role)
+      values ('${org}','${admin}','superadmin'),('${org}','${member}','admin');
+    insert into app_private.slack_installations(team_id,organization_id,bot_token)
+      values ('T1','${org}','ficticio');
+    insert into app_private.admin_company_action_points(id,organization_id,asset_id,asset_version_id,
+      slack_team_id,slack_user_id,title,reason,action,continuity,created_by,updated_by,updated_at)
+      values ('${point}','${org}','${asset}','${version}','T1','U1','Teste','Verificar','Revisar',
+        'Repetir','${admin}','${admin}','${time}');
+    insert into app_private.meet_connections(organization_id,user_id,credential,connected_at)
+      values ('${org}','${owner}','ficticio','${time}');
+  `);
+
+  await db.race("insert into next_auth.users(email) values('Teste@example.invalid')",
+    "insert into next_auth.users(email) values(' teste@example.invalid ')", "23505");
+  assert.equal(db.exec("select count(*) from next_auth.users where lower(btrim(email))='teste@example.invalid';"), "1");
+  console.log("✓ Cadastro concorrente preserva uma conta por e-mail normalizado");
+
+  const stageId = randomUUID();
+  const board = { action: "create", title: "Vídeo", participants: { [member]: "member" },
+    stages: [{ id: stageId, title: "Entrada" }] };
+  const configure = input => `select app_private.configure_work_pipeline('${org}','${owner}','${JSON.stringify(input)}')`;
+  const pipelineId = server(configure(board));
+  const task = { action: "create", kind: "task", taskType: "operational", title: "Vídeo",
+    stageId, pipelineId, description: "", offerId: null, assigneeId: member };
+  const write = (actor, command) =>
+    `select app_private.write_editing_items('${org}','${actor}','${JSON.stringify([command])}')`;
+  const [{ id }] = JSON.parse(server(write(owner, task)));
+  const edit = (actor, title, version) => write(actor, { ...task, id, title, version, action: "update" });
+  await db.race(edit(owner, "Primeira", 1), edit(member, "Conflito", 1), "PT409");
+  const history = () => db.exec(`select string_agg(snapshot->>'title',',' order by version)
+    from app_private.work_events where item_id='${id}';`);
+  assert.equal(history(), "Vídeo,Primeira");
+  server(edit(member, "Retomada", 2));
+  await db.race(configure({ ...board, action: "update", id: pipelineId, version: 1, participants: {} }),
+    edit(member, "Sem acesso", 3), "PT403");
+  assert.equal(history(), "Vídeo,Primeira,Retomada");
+  assert.throws(() => server(edit(stranger, "Outra empresa", 3)), /PT403/);
+  console.log("✓ Versão concorrente recusada, retomada confirmada e acesso revogado durante a edição");
+
+  const campaign = (name, updatedAt) => {
+    const form = { id: "beta", slug: "beta", moduleId: "module_omdx", source: "Site", name,
+      status: "pausado", updatedAt, fields: [{ id: "nome", label: name, type: "text", required: true }] };
+    return `select app_private.save_acquisition_campaign('${admin}',${!updatedAt},'${JSON.stringify(form)}')`;
+  };
+  const { updatedAt } = JSON.parse(server(campaign("Beta")));
+  await db.race(campaign("Primeira", updatedAt), campaign("Segunda", updatedAt), "PT409");
+  assert.equal(db.exec(`select c.name,f.label from public.acquisition_campaigns c
+    join public.acquisition_campaign_fields f on c.id=f.campaign_id where c.id='beta';`), "Primeira|Primeira");
+  console.log("✓ Conflito de campanha preserva nome e formulário da mesma versão");
+
+  const reserve = () => `select app_private.reserve_manual_followup(gen_random_uuid(),'${org}',
+    '${admin}','${point}','${time}',null,null,'Teste')`;
+  await db.race(reserve(), reserve(), "PT409");
+  assert.equal(server(`select count(*) from app_private.manual_action_point_followups
+    where action_point_id='${point}' and status='preparado'`), "1");
+  const enqueue = `select app_private.enqueue_slack_delivery('fixture','T1','{"kind":"direct","teamId":"T1"}')`;
+  await db.race(enqueue, enqueue);
+  const job = server(enqueue);
+  const claim = `select app_private.claim_slack_delivery('${job}')`;
+  await db.race(claim, claim + " is null", null, true);
+  assert.equal(server(`select status,attempts from app_private.slack_delivery_jobs where event_id='fixture'`),
+    "processando|1");
+  console.log("✓ Uma reserva, um evento e uma tentativa entre dois consumidores, sem transporte Slack");
+
+  const save = title => `select app_private.meet_sync_guard('${org}','${owner}','${time}','save',
+    '{"source":"fixture","title":"${title}","started_at":"${time}","minutes":5,"content":"Teste","participants":[]}')`;
+  await db.race(save("Original"), save("Segunda"));
+  await db.race(`update app_private.meet_connections set connected_at=now() where organization_id='${org}'`,
+    `select app_private.meet_sync_guard('${org}','${owner}','${time}','finish',null)`, "PT403");
+  assert.equal(server("select title from app_private.meet_transcripts"), "Original");
+  assert.equal(server("select last_success is null from app_private.meet_connections"), "t");
+  console.log("✓ Importação concorrente conserva uma reunião e descarta conclusão da conexão antiga");
+
+  const profiles = name => `select app_private.agent_profiles('${org}','${owner}',
+    '{"revision":0,"catalog":{"profiles":[],"routines":{},"imports":["${name}"]}}')`;
+  await db.race(profiles("A"), profiles("B"), "PT409");
+  assert.equal(server(`select revision,catalog#>>'{imports,0}' from app_private.company_agent_profiles`), "1|A");
+  console.log("✓ Configuração simultânea de agentes mantém a primeira revisão");
+}

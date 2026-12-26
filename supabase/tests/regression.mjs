@@ -3,9 +3,16 @@ import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { vector } from "@electric-sql/pglite/vector";
+import { startPostgres } from "./native-postgres.mjs";
+import { checkConcurrency } from "./concurrency.mjs";
 
 const extensions = { vector, unaccent };
-const db = new PGlite({ extensions });
+const native = process.argv.includes("--native");
+const journey = process.argv.includes("--journey");
+const fallback = process.argv.includes("--access-fallback");
+if (journey && !native) throw new Error("Use --native para a jornada com PostgREST.");
+if (fallback && !journey) throw new Error("Use --journey para testar a leitura alternativa.");
+const db = native ? startPostgres() : new PGlite({ extensions });
 const files = dir => readdirSync(dir).filter(file => file.endsWith(".sql")).sort();
 const read = file => readFileSync(file, "utf8");
 // Ajuste pontual de cadastro, sem DDL, e agendas HTTP do domínio de produção.
@@ -36,7 +43,7 @@ async function apply(database, migrations) {
   for (const file of migrations) {
     let sql = read("supabase/migrations/" + file);
     // PGlite já fornece gen_random_uuid no núcleo. HMAC só é usado nas agendas.
-    if (file === "20260517000100_production_base_auth.sql") {
+    if (!native && file === "20260517000100_production_base_auth.sql") {
       sql = sql.replace("create extension if not exists pgcrypto;", "");
     }
     try {
@@ -50,7 +57,7 @@ async function apply(database, migrations) {
         await database.exec(read("supabase/tests/asset-adherence-model.sql"));
         await database.exec(read("supabase/tests/admin-adherence-operations.sql"));
       }
-      await database.exec(sql);
+      await database.exec("begin;\n" + sql + "\ncommit;");
     } catch (error) {
       throw new Error(file + " · " + error.message + " " + (error.where ?? ""));
     }
@@ -101,6 +108,44 @@ async function snapshot(database) {
 }
 
 const audit = read("supabase/tests/beta-release-readiness.sql");
+const emailIndex = "20260517000700_unique_normalized_next_auth_user_email.sql";
+const access = "20261102230000_user_access_snapshot.sql";
+const prerequisites = [emailIndex, access];
+
+async function checkUpgrade(database, upgrade, baseline) {
+  const inspect = () => database.query(audit).rows;
+  const before = inspect();
+  assert.ok(before.some(row => row.name === "get_user_access_snapshot(uuid)" && row.result === "ausente"));
+  assert.ok(before.some(row => row.name === "next_auth.users.email normalizado" &&
+    row.result === "revisar unicidade normalizada"));
+  const body = () => database.exec(`select pg_get_functiondef(
+    'app_private.write_items_before_position(uuid,uuid,jsonb)'::regprocedure);`);
+  const previous = body();
+  const index = read("supabase/migrations/" + emailIndex);
+  assert.equal(database.exec(`begin;
+    insert into next_auth.users(email) values (' Cliente@example.invalid ');
+    ${index}
+    select count(*) from (
+      select lower(btrim(email)) from next_auth.users where email is not null
+      group by lower(btrim(email)) having count(*) > 1
+    ) collisions;
+    select to_regclass('next_auth.next_auth_users_normalized_email_key') is null;
+    rollback;`), "1\nt");
+  assert.deepEqual(await snapshot(database), baseline);
+  const sql = upgrade.map(file => read("supabase/migrations/" + file)).join("\n");
+  assert.doesNotMatch(sql, /cron\.schedule\s*\(|net\.http_|insert into public\.specialists /i);
+  assert.equal(database.exec(`begin;
+    ${sql}
+    select to_regprocedure('app_private.meet_sync_guard(uuid,uuid,timestamptz,text,jsonb)') is not null
+      and to_regclass('next_auth.next_auth_users_normalized_email_key') is not null
+      and to_regprocedure('app_private.get_user_access_snapshot(uuid)') is not null;
+    rollback;`), "t");
+  assert.deepEqual(inspect(), before);
+  assert.equal(body(), previous);
+  assert.deepEqual(await snapshot(database), baseline);
+  console.log("✓ Colisão simulada detectada e atualização revertida com catálogo e dados preservados");
+}
+
 async function verifyCatalog(database) {
   const { rows } = await database.query(audit);
   for (const required of [
@@ -119,8 +164,9 @@ try {
   const migrations = files("supabase/migrations").filter(file => !excluded.has(file));
   const cut = migrations.indexOf("20261224210511_work_mother_offers.sql");
   assert.ok(cut > 0);
-  const upgrade = migrations.slice(cut);
-  await apply(db, migrations.slice(0, cut));
+  const deferred = native ? prerequisites : [];
+  const upgrade = [...deferred, ...migrations.slice(cut)];
+  await apply(db, migrations.slice(0, cut).filter(file => !deferred.includes(file)));
   assert.deepEqual((await db.query("select id from public.specialists")).rows, []);
   await seed();
   const baseline = await snapshot(db);
@@ -128,24 +174,42 @@ try {
   assert.equal(baseline.filter(row => row.content).length, 2);
   const originalCatalog = (await db.query(audit)).rows;
   assert.ok(originalCatalog.some(row => row.name === "app_private.initiatives" && row.result === "ausente"));
-  const backup = await db.dumpDataDir("none");
+  const backup = native ? db.backup() : await db.dumpDataDir("none");
+  if (native) await checkUpgrade(db, upgrade, baseline);
   await apply(db, upgrade);
   await verifyCatalog(db);
   assert.deepEqual(await snapshot(db), baseline);
-  console.log(migrations.length, "migrações aplicadas em memória, sem agendas");
+  console.log(migrations.length, "migrações aplicadas localmente, sem agendas");
 
-  const restored = new PGlite({ extensions, loadDataDir: backup });
+  const restored = native ? db.restore() : new PGlite({ extensions, loadDataDir: backup });
   try {
     assert.deepEqual((await restored.query(audit)).rows, originalCatalog);
     assert.deepEqual(await snapshot(restored), baseline);
-    await apply(restored, upgrade);
-    await verifyCatalog(restored);
+    await apply(restored, upgrade.filter(file => !fallback || file !== access));
     assert.deepEqual(await snapshot(restored), baseline);
+    if (journey) {
+      const { runJourney } = await import("./postgrest-journey.mjs");
+      await runJourney(restored, db.dir, baseline, fallback);
+    }
+    if (fallback) await apply(restored, [access]);
+    await verifyCatalog(restored);
+    const current = await snapshot(restored);
+    if (journey) {
+      // O JOIN retorna uma linha por documento e membro, inclusive os 16 novos membros.
+      assert.equal(new Set(current.map(row => row.user_id)).size, 18);
+      assert.equal(new Set(current.map(row => row.id)).size, 4);
+      for (const row of baseline) {
+        const original = current.find(item => item.organization_id === row.organization_id
+          && item.user_id === row.user_id && item.role === row.role && (!row.id || row.id === item.id));
+        assert.ok(original);
+        if (row.id) assert.deepEqual(original, row);
+      }
+    } else assert.deepEqual(current, baseline);
     await restored.exec(read("supabase/tests/user-access-snapshot.sql"));
     await restored.exec(read("supabase/tests/shared-pipelines.sql"));
-    console.log("✓ Cópia restaurada e atualizada em outra instância com duas empresas");
+    console.log("✓ Cópia restaurada e atualizada em outro banco com duas empresas");
   } finally {
-    await restored.close();
+    if (!native) await restored.close();
   }
 
   const tests = files("supabase/tests").filter(file => file !== "beta-release-readiness.sql");
@@ -165,6 +229,7 @@ try {
     }
   }
   if (!process.exitCode) console.log(tests.length, "testes SQL aprovados");
+  if (native && !process.exitCode) await checkConcurrency(db, baseline);
 } finally {
   await db.close();
 }

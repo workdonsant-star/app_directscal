@@ -232,6 +232,16 @@ Execute `node supabase/tests/regression.mjs` na raiz. Em 26/12, o ensaio aplicou
 - As agendas `20261105160008` e `20261221171000` apontam para o domínio de produção e ficam fora do laboratório. PGlite fornece a geração de UUID. Storage e cron usam apenas tabelas de teste.
 - A cópia é local e fictícia. O ensaio não restaura dados do OMDx nem atesta o histórico exclusivo do destino. O banco do navegador continua separado e parcial. Nenhuma operação HTTP mudou.
 
+### Jornada com PostgREST local
+
+Em 26/12/2026, a candidata compilada passou pela jornada de duas empresas com PostgreSQL 17.12 e PostgREST 18.0 locais. Cada empresa tinha uma pessoa dona, três lideranças e cinco participantes. A execução no Chromium passou com e sem a função de leitura consolidada de sessão. Os dados de entrada e os cookies de teste são fictícios.
+
+1. Em Unix, com PostgreSQL 17, pgcrypto, unaccent e vector, rode `node supabase/tests/regression.mjs --native`. O comando inicializa o próprio banco sem porta TCP. O índice de e-mail e a função de sessão são adiados. Uma colisão fictícia impediu a criação do índice. Após desfazer a colisão, o ensaio aplicou e reverteu os dois pré-requisitos e as nove migrações, conferiu o catálogo e o corpo do escritor de tarefas, aplicou o lote em transações individuais e repetiu a atualização em outro banco restaurado por pg_dump e pg_restore.
+2. Para conferir o painel, use uma compilação limpa sem arquivos de ambiente, com os utilitários do PostgreSQL e PostgREST no PATH e Chromium disponível. Execute `node supabase/tests/regression.mjs --native --journey`. Repita com `--access-fallback` para verificar a ausência da função, o retorno 404 pelo PostgREST e a recuperação pelas consultas separadas. A ponte local encaminha requisições do SDK pelo socket Unix do PostgREST. A autenticação de entrada pelo Google continua fora do ensaio.
+3. Confira os 27 testes SQL e as disputas entre conexões. O cadastro normalizado recusou a segunda conta. Tarefa, campanha e configuração de agentes preservaram a primeira revisão. A retomada da edição passou e a revogação interrompeu a gravação pendente. Reservas, eventos e consumidores da fila evitaram duplicatas. A reunião não foi duplicada e uma sincronização anterior não encerrou a nova conexão.
+
+A tarefa, o comentário e o arquivo da esteira passaram pelas funções SQL reais com respostas 200 e 403. A prova não abrange o serviço de objetos privados da Biblioteca, o histórico exclusivo do OMDx, os provedores externos ou dispositivos físicos distintos. Aplicam-se as exclusões de dados e agendas descritas acima. Sem alteração de API HTTP.
+
 ### Regressão local da candidata
 
 Em checkout limpo sem arquivos de ambiente locais, faça o build com credenciais externas ausentes. Execute `npm run test:sprint -- --built --core` e repita substituindo `--core` por `--account`, `--pipelines`, `--journey`, `--journey --access-fallback` e `--assistant`. Registre o commit e o conteúdo de `.next/BUILD_ID`. Cada grupo usa a cópia do build em loopback, sessões fictícias e PostgreSQL descartável. As chamadas do servidor via fetch para Slack, consulta de CNPJ e OpenAI usam simuladores locais. Esse ensaio não comprova acesso a provedores externos.

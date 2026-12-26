@@ -270,6 +270,8 @@ npm run test              # testes unitários Vitest
 npm run test:e2e          # testes E2E Playwright
 SYMBACH_DEMO_DIR=/caminho/da/demo npx playwright test --config=tests/e2e/demo-distribution.config.ts  # distribuição limpa compilada
 node supabase/tests/regression.mjs  # base vazia, restauração e testes SQL em memória
+node supabase/tests/regression.mjs --native  # PostgreSQL local descartável, pg_dump, pg_restore e concorrência
+node supabase/tests/regression.mjs --native --journey  # após build limpo sem .env, com PostgREST e Chromium
 npm run test:sprint -- --review  # três janelas locais descartáveis, acrescente --headless para verificar e fechar
 npm run test:sprint -- --built --account  # após build limpo sem .env, roda em loopback com serviços simulados
 npm run test:sprint -- --core  # executa aquisição e operações em processos isolados
