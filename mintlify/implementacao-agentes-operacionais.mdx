@@ -77,7 +77,7 @@ O PUT de Action Points manuais conserva a reserva e responde 409 se a conversa n
 | Método e rota | Autenticação e entrada | Sucesso | Erros pertinentes |
 | --- | --- | --- | --- |
 | `GET /api/internal/manual-action-points` | HMAC SHA-256 com `CRON_SECRET`, cabeçalhos `x-directscal-cron-timestamp` e `x-directscal-cron-signature`, sem corpo. | 200 com `sent`, `skipped` e `failed`. Verifica ocorrências devidas e inicia contatos. | 401 assinatura inválida ou ausente, 503 falha de consulta ou processamento. |
-| `POST /api/internal/routine-contacts` | Bearer `SLACK_DELIVERY_WORKER_SECRET`, sem parâmetros ou corpo necessário. | 200 com `checked`, `ensured`, `failed` e `reminders` (objeto com os três contadores). Agenda contatos e lembretes elegíveis. | 401 credencial ausente ou inválida, 503 indisponibilidade. |
+| `POST /api/internal/routine-contacts` | Bearer `SLACK_DELIVERY_WORKER_SECRET`, sem parâmetros ou corpo necessário. | 200 com `checked`, `ensured`, `failed`, `reminders` (objeto com os três contadores) e `projects`. Agenda contatos e lembretes elegíveis. | 401 credencial ausente ou inválida, 503 indisponibilidade. |
 | `POST /api/internal/slack-deliveries` | Mesmo Bearer do consumidor durável, sem parâmetros ou corpo necessário. | 200 com `processed` booleano. Processa uma entrega quando disponível. | 401 credencial ausente ou inválida, 503 indisponibilidade. |
 | `POST /api/integrations/slack/events` | Corpo original JSON assinado pelo Slack. | 200 com desafio de verificação ou `ok: true`. Persiste evento elegível antes de reconhecer o recebimento; também trata revogação. | 400 payload inválido, 401 assinatura inválida, 503 falha de persistência. |
 | `POST /api/integrations/slack/interactions` | Corpo formulário com `payload` JSON, assinatura Slack. | 200 sem corpo. Enfileira confirmação de rotinas ou trata feedback da consulta. | 400 payload inválido, 401 assinatura inválida, 503 falha de persistência. |
@@ -139,6 +139,21 @@ No app, `ProjectContacts` recebe apenas rotinas ativas. Ao aplicar uma delas, `n
 O teste `tests/e2e/project-routines.spec.ts` verifica nos dois agentes a separação das listas, a conversão do formato anterior, os bloqueios por falta de nome ou dias, a criação, a edição e a persistência da ativação por rotina após recarga, além da inclusão, validação e remoção de horários. Não há mudanças em operações HTTP, políticas de contato, banco ou Slack.
 
 ## Homologação local de rotinas
+
+Em 27 de dezembro de 2026, a fila passou a reconhecer a decisão explícita de um acordo na DM sem thread antes de consultar acompanhamentos manuais. A mudança preserva os contratos HTTP da tabela de integração Slack. Ambos os webhooks exigem o corpo original com `X-Slack-Request-Timestamp` e `X-Slack-Signature`. Um 200 confirma o recebimento. A gravação do relato é posterior.
+
+- Em `POST /api/integrations/slack/events`, uma mensagem privada em `event_callback` pode conter `event.text` igual a `confirmar 00000000-0000-4000-8000-000000000001`. Uma resposta com thread preserva o contexto daquela pergunta.
+- Em `POST /api/integrations/slack/interactions`, o formulário traz `payload` do tipo `block_actions`, com workspace, pessoa, canal privado e uma ação. Exemplo de ação fictícia validada por `payloadSchema` em `routine-reply-interaction.ts` — `{"action_id":"routine_reply_cancel","value":"00000000-0000-4000-8000-000000000001","action_ts":"1800000000.000001"}`. O botão de confirmação usa `routine_reply_confirm`. Ambos viram uma pergunta direta em `slackQuestionSchema`.
+- O consumidor da fila, também invocado por `POST /api/internal/slack-deliveries`, pode responder `{"processed":true}`. A função `resolve_routine_reply` confere a reserva, a empresa, o workspace, a pessoa, o canal e a atribuição antes de aplicar a decisão. Repetir o comando não duplica o relato. Uma proposta cancelada continua cancelada.
+
+Execute em uma cópia compilada sem credenciais, com PostgreSQL e PostgREST locais.
+
+```sh
+node supabase/tests/regression.mjs --native --routines
+node supabase/tests/regression.mjs --native --routines --access-fallback
+```
+
+O ensaio assina eventos simulados e repete cada requisição em paralelo. Mantém uma pergunta manual na mesma DM, usa duas empresas e verifica a janela fechada antes de simular 9h de Brasília na função de contato do banco descartável. A definição original é restaurada ao final. Cinco ciclos resultaram em quatro reservas e dois relatos. Duas chamadas de `POST /api/internal/routine-contacts` conferiram uma regra por evento sem novos contatos, lembretes ou projetos. O teste não configura cron nem usa a rede do Slack.
 
 A verificação de 25 de dezembro de 2026 executou 177 testes em 32 arquivos com dependências simuladas. Não houve mensagem externa, alteração de ambiente remoto ou mudança de API.
 

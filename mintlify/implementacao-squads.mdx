@@ -52,3 +52,7 @@ Execute `npm run test:sprint -- --pipelines --grep="Squads"`. O runner troca o d
 ## Leitura do diretório conectado
 
 Em 26/12/2026, a consulta pelo adaptador da empresa com `listSlackWorkspaceUsers(token, true)` confirmou o workspace, a presença única do perfil de teste, a ausência do bot e a unicidade dos identificadores. A consulta foi somente de leitura. Os dois testes do quadro rodaram separadamente no build com o diretório simulado. A combinação de leitura e alocação continua pendente em homologação. Sem alteração de API.
+
+## Retomada após perda de permissão
+
+Em 27/12/2026, `node supabase/tests/regression.mjs --native --routines` e a repetição com `--access-fallback` usaram o mesmo provedor Slack local das [rotinas](/implementacao-agentes-operacionais#homologacao-local-de-rotinas). A resposta simulada `missing_scope` em `users.list` causou 503 no PUT de uma nova alocação. Dois donos releram a revisão anterior por GET. Com a permissão restaurada no simulador, o mesmo PUT avançou uma revisão. A tentativa com revisão antiga retornou 409. A sessão da outra empresa recebeu 409 com o escopo da primeira e 400 na consulta por ID. O banco restaurado manteve contas, vínculos, papéis e quantidade de entregas. Nenhum escopo real foi modificado. Os contratos HTTP permanecem iguais.

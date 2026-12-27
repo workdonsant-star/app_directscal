@@ -9,6 +9,7 @@ import type { Json } from "@/lib/supabase/database.types";
 import { deferRoutineContact, getRoutineContactDisposition, prepareRoutineContact } from "@/lib/integrations/routine-contacts";
 import { prepareRoutineReply } from "@/lib/integrations/routine-replies";
 import { prepareManualActionPointReply } from "@/lib/data/manual-action-point-followups";
+import { parseRoutineReply } from "@/lib/data/routine-reply-parser";
 
 export async function processSlackDelivery(id?: string) {
   const job = await claimSlackDelivery(id);
@@ -60,6 +61,10 @@ export async function processSlackDelivery(id?: string) {
         const person = await getSlackWorkspaceUser(installation.botToken, job.question.userId);
         const confirmed = person && await completeSlackIdentity(job.id, job.lease_id);
         prepared = { text: confirmed ? "Sua identidade no app e no Slack foi confirmada. Volte ao perfil e verifique a confirmação." : "Não foi possível confirmar este código. Gere um novo no seu perfil e envie nesta conversa privada. Um vínculo anterior precisa ser desvinculado pelo próprio perfil." };
+      } else if (job.question.kind === "direct" && !job.question.threadTs &&
+        parseRoutineReply(job.question.text).kind === "decisao") {
+        // O botão de um acordo chega sem thread, mesmo com um acompanhamento manual aberto na DM.
+        prepared = await prepareRoutineReply(job, installation);
       } else {
         if (job.question.kind === "rotina") throw new Error("Contato sem contexto.");
         prepared = await prepareProjectReply(job, installation) ?? await prepareManualActionPointReply(job, installation) ?? await prepareRoutineReply(job, installation) ?? await prepareSlackQuestion(job.question, installation);

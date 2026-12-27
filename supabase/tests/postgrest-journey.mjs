@@ -81,7 +81,7 @@ async function listen(server) {
   return "http://127.0.0.1:" + server.address().port;
 }
 
-export async function runJourney(db, dir, baseline, { fallback, accounts, storage, phase, agents, processes }) {
+export async function runJourney(db, dir, baseline, { fallback, accounts, storage, phase, agents, processes, routines }) {
   const cwd = phase?.legacy ?? ".";
   assert.ok(!readdirSync(cwd).some(file => /^\.env($|\.)/.test(file) && file !== ".env.example"),
     "Use uma compilação limpa, sem .env");
@@ -98,7 +98,9 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
     : agents
     ? await (await import("./agents-journey.mjs")).prepareAgents(db, baseline, issue)
     : null;
-  const provider = workspace ?? account;
+  const provider = routines
+    ? await (await import("./routine-journey.mjs")).prepareRoutines(db, baseline, issue)
+    : workspace ?? account;
   const teams = provider || storage || phase ? [] : await prepareTeams(db, dir, baseline, secret);
   let documents;
   const socketPath = join(dir, "rest.sock");
@@ -168,6 +170,7 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
     const serverEnv = {
       AUTH_URL: url, AUTH_SECRET: secret, AUTH_TRUST_HOST: "true", SUPABASE_URL: api,
       SUPABASE_SERVICE_ROLE_KEY: service, SUPABASE_ANON_KEY: "local", ...provider?.serverEnv,
+      ...(routines && { SUPABASE_JWT_SECRET: key }),
       ...(phase && { FEATURE_ACQUISITION: "true" }),
     };
     const binary = "node_modules/next/dist/bin/next";
@@ -185,7 +188,8 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
       if (n === 99) throw new Error("Aplicativo indisponível");
       await delay(150);
     }
-    if (phase?.run) await phase.run(url, issue, calls);
+    if (routines) await provider.verify(url, calls);
+    else if (phase?.run) await phase.run(url, issue, calls);
     else {
       const outputDir = mkdtempSync(join(tmpdir(), "symbach-native-"));
       const config = join(dir, "play.cjs");
