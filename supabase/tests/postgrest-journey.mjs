@@ -81,20 +81,20 @@ async function listen(server) {
   return "http://127.0.0.1:" + server.address().port;
 }
 
-export async function runJourney(db, dir, baseline, { fallback, accounts, storage }) {
-  assert.ok(!readdirSync(".").some(file => /^\.env($|\.)/.test(file) && file !== ".env.example"),
+export async function runJourney(db, dir, baseline, { fallback, accounts, storage, phase }) {
+  const cwd = phase?.legacy ?? ".";
+  assert.ok(!readdirSync(cwd).some(file => /^\.env($|\.)/.test(file) && file !== ".env.example"),
     "Use uma compilação limpa, sem .env");
-  console.log("Build", readFileSync(".next/BUILD_ID", "utf8").trim());
   execFileSync("postgrest", ["--version"], { stdio: "inherit" });
   const secret = randomUUID() + randomUUID();
   const key = randomUUID() + randomUUID();
   const service = jwt.sign({ role: "service_role" }, key, { expiresIn: "10m" });
+  const issue = token => issueSession(dir, secret, token);
   const account = accounts
-    ? await (await import("./account-journey.mjs")).prepareAccounts(db, baseline, token => issueSession(dir, secret, token))
+    ? await (await import("./account-journey.mjs")).prepareAccounts(db, baseline, issue)
     : null;
-  const teams = accounts || storage ? [] : await prepareTeams(db, dir, baseline, secret);
+  const teams = accounts || storage || phase ? [] : await prepareTeams(db, dir, baseline, secret);
   let documents;
-  db.exec("alter role authenticator login noinherit; grant anon, authenticated, service_role to authenticator;");
   const socketPath = join(dir, "rest.sock");
   const calls = new Set();
   // Só remove o prefixo do gateway. PostgREST recebe corpo, JWT e cabeçalhos originais.
@@ -113,6 +113,17 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
     const upstream = request({ ...target, path, method: req.method, headers: req.headers }, response => {
       if (object) documents.record(req.method, response.statusCode);
       calls.add(path.split("?")[0] + " " + response.statusCode);
+      if (phase?.legacy && path.startsWith("/acquisition_campaigns?") && req.method === "POST") {
+        let body = "";
+        response.on("data", chunk => { body += chunk; });
+        response.on("end", () => {
+          // O PostgREST pede uma transação READ WRITE antes mesmo de executar o INSERT.
+          if (response.statusCode === 400 && /"code"\s*:\s*"0A000"/.test(body)
+            && body.includes("cannot set transaction read-write mode during recovery")) {
+            calls.add("recovery 0A000");
+          }
+        });
+      }
       res.writeHead(response.statusCode, response.headers);
       response.pipe(res);
     });
@@ -141,41 +152,54 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
       PGRST_DB_SCHEMAS: "public, next_auth, app_private", PGRST_DB_EXTRA_SEARCH_PATH: "public, extensions",
       PGRST_SERVER_UNIX_SOCKET: socketPath, PGRST_SERVER_UNIX_SOCKET_MODE: "600",
       PGRST_SERVER_HOST: "127.0.0.1", PGRST_LOG_LEVEL: "warn", PGRST_JWT_SECRET: key,
+      ...(phase?.legacy && { PGRST_DB_CHANNEL_ENABLED: "false" }),
     });
     for (let n=0; n<100 && !existsSync(socketPath); n++) {
       assert.equal(rest.exitCode, null);
       await delay(100);
     }
     assert.ok(existsSync(socketPath));
-    const next = start(process.execPath, ["--require", realpathSync("tests/e2e/sprint-fetch.cjs"),
-      "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", new URL(url).port], {
+    const serverEnv = {
       AUTH_URL: url, AUTH_SECRET: secret, AUTH_TRUST_HOST: "true", SUPABASE_URL: api,
       SUPABASE_SERVICE_ROLE_KEY: service, SUPABASE_ANON_KEY: "local", ...account?.serverEnv,
-    });
+      ...(phase && { FEATURE_ACQUISITION: "true" }),
+    };
+    const binary = "node_modules/next/dist/bin/next";
+    if (phase?.legacy) {
+      const build = start(process.execPath, [binary, "build", "--webpack"], serverEnv, cwd);
+      assert.equal((await once(build, "exit"))[0], 0, "Falha ao compilar a versão de retorno");
+    }
+    console.log("Build", readFileSync(join(cwd, ".next/BUILD_ID"), "utf8").trim());
+    const next = start(process.execPath, ["--require", realpathSync("tests/e2e/sprint-fetch.cjs"),
+      binary, "start", "--hostname", "127.0.0.1", "--port", new URL(url).port], serverEnv, cwd);
     for (let n=0; n<100; n++) {
       assert.equal(next.exitCode, null);
-      const response = await fetch(url + "/api/operations/pipelines").catch(() => null);
+      const response = await fetch(url + (phase ? "/api/admin/acquisition" : "/api/operations/pipelines")).catch(() => null);
       if (response?.status === 401) break;
       if (n === 99) throw new Error("Aplicativo indisponível");
       await delay(150);
     }
-    const outputDir = mkdtempSync(join(tmpdir(), "symbach-native-"));
-    const config = join(dir, "play.cjs");
-    console.log("Evidências em", outputDir);
-    writeFileSync(config, "module.exports=" + JSON.stringify({ testDir: realpathSync("tests/e2e"),
-      workers: 1, outputDir, use: { baseURL: url }, expect: { timeout: 15000 } }));
-    const tests = start(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "--config="+config,
-      ...(documents ? ["account-parity.spec.ts", "--grep=PDF administrativo"]
-        : [accounts ? "acquisition-beta.spec.ts" : "company-journey.spec.ts"])],
-    { DIRECTSCAL_E2E_DISPOSABLE: "true", DIRECTSCAL_E2E_TEAMS: JSON.stringify(teams),
-      ...account?.testEnv, ...documents?.testEnv });
-    const [status] = await once(tests, "exit");
-    assert.equal(status, 0);
-    if (documents) await documents.verify(url);
-    else if (account) await account.verify(url, outputDir, calls);
-    else for (const name of ["write_editing_items", "read_work_items", "work_collaboration", "work_files"]) {
-      assert.ok(calls.has("/rpc/" + name + " 200"), name);
-      if (name !== "write_editing_items") assert.ok(calls.has("/rpc/" + name + " 403"), name);
+    if (phase?.run) await phase.run(url, issue, calls);
+    else {
+      const outputDir = mkdtempSync(join(tmpdir(), "symbach-native-"));
+      const config = join(dir, "play.cjs");
+      console.log("Evidências em", outputDir);
+      writeFileSync(config, "module.exports=" + JSON.stringify({ testDir: realpathSync("tests/e2e"),
+        workers: 1, outputDir, use: { baseURL: url }, expect: { timeout: 15000 } }));
+      const tests = start(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "--config="+config,
+        ...(phase ? ["rollback.spec.ts"] : documents ? ["account-parity.spec.ts", "--grep=PDF administrativo"]
+          : [accounts ? "acquisition-beta.spec.ts" : "company-journey.spec.ts"])],
+      { DIRECTSCAL_E2E_DISPOSABLE: "true", DIRECTSCAL_E2E_TEAMS: JSON.stringify(teams),
+        ...account?.testEnv, ...documents?.testEnv, ...await phase?.testEnv(issue) });
+      const [status] = await once(tests, "exit");
+      assert.equal(status, 0);
+      if (phase) assert.ok(calls.has("recovery 0A000"), "A réplica deve recusar a transação de escrita");
+      else if (documents) await documents.verify(url);
+      else if (account) await account.verify(url, outputDir, calls);
+      else for (const name of ["write_editing_items", "read_work_items", "work_collaboration", "work_files"]) {
+        assert.ok(calls.has("/rpc/" + name + " 200"), name);
+        if (name !== "write_editing_items") assert.ok(calls.has("/rpc/" + name + " 403"), name);
+      }
     }
     if (fallback) {
       assert.ok(calls.has("/rpc/get_user_access_snapshot 404"));

@@ -313,6 +313,17 @@ A versão anterior grava a campanha em múltiplas chamadas. **Não liberar ediç
 
 A proteção de leitura vale para a conexão de teste. No destino, validar o bloqueio em todas as conexões da versão anterior, isolar os processos de envio e confirmar a compatibilidade das demais rotas antes de redirecionar tráfego. Se não houver essa garantia, manter os fluxos afetados indisponíveis até corrigir a versão atual. O ensaio não altera o cron, não verifica a distribuição da Vercel e não homologa Slack ou OAuth. Nenhuma operação HTTP do produto mudou.
 
+### Retorno com réplica local
+
+Em 26/12/2026, dois ciclos passaram com PostgreSQL 17.12, PostgREST 18.0 e os builds de produção da candidata e de `12da188`. Um ciclo usou a leitura consolidada de sessão. O outro exigiu 404 na função ausente e sucesso nas consultas separadas. Foram usadas sessões sintéticas e duas empresas fictícias. O banco restaurado recebeu o lote local do Beta. As exclusões do ensaio de migrações continuam válidas.
+
+1. Prepare o ambiente de `--native --journey`, incluindo uma candidata compilada sem arquivos de ambiente, e disponibilize pg_basebackup no PATH. Em outro checkout descartável e limpo de `12da1881a308bbfaecb64b6294c522ece748ef72`, instale as dependências pelo lockfile com `npm ci --ignore-scripts`. Defina `SYMBACH_ROLLBACK_DIR` com o caminho absoluto dessa segunda pasta.
+2. Na candidata, execute `node supabase/tests/regression.mjs --native --rollback`. Repita com `--access-fallback`. O teste grava uma campanha pela API atual e prepara uma conexão sem chave e uma entrega incerta. Depois de desligar o painel e o PostgREST, cria uma cópia física do banco temporário. A versão anterior é compilada com acesso às fontes e à réplica local, necessária para a consulta de especialistas durante o build.
+3. No Chromium, o formulário anterior exibiu o campo revisado. As rotas administrativas recusaram acesso sem sessão e pelo dono. Apenas a empresa correspondente mostrou a entrega incerta. As três campanhas permaneceram iguais. A réplica recusou o UPDATE direto com `25006`. Pelo PostgREST, o PostgreSQL recusou iniciar a transação de escrita durante a recuperação com `0A000`. A API anterior respondeu 400.
+4. Encerrada a réplica, a candidata releu a revisão no banco original do ensaio e salvou uma nova edição com 17 visitas preservadas. O formulário obsoleto recebeu 409. A tentativa de reservar novamente a entrega incerta retornou `PT409`. A fila permaneceu vazia.
+
+Este teste cobre a troca de aplicação e a consulta em uma cópia congelada. A réplica não recebe atualizações posteriores. Ainda é necessário ensaiar a interrupção de gravações, o isolamento dos processos de envio, a troca de tráfego, a reconciliação dos registros e a retomada no ambiente de destino. Não há alteração nas APIs do produto.
+
 ### Sessão e isolamento
 
 O OMDx tem a função de versão da sessão, mas falta `get_user_access_snapshot(uuid)`. Somente o código `PGRST202` permite consultas separadas por 60 segundos antes de nova tentativa. O servidor valida os dois resultados com o mesmo contrato Zod em `src/lib/auth/access-snapshot.ts`. Falhas de autorização e erros na consulta dos módulos interrompem o acesso. Sem mudança no contrato HTTP.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -101,6 +101,26 @@ export function startPostgres() {
   return {
     ...connection("postgres"),
     close, race, dir,
+    standby() {
+      // A versão anterior recebe somente uma cópia física sem ligação de retorno.
+      const socket = dir + "/leitura";
+      const replica = dir + "/replica";
+      mkdirSync(socket, { mode: 0o700 });
+      run("pg_basebackup", ["-D", replica, "-X", "stream", "-c", "fast"]);
+      writeFileSync(replica + "/standby.signal", "");
+      run("pg_ctl", ["-D", replica, "-l", dir + "/replica.log", "-o",
+        `-c listen_addresses='' -c unix_socket_directories=${socket} -c unix_socket_permissions=0700`, "-w", "start"]);
+      const stop = () => run("pg_ctl", ["-D", replica, "-m", "fast", "-w", "stop"]);
+      const read = input => run("psql", [...flags, "-h", socket, "-d", "copia"], { input }).trim();
+      try {
+        assert.equal(read(`select pg_is_in_recovery() and current_setting('transaction_read_only')='on'
+          and current_setting('primary_conninfo')='' and current_setting('listen_addresses')='';`), "t");
+        return { dir: socket, exec: read, close: stop };
+      } catch (error) {
+        stop();
+        throw error;
+      }
+    },
     backup() {
       run("pg_dump", ["-Fc", "-Z0", "-f", dump, "postgres"]);
     },

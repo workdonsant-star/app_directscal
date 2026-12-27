@@ -338,6 +338,8 @@ O modo independente npm run test:sprint -- --release chama release-database.mjs 
 
 npm run test:sprint -- --rollback exige o objeto Git 12da1881a308bbfaecb64b6294c522ece748ef72 disponível localmente. rollback-database.mjs cria a cópia temporária com git archive e grava a campanha, o provedor fictício e uma reserva incerta após --release. rollback.spec.ts consulta a página anterior e as APIs por sessão e empresa, com ausência simulada da RPC de sessão. Exigir SQLSTATE 25006 na escrita antiga. Parar o Next.js e o adaptador antes de voltar ao modo de escrita e conferir a revisão e o bloqueio da entrega. Nunca usar um banco externo ou copiar arquivos de ambiente.
 
+O mesmo rollback.spec.ts é usado por `node supabase/tests/regression.mjs --native --rollback`. Localize a campanha pelo ID test e compare a lista inteira após a tentativa recusada. O histórico completo inclui outras duas campanhas. Os modos de leitura, o checkout e as verificações de erro da réplica estão em supabase/tests/CLAUDE.md.
+
 Use npm run test:sprint -- --account "--grep=Assistente preserva" para comparar geometria em claro e escuro, reabrir a fonte local e simular falha e retorno da avaliação no painel. A demo deve concluir sem tráfego para /api/assistant.
 
 npm run test:sprint -- --assistant executa assistant-api.spec.ts com configuração local de conta. assistant-database.mjs aplica trechos das migrações de auditoria e avaliação no banco descartável. O adaptador REST cobre a primeira página. O teste usa modo extrativo, duas empresas, sessões fictícias e submissões concorrentes. Uma restrição exclusiva do ensaio força erro para verificar a preservação do voto. Não usar credencial real.

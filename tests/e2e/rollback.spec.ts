@@ -19,7 +19,8 @@ test("12da188 lê a campanha e a conexão novas sem sobrescrever o banco", async
     expect((await owner.get("/api/admin/ai-providers")).status()).toBe(403);
     const snapshot = await admin.get("/api/admin/acquisition");
     expect(snapshot.status()).toBe(200);
-    const [campaign] = (await snapshot.json()).campaigns;
+    const { campaigns } = await snapshot.json();
+    const campaign = campaigns.find((item: { id: string }) => item.id === "test");
     expect(campaign).toMatchObject({name:"Campanha revisada",visits:17});
     expect(campaign.fields[0].label).toBe("Nome da revisão");
     const connection = await admin.get("/api/admin/ai-providers");
@@ -40,7 +41,7 @@ test("12da188 lê a campanha e a conexão novas sem sobrescrever o banco", async
     expect((await secondResult.json()).items).toEqual([]);
     const save = await admin.put("/api/admin/campaigns",{data:{...campaign,name:"Edição anterior",visits:0}});
     expect(save.status()).toBe(400);
-    expect((await (await admin.get("/api/admin/acquisition")).json()).campaigns).toEqual([campaign]);
+    expect((await (await admin.get("/api/admin/acquisition")).json()).campaigns).toEqual(campaigns);
   } finally {
     await admin.dispose();
     await owner.dispose();
