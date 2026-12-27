@@ -1,7 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET, POST } from "@/app/api/integrations/google-meet/route";
+import { profileScope } from "@/lib/data/profile-scope";
 
+vi.mock("server-only", () => ({}));
 const { save, actor } = vi.hoisted(() => ({
   save: vi.fn(async () => ({ error: null })),
   actor: vi.fn(async () => ({ owner: { user_id: "u", organization_id: "o" }, email: "ana@example.org" })),
@@ -21,7 +23,8 @@ it("exige origem, PKCE, estado e e-mail verificado da sessão e limita o escopo"
   vi.stubEnv("AUTH_GOOGLE_SECRET", "test");
   vi.stubEnv("MEET_ENCRYPTION_KEY", "a1".repeat(32));
   expect((await POST(new NextRequest(url, { method: "POST" }))).status).toBe(403);
-  const start = await POST(new NextRequest(url, { method: "POST", headers: { origin }, body: new URLSearchParams({ action: "connect" }) }));
+  const scope = profileScope({ id: "u", role: "cliente" }, "o");
+  const start = await POST(new NextRequest(url, { method: "POST", headers: { origin }, body: new URLSearchParams({ action: "connect", profileScope: scope }) }));
   const query = new URL(start.headers.get("location")!).searchParams;
   expect(query.get("scope")).not.toContain("meetings.space.settings");
   expect(query.get("code_challenge_method")).toBe("S256");
@@ -39,4 +42,24 @@ it("exige origem, PKCE, estado e e-mail verificado da sessão e limita o escopo"
   expect(save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     user_id: "u", organization_id: "o", credential: expect.not.stringContaining("secret"), automatic: false, ai_notes: false,
   }));
+});
+
+it.each(["connect", "automatic", "disconnect", "sync"])("recusa %s de uma tela aberta em outra conta ou empresa", async action => {
+  vi.stubEnv("PUBLIC_APP_URL", origin);
+  vi.stubEnv("AUTH_GOOGLE_ID", "test");
+  vi.stubEnv("AUTH_GOOGLE_SECRET", "test");
+  vi.stubEnv("MEET_ENCRYPTION_KEY", "a1".repeat(32));
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  for (const scope of [null, "invalido", profileScope({ id: "outra", role: "cliente" }, "o"),
+    profileScope({ id: "u", role: "cliente" }, "outra")]) {
+    const body = new URLSearchParams({ action });
+    if (scope) body.set("profileScope", scope);
+    const result = await POST(new NextRequest(url, { method: "POST", headers: { origin }, body }));
+    expect(result.status).toBe(303);
+    expect(result.headers.get("location")).toBe(origin + "/configuracoes?secao=meet&meet=sessao");
+    expect(result.headers.has("set-cookie")).toBe(false);
+  }
+  expect(save).not.toHaveBeenCalled();
+  expect(fetcher).not.toHaveBeenCalled();
 });

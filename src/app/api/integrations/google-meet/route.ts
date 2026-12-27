@@ -2,6 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { meetAccount, meetAction, meetGrant } from "@/lib/contracts/google-meet";
+import { profileScopeSchema } from "@/lib/contracts/profile";
+import { profileScope } from "@/lib/data/profile-scope";
 import { getPublicAppUrl, getRequiredServerEnv } from "@/lib/env";
 import { googleJson } from "@/lib/integrations/google-meet";
 import { googleToken, meetConfigured, meetDb, meetOwner, open, seal, syncMeet } from "@/lib/integrations/meet-store";
@@ -30,6 +32,11 @@ export async function POST(request: NextRequest) {
   const form = await request.formData().catch(() => null);
   const action = meetAction.safeParse(form?.get("action"));
   if (!action.success) return new Response(null, { status: 400 });
+  const scope = profileScopeSchema.safeParse(form?.get("profileScope"));
+  if (!scope.success || scope.data !== profileScope({ id: actor.owner.user_id, role: "cliente" }, actor.owner.organization_id)) {
+    // Não apagar a autorização em andamento da conta que assumiu esta sessão.
+    return NextResponse.redirect(`${getPublicAppUrl()}/configuracoes?secao=meet&meet=sessao`, 303);
+  }
   try {
     if (action.data === "disconnect") {
       const result = await meetDb().from("meet_connections").delete().match(actor.owner);

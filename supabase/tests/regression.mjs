@@ -12,10 +12,11 @@ const journey = process.argv.includes("--journey");
 const accounts = process.argv.includes("--account");
 const storage = process.argv.includes("--storage");
 const rollback = process.argv.includes("--rollback");
+const agents = process.argv.includes("--agents");
 const fallback = process.argv.includes("--access-fallback");
-const scenarios = [journey, accounts, storage, rollback].filter(Boolean).length;
+const scenarios = [journey, accounts, storage, rollback, agents].filter(Boolean).length;
 if (scenarios && !native) throw new Error("Use --native para os testes com PostgREST.");
-if (scenarios > 1) throw new Error("Execute --journey, --account, --rollback e --storage separadamente.");
+if (scenarios > 1) throw new Error("Execute --journey, --account, --rollback, --agents e --storage separadamente.");
 if (fallback && !scenarios) throw new Error("Escolha um cenário para testar a leitura alternativa.");
 const db = native ? startPostgres() : new PGlite({ extensions });
 const files = dir => readdirSync(dir).filter(file => file.endsWith(".sql")).sort();
@@ -199,7 +200,7 @@ try {
         const { runRollback } = await import("./rollback-journey.mjs");
         await runRollback(db, restored, baseline, (database, dir, phase) =>
           runJourney(database, dir, baseline, { fallback, phase }));
-      } else await runJourney(restored, db.dir, baseline, { fallback, accounts, storage });
+      } else await runJourney(restored, db.dir, baseline, { fallback, accounts, storage, agents });
     }
     if (fallback) await apply(restored, [access]);
     await verifyCatalog(restored);
@@ -214,7 +215,7 @@ try {
         assert.ok(original);
         if (row.id) assert.deepEqual(original, row);
       }
-    } else if (accounts || storage || rollback) {
+    } else if (accounts || storage || rollback || agents) {
       assert.deepEqual(current.filter(item => baseline.some(row => row.user_id === item.user_id)), baseline);
     } else assert.deepEqual(current, baseline);
     await restored.exec(read("supabase/tests/user-access-snapshot.sql"));

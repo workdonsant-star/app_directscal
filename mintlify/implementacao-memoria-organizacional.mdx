@@ -22,7 +22,7 @@ Após `20261224191548_memory_search.sql`, aplicar `20261226013500_meet_sync_guar
 - `save` repete as verificações depois do resumo e grava na mesma transação. Notas exigem autorização. Uma origem repetida preserva a primeira versão.
 - `finish` registra sucesso apenas para a conexão vigente. Uma falha de autorização interrompe a rodada. A tentativa antiga não atualiza a conexão seguinte.
 
-Os contratos HTTP da tabela abaixo permanecem iguais. Se a autorização cair durante a coleta, `POST /api/integrations/google-meet` com `action=sync` redireciona com 303 e resultado `falha`. O `POST /api/internal/google-meet` conta a falha e responde, por exemplo, 503 com `{"processed":1,"failed":1}`. Validado em PostgreSQL descartável e provedores simulados, inclusive com desconexão durante o resumo. Nenhuma migração remota ou ativação de agenda nesta entrega.
+Se a autorização cair durante a coleta, `POST /api/integrations/google-meet` com `action=sync` redireciona com 303 e resultado `falha`. O `POST /api/internal/google-meet` conta a falha e responde, por exemplo, 503 com `{"processed":1,"failed":1}`. Validado em PostgreSQL descartável e provedores simulados, inclusive com desconexão durante o resumo. Nenhuma migração remota ou ativação de agenda nesta entrega.
 
 ### Ativação
 
@@ -38,11 +38,21 @@ Contratos Zod em `src/lib/contracts/google-meet.ts`. Adaptadores em `src/lib/int
 
 | Operação | Entrada e efeito | Saída |
 | --- | --- | --- |
-| POST /api/integrations/google-meet | Formulário de mesma origem. Exemplo `action=automatic&ai_notes=on`. `connect` e `automatic` iniciam OAuth. `sync` executa a sincronização. `disconnect` exclui a credencial local. | 303 para Google ou configurações com resultado. 400 para ação inválida, 403 para origem ou acesso inválido. |
+| POST /api/integrations/google-meet | Formulário de mesma origem com `action` e `profileScope` obrigatórios. `connect` e `automatic` iniciam OAuth com importação ou transcrição automática. Nessas duas ações, `ai_notes=on` solicita notas se a Groq estiver configurada. `sync` sincroniza e `disconnect` remove a credencial local. | 303 para o Google ou para Configurações com resultado `atualizado`, `desconectado`, `indisponivel`, `sessao` ou `falha`. 400 para ação inválida e 403 para origem ou acesso inválido. |
 | GET /api/integrations/google-meet | Retorno OAuth com cookie, `?code=ficticio&state=exemplo` ou recusa do provedor com state. Cria ou substitui a autorização e reinicia a janela. | 403 para acesso inválido. 303 para `/configuracoes?secao=meet&meet=conectado` ou resultado cancelado, conta, permissao ou falha. |
 | POST /api/internal/google-meet | Sem sessão. Corpo vazio ou `{}`. Cabeçalhos `x-meet-time` em segundos Unix e `x-meet-signature` com HMAC-SHA256 hexadecimal de `meet:<timestamp>`. Validade de cinco minutos. | 200 com `{"processed":1,"failed":0}`, 401 sem assinatura válida, 503 com contadores em falha parcial ou `{"ok":false}` se a consulta falhar. |
 
 O agendamento processa até dez conexões por rodada de dez minutos, priorizando as menos recentes. A autorização é revista antes de renovar o acesso. O servidor consulta eventos da agenda principal desde o maior entre a data de conexão e sete dias atrás. Para eventos futuros elegíveis até 24 horas, a autorização automática permite PATCH apenas de `config.artifactConfig.transcriptionConfig.autoTranscriptionGeneration` na sala. Para eventos iniciados, cruza código e horário da chamada com tolerância de 15 minutos antes do início, até o fim previsto. Lê conferências encerradas e textos FILE_GENERATED, ordena falas paginadas, resolve nomes e salva por organização, usuário e recurso de transcrição. O registro mostra horário da transcrição e duração da conferência. A rota autenticada lista 20 textos por página. Nenhuma API da demo acessa esses dados.
+
+Exemplo fictício de corpo do POST de usuário com `Content-Type: application/x-www-form-urlencoded` e origem da aplicação.
+
+```text
+action=sync&profileScope=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+```
+
+O servidor produz o campo oculto ao abrir Configurações. Após validar `meetAction`, verifica os 64 caracteres hexadecimais minúsculos com `profileScopeSchema` de `src/lib/contracts/profile.ts` e compara com o escopo recalculado para a sessão do dono e a empresa. O campo não concede permissão. Quando ausente, inválido ou divergente, a resposta é 303 para `/configuracoes?secao=meet&meet=sessao`, sem iniciar OAuth, mudar credenciais, apagar o cookie pendente ou sincronizar. Formulários antigos exigem recarregar a página. O callback e o contrato do cron continuam iguais.
+
+O [ensaio local com o Google simulado](/producao-symbach#memoria-e-agentes-no-banco-restaurado) cobre o POST e a troca de sessão. A autorização real do Workspace continua pendente.
 
 Valide com `npx vitest run tests/unit/google-meet*.test.ts`. Em homologação, use uma reunião fictícia elegível e outra privada, confirme o aviso do Meet, a disponibilidade após processamento, o isolamento, a idempotência e a desconexão.
 

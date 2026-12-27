@@ -401,3 +401,5 @@ demo-meta.test.ts confere deduplicação, ofertas homônimas, registros legados,
 O grupo recuperação do plano em work-pipelines.test.ts combina três etapas com quatro falhas. Intercepte apenas a RPC de escrita depois da leitura. Em falha de transporte, confira a revisão persistida antes de repetir. Para recusa SQL, restaure o savepoint criado depois da remoção de acesso. Verifique cada efeito, destinatário, oferta, crédito e autorização até a conclusão ou cancelamento.
 
 google-meet.test cobre revogação entre páginas e antes de PATCH. process-workspace.test usa a função real meet_sync_guard em PGlite, inclusive no fluxo syncMeet com desligamento durante um resumo simulado. Preserve isolamento, deduplicação e recusa da autorização anterior.
+
+Os testes `google-meet-render` e `google-meet-oauth` conferem o campo oculto da conexão e a recusa de formulários antigos nas quatro ações do Meet. Preserve o cookie de autorização da sessão atual ao rejeitar o formulário.

@@ -6,6 +6,10 @@ for (const url of [api, app]) {
     throw new Error("Servidor de teste fora do loopback.");
 }
 const providers = [
+  ["https://oauth2.googleapis.com/token", "/google/token"],
+  ["https://www.googleapis.com/oauth2/v3/userinfo", "/google/account"],
+  ["https://www.googleapis.com/calendar/v3/calendars/primary/events", "/google/events"],
+  ["https://meet.googleapis.com/v2/", "/google/meet/"],
   ["https://api.resend.com/emails", "/test-mail"],
   ["https://slack.com/api/", "/slack/"],
   ["https://minhareceita.org/", "/registro/"],

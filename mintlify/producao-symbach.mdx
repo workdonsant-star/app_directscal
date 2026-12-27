@@ -313,6 +313,21 @@ A versão anterior grava a campanha em múltiplas chamadas. **Não liberar ediç
 
 A proteção de leitura vale para a conexão de teste. No destino, validar o bloqueio em todas as conexões da versão anterior, isolar os processos de envio e confirmar a compatibilidade das demais rotas antes de redirecionar tráfego. Se não houver essa garantia, manter os fluxos afetados indisponíveis até corrigir a versão atual. O ensaio não altera o cron, não verifica a distribuição da Vercel e não homologa Slack ou OAuth. Nenhuma operação HTTP do produto mudou.
 
+### Memória e Agentes no banco restaurado
+
+Em 26/12/2026, a candidata passou nas duas formas de consulta da sessão. Na cópia compilada sem arquivos de ambiente, use PostgreSQL 17 e PostgREST 18 conforme a preparação acima.
+
+```bash
+node supabase/tests/regression.mjs --native --agents
+node supabase/tests/regression.mjs --native --agents --access-fallback
+```
+
+1. O teste inspeciona o destino do consentimento e simula o retorno OAuth, a conta, o calendário e o Meet. Com a página antiga aberta, troca de dono e depois de empresa em ensaios independentes. O formulário recusado deve preservar as duas conexões.
+2. Após uma falha temporária, um arquivo em processamento não gera texto. Duas sincronizações com o arquivo pronto geram uma única transcrição pesquisável. O evento privado fica de fora. Desconectar durante a leitura seguinte impede gravação tardia e nova renovação. Só a conta de origem recupera a transcrição anterior.
+3. O Chromium verifica a edição, o conflito entre abas, a desativação e a importação de perfis. Confira o [catálogo por empresa](/implementacao-agentes-operacionais#configuracao-dos-agentes) e o [contrato do formulário](/implementacao-memoria-organizacional#operacoes-http).
+
+O ensaio usa sessões fictícias e dispensa credenciais reais, gravação, IA, cron e envio ao Slack. Ainda é preciso validar o consentimento, a reunião fictícia e a desconexão em um Workspace autorizado.
+
 ### Retorno com réplica local
 
 Em 26/12/2026, dois ciclos passaram com PostgreSQL 17.12, PostgREST 18.0 e os builds de produção da candidata e de `12da188`. Um ciclo usou a leitura consolidada de sessão. O outro exigiu 404 na função ausente e sucesso nas consultas separadas. Foram usadas sessões sintéticas e duas empresas fictícias. O banco restaurado recebeu o lote local do Beta. As exclusões do ensaio de migrações continuam válidas.

@@ -44,3 +44,5 @@ O atalho do Meet para Memória em desenvolvimento abre o documento para aplicar 
 A página passa o escopo da conta, papel e organização como chave do formulário e referência de conferência para PATCH /api/profile.
 
 A consulta da instalação do Slack registra apenas a falha da operação. Nunca encaminhe o erro recebido ao console.
+
+O formulário do Google Meet usa `profileScope` gerado no servidor para o dono e a empresa. Mantenha o campo oculto em todas as ações. O resultado `sessao` pede que a pessoa confira a conta atual antes de tentar outra vez.

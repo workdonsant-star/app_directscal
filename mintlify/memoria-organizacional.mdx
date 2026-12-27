@@ -16,6 +16,10 @@ São elegíveis eventos confirmados com horário e Google Meet na agenda princip
 
 Em **Memória**, pesquise por título, participante, fala, resumo ou decisão. A busca ignora acentos e diferenças entre maiúsculas e minúsculas. Digite e aguarde ou pressione Enter e abra a reunião para ler a transcrição em um painel. O título fica disponível para clique assim que o painel pode ser aberto. Esc fecha o painel e mantém a busca. Quando disponíveis, as notas mostram resumo, decisões e sugestões de tarefas. A lista exibe até 20 registros por página. As datas seguem o horário de Brasília. Nas novas importações, a lista de participantes reúne os nomes disponíveis de quem falou. Reuniões antigas podem aparecer sem nomes. Cada sessão de transcrição pronta aparece uma vez. Se a transcrição foi interrompida e reiniciada, a reunião pode ter mais de um texto. Apenas a conta que conectou a agenda na empresa vê esses registros. O Symbach recebe texto, sem gravar o áudio local. A consulta cobre os últimos sete dias e começa, no máximo, na data da autorização mais recente. Falta de permissão ou ausência de transcrição pode deixar uma reunião fora da lista.
 
+### Trocar de conta com a página aberta
+
+Se você mudar de conta ou empresa em outra aba, uma ação na página anterior do Meet pode mostrar **A conta ou a empresa mudou**. O Symbach preserva as conexões e mostra a configuração atual. Confira a conta antes de conectar, mudar o modo de transcrição, sincronizar ou desconectar. Essa proteção foi [verificada em ambiente local](/implementacao-memoria-organizacional#operacoes-http).
+
 ### Desconectar durante uma importação
 
 Na versão validada localmente, uma chamada já enviada ao Google ou à Groq pode terminar. Se a desconexão for registrada antes da gravação do texto, o Symbach descarta o resultado pendente e interrompe a coleta. Reconectar inicia uma nova autorização. Os textos já salvos continuam disponíveis para a conta que os importou.

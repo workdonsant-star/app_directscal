@@ -116,6 +116,8 @@ Os critérios de aceite da evolução para operação real estão na página [Ag
 
 ## Configuração dos agentes
 
+O [ensaio nativo de Memória e Agentes](/producao-symbach#memoria-e-agentes-no-banco-restaurado) verifica o catálogo persistido por empresa via PostgREST. Uma edição simultânea conserva a primeira revisão. Outra dona lê os perfis sem as chaves de importação da primeira. O membro recebe 403 e a sessão de outra empresa não recebe os perfis. Repetir a importação do mesmo perfil mantém uma única cópia desativada. As rotinas importadas ficam desligadas e as rotinas nativas são preservadas. O banco termina sem séries, contatos, vínculos ou entregas Slack. As APIs de Agentes seguem com os mesmos contratos.
+
 Para o dono e na demo de cliente, `AppSidebar` mantém um único link Agentes em Configurações, após Relatórios, com o ícone `Sparkle`. A seleção mantém o link ativo. O teste `project-routines.spec.ts` verifica a entrada única e a abertura e o fechamento dos dois gestores na mesma página.
 
 A página `/agentes` exige sessão definitiva e `canManageOrganization`. A demo usa `/demo/agentes` com `DemoHeaderControls`. O parâmetro opcional `agente` aceita `projetos`, `rotinas` ou o UUID de um agente cadastrado no escopo atual. Ausente, repetido ou desconhecido, exibe apenas a tabela. Os antigos caminhos com sufixo `/projetos` ou `/rotinas` redirecionam para a seleção equivalente em cada ambiente. A demo usa localStorage. No painel, a chave anterior por usuário e nome da empresa serve apenas à importação explícita. Esse armazenamento local não oferece isolamento de segurança em navegadores compartilhados.

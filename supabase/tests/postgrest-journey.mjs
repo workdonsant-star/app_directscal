@@ -81,7 +81,7 @@ async function listen(server) {
   return "http://127.0.0.1:" + server.address().port;
 }
 
-export async function runJourney(db, dir, baseline, { fallback, accounts, storage, phase }) {
+export async function runJourney(db, dir, baseline, { fallback, accounts, storage, phase, agents }) {
   const cwd = phase?.legacy ?? ".";
   assert.ok(!readdirSync(cwd).some(file => /^\.env($|\.)/.test(file) && file !== ".env.example"),
     "Use uma compilação limpa, sem .env");
@@ -93,14 +93,18 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
   const account = accounts
     ? await (await import("./account-journey.mjs")).prepareAccounts(db, baseline, issue)
     : null;
-  const teams = accounts || storage || phase ? [] : await prepareTeams(db, dir, baseline, secret);
+  const workspace = agents
+    ? await (await import("./agents-journey.mjs")).prepareAgents(db, baseline, issue)
+    : null;
+  const provider = workspace ?? account;
+  const teams = provider || storage || phase ? [] : await prepareTeams(db, dir, baseline, secret);
   let documents;
   const socketPath = join(dir, "rest.sock");
   const calls = new Set();
   // Só remove o prefixo do gateway. PostgREST recebe corpo, JWT e cabeçalhos originais.
   const proxy = createServer((req, res) => {
-    if (account && !req.url.startsWith("/rest/v1/")) {
-      account.handle(req, res).catch(() => res.writeHead(400).end());
+    if (provider && !req.url.startsWith("/rest/v1/")) {
+      provider.handle(req, res).catch(() => res.writeHead(400).end());
       return;
     }
     const object = documents && req.url.startsWith("/storage/v1/");
@@ -161,7 +165,7 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
     assert.ok(existsSync(socketPath));
     const serverEnv = {
       AUTH_URL: url, AUTH_SECRET: secret, AUTH_TRUST_HOST: "true", SUPABASE_URL: api,
-      SUPABASE_SERVICE_ROLE_KEY: service, SUPABASE_ANON_KEY: "local", ...account?.serverEnv,
+      SUPABASE_SERVICE_ROLE_KEY: service, SUPABASE_ANON_KEY: "local", ...provider?.serverEnv,
       ...(phase && { FEATURE_ACQUISITION: "true" }),
     };
     const binary = "node_modules/next/dist/bin/next";
@@ -185,17 +189,23 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
       const config = join(dir, "play.cjs");
       console.log("Evidências em", outputDir);
       writeFileSync(config, "module.exports=" + JSON.stringify({ testDir: realpathSync("tests/e2e"),
-        workers: 1, outputDir, use: { baseURL: url }, expect: { timeout: 15000 } }));
-      const tests = start(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "--config="+config,
-        ...(phase ? ["rollback.spec.ts"] : documents ? ["account-parity.spec.ts", "--grep=PDF administrativo"]
-          : [accounts ? "acquisition-beta.spec.ts" : "company-journey.spec.ts"])],
+        workers: 1, outputDir: workspace ? join(outputDir, "playwright") : outputDir, use: { baseURL: url,
+          ...(agents && { actionTimeout: 12000, screenshot: "only-on-failure" }),
+        }, expect: { timeout: 15000 } }));
+      if (workspace) await workspace.importMeet(url, outputDir);
+      let specs = ["company-journey.spec.ts"];
+      if (phase) specs = ["rollback.spec.ts"];
+      if (documents) specs = ["account-parity.spec.ts", "--grep=PDF administrativo"];
+      if (account) specs = ["acquisition-beta.spec.ts"];
+      if (workspace) specs = ["work-pipelines.spec.ts", "--grep=Memória pesquisa|Agente personalizado|Agentes isolam"];
+      const tests = start(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "--config="+config, ...specs],
       { DIRECTSCAL_E2E_DISPOSABLE: "true", DIRECTSCAL_E2E_TEAMS: JSON.stringify(teams),
-        ...account?.testEnv, ...documents?.testEnv, ...await phase?.testEnv(issue) });
+        ...provider?.testEnv, ...documents?.testEnv, ...await phase?.testEnv(issue) });
       const [status] = await once(tests, "exit");
       assert.equal(status, 0);
       if (phase) assert.ok(calls.has("recovery 0A000"), "A réplica deve recusar a transação de escrita");
       else if (documents) await documents.verify(url);
-      else if (account) await account.verify(url, outputDir, calls);
+      else if (provider) await provider.verify(url, outputDir, calls);
       else for (const name of ["write_editing_items", "read_work_items", "work_collaboration", "work_files"]) {
         assert.ok(calls.has("/rpc/" + name + " 200"), name);
         if (name !== "write_editing_items") assert.ok(calls.has("/rpc/" + name + " 403"), name);

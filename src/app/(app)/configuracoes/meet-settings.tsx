@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppPageHeader } from "@/components/app-page-header";
 import { Button } from "@/components/ui/button";
+import { profileScope } from "@/lib/data/profile-scope";
 import { meetConfigured, meetDb, meetOwner } from "@/lib/integrations/meet-store";
 
 const MemoryLink = process.env.NODE_ENV === "development" ? "a" : Link;
@@ -10,6 +11,7 @@ const messages = new Map([
   ["atualizado", "Sincronização concluída."],
   ["desconectado", "Conexão removida. Os textos já importados continuam na Memória."],
   ["cancelado", "Autorização cancelada."],
+  ["sessao", "A conta ou a empresa mudou. Nenhuma ação foi realizada. Confira a conta antes de tentar novamente."],
   ["conta", "Selecione a mesma conta usada no Symbach."],
   ["permissao", "A conexão precisa de todas as permissões solicitadas."],
   ["indisponivel", "Conexão indisponível neste ambiente."],
@@ -25,14 +27,15 @@ export async function MeetSettings({ result }: { result?: string }) {
     <>
       <AppPageHeader title="Google Meet" description="Importe para a Memória as transcrições das reuniões que você organiza na agenda principal." />
       <div className="max-w-2xl space-y-4 text-sm">
-        {!connection || connection.error ? <p role="status">Integração indisponível. Verifique a configuração do servidor e o acesso de dono da empresa.</p> : <>
+        {!actor || !connection || connection.error ? <p role="status">Integração indisponível. Verifique a configuração do servidor e o acesso de dono da empresa.</p> : <>
           <h2 className="text-base font-medium">{row ? "Conta conectada" : "Conectar Google Agenda e Meet"}</h2>
-          <p>{actor?.email}</p>
+          <p>{actor.email}</p>
           <p className="text-muted-foreground">Só você pode consultar os textos aqui. Eventos marcados como privados ou confidenciais são ignorados. A importação começa na data da conexão e depende da transcrição do Meet.</p>
           {row && <p>{row.automatic ? "Início automático autorizado" : "Somente importação"} · {row.last_success ? "Última sincronização em " + new Date(row.last_success).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) + " (Brasília)" : "Aguardando sincronização"}</p>}
           {row?.failed && <p role="alert">Há reuniões que não puderam ser sincronizadas. Verifique o plano e as permissões do Google.</p>}
           {result && messages.has(result) && <p role="status">{messages.get(result)}</p>}
           <form action="/api/integrations/google-meet" method="post" className="space-y-5">
+            <input type="hidden" name="profileScope" value={profileScope({ id: actor.owner.user_id, role: "cliente" }, actor.owner.organization_id)} />
             {process.env.GROQ_API_KEY && <label className="flex items-start gap-2">
               <input type="checkbox" name="ai_notes" defaultChecked={row?.ai_notes} className="mt-1" />
               Ao conectar ou mudar de modo, enviar novas transcrições à Groq para sugerir um resumo, decisões e tarefas.
