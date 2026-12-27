@@ -14,11 +14,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   }
   try {
     const file = await downloadCustomerDocument(document);
-    const safeName = document.file_name.replace(/[\r\n"\\]/g, "_");
+    const name = document.file_name.replace(/[\p{Cc}/\\]/gu, "_");
+    const fallback = name.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-zA-Z0-9 ._()-]/g, "_");
+    const encoded = encodeURIComponent(name).replace(/['()*]/g, char => "%" + char.charCodeAt(0).toString(16));
     return new Response(file, {
       headers: {
         "Content-Type": document.mime_type,
-        "Content-Disposition": `attachment; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(document.file_name)}`,
+        "Content-Disposition": `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },

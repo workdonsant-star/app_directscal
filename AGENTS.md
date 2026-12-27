@@ -273,6 +273,7 @@ node supabase/tests/regression.mjs  # base vazia, restauração e testes SQL em 
 node supabase/tests/regression.mjs --native  # PostgreSQL local descartável, pg_dump, pg_restore e concorrência
 node supabase/tests/regression.mjs --native --journey  # após build limpo sem .env, com PostgREST e Chromium
 node supabase/tests/regression.mjs --native --account  # nas mesmas condições, cadastro e recuperação com caixa de e-mail local
+node supabase/tests/regression.mjs --native --storage  # PDF e DOCX com Storage local compilado, ver supabase/tests/CLAUDE.md
 npm run test:sprint -- --review  # três janelas locais descartáveis, acrescente --headless para verificar e fechar
 npm run test:sprint -- --built --account  # após build limpo sem .env, roda em loopback com serviços simulados
 npm run test:sprint -- --core  # executa aquisição e operações em processos isolados

@@ -250,6 +250,17 @@ Em 26/12/2026, a [inscrição](/api-beta) passou pelas entradas automática e ma
 
 O ensaio usou `POST /api/auth/reset-password` e `POST /api/auth/reset-password/complete` da aplicação. A solicitação repetida, o endereço ausente e os perfis sem credencial elegível receberam a mesma resposta pública. Uma única entrega foi confirmada no banco local. O link abriu na aba da solicitação e o formulário retirou o código da URL. Depois da troca, a reutilização retornou 400 e o recurso protegido retornou 401 nas duas sessões antigas. A entrada com a nova senha recuperou o acesso. As verificações complementares no Chromium cobriram links malformados, troca de link durante uma resposta pendente e os dois temas em 375 e 1440 px. Contratos de `src/lib/contracts/password-recovery.ts` e operações HTTP inalterados.
 
+### Arquivos privados no Storage local
+
+Em 26/12/2026, a candidata compilada usou PostgreSQL 17.12, PostgREST 18.0 e [Supabase Storage v1.112.8](https://github.com/supabase/storage/tree/v1.112.8) com arquivos em disco. O teste cobre as operações da [Biblioteca](/ativos-de-gestao) e de [Relatórios](/relatorios). Os anexos de tarefa continuam no ensaio de Esteiras.
+
+1. Prepare o ambiente de `--native --journey` e o utilitário `zip`. Compile a versão indicada do Storage separadamente com Node 26, npm 12.2.1, o lockfile oficial e o módulo nativo fs-xattr. O aplicativo continua no Node 24. Ambas as cópias devem estar sem configuração de produção.
+2. Defina `SYMBACH_STORAGE_DIR` com a raiz da cópia compilada do Storage e `SYMBACH_STORAGE_NODE` com o caminho absoluto do executável Node 26. Execute `node supabase/tests/regression.mjs --native --storage` e repita com `--access-fallback`.
+3. Confira o relatório em PDF nos dois painéis. O cenário rejeita um arquivo inválido, aceita o PDF, confere bytes e permissões e testa cancelamento e retirada. Na Biblioteca, o teste exclui uma pasta entre o envio ao Storage e o registro de metadados. O conflito 409 exige a remoção do objeto recém-enviado. As duas recusas de envio são intencionais.
+4. O DOCX fictício tem nome com acentos, travessão e parênteses. Confira a recusa pública, a leitura direta sem política de acesso, o isolamento da segunda empresa, a revogação de membership e a transferência para Governança. Compare ID, caminho, versão, nome e conteúdo. Depois da retirada, o link deve retornar 404 e as tabelas de documentos, objetos e a pasta de arquivos devem ficar vazias.
+
+O serviço inicia no endereço local e instala as próprias migrações na cópia restaurada. O teste reaproveita a configuração do bucket privado de 10 MB da migração do aplicativo. O ambiente é descartado ao terminar. A prova não inclui o gateway, as políticas efetivas ou o armazenamento físico do projeto hospedado.
+
 ### Regressão local da candidata
 
 Em checkout limpo sem arquivos de ambiente locais, faça o build com credenciais externas ausentes. Execute `npm run test:sprint -- --built --core` e repita substituindo `--core` por `--account`, `--pipelines`, `--journey`, `--journey --access-fallback` e `--assistant`. Registre o commit e o conteúdo de `.next/BUILD_ID`. Cada grupo usa a cópia do build em loopback, sessões fictícias e PostgreSQL descartável. As chamadas do servidor via fetch para Slack, consulta de CNPJ e OpenAI usam simuladores locais. Esse ensaio não comprova acesso a provedores externos.

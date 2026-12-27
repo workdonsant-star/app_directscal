@@ -81,7 +81,7 @@ async function listen(server) {
   return "http://127.0.0.1:" + server.address().port;
 }
 
-export async function runJourney(db, dir, baseline, { fallback, accounts }) {
+export async function runJourney(db, dir, baseline, { fallback, accounts, storage }) {
   assert.ok(!readdirSync(".").some(file => /^\.env($|\.)/.test(file) && file !== ".env.example"),
     "Use uma compilação limpa, sem .env");
   console.log("Build", readFileSync(".next/BUILD_ID", "utf8").trim());
@@ -92,7 +92,8 @@ export async function runJourney(db, dir, baseline, { fallback, accounts }) {
   const account = accounts
     ? await (await import("./account-journey.mjs")).prepareAccounts(db, baseline, token => issueSession(dir, secret, token))
     : null;
-  const teams = accounts ? [] : await prepareTeams(db, dir, baseline, secret);
+  const teams = accounts || storage ? [] : await prepareTeams(db, dir, baseline, secret);
+  let documents;
   db.exec("alter role authenticator login noinherit; grant anon, authenticated, service_role to authenticator;");
   const socketPath = join(dir, "rest.sock");
   const calls = new Set();
@@ -102,12 +103,15 @@ export async function runJourney(db, dir, baseline, { fallback, accounts }) {
       account.handle(req, res).catch(() => res.writeHead(400).end());
       return;
     }
-    if (!req.url.startsWith("/rest/v1/") || req.headers.apikey !== service) {
+    const object = documents && req.url.startsWith("/storage/v1/");
+    if ((!object && !req.url.startsWith("/rest/v1/")) || req.headers.apikey !== service) {
       res.writeHead(403).end();
       return;
     }
-    const path = req.url.slice("/rest/v1".length);
-    const upstream = request({ socketPath, path, method: req.method, headers: req.headers }, response => {
+    const path = req.url.slice(object ? "/storage/v1".length : "/rest/v1".length);
+    const target = object ? { host: "127.0.0.1", port: documents.port } : { socketPath };
+    const upstream = request({ ...target, path, method: req.method, headers: req.headers }, response => {
+      if (object) documents.record(req.method, response.statusCode);
       calls.add(path.split("?")[0] + " " + response.statusCode);
       res.writeHead(response.statusCode, response.headers);
       response.pipe(res);
@@ -117,12 +121,16 @@ export async function runJourney(db, dir, baseline, { fallback, accounts }) {
   });
   const env = { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: tmpdir(), NEXT_TELEMETRY_DISABLED: "1" };
   const children = [];
-  function start(binary, args, extra) {
-    const processChild = spawn(binary, args, { stdio: "inherit", env: { ...env, ...extra }, timeout: 390000 });
+  function start(binary, args, extra, cwd) {
+    const processChild = spawn(binary, args, { cwd, stdio: "inherit", env: { ...env, ...extra }, timeout: 390000 });
     children.push(processChild);
     return processChild;
   }
   try {
+    if (storage) {
+      const { prepareStorage } = await import("./storage-journey.mjs");
+      documents = await prepareStorage(db, dir, baseline, key, start, token => issueSession(dir, secret, token));
+    }
     const api = await listen(proxy);
     const probe = createServer();
     const url = await listen(probe);
@@ -157,11 +165,14 @@ export async function runJourney(db, dir, baseline, { fallback, accounts }) {
     writeFileSync(config, "module.exports=" + JSON.stringify({ testDir: realpathSync("tests/e2e"),
       workers: 1, outputDir, use: { baseURL: url }, expect: { timeout: 15000 } }));
     const tests = start(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "--config="+config,
-      accounts ? "acquisition-beta.spec.ts" : "company-journey.spec.ts"],
-    { DIRECTSCAL_E2E_DISPOSABLE: "true", DIRECTSCAL_E2E_TEAMS: JSON.stringify(teams), ...account?.testEnv });
+      ...(documents ? ["account-parity.spec.ts", "--grep=PDF administrativo"]
+        : [accounts ? "acquisition-beta.spec.ts" : "company-journey.spec.ts"])],
+    { DIRECTSCAL_E2E_DISPOSABLE: "true", DIRECTSCAL_E2E_TEAMS: JSON.stringify(teams),
+      ...account?.testEnv, ...documents?.testEnv });
     const [status] = await once(tests, "exit");
     assert.equal(status, 0);
-    if (account) await account.verify(url, outputDir, calls);
+    if (documents) await documents.verify(url);
+    else if (account) await account.verify(url, outputDir, calls);
     else for (const name of ["write_editing_items", "read_work_items", "work_collaboration", "work_files"]) {
       assert.ok(calls.has("/rpc/" + name + " 200"), name);
       if (name !== "write_editing_items") assert.ok(calls.has("/rpc/" + name + " 403"), name);

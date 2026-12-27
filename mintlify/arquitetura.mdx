@@ -392,6 +392,18 @@ Implementado para o superadmin global com sessão definitiva. O identificador da
 
 Formato ou pasta inválida retorna 400, sessão ausente 401, papel insuficiente 403 e empresa ausente 404. Se a pasta desaparecer durante o envio, o servidor tenta remover a cópia recém-enviada e retorna 409. Falhas inesperadas retornam 500. Respostas de erro incluem `message`.
 
+### GET /api/customer-documents/[id]
+
+Implementado. Baixa o PDF ou DOCX publicado por ID. Usa sessão definitiva do cliente ou admin vinculado à organização do documento, ou do superadmin global. O servidor consulta os metadados e valida acesso antes de ler o bucket privado. O ID é o campo `id` de `customerDocumentSchema` em `src/lib/contracts/customer-documents.ts`. Sem corpo ou parâmetros de consulta.
+
+Exemplo fictício de leitura pela mesma empresa, com cookie de sessão no navegador, em `GET /api/customer-documents/75301035-f216-4cb0-bac5-7005beaeea0c`. Sucesso 200 devolve os bytes, o MIME armazenado, `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff` e um nome de download em dois formatos. O exemplo usa o arquivo `Guia – revisão.pdf`.
+
+```http
+Content-Disposition: attachment; filename="Guia _ revisao.pdf"; filename*=UTF-8''Guia%20%E2%80%93%20revis%C3%A3o.pdf
+```
+
+O nome alternativo usa ASCII. O navegador pode usar o nome UTF-8 em `filename*`. Ambos substituem controles e separadores de caminho. A operação não emite URL do Storage e não altera o arquivo. Erros em texto incluem 401 sem sessão, 403 para entrada provisória de aquisição ou convite, 404 para documento ausente ou de outra empresa e 500 quando a leitura dos bytes falha. A correção se limita à construção do cabeçalho HTTP. Não há mudança de schema Zod ou migração.
+
 ## Seleção na Lista de Esteiras
 
 A demonstração e a sessão autenticada usam TableSelectionBar. A referência ao primeiro seletor é lida depois que o React atualiza os elementos da tabela, inclusive quando a barra vem antes das linhas. A posição acompanha a rolagem e o redimensionamento. Em 25/12/2026, os testes de [Esteiras](/esteiras) cobriram seleção em dois temas, teclado, toque e rolagem na demo. O laboratório autenticado verificou lote, agrupamento por usuário, preferências e redistribuição de coluna com responsável e oferta preservados. Sem alteração de API, dados persistidos ou contratos Zod.
@@ -400,7 +412,7 @@ A demonstração e a sessão autenticada usam TableSelectionBar. A referência a
 
 Em 25/12/2026, o runner de Esteiras incluiu a função de busca da migração 20261001120000 e a configuração textual em português no PostgreSQL descartável. O teste de lote da [Biblioteca](/ativos-de-gestao) publica a revisão e o runner confere se os resultados da busca pertencem à empresa e apontam para a versão publicada vigente. A empresa vazia retorna zero fontes. Não há chamada ao provedor de IA.
 
-O teste de URL privada usa metadados locais e conteúdo de arquivo simulado. A mesma URL retorna 200 para o membro, 401 após limpar a sessão e 404 para outra empresa. O laboratório não acessa Storage externo. As operações e contratos do aplicativo permanecem iguais.
+O teste de URL privada de Esteiras usa metadados locais e conteúdo simulado. A mesma URL retorna 200 para o membro, 401 após limpar a sessão e 404 para outra empresa. O [teste com Storage em disco](/producao-symbach#arquivos-privados-no-storage-local) complementa esse cenário com objetos privados e dois painéis.
 
 ## Armazenamento de Iniciativas
 
