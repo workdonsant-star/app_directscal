@@ -306,6 +306,8 @@ O cenário evolução confere autoria testa a mesma referência com dois donos, 
 
 Em demo-evolution.spec.ts, intervenções recusam aprovação antiga bloqueia a atualização por storage em uma aba. Teste rejeição, avanço repetido e revogação antes de gerar rascunho. A mudança de outra vulnerabilidade não deve bloquear uma decisão independente. Confira que autor e identificadores de evidência não chegam à proposta.
 
+Use --demo-evolution --grep="intervenções" para conferir as quatro situações da demo e a troca de método antes do aceite. Simule separadamente revisão divergente, evidência alterada e registro antigo ausente no armazenamento da apresentação. A decisão permanece no histórico, a prévia fecha e uma nova aprovação permite preparar outra proposta.
+
 Em demo-evolution, delayedReports atrasa a notificação storage em uma segunda aba. Verifique a revalidação em pergunta, leitura mensal, troca de aba, período e tentativa de restaurar uma revogação mais recente. Use 01/12 para indisponibilidade, 15/11 para período vazio e 09/11 para relatos sem volume confirmado.
 
 Em demo-evolution.spec.ts, confira as células de Resultados após remover a referência de retrabalho e alternar processo. Outro instrumento suspende a pesquisa e mantém o cálculo por hora.

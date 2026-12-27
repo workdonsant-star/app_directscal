@@ -363,10 +363,12 @@ function Interventions({ data }: { data: Evolution }) {
     selected ?? (previous && !(index === 2 && previous === tools[0]) ? previous : (tools[index] ?? tools[0]));
   const method = tools.indexOf(choice);
   const version = versions[method];
+  const approvedChoice = current?.result === "Aprovada" && current.choice === choice;
   const approval =
-    current?.result === "Aprovada" &&
-    current.choice === choice &&
+    approvedChoice &&
     current.approval?.company === company &&
+    current.approval.decisionId === current.record?.revision &&
+    current.record.evidence === item.evidence &&
     current.approval.measurement === item.measurement &&
     current.approval.version === version &&
     !insufficient &&
@@ -480,9 +482,17 @@ function Interventions({ data }: { data: Evolution }) {
                   options={index === 2 ? tools.slice(1) : tools}
                   onChange={setChoice}
                 />
-                <Detail title="Método aprovado">{interventionMethods[tools.indexOf(choice)]}</Detail>
-                <Detail title="Critério de sucesso">{interventionGoals[tools.indexOf(choice)]}</Detail>
+                <Detail title={approval ? "Método aprovado" : "Método em análise"}>
+                  {interventionMethods[method]}
+                </Detail>
+                <Detail title="Critério de sucesso">{interventionGoals[method]}</Detail>
               </div>
+            )}
+            {!insufficient && !approval && (
+              <p className="text-sm text-muted-foreground" role="status">
+                {approvedChoice && "A aprovação anterior ficou no histórico. Revise a evidência e decida novamente. "}
+                Aprovar {choice} permite preparar uma proposta nesta demo. Nenhum documento será publicado.
+              </p>
             )}
             <div className="flex flex-wrap gap-2">
               {(["Aprovada", "Rejeitada", "Esclarecimento solicitado"] as const).map((result, i) =>

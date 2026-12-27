@@ -162,6 +162,97 @@ test("intervenções respeitam evidência e empresa", async ({ page }) => {
   await expect(page.getByText(/Sem acesso às evidências/)).toBeVisible();
   await expect(page.getByText(/CP-04/)).toHaveCount(0);
 });
+test("intervenções distinguem recomendação, escolha e aprovação nos quatro casos", async ({ page }, info) => {
+  const { tab, button, pick } = actions(page);
+  await page.setViewportSize({ width: 1440, height: 1060 });
+  await tab("Intervenções");
+  const shot = (name: string) =>
+    page.screenshot({ path: info.outputPath(name + ".png"), animations: "disabled" });
+  const choice = page.getByRole("combobox", { name: "Intervenção", exact: true });
+  const editorial = page.getByRole("region", { name: "Fluxo editorial" });
+  await expect(page.getByText("Método em análise")).toBeVisible();
+  await expect(page.getByText("Método aprovado")).toHaveCount(0);
+  await expect(page.getByText(/Aprovar SOP de passagem permite/)).toBeVisible();
+  await expect(page.getByText(/95% em 30 dias/)).toBeVisible();
+  await shot("decisao-sop");
+  await pick("Intervenção", "Matriz RACI");
+  await expect(page.getByText(/Aprovar Matriz RACI permite/)).toBeVisible();
+  await expect(page.getByText(/95% em 30 dias/)).toHaveCount(0);
+  await button("Rejeitar").click();
+  await expect(page.getByRole("row").filter({ hasText: "Rejeitada" })).toContainText("Matriz RACI");
+  await expect(editorial).toHaveCount(0);
+  await shot("decisao-troca");
+  await pick("Vulnerabilidade", "Responsabilidade indefinida");
+  await expect(page.getByText(/100% dos lotes com aprovador/)).toBeVisible();
+  await button("Aprovar").click();
+  await expect(page.getByText("Método aprovado")).toBeVisible();
+  await button("Preparar proposta").click();
+  await expect(editorial).toContainText("ACEITE-11");
+  await expect(editorial).toContainText("RACI-1");
+  await expect(editorial).not.toContainText("Ata 07");
+  await shot("decisao-papeis");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await pick("Vulnerabilidade", "Falta de recursos");
+  await expect(editorial).toHaveCount(0);
+  await expect(choice).toContainText("Plano de capacidade");
+  await choice.click();
+  await expect(page.getByRole("option", { name: "Matriz RACI" })).toBeVisible();
+  await expect(page.getByRole("option", { name: "SOP de passagem" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await button("Aprovar").click();
+  await button("Preparar proposta").click();
+  await button("Aprovar proposta e gerar rascunho").click();
+  await expect(editorial).toContainText("CARGA-11");
+  await expect(editorial).toContainText("CAP-1");
+  await expect(editorial).toContainText("Reagende o excedente");
+  await expect(editorial).not.toContainText("VD-09");
+  await expect(button("Publicar")).toHaveCount(0);
+  await shot("decisao-capacidade");
+  await pick("Vulnerabilidade", "Relato isolado");
+  await expect(choice).toHaveCount(0);
+  await expect(button("Rejeitar")).toHaveCount(0);
+  await expect(button("Aprovar")).toHaveCount(0);
+  await button("Pedir esclarecimento").click();
+  await expect(page.getByRole("cell", { name: "Esclarecimento solicitado" })).toBeVisible();
+  await expect(editorial).toHaveCount(0);
+  await shot("decisao-relato");
+  await pick("Vulnerabilidade", "Falta de recursos");
+  await expect(editorial).toContainText("CAP-1");
+  await pick("Empresa", "Lumen Health");
+  await expect(editorial).toHaveCount(0);
+  await expect(page.getByRole("cell")).toHaveCount(0);
+});
+
+test("intervenções exigem a evidência e a revisão da mesma decisão para avançar", async ({ page }, info) => {
+  const { tab, button } = actions(page);
+  await tab("Intervenções");
+  const editorial = page.getByRole("region", { name: "Fluxo editorial" });
+  for (const change of ["revisão", "evidência", "legado"]) {
+    await button("Aprovar").click();
+    await button("Preparar proposta").click();
+    await expect(editorial).toContainText("SOP-1");
+    await page.evaluate((change) => {
+      const key = "directscal:presentation:v1";
+      const stored = JSON.parse(localStorage.getItem(key)!);
+      const decision = stored.evolution.decisions[0];
+      if (change === "revisão") decision.approval.decisionId = crypto.randomUUID();
+      if (change === "evidência") decision.record.evidence = "Amostra anterior";
+      if (change === "legado") delete decision.record;
+      localStorage.setItem(key, JSON.stringify(stored));
+    }, change);
+    await page.reload();
+    await expect(page.getByRole("cell", { name: "Aprovada", exact: true }).first()).toBeVisible();
+    await expect(editorial).toHaveCount(0);
+    await expect(page.getByText(/Revise a evidência/)).toBeVisible();
+    await expect(button("Aprovar")).toBeVisible();
+  }
+  await expect(page.getByText("Sem registro da evidência")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("decisao-anterior.png"), animations: "disabled" });
+  await button("Aprovar").click();
+  await expect(button("Preparar proposta")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Aprovada", exact: true })).toHaveCount(4);
+});
+
 test("entrega incerta preserva a versão e aguarda confirmação sem reenvio", async ({ page }) => {
   const { tab, button, pick } = actions(page);
   await tab("Resumos");

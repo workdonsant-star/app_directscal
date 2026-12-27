@@ -284,7 +284,7 @@ Em Resultados da Evolução, o campo local published representa só uma simulaç
 
 DemoCheckout em Meta Ads → Performance é um cenário independente, iniciado sob demanda. Identificadores opacos ficam em memória. A referência aponta para uma publicação fictícia, com empresa, oferta, criativo e conta. O evento Zod estrito guarda somente ID de pedido, referência, valor em centavos e estado. Repetições não reabrem estorno ou cancelamento. Não conectar esse exemplo ao checkout, a contas reais ou às demais publicações da demo.
 
-Em Intervenções, apenas a última aprovação do caso e método selecionado permite preparar a proposta e depois gerar o rascunho local. Use a síntese autorizada, sem copiar evidência privada. A revogação mantém o histórico e encerra a prévia.
+Em Intervenções, mostre Método em análise até verificar a aprovação da escolha atual na última decisão do caso. Confira approval.decisionId com record.revision e record.evidence com a evidência atual. Preserve decisões anteriores sem registro no histórico e exija nova decisão antes da proposta. Use a síntese autorizada, sem copiar evidência privada. A revogação mantém o histórico e encerra a prévia.
 
 Na demo de Resumos, a entrega incerta bloqueia reenvio e leitura até confirmação da mesma versão. Revogar acesso também bloqueia a confirmação.
 
