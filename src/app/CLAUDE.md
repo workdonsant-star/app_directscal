@@ -109,7 +109,7 @@ Quando criar essas rotas, abra um `CLAUDE.md` na nova pasta:
 | `/entrar` | `(auth)/entrar/` | Tela pública de entrada com Google OAuth, redireciona conforme role quando já existe sessão. |
 | `/aula-executiva` | `aula-executiva/` | Landing pública da aula executiva sobre dependência do fundador, com CTA configurável por ambiente. |
 | `/criar-conta` | `(auth)/criar-conta/` | Cadastro mockado que cria uma sessão local apenas no fallback de desenvolvimento. |
-| `/recuperar-senha` | `(auth)/recuperar-senha/` | Recuperação mockada de senha. |
+| `/recuperar-senha` | `(auth)/recuperar-senha/` | Solicitação e troca de senha com link de uso único para credenciais existentes de cliente ou admin da empresa. |
 | `/omdx` | `(app)/omdx/` | Dashboard autenticado que compara Fundador, Liderança e Time em escala de 1 a 5. |
 | `/omdx/camadas` | `(app)/omdx/camadas/` | Redirect legado para `/omdx`, preservando o filtro de diagnóstico. |
 | `/omdx/diagnosticos` | `(app)/omdx/diagnosticos/` | Área operacional acessada pela sidebar, com lista, filtros, criação e configuração em drawer lateral. |

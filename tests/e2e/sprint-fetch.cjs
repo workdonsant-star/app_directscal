@@ -6,6 +6,7 @@ for (const url of [api, app]) {
     throw new Error("Servidor de teste fora do loopback.");
 }
 const providers = [
+  ["https://api.resend.com/emails", "/test-mail"],
   ["https://slack.com/api/", "/slack/"],
   ["https://minhareceita.org/", "/registro/"],
   ["https://api.openai.com/", "/mock-ai/"],

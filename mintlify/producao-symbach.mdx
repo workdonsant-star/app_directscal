@@ -242,6 +242,14 @@ Em 26/12/2026, a candidata compilada passou pela jornada de duas empresas com Po
 
 A tarefa, o comentário e o arquivo da esteira passaram pelas funções SQL reais com respostas 200 e 403. A prova não abrange o serviço de objetos privados da Biblioteca, o histórico exclusivo do OMDx, os provedores externos ou dispositivos físicos distintos. Aplicam-se as exclusões de dados e agendas descritas acima. Sem alteração de API HTTP.
 
+### Inscrição e recuperação de senha no banco restaurado
+
+Na mesma compilação isolada, execute `node supabase/tests/regression.mjs --native --account` e repita com `--access-fallback`. O laboratório aponta a consulta de CNPJ e o envio por Resend para serviços locais. O navegador usa localhost na recuperação para preservar a origem que o Next.js usa na saída do Auth.js. A caixa temporária confere o destinatário fictício, o recibo e o link presente nas versões texto e HTML. A entrega externa continua pendente.
+
+Em 26/12/2026, a [inscrição](/api-beta) passou pelas entradas automática e manual. A primeira entrada exigiu configuração do Slack na empresa nova. Quatro inscrições e duas requisições simultâneas para um quinto e-mail produziram cinco empresas, cinco contas e cinco leads. A conta em disputa teve duas sessões independentes.
+
+O ensaio usou `POST /api/auth/reset-password` e `POST /api/auth/reset-password/complete` da aplicação. A solicitação repetida, o endereço ausente e os perfis sem credencial elegível receberam a mesma resposta pública. Uma única entrega foi confirmada no banco local. O link abriu na aba da solicitação e o formulário retirou o código da URL. Depois da troca, a reutilização retornou 400 e o recurso protegido retornou 401 nas duas sessões antigas. A entrada com a nova senha recuperou o acesso. As verificações complementares no Chromium cobriram links malformados, troca de link durante uma resposta pendente e os dois temas em 375 e 1440 px. Contratos de `src/lib/contracts/password-recovery.ts` e operações HTTP inalterados.
+
 ### Regressão local da candidata
 
 Em checkout limpo sem arquivos de ambiente locais, faça o build com credenciais externas ausentes. Execute `npm run test:sprint -- --built --core` e repita substituindo `--core` por `--account`, `--pipelines`, `--journey`, `--journey --access-fallback` e `--assistant`. Registre o commit e o conteúdo de `.next/BUILD_ID`. Cada grupo usa a cópia do build em loopback, sessões fictícias e PostgreSQL descartável. As chamadas do servidor via fetch para Slack, consulta de CNPJ e OpenAI usam simuladores locais. Esse ensaio não comprova acesso a provedores externos.

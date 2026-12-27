@@ -312,6 +312,10 @@ Em project-contacts.spec.ts, a competência de teste combina remuneração, enca
 
 Em acquisition-beta.spec.ts, abra o detalhe administrativo em outra aba do contexto do cliente recém-cadastrado. A confirmação pode recarregar durante a compilação local. Preserve os cookies e a verificação de bloqueio em 375 e 1440 px.
 
+O transporte de `--acquisition` em sprint.mjs fornece configuração inicial concluída. Para o primeiro acesso de uma empresa sem preparação, execute `node supabase/tests/regression.mjs --native --account` na candidata compilada sem .env. Só esse laboratório ativa DIRECTSCAL_E2E_FIRST_ACCESS. Confira a chegada a /onboarding pelas entradas automática e manual e a recusa de concluir sem Slack. O preload sprint-fetch.cjs redireciona Resend para /test-mail no servidor temporário.
+
+Em password-recovery.spec.ts, abra um link na mesma aba, inclusive com a resposta anterior pendente. Verifique descarte dos campos, limpeza do endereço e erro de código inválido. Compare solicitação e nova senha nos dois temas e larguras. O teste nativo complementa os formulários simulados com os endpoints e a fila de recuperação reais em banco local.
+
 Para comparar o guia e os cinco geradores, rode `npm run test:sprint -- --account --grep="Guia e geradores"`. O cenário controla a ordem de leitura de dois arquivos fictícios, confere o Markdown baixado e a troca de formulário. O controle de acesso usa visitante, Admin e donos de duas empresas.
 
 Em --account, os cenários Perfil global verificam recorte, reabertura e isolamento da apresentação. Espere o botão de salvar antes de preencher. Teste ausência de sessão e troca de conta em PUT e PATCH preservando o rascunho e os dados da segunda empresa. No transporte local a posição exige empresa e status ativo.

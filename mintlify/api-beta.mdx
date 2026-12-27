@@ -39,7 +39,9 @@ A operação consome a intenção e limpa o cookie do cadastro. 400 indica erro 
 
 `tests/e2e/acquisition-beta.spec.ts` requer DIRECTSCAL_E2E_DISPOSABLE e DIRECTSCAL_E2E_BETA iguais a true, campanha beta-teste com nome, e-mail e CNPJ e consulta de CNPJ substituída por um serviço local. O teste cria contas. Execute somente com banco descartável. Em `npm run test:sprint -- --acquisition`, o PostgreSQL descartável deve conter quatro leads, quatro contas distintas e quatro empresas distintas ao fim das quatro inscrições por e-mail, mesmo com repetição de cada envio.
 
-Em 375 e 1440 px, o Playwright deixa uma inscrição entrar automaticamente e bloqueia no navegador a primeira chamada de credenciais da outra. Após o 201, a sessão da segunda inscrição continua anônima até a entrada manual em `/entrar`. O teste confere a sessão de cliente, a abertura da Visão geral e a aba de rotinas. O transporte local simula empresas novas sem ativos nem vínculos Slack. Não houve mudança nos contratos Zod ou nas operações HTTP.
+Em 375 e 1440 px, o Playwright deixa uma inscrição entrar automaticamente e bloqueia no navegador a primeira chamada de credenciais da outra. Após o 201, a sessão da segunda inscrição continua anônima até a entrada manual em `/entrar`. No cenário de `--acquisition`, o simulador de sessão informa `onboarding_completed: true`. Nesse caso o teste de entrada manual confere a Visão geral e a aba de rotinas.
+
+O cenário `node supabase/tests/regression.mjs --native --account` usa o PostgREST local e a configuração inicial efetiva do banco restaurado. Após o 201, uma empresa sem conclusão nem instalação ativa do Slack chega a `/onboarding` pelos dois caminhos. Sem a integração, o botão fica indisponível e `POST /api/settings/onboarding` responde 409. Essa etapa controla a navegação do painel. Cada API mantém a própria verificação de acesso. A disputa entre duas inscrições simultâneas com o mesmo e-mail gerou um 201 e um 409 e preservou uma única conta. Sem alteração dos contratos Zod ou das operações HTTP.
 
 ## Verificação de captação
 

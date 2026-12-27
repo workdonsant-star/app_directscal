@@ -4,6 +4,7 @@ test.skip(process.env.DIRECTSCAL_E2E_DISPOSABLE !== "true" || process.env.DIRECT
   "Somente campanha descartável com consulta de CNPJ isolada e dados fictícios.");
 
 const cases = [375, 1440].flatMap(width => [false, true].map(manual => ({ width, manual })));
+const firstAccess = process.env.DIRECTSCAL_E2E_FIRST_ACCESS === "true";
 for (const { width, manual } of cases) test(`inscrição no Beta com entrada ${manual ? "manual após falha" : "automática"} em ${width}`, async ({ page, browser, baseURL }, info) => {
   test.setTimeout(90000);
   await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
@@ -61,6 +62,20 @@ for (const { width, manual } of cases) test(`inscrição no Beta com entrada ${m
     await page.getByLabel("E-mail", { exact: true }).fill(email);
     await page.getByLabel("Senha", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  } else {
+    const link = page.getByRole("link", { name: "Acessar Maturidade" });
+    await expect(link).toBeVisible();
+    if (firstAccess) await link.click();
+  }
+  if (firstAccess) {
+    await expect(page).toHaveURL(/\/onboarding$/, { timeout: 25000 });
+    await expect(page.getByRole("heading", { name: "Prepare sua empresa para começar" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Conectar Slack" })).toBeDisabled();
+    await expect(page.getByRole("status")).toContainText("A conexão com o Slack precisa ser habilitada");
+    expect((await page.request.post("/api/settings/onboarding")).status()).toBe(409);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: info.outputPath("primeiro-acesso-" + width + ".png"), fullPage: true });
+  } else if (manual) {
     await expect(page).toHaveURL(/\/inicio/, { timeout: 25000 });
     await expect(page.getByRole("heading", { level: 1, name: "Olá, Teste", exact: true })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Tráfego", exact: true })).toBeVisible();
@@ -69,8 +84,6 @@ for (const { width, manual } of cases) test(`inscrição no Beta com entrada ${m
     await expect(management).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText("Nenhuma rotina disponível para esta empresa.")).toBeVisible();
     await expect(page.getByText("Indicadores de consulta indisponíveis.")).toHaveCount(0);
-  } else {
-    await expect(page.getByRole("link", { name: "Acessar Maturidade" })).toBeVisible();
   }
   const session = await page.request.get("/api/auth/session");
   expect((await session.json()).user).toMatchObject({ email, role: "cliente" });

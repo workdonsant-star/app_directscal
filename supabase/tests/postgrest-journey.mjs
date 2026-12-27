@@ -10,6 +10,15 @@ import { setTimeout as delay } from "node:timers/promises";
 import jwt from "jsonwebtoken";
 import { encode } from "next-auth/jwt";
 
+async function issueSession(dir, secret, token) {
+  const salt = "authjs.session-token";
+  const value = await encode({ secret, salt, token });
+  const path = join(dir, randomUUID()+".json");
+  writeFileSync(path, JSON.stringify({ cookies: [{ name: salt, value, domain: "127.0.0.1",
+    path: "/", expires: -1, httpOnly: true, secure: false, sameSite: "Lax" }], origins: [] }), { mode: 0o600 });
+  return path;
+}
+
 async function prepareTeams(db, dir, baseline, secret) {
   const teams = [];
   for (const [i, hasAsset] of [true, false].entries()) {
@@ -57,15 +66,8 @@ async function prepareTeams(db, dir, baseline, secret) {
       if (n) db.exec(`insert into next_auth.users(id,email,name) values('${id}','${email}','${name}');
         insert into public.organization_members(organization_id,user_id,role) values('${org}','${id}','admin');`);
       else db.exec(`update next_auth.users set name='${name}' where id='${id}';`);
-      const issue = async () => {
-        const salt = "authjs.session-token";
-        const token = { sub: id, id, userId: id, name, email, company, role: n ? "admin" : "cliente", organizationId: org };
-        const value = await encode({ secret, salt, token });
-        const path = join(dir, randomUUID()+".json");
-        writeFileSync(path, JSON.stringify({ cookies: [{ name: salt, value, domain: "127.0.0.1",
-          path: "/", expires: -1, httpOnly: true, secure: false, sameSite: "Lax" }], origins: [] }), { mode: 0o600 });
-        return path;
-      };
+      const issue = () => issueSession(dir, secret, { sub: id, id, userId: id, name, email, company,
+        role: n ? "admin" : "cliente", organizationId: org });
       people.push({ id, path: await issue(), fresh: n === 4 ? await issue() : undefined });
     }
     teams.push(people);
@@ -79,7 +81,7 @@ async function listen(server) {
   return "http://127.0.0.1:" + server.address().port;
 }
 
-export async function runJourney(db, dir, baseline, fallback = false) {
+export async function runJourney(db, dir, baseline, { fallback, accounts }) {
   assert.ok(!readdirSync(".").some(file => /^\.env($|\.)/.test(file) && file !== ".env.example"),
     "Use uma compilação limpa, sem .env");
   console.log("Build", readFileSync(".next/BUILD_ID", "utf8").trim());
@@ -87,12 +89,19 @@ export async function runJourney(db, dir, baseline, fallback = false) {
   const secret = randomUUID() + randomUUID();
   const key = randomUUID() + randomUUID();
   const service = jwt.sign({ role: "service_role" }, key, { expiresIn: "10m" });
-  const teams = await prepareTeams(db, dir, baseline, secret);
+  const account = accounts
+    ? await (await import("./account-journey.mjs")).prepareAccounts(db, baseline, token => issueSession(dir, secret, token))
+    : null;
+  const teams = accounts ? [] : await prepareTeams(db, dir, baseline, secret);
   db.exec("alter role authenticator login noinherit; grant anon, authenticated, service_role to authenticator;");
   const socketPath = join(dir, "rest.sock");
   const calls = new Set();
   // Só remove o prefixo do gateway. PostgREST recebe corpo, JWT e cabeçalhos originais.
   const proxy = createServer((req, res) => {
+    if (account && !req.url.startsWith("/rest/v1/")) {
+      account.handle(req, res).catch(() => res.writeHead(400).end());
+      return;
+    }
     if (!req.url.startsWith("/rest/v1/") || req.headers.apikey !== service) {
       res.writeHead(403).end();
       return;
@@ -133,7 +142,7 @@ export async function runJourney(db, dir, baseline, fallback = false) {
     const next = start(process.execPath, ["--require", realpathSync("tests/e2e/sprint-fetch.cjs"),
       "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", new URL(url).port], {
       AUTH_URL: url, AUTH_SECRET: secret, AUTH_TRUST_HOST: "true", SUPABASE_URL: api,
-      SUPABASE_SERVICE_ROLE_KEY: service, SUPABASE_ANON_KEY: "local",
+      SUPABASE_SERVICE_ROLE_KEY: service, SUPABASE_ANON_KEY: "local", ...account?.serverEnv,
     });
     for (let n=0; n<100; n++) {
       assert.equal(next.exitCode, null);
@@ -148,10 +157,12 @@ export async function runJourney(db, dir, baseline, fallback = false) {
     writeFileSync(config, "module.exports=" + JSON.stringify({ testDir: realpathSync("tests/e2e"),
       workers: 1, outputDir, use: { baseURL: url }, expect: { timeout: 15000 } }));
     const tests = start(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "--config="+config,
-      "company-journey.spec.ts"], { DIRECTSCAL_E2E_DISPOSABLE: "true", DIRECTSCAL_E2E_TEAMS: JSON.stringify(teams) });
+      accounts ? "acquisition-beta.spec.ts" : "company-journey.spec.ts"],
+    { DIRECTSCAL_E2E_DISPOSABLE: "true", DIRECTSCAL_E2E_TEAMS: JSON.stringify(teams), ...account?.testEnv });
     const [status] = await once(tests, "exit");
     assert.equal(status, 0);
-    for (const name of ["write_editing_items", "read_work_items", "work_collaboration", "work_files"]) {
+    if (account) await account.verify(url, outputDir, calls);
+    else for (const name of ["write_editing_items", "read_work_items", "work_collaboration", "work_files"]) {
       assert.ok(calls.has("/rpc/" + name + " 200"), name);
       if (name !== "write_editing_items") assert.ok(calls.has("/rpc/" + name + " 403"), name);
     }

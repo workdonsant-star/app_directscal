@@ -9,9 +9,11 @@ import { checkConcurrency } from "./concurrency.mjs";
 const extensions = { vector, unaccent };
 const native = process.argv.includes("--native");
 const journey = process.argv.includes("--journey");
+const accounts = process.argv.includes("--account");
 const fallback = process.argv.includes("--access-fallback");
-if (journey && !native) throw new Error("Use --native para a jornada com PostgREST.");
-if (fallback && !journey) throw new Error("Use --journey para testar a leitura alternativa.");
+if ((journey || accounts) && !native) throw new Error("Use --native para os testes com PostgREST.");
+if (journey && accounts) throw new Error("Execute --journey e --account separadamente.");
+if (fallback && !journey && !accounts) throw new Error("Use --journey ou --account para testar a leitura alternativa.");
 const db = native ? startPostgres() : new PGlite({ extensions });
 const files = dir => readdirSync(dir).filter(file => file.endsWith(".sql")).sort();
 const read = file => readFileSync(file, "utf8");
@@ -187,9 +189,9 @@ try {
     assert.deepEqual(await snapshot(restored), baseline);
     await apply(restored, upgrade.filter(file => !fallback || file !== access));
     assert.deepEqual(await snapshot(restored), baseline);
-    if (journey) {
+    if (journey || accounts) {
       const { runJourney } = await import("./postgrest-journey.mjs");
-      await runJourney(restored, db.dir, baseline, fallback);
+      await runJourney(restored, db.dir, baseline, { fallback, accounts });
     }
     if (fallback) await apply(restored, [access]);
     await verifyCatalog(restored);
@@ -204,6 +206,8 @@ try {
         assert.ok(original);
         if (row.id) assert.deepEqual(original, row);
       }
+    } else if (accounts) {
+      assert.deepEqual(current.filter(item => baseline.some(row => row.user_id === item.user_id)), baseline);
     } else assert.deepEqual(current, baseline);
     await restored.exec(read("supabase/tests/user-access-snapshot.sql"));
     await restored.exec(read("supabase/tests/shared-pipelines.sql"));

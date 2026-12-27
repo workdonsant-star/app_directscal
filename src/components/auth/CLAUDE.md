@@ -24,7 +24,7 @@ Componentes das telas `/entrar`, `/criar-conta` e `/recuperar-senha`. A tela de 
 - Estados de hover usam cores neutras, sem azul; ações primárias preservam azul somente no repouso.
 
 
-A14: recuperação fica disponível no login por senha real. PasswordResetForm lê #codigo uma vez, remove o fragmento do histórico e mantém o token somente em memória. Exibe formulário de nova senha/expiração, conserva erros e encerra sessão antes de voltar ao login após sucesso. Não promete envio quando a API falha.
+A14: recuperação fica disponível no login por senha real. PasswordResetForm controla o título e a orientação de AuthPageShell por etapa. Lê #codigo na montagem e em hashchange, remove o fragmento com replaceState e mantém o token somente em memória. Um novo código descarta senhas digitadas e substitui o estado da tela. Ignore respostas atrasadas de uma versão anterior do link. Preserve os campos se a própria submissão falhar. A ação de entrada após sucesso encerra a sessão antes de voltar ao login.
 
 C1: a leitura do fragmento é idempotente mesmo com repetição do efeito. Código vazio ou malformado mostra erro explícito e permite solicitar outro; nunca apresenta o link inválido como uma entrada normal silenciosa.
 
