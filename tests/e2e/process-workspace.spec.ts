@@ -1,9 +1,51 @@
 import { test, expect } from "@playwright/test";
 
 const owner = process.env.DIRECTSCAL_E2E_OWNER_STATE;
+const native = process.env.DIRECTSCAL_E2E_NATIVE_PROCESS === "true";
 test.use({ storageState: owner || { cookies: [], origins: [] } });
 test.skip(!owner || process.env.DIRECTSCAL_E2E_PROCESS !== "true" || process.env.DIRECTSCAL_E2E_DISPOSABLE !== "true",
   "Exige conta descartável com reunião fictícia de Vídeo na Memória.");
+
+for (const status of [200, 503]) test("cancelar a entrevista descarta a leitura pendente da Memória " + status, async ({ page }, info) => {
+  const colorScheme = status === 200 ? "light" : "dark";
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme });
+  const source = /\/api\/operations\/processes\?source=/;
+  const open = page.getByRole("button", { name: "Nova entrevista", exact: true });
+  const text = page.getByLabel("Transcrição da entrevista");
+  const draft = "Pessoa: Estou com uma nova entrevista.";
+  const pending = Promise.withResolvers<void>();
+  await page.route(source, async route => {
+    const response = status === 200 ? await route.fetch() : undefined;
+    await pending.promise;
+    await route.fulfill(response ? { response } : { status, json: { message: "Fonte indisponível." } });
+  });
+  await page.goto("/ativos-de-gestao/processos");
+  await open.click();
+  const started = page.waitForRequest(source);
+  await page.getByRole("combobox", { name: "Origem da entrevista" }).click();
+  await page.getByRole("option", { name: /Entrevista de Vídeo/ }).click();
+  await started;
+  if (status === 200) await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+  else await page.keyboard.press("Escape");
+  await open.click();
+  await expect(page.getByLabel("Nome do processo")).toBeFocused();
+  const finished = page.waitForResponse(source);
+  try {
+    await expect(text).toBeEditable();
+    await text.fill(draft);
+  } finally { pending.resolve(); }
+  const response = await finished;
+  expect(response.status()).toBe(status);
+  await response.finished();
+  await page.getByLabel("Nome do processo").fill("Entrevista seguinte");
+  await expect(page.getByRole("button", { name: "Gerar diagnóstico" })).toBeEnabled();
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveCount(0);
+  await expect(text).toHaveValue(draft);
+  await expect(text).toBeEditable();
+  await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
+  await page.screenshot({ path: info.outputPath("nova-entrevista-" + colorScheme + ".png"), animations: "disabled" });
+});
 
 test("entrevistas de Copy e Vídeo, trecho e referência", async ({ page }, info) => {
   test.setTimeout(90000);
@@ -14,12 +56,15 @@ test("entrevistas de Copy e Vídeo, trecho e referência", async ({ page }, info
     await button(name).click();
     expect((await response).status()).toBe(200);
   };
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/ativos-de-gestao/processos");
-  for (const sector of ["Copy", "Vídeo"]) {
+  const prepare = async (sector: string, title = "Produção de " + sector) => {
     await button("Nova entrevista").click();
-    await page.getByLabel("Nome do processo").fill("Produção de " + sector);
-    await page.getByLabel("Setor", { exact: true }).fill(sector);
+    const name = page.getByLabel("Nome do processo");
+    const area = page.getByLabel("Setor", { exact: true });
+    await expect(name).toBeFocused();
+    await name.fill(title);
+    await area.fill(sector);
+    await expect(name).toHaveValue(title);
+    await expect(area).toHaveValue(sector);
     if (sector === "Copy") {
       await page.getByLabel("Transcrição da entrevista").fill("Pessoa: Minha etapa é escrever roteiro. Recebo pauta. Entrego texto. Hoje levo 20 minutos.");
     } else {
@@ -27,11 +72,18 @@ test("entrevistas de Copy e Vídeo, trecho e referência", async ({ page }, info
       await page.getByRole("option", { name: /Entrevista de Vídeo/ }).click();
       await expect(page.getByLabel("Transcrição da entrevista")).toHaveValue(/Recebo roteiro/);
     }
+  };
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/ativos-de-gestao/processos");
+  for (const sector of ["Copy", "Vídeo"]) {
+    await prepare(sector);
     await submit("Gerar diagnóstico");
     await tab("Etapas").click();
     if (sector === "Copy") await page.getByRole("link", { name: "Processos", exact: true }).first().click();
   }
-  await button("Avaliar").click();
+  await page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Editar vídeo", exact: true }) })
+    .getByRole("button", { name: "Avaliar" }).click();
+  await expect(page.getByLabel("Etapa", { exact: true })).toBeFocused();
   await expect(page.getByLabel("Responsável", { exact: true })).toHaveValue("");
   await page.getByLabel("Responsável", { exact: true }).fill("Equipe de edição");
   await page.getByLabel("Etapa", { exact: true }).fill("Editar material");
@@ -56,6 +108,14 @@ test("entrevistas de Copy e Vídeo, trecho e referência", async ({ page }, info
   await page.getByText(/Referência inicial · Tempo de edição/).click();
   await expect(page.getByText(/Registro · Amostra de novembro/)).toBeVisible();
   await page.screenshot({ path: info.outputPath("referencia.png"), animations: "disabled" });
+  await page.goto("/ativos-de-gestao/processos");
+  await prepare("Vídeo", "Tentativa repetida");
+  await button("Gerar diagnóstico").click();
+  await expect(page.getByText(/Esta entrevista já está no mapa/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await expect(button("Produção de Vídeo")).toHaveCount(1);
+  await expect(button("Tentativa repetida")).toHaveCount(0);
 });
 
 test("compartilha intervenções sem a entrevista e gera dois rascunhos", async ({ page, browser, baseURL }, info) => {
@@ -64,6 +124,20 @@ test("compartilha intervenções sem a entrevista e gera dois rascunhos", async 
   test.skip(!state, "Exige uma segunda sessão administrativa.");
   const admin = await browser.newPage({ baseURL, storageState: state, viewport: { width: 1440, height: 900 } });
   const endpoint = "/api/admin/methods";
+  const checkAssistant = async (version?: string) => {
+    if (!native) return;
+    const response = await page.request.post("/api/assistant/ask", { data: { question: "Como conferir o vídeo?" } });
+    expect(response.status()).toBe(200);
+    const { answer } = await response.json();
+    if (!version) {
+      expect(answer).toMatchObject({ status: "insufficient_evidence", citations: [] });
+      return;
+    }
+    expect(answer.status).toBe("answered");
+    expect(answer.citations.length).toBeGreaterThan(0);
+    for (const source of answer.citations)
+      expect(source).toMatchObject({ title: "Protocolo · Revisar materiais", versionNumber: version });
+  };
   const doc = { title: "Protocolo", type: "sop", category: "Vídeo", content: { type: "doc",
     content: [{ type: "paragraph", content: [{ type: "text", text: "Conferir o vídeo." }] }] } };
   try {
@@ -115,6 +189,7 @@ test("compartilha intervenções sem a entrevista e gera dois rascunhos", async 
     }
     await admin.getByRole("button", { name: "Gerar rascunhos (2)" }).click();
     await expect(admin.getByRole("link", { name: "Abrir no editor" })).toHaveCount(2);
+    await checkAssistant();
     await expect(admin.locator("body")).not.toContainText("registro privado");
     await page.goto("/evolucao?secao=resultados");
     const guides = page.getByRole("list",{name:"Guias das intervenções"});
@@ -132,6 +207,7 @@ test("compartilha intervenções sem a entrevista e gera dois rascunhos", async 
     admin.once("dialog", dialog => dialog.accept());
     await row.getByText("Rejeitar rascunho").click();
     await expect(row).toContainText("arquivado");
+    await checkAssistant();
     await admin.emulateMedia({ colorScheme: "dark" });
     await admin.screenshot({ path: info.outputPath("revisados.png"), fullPage: true });
     await admin.getByRole("link", { name: "Abrir no editor" }).click();
@@ -145,6 +221,7 @@ test("compartilha intervenções sem a entrevista e gera dois rascunhos", async 
     await expect(admin.getByText(/Versão publicada/).first()).toBeVisible();
     const assets = await (await admin.request.get(endpoint + "/drafts")).json();
     expect(assets.map((r: { asset: { status: string } }) => r.asset.status).sort()).toEqual(["arquivado","publicado"]);
+    await checkAssistant("1");
     await page.reload();
     await expect(guides.getByText(/· Arquivado/)).toHaveCount(1);
     const link = guides.getByRole("link",{name:/Protocolo · Revisar materiais · v1/});
@@ -175,6 +252,7 @@ test("compartilha intervenções sem a entrevista e gera dois rascunhos", async 
     await expect(admin.getByRole("button",{name:"Editar como nova versão"})).toBeVisible();
     await page.reload();
     await expect(guides.getByRole("link",{name:/Revisar materiais · v2/})).toBeVisible();
+    await checkAssistant("2");
     await expect(link).toHaveCount(0);
     await admin.getByRole("button",{name:"Arquivar ativo"}).click();
     await admin.getByRole("button",{name:"Confirmar arquivamento"}).click();
@@ -182,6 +260,7 @@ test("compartilha intervenções sem a entrevista e gera dois rascunhos", async 
     await page.reload();
     await expect(guides.getByText(/· Arquivado/)).toHaveCount(2);
     await expect(guides.getByRole("link")).toHaveCount(0);
+    await checkAssistant();
   } finally { await admin.close(); }
 });
 

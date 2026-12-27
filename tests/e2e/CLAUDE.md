@@ -104,6 +104,8 @@ method-catalog usa estados descartáveis de superadmin e cliente. Confere bloque
 
 ## Processos autenticados
 
+Em process-workspace.spec.ts, aguarde o foco inicial do diálogo de entrevista. Retenha a resposta da Memória, cancele pelo botão ou por Escape e confira que o novo formulário permite digitar antes da resposta. Libere a leitura antiga com sucesso e com falha. A revisão deve selecionar a etapa pelo título, pois uma transcrição pode ter várias falas. O runner nativo define DIRECTSCAL_E2E_NATIVE_PROCESS para consultar o Assistente sem provedor em cada estado editorial.
+
 SavedProcesses usa GET/POST /api/operations/processes e process-workspace com a RPC process_workspace (20261223200000). Restrito ao dono por empresa e usuário. Preserve a origem da fala, a confirmação humana, a revisão otimista e o histórico individual. Testes process-workspace usam dados fictícios. Ver mintlify/implementacao-mapa-de-processos.mdx.
 
 ## Intervenções editoriais

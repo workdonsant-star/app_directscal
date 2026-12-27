@@ -25,6 +25,10 @@ Execute `npx vitest run tests/unit/process-map.test.ts` para verificar bloqueios
 
 ## Entrevista e impacto
 
+Em `ProcessWorkspace`, o identificador da leitura muda ao selecionar uma origem ou ao abrir e fechar um editor. Só a leitura vigente pode preencher a transcrição, alterar a origem, mostrar uma falha ou encerrar o carregamento. A requisição anterior pode terminar no servidor. A proteção é local e mantém os contratos Zod e as [operações HTTP existentes](/api-operacoes).
+
+O [ensaio com banco restaurado](/producao-symbach#processos-e-revisao-editorial) cobre o cancelamento por botão e por Escape com respostas tardias 200 e 503. O teste importa uma entrevista da Memória, confirma uma fala, mantém a outra em avaliação e recusa duplicação, origem de outro dono e edição por revisão antiga. O histórico da API conserva a referência inicial, o valor reconstruído e a medição posterior. O teste recalcula as diferenças com esses valores.
+
 O contrato aceita descrição de até 400 caracteres, transcrição de até 60 mil e, por etapa, trecho de até 6 mil, proposta de até 240, volume mensal inteiro positivo e minutos inteiros atuais positivos e projetados não negativos. Os campos são opcionais para leitura de mapas antigos.
 
 `interviewStages` reconhece uma fala por linha, ignora perguntas e lê o prefixo antes dos dois-pontos. No sistema autenticado, reviewInterview limpa o responsável e exige confirmação. A primeira frase nomeia a atividade. Frases iniciadas por Recebo, Entrego e Proponho fornecem dados adicionais. Os critérios e números dependem das expressões explícitas do [exemplo guiado](/mapa-de-processos). Informações omitidas exigem revisão. A geração por modelo e a transcrição de áudio não estão implementadas.

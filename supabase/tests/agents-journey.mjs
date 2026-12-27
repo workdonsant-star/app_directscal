@@ -192,12 +192,13 @@ export async function prepareAgents(db, baseline, issue) {
 
   return {
     serverEnv, testEnv, importMeet,
+    verifyProvider() { assert.equal(unexpected, false); },
     async handle(req, res) {
       try { await handle(req, res); }
       catch { unexpected = true; res.writeHead(400).end(); }
     },
     async verify(url, outputDir, calls) {
-      assert.equal(unexpected, false);
+      this.verifyProvider();
       for (const call of ["agent_profiles 200", "agent_profiles 403", "project_settings 200",
         "memory_search 200", "meet_sync_guard 200", "meet_sync_guard 403"]) {
         assert.ok(calls.has("/rpc/" + call), call);

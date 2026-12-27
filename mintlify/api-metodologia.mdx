@@ -56,6 +56,14 @@ Implementação local com PostgreSQL. Aplique 20261223201000 após o catálogo, 
 
 No cliente, **Atualizar intervenções** aguarda a hidratação para disparar a primeira consulta de rascunhos. O contrato de GET /api/admin/methods/drafts permanece igual.
 
+## Validação local
+
+O [roteiro de Processos](/producao-symbach#processos-e-revisao-editorial) de 26/12/2026 verificou que o superadmin recebe 404 ao combinar a intervenção de uma empresa com o identificador de outra. Clientes e administradores da empresa recebem 403 nas rotas internas. Um modelo atualizado manteve o histórico da versão 1. Reusar o vínculo com outra versão retornou 409. A repetição com a versão original recuperou o mesmo documento.
+
+No lote de três intervenções, o banco interrompeu a segunda gravação com 503. A retomada enviou apenas o ID pendente. O ensaio conferiu duração de geração, minutos de revisão e correções por documento. O POST de consulta do Assistente usou a busca textual sem IA externa. Versões nunca publicadas ficaram sem trechos no índice. O filtro da busca excluiu o documento arquivado mesmo havendo trecho histórico no banco.
+
+O compartilhamento liga a intervenção à medição privada. A RPC `editorial_generation` consulta a intervenção e a versão do modelo. Falta associar e revalidar a decisão de Evolução. Nenhum contrato HTTP foi alterado neste ensaio.
+
 ## Demonstração local
 
 A apresentação reutiliza MethodLibrary com gravação local por updateDemoPublication. changeDemoMethods valida methodCommand e methodCatalog e mantém o rascunho, a revisão e as publicações em adminMethods. Uma revisão antiga é recusada sem limpar o texto do editor. O perfil de superadmin da apresentação é simulado por aba e o catálogo fica no armazenamento local do navegador. A separação visual não protege dados confidenciais.

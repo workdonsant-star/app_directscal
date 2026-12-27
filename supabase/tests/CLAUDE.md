@@ -109,6 +109,12 @@ O adaptador de testes redireciona a consulta de CNPJ e o envio do Resend para a 
 
 O serviço usa o socket do cluster criado pelo teste. Renomeie também a tabela auxiliar de buckets antes de inicializar o schema real, pois a migração 0014 do Storage busca o nome da tabela em todos os schemas. Preserve a configuração do bucket, a autenticação do serviço, o bloqueio de acesso direto e a comparação dos bytes em disco. A simulação de concorrência retira uma pasta pela RPC real após o POST do objeto e antes de devolver a resposta ao app. A limpeza exige ausência de metadados e de arquivos no disco, inclusive após a retirada normal. Repita com --access-fallback. Nunca use URL ou chaves de projeto externo.
 
+## Processos e revisão editorial
+
+Execute `--native --processes` e repita com `--access-fallback`. O cenário reaproveita a reunião privada de agents-journey.mjs, com provedor fictício e usuários descartáveis. Rode os testes do catálogo e de Processos antes de process-journey.mjs verificar os dados pela API. Preserve os dois documentos iniciais e confira os cinco novos registros editoriais, incluindo arquivados.
+
+Somente na cópia restaurada, uma sequência faz o segundo INSERT de um lote falhar após a geração. O incremento da sequência sobrevive ao rollback e permite uma nova tentativa. Verifique os IDs, as versões, o tempo de revisão e a ausência de trechos de versões nunca publicadas. O arquivamento pode manter trechos históricos no banco. Confirme a exclusão da busca do Assistente após arquivar, sem usar um provedor externo.
+
 ## Reversão com dois builds
 
 Para `--native --rollback`, use o mesmo ambiente limpo de `--native --journey`, com pg_basebackup no PATH. Aponte SYMBACH_ROLLBACK_DIR para outro checkout descartável de 12da1881a308bbfaecb64b6294c522ece748ef72 com npm ci e sem .env. O runner recompila essa cópia com Webpack e acesso às fontes. A página de especialistas consulta a réplica local durante a compilação. Nunca use a pasta em que alguém está desenvolvendo ou executando uma aplicação. Repita com --access-fallback.

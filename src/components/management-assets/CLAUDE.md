@@ -107,6 +107,8 @@ LocalNomenclature conserva o rascunho local e, na ausência dele, lê naming de 
 
 ## Processos autenticados
 
+Em ProcessWorkspace, cada abertura ou fechamento de editor invalida a leitura anterior da Memória e libera o formulário. Apenas a seleção vigente pode alterar texto, origem, erro ou carregamento da entrevista. Preserve esse comportamento no cancelamento pelo botão e por Escape.
+
 SavedProcesses usa GET/POST /api/operations/processes e process-workspace com a RPC process_workspace (20261223200000). Restrito ao dono por empresa e usuário. Preserve a origem da fala, a confirmação humana, a revisão otimista e o histórico individual. Testes process-workspace usam dados fictícios. Ver mintlify/implementacao-mapa-de-processos.mdx.
 
 ## Intervenções editoriais

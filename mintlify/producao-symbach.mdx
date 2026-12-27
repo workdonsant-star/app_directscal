@@ -328,6 +328,21 @@ node supabase/tests/regression.mjs --native --agents --access-fallback
 
 O ensaio usa sessões fictícias e dispensa credenciais reais, gravação, IA, cron e envio ao Slack. Ainda é preciso validar o consentimento, a reunião fictícia e a desconexão em um Workspace autorizado.
 
+### Processos e revisão editorial
+
+Em 26/12/2026, a compilação isolada passou nas duas formas de consulta da sessão. Use os mesmos pré-requisitos de Memória e Agentes.
+
+```bash
+node supabase/tests/regression.mjs --native --processes
+node supabase/tests/regression.mjs --native --processes --access-fallback
+```
+
+1. O Chromium abre o catálogo interno, importa uma entrevista do Google simulado, testa o cancelamento e preserva o [histórico do processo](/implementacao-mapa-de-processos#entrevista-e-impacto). Outra dona e outra empresa não leem a transcrição nem compartilham a medição da primeira.
+2. A equipe editorial recebe a proposta e a referência autorizadas. O teste rejeita um rascunho, publica duas versões de outro e depois o arquiva. Consulta o Assistente em cada situação.
+3. Em um segundo lote, uma falha no PostgreSQL descartável interrompe a gravação intermediária. A [retomada editorial](/api-metodologia#validacao-local) preserva as duas saídas válidas. Não instale o gatilho do teste em um projeto hospedado.
+
+O ensaio não verifica o consentimento Google real, a aprovação vinculada em Evolução ou a qualidade de geração por IA. Não habilita mensagens ou publicação externa.
+
 ### Retorno com réplica local
 
 Em 26/12/2026, dois ciclos passaram com PostgreSQL 17.12, PostgREST 18.0 e os builds de produção da candidata e de `12da188`. Um ciclo usou a leitura consolidada de sessão. O outro exigiu 404 na função ausente e sucesso nas consultas separadas. Foram usadas sessões sintéticas e duas empresas fictícias. O banco restaurado recebeu o lote local do Beta. As exclusões do ensaio de migrações continuam válidas.

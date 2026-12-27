@@ -81,7 +81,7 @@ async function listen(server) {
   return "http://127.0.0.1:" + server.address().port;
 }
 
-export async function runJourney(db, dir, baseline, { fallback, accounts, storage, phase, agents }) {
+export async function runJourney(db, dir, baseline, { fallback, accounts, storage, phase, agents, processes }) {
   const cwd = phase?.legacy ?? ".";
   assert.ok(!readdirSync(cwd).some(file => /^\.env($|\.)/.test(file) && file !== ".env.example"),
     "Use uma compilação limpa, sem .env");
@@ -93,7 +93,9 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
   const account = accounts
     ? await (await import("./account-journey.mjs")).prepareAccounts(db, baseline, issue)
     : null;
-  const workspace = agents
+  const workspace = processes
+    ? await (await import("./process-journey.mjs")).prepareProcesses(db, baseline, issue)
+    : agents
     ? await (await import("./agents-journey.mjs")).prepareAgents(db, baseline, issue)
     : null;
   const provider = workspace ?? account;
@@ -190,14 +192,16 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
       console.log("Evidências em", outputDir);
       writeFileSync(config, "module.exports=" + JSON.stringify({ testDir: realpathSync("tests/e2e"),
         workers: 1, outputDir: workspace ? join(outputDir, "playwright") : outputDir, use: { baseURL: url,
-          ...(agents && { actionTimeout: 12000, screenshot: "only-on-failure" }),
+          ...(workspace && { actionTimeout: 12000, screenshot: "only-on-failure" }),
         }, expect: { timeout: 15000 } }));
       if (workspace) await workspace.importMeet(url, outputDir);
       let specs = ["company-journey.spec.ts"];
       if (phase) specs = ["rollback.spec.ts"];
       if (documents) specs = ["account-parity.spec.ts", "--grep=PDF administrativo"];
       if (account) specs = ["acquisition-beta.spec.ts"];
-      if (workspace) specs = ["work-pipelines.spec.ts", "--grep=Memória pesquisa|Agente personalizado|Agentes isolam"];
+      if (agents) specs = ["work-pipelines.spec.ts", "--grep=Memória pesquisa|Agente personalizado|Agentes isolam"];
+      if (processes) specs = ["method-catalog.spec.ts", "process-workspace.spec.ts",
+        "--grep=modelos internos e versões anteriores no painel|cancelar a entrevista|entrevistas de Copy e Vídeo|compartilha intervenções"];
       const tests = start(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "--config="+config, ...specs],
       { DIRECTSCAL_E2E_DISPOSABLE: "true", DIRECTSCAL_E2E_TEAMS: JSON.stringify(teams),
         ...provider?.testEnv, ...documents?.testEnv, ...await phase?.testEnv(issue) });

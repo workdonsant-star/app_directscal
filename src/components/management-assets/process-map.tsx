@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Suspense, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowDown, Ellipsis, ArrowUp, ArrowRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
@@ -176,9 +176,18 @@ function ProcessWorkspace({ maps, onSave, persistent, leading, exampleTranscript
   const process = maps.find((item) => item.id === selected);
   const [editor, edit] = useState<Editor | null>(null);
   const [error, setError] = useState("");
+  const [meeting, setMeeting] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [source, setSource] = useState("");
+  const interviewRequest = useRef(0);
   const stage = typeof editor === "object" ? editor : null;
   const existing = stage && process?.stages.some((item) => item.id === stage.id);
   function open(next: Editor | null) {
+    // A leitura de uma entrevista cancelada pode terminar após a abertura de outra.
+    interviewRequest.current++;
+    setLoading(false);
+    setMeeting("");
+    setSource("");
     setError("");
     edit(next);
   }
@@ -201,9 +210,6 @@ function ProcessWorkspace({ maps, onSave, persistent, leading, exampleTranscript
     stages.splice(index + offset, 0, ...stages.splice(index, 1));
     replace({ ...process, stages });
   }
-  const [meeting, setMeeting] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [source, setSource] = useState("");
   return (
     <>
       {!leading && <AppTopbar breadcrumb={process ? [
@@ -250,7 +256,7 @@ function ProcessWorkspace({ maps, onSave, persistent, leading, exampleTranscript
             : "Use entrevistas para identificar o que automatizar e estimar o ganho de tempo da equipe."}
         >
           {!process && (
-            <Button className="mt-4 w-fit md:col-start-2 md:row-span-2 md:row-start-1 md:mt-0" onClick={() => { setMeeting(""); setSource(""); open("create"); }}>
+            <Button className="mt-4 w-fit md:col-start-2 md:row-span-2 md:row-start-1 md:mt-0" onClick={() => open("create")}>
               <Plus />
               Nova entrevista
             </Button>
@@ -549,12 +555,21 @@ function ProcessWorkspace({ maps, onSave, persistent, leading, exampleTranscript
                           items={[{ id: "", title: "Transcrição autorizada" }, ...memory.meetings.map(m => ({
                             id: m.source, title: m.title + " · " + new Date(m.startedAt).toLocaleDateString("pt-BR"),
                           }))]} change={async id => {
+                            const request = ++interviewRequest.current;
                             setError("");
-                            if (!id) { setMeeting(""); setSource(""); return; }
+                            if (!id) { setMeeting(""); setSource(""); setLoading(false); return; }
                             setLoading(true);
-                            try { setSource(await memory.read(id)); setMeeting(id); }
-                            catch { setError("Não foi possível importar a reunião. Confira o acesso e o limite de 60 mil caracteres."); }
-                            finally { setLoading(false); }
+                            try {
+                              const text = await memory.read(id);
+                              if (request !== interviewRequest.current) return;
+                              setSource(text);
+                              setMeeting(id);
+                            } catch {
+                              if (request === interviewRequest.current)
+                                setError("Não foi possível importar a reunião. Confira o acesso e o limite de 60 mil caracteres.");
+                            } finally {
+                              if (request === interviewRequest.current) setLoading(false);
+                            }
                           }} />
                       </>}
                       <label className="grid gap-1">
