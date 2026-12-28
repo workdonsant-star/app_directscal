@@ -24,6 +24,12 @@ Até mil custos, mil pacotes e três mil intervalos por versão. Pessoa e tarefa
 
 Os testes project-contacts verificam as APIs, divisão de horas, capacidade excedida, escopo, referência anterior e produtividade. As seções seguintes conservam o plano de evolução para vigências, sincronização de pessoas e recorrência. Consulte a [operação atual](/configuracoes-custos).
 
+### Conferência do rateio no banco restaurado
+
+Em 27/12/2026, o ensaio de [Evolução e custos](/producao-symbach#evolucao-e-custos-em-duas-empresas) usou R$ 800 de despesas e oito horas de capacidade. A mesma pessoa registrou das 8h às 12h na oferta e das 10h às 14h em trabalho interno. Cada tarefa recebeu uma das duas horas compartilhadas, além de duas horas exclusivas. O painel exibiu R$ 300 na oferta, R$ 300 sem oferta e R$ 200 de saldo. O CPA de R$ 35 ficou fora da soma.
+
+Com capacidade inferior às seis horas efetivas, cada grupo recebeu R$ 400 e o saldo zerou. Dois donos tentaram salvar alterações diferentes com a mesma revisão. Apenas uma foi aceita. A primeira versão conservou a planilha e as fontes após recalcular o mês seguinte. A outra empresa manteve sua própria competência. Membro sem papel de dono recebeu 403 na leitura e na gravação.
+
 ## Competências na apresentação
 
 `DemoCosts` monta o mesmo `CostWorkspace` da conta autenticada. Na apresentação, o AppRuntime intercepta localmente a leitura e a gravação de custos. O adaptador `demo-monthly-costs.ts` valida `costQuery`, `costWrite` e `costWorkspace`. Recusa a prévia, vínculos ausentes e meses divergentes. Como a RPC, compara a planilha e o catálogo normalizados com a última versão antes de conferir a revisão. Uma repetição idêntica devolve a versão já salva com motivo e horário originais. Mudanças de dados ou fontes exigem revisão atual e geram 409 em caso de conflito. Não há nova operação HTTP nem mudança no contrato do painel.

@@ -247,7 +247,7 @@ PeriodPicker em evolution-ui compartilha mês em português e ano entre Resultad
 
 NavMain carrega a página de Memória em desenvolvimento para aplicar a política de microfone. MeetingRecorder é compartilhado com a demonstração e entrega o instante de início junto com o resultado local.
 
-CapacitySettings copia os valores vigentes ao abrir o diálogo para manter os valores iniciais dos campos estáveis durante o salvamento.
+CapacitySettings copia os valores vigentes ao abrir o diálogo para manter os valores iniciais dos campos estáveis durante o salvamento. Em initialFocus, respeite a seleção de um campo já focado. Aplique o foco inicial no próprio callback. Agendar para o quadro seguinte pode transferir para Ofertas o número digitado em Criativos. Ao abrir por toque, mantenha o foco no diálogo para evitar o teclado virtual antecipado. O teste nativo de Evolução cobre os dois ambientes.
 
 AgentDialog compartilha o cadastro local. Demo e painel apresentam Editar para perfis personalizados. No painel, company.save grava no servidor antes de fechar o diálogo. A revisão é capturada ao abrir. Salvar mantém o UUID e as rotinas e recusa revisão desatualizada. Um perfil desativado permanece editável e não monta AgentForm.
 

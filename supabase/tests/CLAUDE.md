@@ -128,3 +128,11 @@ Para `node supabase/tests/regression.mjs --native --routines`, use o mesmo build
 O ensaio exige o banco descartável `copia` sem TCP. Depois de verificar a janela fechada, substitui apenas a atribuição de `v_local` de `get_routine_contact_context` por 9h de Brasília no próximo dia útil. Preserva o relógio de assinaturas, reservas de processamento e recibos. Em `finally`, restaura e compara a definição da função. Não aplique essa simulação em migrações ou projetos remotos. Duas chamadas ao agendador interno não podem recriar os ciclos por evento nem antecipar lembretes.
 
 No mesmo ensaio, `checkSquads` usa dois donos na primeira empresa e outro na segunda. Simule `missing_scope` apenas no provedor local de `users.list`. Exija a resposta 503 sem gravação, nova leitura da versão anterior e retomada pela mesma revisão. Compare contas, vínculos, papéis e quantidade de entregas antes e depois das alocações.
+
+## Evolução, resumos e custos
+
+Execute `node supabase/tests/regression.mjs --native --evolution` com o build limpo de `--journey` e repita com `--access-fallback`. O cenário usa duas empresas com nove contas fictícias cada. Só em Evolução a última pessoa da primeira equipe é outro dono. Os cinco testes em work-pipelines.spec.ts verificam a capacidade de dez criativos, o resumo de 2024, os relatos em 2026, a troca de sessão e a autoria das versões.
+
+Depois, evolution-journey.mjs exige o banco descartável `copia` sem TCP. Para testar a virada do mês, desloca apenas as datas dos eventos da tarefa fictícia criada nessa execução. Confirme dois eventos de conclusão, uma tarefa no resumo, a revisão congelada na fila e o bloqueio após revogar. Verifique que o dono preserva o relatório individual. As ações de entrega são simulações privadas.
+
+Confira as duas competências de custos e a disputa entre donos. O Chromium confere os valores de rateio e produtividade no painel. A verificação de foco seleciona Criativos na montagem e espera dois quadros para detectar se Ofertas tomou o foco. Não introduza uma espera antes da seleção. Cada plano passa por gravação, nova leitura e reabertura. A demo usa outro contexto, sem sessão e com APIs bloqueadas.

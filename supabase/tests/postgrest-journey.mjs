@@ -19,7 +19,7 @@ async function issueSession(dir, secret, token) {
   return path;
 }
 
-async function prepareTeams(db, dir, baseline, secret) {
+async function prepareTeams(db, dir, baseline, secret, evolution) {
   const teams = [];
   for (const [i, hasAsset] of [true, false].entries()) {
     const { organization_id: org, user_id: owner } = baseline.find(row => Boolean(row.content) === hasAsset);
@@ -62,13 +62,14 @@ async function prepareTeams(db, dir, baseline, secret) {
     for (let n = 0; n <= 8; n++) {
       const id = n ? randomUUID() : owner;
       const name = "Pessoa " + i + n;
+      const role = n === 0 || (evolution && i === 0 && n === 8) ? "cliente" : "admin";
       const email = n ? "p" + i + n + "@example.invalid" : i ? "outra@example.invalid" : "cliente@example.invalid";
       if (n) db.exec(`insert into next_auth.users(id,email,name) values('${id}','${email}','${name}');
-        insert into public.organization_members(organization_id,user_id,role) values('${org}','${id}','admin');`);
+        insert into public.organization_members(organization_id,user_id,role) values('${org}','${id}','${role}');`);
       else db.exec(`update next_auth.users set name='${name}' where id='${id}';`);
       const issue = () => issueSession(dir, secret, { sub: id, id, userId: id, name, email, company,
-        role: n ? "admin" : "cliente", organizationId: org });
-      people.push({ id, path: await issue(), fresh: n === 4 ? await issue() : undefined });
+        role, organizationId: org });
+      people.push({ id, name, path: await issue(), fresh: n === 4 ? await issue() : undefined });
     }
     teams.push(people);
   }
@@ -81,7 +82,7 @@ async function listen(server) {
   return "http://127.0.0.1:" + server.address().port;
 }
 
-export async function runJourney(db, dir, baseline, { fallback, accounts, storage, phase, agents, processes, routines }) {
+export async function runJourney(db, dir, baseline, { fallback, accounts, storage, phase, agents, processes, routines, evolution }) {
   const cwd = phase?.legacy ?? ".";
   assert.ok(!readdirSync(cwd).some(file => /^\.env($|\.)/.test(file) && file !== ".env.example"),
     "Use uma compilação limpa, sem .env");
@@ -101,7 +102,7 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
   const provider = routines
     ? await (await import("./routine-journey.mjs")).prepareRoutines(db, baseline, issue)
     : workspace ?? account;
-  const teams = provider || storage || phase ? [] : await prepareTeams(db, dir, baseline, secret);
+  const teams = provider || storage || phase ? [] : await prepareTeams(db, dir, baseline, secret, evolution);
   let documents;
   const socketPath = join(dir, "rest.sock");
   const calls = new Set();
@@ -170,7 +171,7 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
     const serverEnv = {
       AUTH_URL: url, AUTH_SECRET: secret, AUTH_TRUST_HOST: "true", SUPABASE_URL: api,
       SUPABASE_SERVICE_ROLE_KEY: service, SUPABASE_ANON_KEY: "local", ...provider?.serverEnv,
-      ...(routines && { SUPABASE_JWT_SECRET: key }),
+      ...((routines || evolution) && { SUPABASE_JWT_SECRET: key }),
       ...(phase && { FEATURE_ACQUISITION: "true" }),
     };
     const binary = "node_modules/next/dist/bin/next";
@@ -200,6 +201,8 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
         }, expect: { timeout: 15000 } }));
       if (workspace) await workspace.importMeet(url, outputDir);
       let specs = ["company-journey.spec.ts"];
+      if (evolution) specs = ["work-pipelines.spec.ts",
+        "--grep=Visão geral acompanha|evolução compara fontes|resumo gerencial conserva|evolução recusa proposta|evolução confere autoria"];
       if (phase) specs = ["rollback.spec.ts"];
       if (documents) specs = ["account-parity.spec.ts", "--grep=PDF administrativo"];
       if (account) specs = ["acquisition-beta.spec.ts"];
@@ -208,12 +211,25 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
         "--grep=modelos internos e versões anteriores no painel|cancelar a entrevista|entrevistas de Copy e Vídeo|compartilha intervenções"];
       const tests = start(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "--config="+config, ...specs],
       { DIRECTSCAL_E2E_DISPOSABLE: "true", DIRECTSCAL_E2E_TEAMS: JSON.stringify(teams),
+        ...(evolution && { DIRECTSCAL_E2E_OWNER_STATE: teams[0][0].path, DIRECTSCAL_E2E_MEMBER_STATE: teams[0][1].path,
+          DIRECTSCAL_E2E_MEMBER_NAME: teams[0][1].name, DIRECTSCAL_E2E_COOWNER_STATE: teams[0][8].path,
+          DIRECTSCAL_E2E_OTHER_ORG_STATE: teams[1][0].path }),
         ...provider?.testEnv, ...documents?.testEnv, ...await phase?.testEnv(issue) });
       const [status] = await once(tests, "exit");
+      if (evolution) {
+        assert.equal(db.exec("select creatives from app_private.work_capacity"), "10");
+        console.log("✓ PostgreSQL confirmou a capacidade de dez criativos gravada pelo painel");
+      }
       assert.equal(status, 0);
       if (phase) assert.ok(calls.has("recovery 0A000"), "A réplica deve recusar a transação de escrita");
       else if (documents) await documents.verify(url);
       else if (provider) await provider.verify(url, outputDir, calls);
+      else if (evolution) {
+        const { verifyEvolution } = await import("./evolution-journey.mjs");
+        await verifyEvolution(db, url, teams, outputDir);
+        for (const rpc of ["work_overview", "evolution_workspace", "digest_release", "management_digest", "monthly_costs"])
+          assert.ok(calls.has("/rpc/" + rpc + " 200"), rpc);
+      }
       else for (const name of ["write_editing_items", "read_work_items", "work_collaboration", "work_files"]) {
         assert.ok(calls.has("/rpc/" + name + " 200"), name);
         if (name !== "write_editing_items") assert.ok(calls.has("/rpc/" + name + " 403"), name);

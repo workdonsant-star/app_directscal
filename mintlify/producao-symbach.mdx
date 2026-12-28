@@ -261,6 +261,19 @@ Em 26/12/2026, a candidata compilada usou PostgreSQL 17.12, PostgREST 18.0 e [Su
 
 O serviço inicia no endereço local e instala as próprias migrações na cópia restaurada. O teste reaproveita a configuração do bucket privado de 10 MB da migração do aplicativo. O ambiente é descartado ao terminar. A prova não inclui o gateway, as políticas efetivas ou o armazenamento físico do projeto hospedado.
 
+### Evolução e custos em duas empresas
+
+Na cópia compilada sem credenciais, com PostgreSQL 17, PostgREST e Chromium locais, execute os dois modos de sessão.
+
+```sh
+node supabase/tests/regression.mjs --native --evolution
+node supabase/tests/regression.mjs --native --evolution --access-fallback
+```
+
+O ensaio usa duas empresas fictícias. A Visão geral deve contar o primeiro teste uma vez, respeitar a remoção de acesso à esteira e recuperar os planos de [capacidade](/esteiras#capacidade-de-teste). Depois de selecionar Criativos durante a abertura, compare o foco e os dois valores com a escrita e a leitura de `/api/operations/overview`. O ajuste do foco em `CapacitySettings` preserva o contrato de `overviewWrite` e `overviewSchema`.
+
+Em Resultados, compare 40 peças em 100 horas com 50 em 150. O volume cresce 25% e a produtividade cai 16,67%. O histórico da linha de base identifica a autoria e preserva a versão anterior. A simulação de publicação não altera a pesquisa. Confira também a [leitura do gestor](/relatorios#resumos-em-evolucao-empresarial), a [conciliação mensal](/implementacao-configuracoes-custos#conferencia-do-rateio-no-banco-restaurado) e a recusa ao trocar de dono com uma aprovação aberta. O cenário não cria entregas externas nem modifica APIs.
+
 ### Regressão local da candidata
 
 Em checkout limpo sem arquivos de ambiente locais, faça o build com credenciais externas ausentes. Execute `npm run test:sprint -- --built --core` e repita substituindo `--core` por `--account`, `--pipelines`, `--journey`, `--journey --access-fallback` e `--assistant`. Registre o commit e o conteúdo de `.next/BUILD_ID`. Cada grupo usa a cópia do build em loopback, sessões fictícias e PostgreSQL descartável. As chamadas do servidor via fetch para Slack, consulta de CNPJ e OpenAI usam simuladores locais. Esse ensaio não comprova acesso a provedores externos.

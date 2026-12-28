@@ -277,6 +277,7 @@ node supabase/tests/regression.mjs --native --storage  # PDF e DOCX com Storage 
 node supabase/tests/regression.mjs --native --agents  # Memória e Agentes com provedor Google fictício e banco restaurado
 node supabase/tests/regression.mjs --native --processes  # entrevista, diagnóstico, metodologia e revisão editorial em banco restaurado
 node supabase/tests/regression.mjs --native --routines  # acordos, fila, confirmações e supervisão com Slack simulado
+node supabase/tests/regression.mjs --native --evolution  # capacidade, evolução, resumos e custos em duas empresas fictícias
 node supabase/tests/regression.mjs --native --rollback  # candidata, 12da188 em réplica e retomada. Requer SYMBACH_ROLLBACK_DIR
 npm run test:sprint -- --review  # três janelas locais descartáveis, acrescente --headless para verificar e fechar
 npm run test:sprint -- --built --account  # após build limpo sem .env, roda em loopback com serviços simulados

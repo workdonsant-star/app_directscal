@@ -15,10 +15,11 @@ const rollback = process.argv.includes("--rollback");
 const agents = process.argv.includes("--agents");
 const processes = process.argv.includes("--processes");
 const routines = process.argv.includes("--routines");
+const evolution = process.argv.includes("--evolution");
 const fallback = process.argv.includes("--access-fallback");
-const scenarios = [journey, accounts, storage, rollback, agents, processes, routines].filter(Boolean).length;
+const scenarios = [journey, accounts, storage, rollback, agents, processes, routines, evolution].filter(Boolean).length;
 if (scenarios && !native) throw new Error("Use --native para os testes com PostgREST.");
-if (scenarios > 1) throw new Error("Execute --journey, --account, --rollback, --agents, --processes, --routines e --storage separadamente.");
+if (scenarios > 1) throw new Error("Execute --journey, --account, --rollback, --agents, --processes, --routines, --evolution e --storage separadamente.");
 if (fallback && !scenarios) throw new Error("Escolha um cenário para testar a leitura alternativa.");
 const db = native ? startPostgres() : new PGlite({ extensions });
 const files = dir => readdirSync(dir).filter(file => file.endsWith(".sql")).sort();
@@ -202,12 +203,12 @@ try {
         const { runRollback } = await import("./rollback-journey.mjs");
         await runRollback(db, restored, baseline, (database, dir, phase) =>
           runJourney(database, dir, baseline, { fallback, phase }));
-      } else await runJourney(restored, db.dir, baseline, { fallback, accounts, storage, agents, processes, routines });
+      } else await runJourney(restored, db.dir, baseline, { fallback, accounts, storage, agents, processes, routines, evolution });
     }
     if (fallback) await apply(restored, [access]);
     await verifyCatalog(restored);
     const current = await snapshot(restored);
-    if (journey) {
+    if (journey || evolution) {
       // O JOIN retorna uma linha por documento e membro, inclusive os 16 novos membros.
       assert.equal(new Set(current.map(row => row.user_id)).size, 18);
       assert.equal(new Set(current.map(row => row.id)).size, 4);

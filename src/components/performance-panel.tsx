@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { performanceAlerts } from "./performance-alert";
 import Link from "next/link";
 import { ArrowUpRight, Clock3, Gauge, FilePenLine, ListChecks, Sparkles } from "lucide-react";
@@ -35,6 +35,7 @@ const day = 86_400_000;
 function CapacitySettings({ month, capacity, save }: { month: string; capacity: Capacity; save: (value: Capacity) => void | Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  const popup = useRef<HTMLDivElement>(null);
   const [initialCapacity, setInitialCapacity] = useState(capacity);
   const [error, setError] = useState("");
   return (
@@ -47,7 +48,16 @@ function CapacitySettings({ month, capacity, save }: { month: string; capacity: 
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <Gauge aria-hidden /> Capacidade de teste
       </DialogTrigger>
-      <DialogContent className="max-w-md">
+      <DialogContent ref={popup} className="max-w-md" initialFocus={source => {
+        const panel = popup.current;
+        if (!panel) return true;
+        // O foco agendado para o próximo quadro pode deslocar a digitação de Criativos para Ofertas.
+        if (!panel.contains(document.activeElement)) {
+          const target = source === "touch" ? panel : panel.querySelector("input");
+          target?.focus({ preventScroll: true });
+        }
+        return false;
+      }}>
         <DialogHeader>
           <DialogTitle>Capacidade de teste</DialogTitle>
           <DialogDescription>
