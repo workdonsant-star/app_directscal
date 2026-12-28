@@ -288,7 +288,7 @@ npm run test:sprint -- --account  # recuperação, coletas e publicação em dua
 npm run test:sprint -- --demo-evolution  # cenários da demo de Evolução no ambiente isolado
 npm run test:sprint -- --assistant  # pergunta, fonte, histórico e avaliação com duas empresas fictícias
 npm run test:sprint -- --rollback  # versão 12da188 com dados novos e banco local em modo de leitura
-npm run test:sprint -- --release  # nove migrações do Beta em PostgreSQL descartável, sem iniciar servidor
+npm run test:sprint -- --release  # dez migrações do Beta em PostgreSQL descartável, sem iniciar servidor
 npm run test:sprint -- --journey  # duas empresas e sessões independentes em banco descartável
 npm run test:sprint -- --pipelines  # Esteiras, Visão geral, Memória e Evolução
 npm run test:sprint -- --pipelines --memory-local --grep="Memória pesquisa"  # gravador simulado

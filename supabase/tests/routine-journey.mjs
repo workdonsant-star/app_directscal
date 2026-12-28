@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 import { request } from "@playwright/test";
+import { checkProjectContacts } from "./project-journey.mjs";
 
 const team = "TLOCAL";
 const user = "UPESSOA";
@@ -73,7 +74,7 @@ function localSlack() {
       }
     },
     verifyTransport() { assert.equal(invalid, false, "Transporte inesperado ou repetido"); },
-    async receive(db, client, input, thread) {
+    async receive(db, client, input, thread, expectReply = true) {
       const ts = nextTs();
       const action = typeof input !== "string";
       const body = action ? new URLSearchParams({ payload: JSON.stringify({
@@ -104,7 +105,8 @@ function localSlack() {
       provider.verifyTransport();
       assert.equal(rows.length, 1);
       assert.equal(rows[0].status, "concluido", rows[0].error_code ?? "Evento sem conclusão");
-      assert.equal(messages.length, before + 1);
+      assert.equal(messages.length, before + Number(expectReply));
+      if (!expectReply) return;
       assert.equal(messages.at(-1).client_msg_id, rows[0].id);
       return messages.at(-1);
     },
@@ -180,10 +182,13 @@ export async function prepareRoutines(db, baseline, issue) {
         const ops = await client(admin, "operacao@example.invalid");
         const worker = await client();
         await checkRoutines({ db, app, second, ops, worker, slack, org, other, sector, rule, diag, asset, version });
-        await checkSquads(db, slack, app, await client(peer, "dono@example.invalid"), second);
+        const coowner = await client(peer, "dono@example.invalid");
+        await checkSquads(db, slack, app, coowner, second);
+        await checkProjectContacts({ db, org, sector, owner, app, coowner, second, worker, slack, team, user, json, baseURL });
         slack.verifyTransport();
         for (const rpc of ["complete_slack_identity","open_routine_event_contact","get_routine_contact_context",
-          "claim_slack_delivery","propose_routine_reply","resolve_routine_reply","save_admin_adherence_routine","work_squads_board"])
+          "claim_slack_delivery","propose_routine_reply","resolve_routine_reply","save_admin_adherence_routine","work_squads_board",
+          "project_settings","schedule_projects","project_contact_context","project_reply"])
           assert.ok(calls.has("/rpc/" + rpc + " 200"), rpc);
         assert.ok(calls.has("/rpc/transition_slack_delivery 204"));
       } finally {

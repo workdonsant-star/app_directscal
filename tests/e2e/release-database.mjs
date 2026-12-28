@@ -11,6 +11,7 @@ const migrations = [
   "20261225220000_ai_catalog",
   "20261225230000_evolution_guides",
   "20261226013500_meet_sync_guard",
+  "20261228005500_project_reply_accent",
 ];
 
 export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {
@@ -89,20 +90,29 @@ export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {
   console.log("✓ Índice de e-mail normalizado distinguido da unicidade literal e da criação omitida por duplicatas");
   const oldChecks = await read(audit);
   assert.equal(oldChecks.filter(row => row.result === "colunas e privilégios conferidos").length,15);
-  assert.equal(oldChecks.filter(row => row.result === "assinatura e EXECUTE conferidos").length,10);
+  assert.equal(oldChecks.filter(row => row.result === "assinatura e EXECUTE conferidos").length,11);
   assert.ok(oldChecks.some(row => row.name === "project_contacts.schedule_id" && row.result === "chave anterior presente"));
   const body = () => read("select pg_get_functiondef('app_private.write_items_before_position(uuid,uuid,jsonb)'::regprocedure) as definition");
   const original = await body();
+  const projectReply = () => read(`select pg_get_functiondef(oid) as definition, proacl::text as grants,
+    prosecdef as definer, proconfig as config from pg_proc
+    where oid='app_private.project_reply(uuid,uuid,boolean)'::regprocedure`);
+  const [previousReply] = await projectReply();
 
   await db.exec("begin");
   for (const name of migrations) await db.exec(sql(name));
   assert.notDeepEqual(await body(),original);
+  const [updatedReply] = await projectReply();
+  assert.equal(previousReply.definition.split("^revisão ").length, 3);
+  assert.deepEqual(updatedReply, { ...previousReply,
+    definition: previousReply.definition.replaceAll("^revisão ", "^revis[ãÃ]o ") });
   assert.deepEqual(await state(),before);
   await db.exec("rollback");
   assert.deepEqual(await body(),original);
+  assert.deepEqual(await projectReply(), [previousReply]);
   assert.deepEqual(await read(audit),oldChecks);
   assert.deepEqual(await state(),before);
-  console.log("✓ Reversão transacional das nove migrações antes do commit");
+  console.log("✓ Reversão transacional das " + migrations.length + " migrações antes do commit");
 
   for (const name of migrations) {
     await db.exec("begin;\n" + sql(name) + "\ncommit;");
@@ -111,6 +121,7 @@ export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {
     await db.exec("reset role");
   }
   const checks = await read(audit);
+  assert.deepEqual(await projectReply(), [updatedReply]);
   assert.deepEqual(checks.map(row => row.name),oldChecks.map(row => row.name));
   for (const {name,result} of checks) {
     if (["directscal-manual-action-points","public.account_profiles","public.organization_module_access",
@@ -120,7 +131,7 @@ export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {
   assert.deepEqual(await state(),before);
   assert.deepEqual(await read("select schedule_id from app_private.project_contacts"),[{schedule_id:null}]);
   assert.deepEqual(await read("select count(*)::int total from app_private.project_contact_schedules"),[{total:0}]);
-  console.log("✓ Nove commits em ordem, privilégios, RLS, dados preservados e contato sem recorrência");
+  console.log("✓ " + migrations.length + " commits em ordem, privilégios, RLS, dados preservados e contato sem recorrência");
 
   await db.exec("set role service_role");
   const guard = (company, time, action, payload = null) =>

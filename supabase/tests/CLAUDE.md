@@ -77,7 +77,7 @@ beta-release-readiness.sql é uma consulta de metadados somente de leitura para 
 
 O ensaio --release reutiliza beta-release-readiness.sql. A CTE dependencies confere nomes de colunas e cada privilégio separadamente nas 15 tabelas. A presença de uma assinatura anterior é pré-requisito, sem atestar o corpo da função ou o resultado de uma atualização.
 
-Inclua evolution_guides(uuid,uuid) na verificação de privilégios do Beta. O ensaio local aplica nove migrações. A presença da assinatura não confirma o filtro por dono.
+Inclua evolution_guides(uuid,uuid) na verificação de privilégios do Beta. O ensaio local aplica dez migrações. Inclua também project_reply(uuid,uuid,boolean) no inventário de permissões. A presença da assinatura não confirma o filtro por dono.
 
 A consulta inclui meet_sync_guard e os pré-requisitos das duas tabelas do Meet. Não lê credenciais nem transcrições. O histórico pode agrupar migrações com outras versões. Compare o conteúdo antes de aplicar qualquer arquivo.
 
@@ -128,6 +128,10 @@ Para `node supabase/tests/regression.mjs --native --routines`, use o mesmo build
 O ensaio exige o banco descartável `copia` sem TCP. Depois de verificar a janela fechada, substitui apenas a atribuição de `v_local` de `get_routine_contact_context` por 9h de Brasília no próximo dia útil. Preserva o relógio de assinaturas, reservas de processamento e recibos. Em `finally`, restaura e compara a definição da função. Não aplique essa simulação em migrações ou projetos remotos. Duas chamadas ao agendador interno não podem recriar os ciclos por evento nem antecipar lembretes.
 
 No mesmo ensaio, `checkSquads` usa dois donos na primeira empresa e outro na segunda. Simule `missing_scope` apenas no provedor local de `users.list`. Exija a resposta 503 sem gravação, nova leitura da versão anterior e retomada pela mesma revisão. Compare contas, vínculos, papéis e quantidade de entregas antes e depois das alocações.
+
+No mesmo grupo, project-journey.mjs cria as tarefas pela API. Use as conversas da mesma DM e os envios simultâneos assinados para conferir a origem da confirmação. O banco nativo usa LC_CTYPE=C. Mantenha as variações REVISÃO e revisão, o link HTTP recusado, a tentativa com versão antiga e o reenvio sem novo efeito. A segunda sessão compara Lista, comentários, Atividade e Kanban no Chromium.
+
+Só na cópia sem TCP, substitua os cinco usos de relógio civil em project_settings, schedule_projects e project_contact_context. Restaure e compare as definições em finally. Confira 10h e 16h de Brasília, uma série suspensa, a cota por pessoa, o contato avulso, o silêncio e a entrega incerta. Não altere os relógios de lease, de adiamento ou da assinatura.
 
 ## Evolução, resumos e custos
 

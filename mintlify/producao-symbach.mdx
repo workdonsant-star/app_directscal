@@ -216,6 +216,12 @@ Use `--review --headless` para executar e encerrar automaticamente. A verificaç
 
 ## Verificação de versão do Beta
 
+### Atualização local de Projetos em 27/12/2026
+
+A correção de [REVISÃO na conversa de Projetos](/implementacao-agentes-operacionais#projetos-autenticados) amplia o lote local para dez migrações após `20261224210209`. Dos 130 arquivos locais, 127 passaram pelo banco descartável e um ajuste cadastral e duas agendas ficaram fora do ensaio. A leitura remota de 26/12 abaixo é histórica. Antes de migrar, reconcilie o estado do destino e confira a função privada `project_reply`. A consulta de metadados verifica a assinatura e os privilégios. A migração exige também os dois trechos anteriores do comando.
+
+O ensaio local conferiu reversão transacional, aplicação individual das dez migrações e preservação do contato avulso. No ensaio nativo, a versão `12da188` leu a réplica, as escritas foram recusadas e a candidata retomou sem duplicar a reserva. Nenhum ambiente remoto foi atualizado.
+
 ### Candidata local de 26/12/2026
 
 A branch local `codex/symbach-beta-rc-20261226` parte de `12da188`. Inclui o painel, o código e o empacotamento da demo, dependências travadas, testes, migrações e documentação atual. Ficam fora o acervo privado importado, o aplicativo auxiliar de Mac e arquivos de ambiente locais. Para reproduzir, use um checkout limpo com histórico de `12da188`, Node 24, `npm ci`, `npm run build`, `npm run lint`, `npx tsc --noEmit` e `npm test`. O ensaio de retorno usa somente dados fictícios.
@@ -284,7 +290,7 @@ Os modos `--memory-local` e `--meta-local` exigem o servidor de desenvolvimento.
 
 ### Compatibilidade e retorno
 
-Aplique em banco descartável os oito arquivos da tabela histórica abaixo e, por último, `20261226013500_meet_sync_guard.sql`. A lista de `tests/e2e/release-database.mjs` falha se uma versão posterior ficar de fora. Os comandos `npm run test:sprint -- --release` e `npm run test:sprint -- --rollback` passaram localmente. Foram preservados a conexão e o registro anterior do Meet. Outra empresa, conexão vencida e notas sem autorização foram recusadas. Repetir a importação manteve uma transcrição nova. A versão anterior leu o banco em modo restrito e sua escrita foi recusada. A retomada preservou a campanha e a reserva incerta. A prova usa esquema parcial e não permite concluir que o retorno é seguro no destino. Sem alteração de API HTTP.
+Aplique em banco descartável os oito arquivos da tabela histórica abaixo, seguidos de `20261226013500_meet_sync_guard.sql` e `20261228005500_project_reply_accent.sql`. A lista de `tests/e2e/release-database.mjs` falha se uma versão posterior ficar de fora. Os comandos `npm run test:sprint -- --release` e `npm run test:sprint -- --rollback` passaram localmente. Foram preservados a conexão e o registro anterior do Meet. Outra empresa, conexão vencida e notas sem autorização foram recusadas. Repetir a importação manteve uma transcrição nova. A versão anterior leu o banco em modo restrito e sua escrita foi recusada. A retomada preservou a campanha e a reserva incerta. A prova usa esquema parcial e não permite concluir que o retorno é seguro no destino. Sem alteração de API HTTP.
 
 ### Histórico de 25/12/2026
 

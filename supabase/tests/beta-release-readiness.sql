@@ -5,6 +5,7 @@ with routines(name) as (
          ('configure_work_pipeline(uuid,uuid,jsonb)'),
          ('editing_key(text)'),
          ('project_contact_context(uuid,uuid,boolean)'),
+         ('project_reply(uuid,uuid,boolean)'),
          ('project_settings(uuid,uuid,jsonb)'),
          ('save_agent_provider_connection(uuid,text,text,jsonb,boolean)'),
          ('schedule_projects()'),

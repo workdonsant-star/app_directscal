@@ -109,3 +109,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 20261225230000_evolution_guides exige Processos, editorial_generation e Biblioteca. Função estável, restrita ao serviço, com validação de papel e autoria. A consulta exclui conteúdos, entrevistas e referências de evidência.
 
 20261226013500_meet_sync_guard.sql depende de memory_search e antecede o servidor novo. A função privada trava vínculo e conexão por transação, vincula a gravação ao instante da autorização e preserva a primeira versão por origem. Não ativa o cron.
+
+20261228005500_project_reply_accent.sql exige project_reply de 20261223202000. Confere os dois prefixos do comando antes de atualizar a função privada. Em LC_CTYPE=C, preserve ã e Ã explicitamente no reconhecimento e na classificação. Não normalize o relato nem o link. A assinatura, os privilégios e a exigência de confirmação permanecem iguais. Homologação externa pendente.
