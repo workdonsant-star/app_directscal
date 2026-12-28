@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Variants } from "motion/react";
 import { AppPageHeader } from "@/components/app-page-header";
@@ -168,7 +168,7 @@ function CascadingActionPoints({ id, items, onSelect, reducedMotion, manual = fa
             <CascadingCell last={last} frame={frame} content={content}>{manual ? <span className="text-sm text-muted-foreground tabular-nums">{ap.actualCounts?.eligible ? `${ap.actualCounts.reported} de ${ap.actualCounts.eligible} execuções relatadas${ap.actualCounts.partial ? ` · ${ap.actualCounts.partial} parciais` : ""}` : "Sem base de acompanhamento"}</span> : <CycleCell ap={ap} overview={overview} />}</CascadingCell>
             <CascadingCell last={last} frame={frame} content={content}>{manual ? <span className={cn("text-sm", ap.eventLabel === "Não respondido" ? "text-destructive" : ap.eventLabel === "Validado" ? "text-ap-positive-foreground" : "text-muted-foreground")}>{ap.checkIns.length ? ap.eventLabel : "Não iniciado"}</span> : <HealthLabel health={ap.health} />}</CascadingCell>
             {!compact ? <CascadingCell last={last} frame={frame} content={content}>
-              <span className="text-sm text-muted-foreground">{manual ? ap.lastCheckIn : checkInAgeHours(ap.lastCheckIn) === null ? "—" : ap.lastCheckIn}</span>
+              <span className="text-sm text-muted-foreground">{manual || ap.lastCheckInAt || checkInAgeHours(ap.lastCheckIn) !== null ? ap.lastCheckIn : "—"}</span>
             </CascadingCell> : null}
           </TableRow>
         );
@@ -236,6 +236,7 @@ export function RoutineExecutionSummary({ board }: { board: AdherenceBoard }) {
 }
 
 export function ActionPointsPeopleView({ board, nested = false, manual = false, overview = false, title = "Rotinas", compact = false }: { board: AdherenceBoard; nested?: boolean; manual?: boolean; overview?: boolean; title?: ReactNode; compact?: boolean }) {
+  const tableId = useId();
   const reducedMotion = Boolean(useReducedMotion());
   const [opened, setOpened] = useState<Set<string>>(() => new Set());
   const [selection, setSelection] = useState<AdherenceSelection | null>(null);
@@ -295,11 +296,12 @@ export function ActionPointsPeopleView({ board, nested = false, manual = false, 
         <TableHeader><TableRow><TableHead>{overview && !compact ? "Liderança / rotina" : "Liderança"}</TableHead><TableHead className={compact ? "whitespace-normal" : undefined}>{manual || board.source ? "Execução relatada" : "Aderência"}</TableHead><TableHead>Situação</TableHead>{!compact ? <TableHead>Último relato</TableHead> : null}</TableRow></TableHeader>
         {groups.map((group, index) => {
           const expanded = opened.has(group.key);
+          const actionsId = `${tableId}-person-${index}`;
           return <Fragment key={group.key}>
             <TableBody className="[&:has(+tbody[data-person-actions])>tr>td]:!border-b-0">
               <TableRow className={cn(expanded ? "[&>td]:!border-b-0" : "[&>td]:!border-b-[0.5px]")}>
                 <TableCell>
-                  <button type="button" aria-expanded={expanded} aria-controls={`person-${index}`} onClick={() => toggle(group.key)} className="flex min-w-0 max-w-full items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <button type="button" aria-expanded={expanded} aria-controls={expanded ? actionsId : undefined} onClick={() => toggle(group.key)} className="flex min-w-0 max-w-full items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <ChevronRight className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-[180ms]", expanded && "rotate-90")} aria-hidden="true" />
                     <Avatar className="size-8 shrink-0"><AvatarImage src={group.leader?.avatarUrl ?? (board.source || manual ? undefined : adherenceLeaderPhotos[group.name])} alt="" /><AvatarFallback>{group.leader ? group.name.split(" ").map(n => n[0]).join("") : "?"}</AvatarFallback></Avatar>
                     <span className="min-w-0">
@@ -316,7 +318,7 @@ export function ActionPointsPeopleView({ board, nested = false, manual = false, 
             <AnimatePresence initial={false}>
               {expanded && <CascadingActionPoints
                 key={group.key}
-                id={`person-${index}`}
+                id={actionsId}
                 items={group.categories.flatMap(category => category.actionPoints.map(actionPoint => ({ category, actionPoint })))}
                 onSelect={setSelection}
                 reducedMotion={reducedMotion}

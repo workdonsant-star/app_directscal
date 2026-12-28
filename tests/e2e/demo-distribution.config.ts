@@ -14,7 +14,7 @@ if (!build || !manifest.sourceCommit || manifest.dirty !== false ||
 const baseURL = "http://127.0.0.1:39471";
 export default defineConfig({
   testDir: ".",
-  testMatch: /\/(demo-(asset-selection|copy-revision|costs|files|task-selection)|theme-system|project-routines)\.spec\.ts$/,
+  testMatch: /\/(demo-(asset-selection|copy-revision|creative-review|costs|files|task-selection)|theme-system|project-routines)\.spec\.ts$/,
   workers: 1,
   expect: { timeout: 15000 },
   metadata: { sourceCommit: manifest.sourceCommit, build },

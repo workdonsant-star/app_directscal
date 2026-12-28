@@ -1,0 +1,103 @@
+---
+title: "Economia da Operação — regras de negócio e inteligência econômica"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/438026c1ddec81098bcee55aea1b0ba5)
+- Última edição informada na origem: 2026-12-16
+
+**Status:** funcionalidade planejada do Simbach. Direcionamento de produto definido em 2026-12-16; metodologia e implementação ainda sujeitas à validação.
+
+## Finalidade e posição no produto
+
+Economia da Operação é uma capacidade transversal do Simbach, independente de um agente específico. Seu objetivo é produzir dados econômicos confiáveis sobre a estrutura e o fluxo de trabalho das empresas, disponibilizando-os aos agentes autorizados e à gestão humana. Não é um módulo de folha de pagamento nem substitui a contabilidade.
+
+A decisão de produto é aproveitar a identidade dos colaboradores já vinculados ao Slack, associar custos de pessoas e estrutura e calcular indicadores a partir de eventos naturais do trabalho. O agente gestor de projetos é um consumidor inicial, não o proprietário dessa informação.
+
+## Fontes e relações
+
+- [Pessoas — Documentação de produto](/acervo-notion/regras/pessoas-documentacao-de-produto): identidade, vínculo, remuneração e centro de custo. Reutilizar fonte primária; não duplicar cadastro financeiro.
+- [Ativos de Gestão — regras de negócio](/acervo-notion/regras/ativos-de-gestao-regras-de-negocio): setores, papéis, processos, critérios de rateio e governança.
+- ClickUp: tarefas, responsáveis, alterações de status, prazos e dependências, sujeito a validação da integração.
+- Slack: identidade e atualizações operacionais autorizadas; não inferir horas trabalhadas por presença online ou mensagens.
+- Reuniões: compromissos, horários e participantes efetivos quando disponíveis; captura autorizada.
+- Cadastro econômico: remuneração, benefícios, encargos/provisões, custos de ferramentas e estrutura, custos fixos gerais, serviços e IA. Registrar competência, moeda, origem e vigência.
+
+## Conceitos econômicos
+
+| Conceito | Definição |
+| --- | --- |
+| Custo gerencial | Recursos empregados em gestão e coordenação, distinguindo liderança de pessoas e coordenação operacional quando houver base |
+| Custo operacional | Recursos para manter a operação; custo gerencial pode ser subconjunto, não valor adicional |
+| Custo de capacidade | Custo dos recursos disponibilizados por unidade de capacidade prática |
+| Custo de execução | Custo atribuído ao esforço estimado ou medido de uma atividade |
+| Custo de capacidade não utilizada | Capacidade disponibilizada menos capacidade utilizada, quando mensurável; não equivale automaticamente a desperdício |
+| Custo do atraso | Impacto econômico incremental ou oportunidade perdida, quando estimável; não equivale ao lead time multiplicado pelo custo horário |
+
+## Modelo de cálculo proposto
+
+Custo horário de capacidade = custo mensal atribuível / horas de capacidade prática no mês.
+
+Custo estimado de tarefa = soma do esforço atribuível de cada recurso multiplicado pela respectiva taxa vigente, mais despesas diretas não incluídas nas taxas.
+
+Custo de reunião = soma da duração de participação de cada pessoa multiplicada pela taxa vigente, com despesas adicionais quando aplicáveis.
+
+Custo por setor = custos diretos + parcela de custos compartilhados conforme regra de rateio aprovada. Evitar dupla contabilização de salários, ferramentas, reuniões e gestão. Custos de tarefa são atribuições do custo de capacidade, não despesas novas.
+
+Lead time = intervalo entre marco de origem definido e aceite final. Separar lead time corrido, tempo em expediente, processamento, espera, bloqueio, revisão e retrabalho. Definir marco inicial por fluxo (compromisso confirmado ou criação da tarefa), evitando dupla contagem.
+
+Exemplo ilustrativo: custo mensal R\$ 8.800 / 140 horas práticas = R\$ 62,86/h. Uma tarefa com seis horas de esforço estimado custa cerca de R\$ 377,14. Se ficou bloqueada por vinte horas, isso não acrescenta automaticamente vinte horas de custo de execução.
+
+## Registro orientado a eventos (triggers)
+
+| Evento | Tratamento proposto |
+| --- | --- |
+| Compromisso confirmado em reunião | Registrar origem, responsável, prazo e vínculo com tarefa; abrir lead time se previsto no fluxo |
+| Criação de tarefa | Abrir lead time quando for marco escolhido |
+| Entrada em execução | Abrir janela estimada de processamento |
+| Pausa ou bloqueio | Fechar janela de execução; abrir espera ou impedimento |
+| Retomada | Fechar impedimento e abrir nova janela de processamento |
+| Envio para revisão | Encerrar execução; iniciar espera por revisão |
+| Revisão iniciada | Abrir janela de esforço de revisão atribuída ao revisor |
+| Devolução | Registrar motivo e novo ciclo de retrabalho |
+| Aceite final | Encerrar ciclo de entrega |
+| Reunião realizada | Registrar custo do ritual conforme presença e duração disponíveis |
+| Correção de status ou evento tardio | Reprocessar intervalo, preservando histórico e origem |
+
+Mudança de status é evidência de janela operacional, não prova de dedicação exclusiva. Reunião pode iniciar um compromisso sem iniciar esforço. Para tarefas simultâneas de uma pessoa, usar regra de atribuição aprovada, impedir sobreposição integral e respeitar capacidade disponível. Intervalos noturnos, pausas, feriados e indisponibilidades devem ser tratados pelo calendário aplicável. Eventos duplicados não geram custo adicional; eventos faltantes ficam sinalizados para correção. Distinguir esforço medido, estimado e desconhecido; não transformar falta de dado em zero nem apresentar estimativa como valor real.
+
+## Indicadores e consumo pelos agentes
+
+- Custo total e composição por setor, centro de custo e competência; participação da gestão no custo operacional.
+- Custo horário de capacidade e custo estimado por tarefa, processo e projeto.
+- Custo de reuniões, revisão e retrabalho, tempo de bloqueio e eficiência de fluxo.
+- Custo de coordenação humana versus custo do agente (IA, infraestrutura e supervisão).
+- Evolução de custos e produtividade, com fonte, período, moeda, método de cálculo e grau de confiança.
+
+Agentes devem consultar dados e indicadores por uma interface compartilhada, respeitando escopo de empresa e permissões. O agente gestor poderá contextualizar gargalos e apresentar alternativas de prioridade com fundamento econômico; não alterar prazos, remuneração, orçamento ou alocação fora das alçadas. Agentes futuros poderão consumir os mesmos dados. Não usar custo individual como avaliação automática de desempenho ou decisão disciplinar.
+
+## Privacidade e governança
+
+Remuneração, benefícios e outros dados financeiros individuais exigem acesso restrito, auditoria, minimização e isolamento multiempresa. Oferecer indicadores agregados a gestores sem revelar remunerações individuais quando não autorizados. Prevenir inferência de salários via grupos pequenos ou consultas detalhadas. Registrar versão de taxas, regras de rateio, eventos e correções; histórico não deve ser recalculado silenciosamente com taxas atuais. Validar critérios legais/contábeis com responsáveis competentes.
+
+## Escopo preliminar para validação
+
+Primeira etapa proposta: reutilização do cadastro Pessoas, custos fixos e centros de custos, capacidade prática, taxas, ingestão de eventos, estimativas de custo de tarefas e reuniões e indicadores por setor. Evoluções: custos de processos/projetos, eficiência de fluxo, custo do atraso, rentabilidade e mensuração do retorno dos agentes.
+
+A escolha de telas, regras de concorrência, calendário, rateio, granularidade, fontes, contratos de dados e metas permanece aberta. Não há compromisso de implementação nem alteração de sprints neste registro.
+
+## Validação econômica
+
+Comparar períodos equivalentes antes e depois do piloto, considerando volume e qualidade de entregas. Separar capacidade liberada, redução efetiva de despesas, contratações evitadas e custos adicionais de IA. Redução de lead time não prova redução de custo fixo. Testar estimativas contra amostras de esforço verificável e conciliar custos atribuídos com a estrutura mensal.
+
+## Fundamentação e referências de estudo
+
+- Kaplan e Anderson, Time-Driven Activity-Based Costing (2004): [Harvard Business Review](https://hbr.org/2004/11/time-driven-activity-based-costing). Taxa de custo de capacidade e estimativas de tempo.
+- Bloom et al., Does Management Matter? Evidence from India (2013): [Quarterly Journal of Economics](https://doi.org/10.1093/qje/qjs044). Evidência sobre valor de práticas gerenciais, não prova de substituição de gestores por IA.
+- Reinertsen, The Principles of Product Development Flow (2009): [referência do autor](https://lpd2.com/fa/). Economia do fluxo e custo do atraso.
+- ACCA, [Relevant Costs](https://www.accaglobal.com/gb/en/student/exam-support-resources/fundamentals-exams-study-resources/f5/technical-articles/relevant-costs.html). Diferença entre custos atribuídos e incrementais.
+
+Contexto estratégico: [Simbach | Kickoff de produto — Agente Gestor de Projetos](/acervo-notion/regras/simbach-kickoff-de-produto-agente-gestor-de-projetos). Esta página é a referência funcional específica; o kickoff permanece intacto.
+

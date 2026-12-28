@@ -1,0 +1,89 @@
+---
+title: "Fluxo 02 - Aquisição por campanha"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/d93026c1ddec83bd98c601e2e512b31d)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Converter um visitante vindo de um link público de campanha em lead, organização, usuário e membership `cliente`.
+
+## Sequência principal
+
+1. Superadmin cria campanha.
+2. Superadmin define slug público e campos do formulário.
+3. Sistema publica link `/a/[slug]`.
+4. Lead abre o link público.
+5. Sistema valida se a campanha existe e está ativa.
+6. Sistema valida se o slug é válido.
+7. Usuário escolhe método de acesso: Google ou e-mail/senha.
+8. No caminho Google, sistema cria intent OAuth.
+9. Usuário passa pelo Google OAuth.
+10. Usuário completa dados de empresa em `/a/[slug]/completar`.
+11. No caminho e-mail/senha, usuário preenche formulário e define senha.
+12. Sistema valida dados.
+13. Sistema cria lead.
+14. Sistema cria organização.
+15. Sistema cria acesso/membership de cliente.
+16. Sistema envia usuário para o OMDx.
+
+## Decisões e desvios
+
+- Campanha ativa?
+  - Sim: continua para o fluxo público.
+  - Não: mostra campanha pausada.
+- Slug válido?
+  - Sim: renderiza campanha.
+  - Não: mostra link inválido.
+- Método de acesso?
+  - Google: cria intent, limpa sessões anteriores e força seleção de conta.
+  - E-mail/senha: coleta campos e senha no próprio fluxo.
+- Dados válidos?
+  - Sim: persiste lead, organização e membership.
+  - Não: mostra erro simples e seguro.
+
+## Frontend
+
+- `/admin/campanhas`: cria e configura campanhas.
+- `AdminCampaignsWorkspace`: lista campanhas, métricas e link público.
+- `CampaignEditorDrawer`: configura módulo, slug, origem, status e campos.
+- `/a/[slug]`: entrada pública da campanha.
+- `AcquisitionPublicFlow`: escolha de método, formulário público e estados de campanha.
+- `/a/[slug]/completar`: conclusão de cadastro Google.
+- `AcquisitionGoogleCompleteFlow`: coleta dados finais de empresa após OAuth.
+
+## Backend
+
+- `GET /api/admin/acquisition`: alimenta campanhas no admin.
+- `POST/PUT /api/admin/campaigns`: salva campanha e campos.
+- `getAcquisitionCampaignBySlug(slug)`: resolve campanha pública.
+- `POST /api/acquisition/oauth-intents`: cria intent Google e cookie httpOnly.
+- `POST /api/acquisition/google-complete`: conclui lead Google.
+- `POST /api/acquisition/register`: registra via e-mail/senha.
+- `registerAcquisitionPasswordUser()`: cria usuário, credencial, organização, membership e lead.
+- `completeAcquisitionGoogleLead()`: cria organização, membership e lead usando e-mail Google canônico.
+
+## Dados e contratos
+
+- `AcquisitionCampaign`, `AcquisitionFormField`, `AcquisitionSubmissionInput`.
+- `Lead`, `LeadCompany`, `AcquisitionAccountProvider`.
+- Entidades Supabase/Auth.js: usuários, credenciais privadas, organizações, memberships, leads e intents OAuth.
+- Campos-base: `nome`, `email`, `empresa`.
+
+## Estados e erros
+
+- Feature flag `FEATURE_ACQUISITION` desligada.
+- Link inválido.
+- Campanha pausada.
+- Conta já possui acesso ativo.
+- Sessão Google divergente.
+- Intent expirado ou consumido.
+
+## Status
+
+Implementado com Supabase server-side e APIs públicas seguras para campanha.
+

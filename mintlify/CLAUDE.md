@@ -16,6 +16,8 @@ O acervo importado do Notion está em `acervo-notion/` como referência históri
 
 O panorama de Produto em `evolucao-symbach.mdx` e a preparação técnica em `producao-symbach.mdx` devem distinguir demo, armazenamento local autenticado, servidor e homologação. Ao mudar uma dessas fronteiras, atualize as duas leituras, a data e a evidência pertinente. Mantenha os detalhes HTTP nas referências vinculadas.
 
+A página `conferencia-beta.mdx` cruza ações da demo, destinos, acesso, referências de código e testes por revisão. Ao atualizar a verificação de produção, separe a revisão observada no domínio da candidata compilada e da versão que executou cada teste. Uma rota compartilhada entre versões não garante a mesma capacidade.
+
 Os cadastros planejados de Configurações estão em `configuracoes-custos.mdx` e `implementacao-configuracoes-custos.mdx`. Diferencie o CPA recebido por venda, o custo direto de produto e o rateio administrativo. Mantenha CPF e CNPJ de colaboradores fora do escopo.
 
 Esteiras e API de operações documentam o checklist e as reações da conta autenticada no recurso comments.
@@ -31,3 +33,5 @@ O período de tarefas autenticadas está em esteiras, api-operacoes, arquitetura
 Tarefas relacionadas têm seções próprias em esteiras e api-operacoes. Registre no guia de arquitetura qualquer alteração na visibilidade do destino ou dos eventos.
 
 Mantenha os menus de cópia e exclusão em esteiras, api-operacoes, arquitetura e producao-symbach. Diferencie a exclusão definitiva da operação reversível de arquivar.
+
+Mantenha os limites de recorte em acesso-e-permissoes e arquitetura. A persistência local dos documentos da demonstração está em relatorios e arquitetura. Diferencie o IndexedDB do Storage usado no painel autenticado.

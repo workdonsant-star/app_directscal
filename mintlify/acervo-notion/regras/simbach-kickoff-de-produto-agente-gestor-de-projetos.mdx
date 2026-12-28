@@ -1,0 +1,168 @@
+---
+title: "Simbach | Kickoff de produto — Agente Gestor de Projetos"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/438026c1ddec810cbd00e791041fcf0f)
+- Última edição informada na origem: 2026-12-16
+- Categoria na origem: Estratégico
+
+> **Direcionamento central:** aumentar a produtividade das empresas e reduzir o custo de coordenação operacional por meio de IA, preservando a liderança humana.
+
+**Registro de kickoff:** 2026-12-16. Documento de referência de produto, consolidado a partir das decisões e discussões com Don. Não constitui especificação técnica final nem comprovação de resultados.
+
+
+
+## 1. Identidade e posicionamento
+
+O sistema anteriormente chamado CloudScal passa a se chamar **Simbach**. A DirectScal permanece como consultoria de estruturação empresarial. O Simbach é a plataforma tecnológica que sustenta a execução do modelo de gestão, conectando contexto organizacional, ativos de gestão e inteligência artificial às ferramentas existentes dos clientes.
+
+A proposta não é vender IA pela quantidade de automações, mas gerar produtividade e economia no lugar certo. O primeiro produto aprofundado neste kickoff é o Agente Gestor de Projetos. Gestão de Caixa permanece como frente futura em estudo, fora do escopo das sprints deste agente.
+
+## 2. Problema e tese de produto
+
+Parte relevante da coordenação de projetos consiste em solicitar atualizações, acompanhar compromissos, checar tarefas, atualizar cronogramas, comunicar mudanças e investigar impedimentos. Essas atividades podem ser delegadas a um agente quando a operação possui contexto, dados e regras suficientes.
+
+O objetivo é substituir a função de coordenação operacional de projetos, não eliminar indiscriminadamente cargos nem substituir a liderança humana. O gestor deve ter mais disponibilidade para alinhamento, feedback, desenvolvimento de pessoas e decisões que dependem de julgamento.
+
+A economia pode decorrer de redução de despesas efetivas, realocação de capacidade ou contratações evitadas. O impacto precisa ser demonstrado no piloto; não há promessa de substituição integral em qualquer empresa.
+
+## 3. Divisão de responsabilidades
+
+| Responsabilidade | Agente Simbach | Gestor humano |
+| --- | --- | --- |
+| Objetivos, prioridades estratégicas e escopo | Consulta e executa diretrizes | Define |
+| Rituais de alinhamento | Documenta e acompanha acordos | Conduz |
+| Decisões e compromissos de reuniões | Extrai, registra e acompanha | Decide e esclarece ambiguidades |
+| Atualizações e feedback operacional | Solicita, interpreta e registra | Atua nas exceções |
+| Acompanhamento de tarefas e dependências | Coordena continuamente | Supervisiona por exceção |
+| Ajustes de prazo | Executa dentro das regras | Aprova exceções |
+| Checagem de tarefas e evidências | Valida critérios objetivos | Resolve dúvidas e critérios subjetivos |
+| Comunicação de mudanças | Informa envolvidos | Decide mudanças sensíveis |
+| Impedimentos | Investiga, registra e acompanha | Resolve o que excede a autonomia |
+| Feedback comportamental, carreira e conflitos | Fornece contexto pertinente, quando autorizado | Responsável |
+
+Não é objetivo inicial que o agente conduza reuniões, planeje autonomamente a estratégia ou tome decisões disciplinares. Monitorar trabalho não significa vigiar pessoas.
+
+## 4. Competências funcionais
+
+| Competência | Entrega funcional | Resultado esperado |
+| --- | --- | --- |
+| Memória organizacional | Registro de atas, decisões e compromissos com fonte | Continuidade e rastreabilidade |
+| Acompanhamento operacional | Contatos com o time, atualizações e checagem de status | Menos esforço manual de coordenação |
+| Comunicação | Cobrança contextual, esclarecimentos e avisos | Menos ruído e perda de informação |
+| Cronograma | Ajustes autorizados e avaliação de dependências | Previsibilidade de entregas |
+| Controle de execução | Checagem de critérios e evidências, devolução quando permitida | Menos erros e retrabalho |
+| Inteligência gerencial | Resumos, impedimentos e decisões pendentes | Gestão humana por exceção |
+
+## 5. Ciclo operacional
+
+Reunião conduzida pelo gestor → captura autorizada da ata ou transcrição → identificação de decisões e compromissos → vínculo com projeto, tarefas, responsável e prazo → acompanhamento pelo agente → tratamento de impedimentos e ajustes conforme governança → validação objetiva da entrega → retorno ao gestor nas exceções.
+
+Exemplo: uma pessoa informa que precisa de mais um dia porque aguarda material de outro responsável. O agente registra o bloqueio, verifica dependências e compromissos externos, consulta a política vigente e, se autorizado, altera o prazo e comunica os envolvidos. Caso contrário, encaminha uma solicitação fundamentada ao gestor. O prazo original permanece registrado.
+
+## 6. Memória da empresa
+
+A memória é infraestrutura operacional, não apenas um arquivo de resumos.
+
+- Institucional: estrutura, responsabilidades, processos, políticas e ativos publicados.
+- Projetos: objetivos, escopo, decisões, tarefas, alterações e compromissos.
+- Interações: atas, transcrições autorizadas, conversas e atualizações.
+- Aprendizados: impedimentos recorrentes, soluções e lições aprendidas.
+
+Cada registro relevante deve preservar fonte, data, projeto, autoria ou responsável quando identificável, versão e permissões. Compromissos ambíguos exigem confirmação. Não inventar decisões a partir de conversas incompletas. Definir retenção, acesso e consentimento para captura de reuniões.
+
+## 7. Governança por ativos de gestão
+
+A governança de cada empresa determina o que o agente pode executar. Os ativos de gestão da DirectScal fornecem contexto e fundamento para essas regras.
+
+| Ativo | Aplicação |
+| --- | --- |
+| Organograma e descrição de cargos | Autoridades e responsabilidades |
+| RACI | Responsáveis, aprovadores e envolvidos |
+| SOPs e fluxogramas | Procedimentos, dependências e critérios de execução |
+| Matriz de alçadas | Limites de autonomia e aprovações |
+| Políticas de prazos e comunicação | Quando alterar, cobrar, avisar ou escalar |
+| Rituais e indicadores | Frequência, compromissos e resultados |
+
+Proposta técnica: transformar regras críticas em condições executáveis, versionadas e verificadas pelo backend, sem delegar autorização exclusivamente ao modelo de IA. Sem regra válida ou em caso de conflito, solicitar confirmação humana.
+
+Exemplo ilustrativo, não política aprovada: prorrogação de até dois dias para tarefa interna sem impacto em dependências, cliente ou reincidência. Qualquer exceção exige aprovação. Preservar justificativa, prazo original, novo prazo, regra aplicada e comunicação realizada.
+
+## 8. Mercado inicial e condições de implantação
+
+Priorizar empresas digitais, pois a operação tende a acontecer em sistemas acessíveis por integrações: agências, software, consultorias e negócios digitais. Essa é uma hipótese de entrada, não pesquisa de mercado concluída.
+
+Condições desejadas: gestão de tarefas digital, comunicação acessível com autorização, responsáveis claros, ativos de gestão publicados, critérios de aceite verificáveis e custo relevante de coordenação. A estruturação empresarial da DirectScal ajuda a criar essas condições.
+
+## 9. Resultados e critérios de sucesso
+
+| Dimensão | Indicadores propostos |
+| --- | --- |
+| Econômica | Custo de coordenação, custo por entrega aceita, despesas efetivamente evitadas |
+| Produtividade | Entregas aceitas por esforço, lead time e tempo bloqueado |
+| Qualidade | Retrabalho, reaberturas, conformidade com critérios objetivos |
+| Previsibilidade | Entregas no prazo original, alterações de prazo e compromissos sem acompanhamento |
+| Gerencial | Intervenções operacionais humanas e capacidade liberada para liderança |
+
+Medir baseline antes do piloto e comparar períodos equivalentes considerando volume e qualidade das entregas. Não tratar tarefas concluídas isoladamente como produtividade nem horas liberadas automaticamente como economia de caixa. Deduzir custos de implantação, integração, operação, IA e supervisão ao calcular retorno.
+
+## 10. Arquitetura e estratégia de desenvolvimento
+
+Direcionamento aprovado: construir primeiro a experiência navegável com dados simulados; conectar infraestrutura e serviços depois. Separar componentes de interface, contratos de dados e serviços mockados. Reutilizar design system e componentes existentes do Simbach.
+
+Arquitetura candidata: conectores para ferramentas operacionais e comunicação → eventos/agendamentos → orquestrador → contexto e memória → regras de governança → interpretação por IA quando necessária → validação de permissões → execução e auditoria. ClickUp e Slack são candidatos iniciais; fonte de reuniões ainda a definir. Persistência PostgreSQL, API de modelos e fila de processamento são hipóteses técnicas a validar no repositório.
+
+Isolamento multiempresa, credenciais protegidas, consentimento, controle de acesso, deduplicação de eventos, rastreabilidade, tratamento de falhas e limites de autonomia devem existir antes do piloto real. Nenhuma mensagem ou alteração real durante a fase de interface.
+
+## 11. Roadmap registrado no Notion
+
+O planejamento foi revisado para sete sprints e 37 tarefas. As datas ainda não foram definidas.
+
+| Sprint | Foco | Tarefas |
+| --- | --- | --- |
+| [Simbach \| Agente gestor 00 — Interface e experiência](/acervo-notion/planejamento/simbach-agente-gestor-00-interface-e-experiencia) | Protótipo navegável, incluindo memória, decisões, prazos e validação | 10 |
+| [Simbach \| Agente gestor 01 — Escopo e governança por ativos de gestão](/acervo-notion/planejamento/simbach-agente-gestor-01-escopo-e-governanca-por-ativos-de-gestao) | Matriz de autonomia e ativos executáveis | 5 |
+| [Simbach \| Agente gestor 02 — Integrações e identidade](/acervo-notion/planejamento/simbach-agente-gestor-02-integracoes-e-identidade) | Conexões, fontes de reuniões e isolamento | 4 |
+| [Simbach \| Agente gestor 03 — Memória organizacional e orquestração](/acervo-notion/planejamento/simbach-agente-gestor-03-memoria-organizacional-e-orquestracao) | Captura de compromissos, contexto, eventos | 5 |
+| [Simbach \| Agente gestor 04 — Coordenação operacional e cronograma](/acervo-notion/planejamento/simbach-agente-gestor-04-coordenacao-operacional-e-cronograma) | Atualizações, bloqueios e alterações governadas | 4 |
+| [Simbach \| Agente gestor 05 — Validação de entregas e gestão por exceção](/acervo-notion/planejamento/simbach-agente-gestor-05-validacao-de-entregas-e-gestao-por-excecao) | Checagem, devolução autorizada, aprovações e auditoria | 5 |
+| [Simbach \| Agente gestor 06 — Homologação e resultados econômicos](/acervo-notion/planejamento/simbach-agente-gestor-06-homologacao-e-resultados-economicos) | Piloto supervisionado e avaliação econômica | 4 |
+
+[Sprints](https://app.notion.com/p/405026c1ddec80d3a028ed0eff529a95) · [Quadro de sprints](https://app.notion.com/p/405026c1ddec807498c7cbeeb162f85a).
+
+Uma tarefa em execução por vez, com testes, revisão e aceite humano antes da conclusão. As sprints são planejamento, não compromisso de capacidade ou prazo.
+
+## 12. Decisões e pendências
+
+**Direcionamentos definidos no kickoff**
+
+- Nome do sistema: Simbach.
+- Finalidade: produtividade e redução do custo de coordenação operacional.
+- Papel do agente: acompanhar a execução, cobrar compromissos, atualizar projetos, checar tarefas e ajustar prazos conforme governança.
+- Rituais de alinhamento e gestão de pessoas permanecem humanos.
+- Memória organizacional e ativos de gestão são centrais.
+- Empresas digitais são o recorte inicial preferencial.
+- Interface antes das integrações reais.
+
+**Pontos a validar**
+
+- Profundidade da validação técnica: checagem objetiva versus análise de conteúdo e devolução de entregas.
+- Ferramenta e fluxo de captura de reuniões; consentimento e retenção.
+- Limites concretos de alteração de prazo, cobrança, escalonamento e aprovação por empresa.
+- Arquitetura atual e componentes reutilizáveis do repositório.
+- Seleção da empresa piloto, baseline, metas de sucesso e custo de operação.
+- Datas, esforço e critérios finais de liberação.
+
+## 13. Próximo passo
+
+Iniciar a Sprint 00 pela arquitetura da informação, validando quais informações o gestor precisa consultar, quais ações pode realizar e como o ciclo reunião → compromisso → execução → exceção aparece na interface. As telas são hipóteses a testar com Don, não decisões irreversíveis de produto.
+
+## Referências internas
+
+- [Visão de Produto e Princípios](/acervo-notion/regras/visao-de-produto-e-principios) — contexto de execução, gestão e evolução longitudinal.
+- [Posicionamento DirectScal](/acervo-notion/estrategia/posicionamento-directscal) — referência histórica anterior à mudança de nome.
+- [CloudScal 2027 · Estudo da home da demo](/acervo-notion/regras/cloudscal-2027-estudo-da-home-da-demo) — referência de estudo visual anterior ao kickoff.
+

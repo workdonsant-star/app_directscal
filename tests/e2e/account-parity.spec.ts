@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { chromium, expect, test, type Page } from "@playwright/test";
 
 test.skip(process.env.DIRECTSCAL_E2E_DISPOSABLE !== "true", "Somente laboratório descartável.");
 
@@ -428,6 +428,36 @@ test("Especialistas só carrega o diretório na sessão global", async ({ page, 
   }
 });
 
+async function holdProfileRefresh(page: Page) {
+  let release!: () => void;
+  let held = false;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/perfil?*", async route => {
+    if (route.request().headers().rsc === "1") {
+      held = true;
+      await gate;
+    }
+    await route.continue();
+  });
+  return { release, isHeld: () => held };
+}
+
+async function expectProfileMenu(page: Page, name: string, avatarUrl?: string) {
+  const menu = page.getByRole("button", { name: "Abrir menu de " + name, exact: true });
+  await expect(menu).toBeVisible();
+  await expect(menu).toContainText(name);
+  if (avatarUrl) await expect(menu.locator("img")).toHaveAttribute("src", avatarUrl);
+}
+
+async function cropPrefix(page: Page) {
+  return page.evaluate(() => {
+    const probe = document.createElement("canvas");
+    return probe.toDataURL("image/webp").startsWith("data:image/webp;")
+      ? "data:image/webp;base64,"
+      : "data:image/png;base64,";
+  });
+}
+
 test("Perfil preserva nome e foto por conta após falha e reabertura", async ({
   page,
   browser,
@@ -470,7 +500,7 @@ test("Perfil preserva nome e foto por conta após falha e reabertura", async ({
       context.fillRect(0, 0, 80, 60);
       return canvas.toDataURL().split(",")[1];
     });
-    await owner
+    await owner.getByRole("main")
       .locator("#profile-avatar")
       .setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: Buffer.from(image, "base64") });
     await expect(owner.getByRole("dialog")).toBeVisible();
@@ -485,43 +515,47 @@ test("Perfil preserva nome e foto por conta após falha e reabertura", async ({
     await save.click();
     await expect(owner.getByText("Falha no salvamento.")).toBeVisible();
     await expect(input).toHaveValue(name);
+    await expectProfileMenu(owner, original);
+    await owner.route("**/api/profile", route => route.fulfill({
+      status: 200, json: { profile: { ...payload, profilePersisted: false } },
+    }), { times: 1 });
+    await save.click();
+    await expect(owner.getByText("Não foi possível confirmar a gravação do perfil.")).toBeVisible();
+    await expect(input).toHaveValue(name);
+    await expectProfileMenu(owner, original);
     const reopened = await browser.newPage({ baseURL, storageState: ownerState });
     try {
       await reopened.goto("/perfil");
       await expect(reopened.getByLabel("Nome", { exact: true })).toHaveValue(original);
-      let resume!: () => void;
-      const gate = new Promise<void>((resolve) => {
-        resume = resolve;
-      });
-      await owner.route("**/perfil?*", async (route) => {
-        if (route.request().headers().rsc === "1") await gate;
-        await route.continue();
-      });
+      const refresh = await holdProfileRefresh(owner);
       const response = owner.waitForResponse(
         (r) => r.url().endsWith(profile) && r.request().method() === "PUT",
       );
-      await save.click();
-      const result = await response;
-      expect(result.status()).toBe(200);
-      const saved = (await result.json()).profile;
-      expect(saved.name).toBe(name);
-      expect(saved.avatarUrl).toMatch(/^data:image\/webp;base64,/);
+      let saved: { name: string; avatarUrl: string };
       try {
+        await save.click();
+        const result = await response;
+        expect(result.status()).toBe(200);
+        saved = (await result.json()).profile;
+        expect(saved.name).toBe(name);
+        expect(saved.avatarUrl.startsWith(await cropPrefix(owner))).toBe(true);
         await expect(owner.getByText("Alterações salvas.")).toBeVisible();
+        await expect.poll(refresh.isHeld).toBe(true);
         await expect(input).toHaveValue(name);
-        await expect(owner.locator('main img[src^="data:image/webp"]').first()).toHaveAttribute(
+        await expectProfileMenu(owner, name, saved.avatarUrl);
+        await expect(owner.locator('main img[src^="data:image/"]').first()).toHaveAttribute(
           "src",
           saved.avatarUrl,
         );
       } finally {
-        resume();
+        refresh.release();
       }
-      await expect(owner.getByText(name, { exact: true }).first()).toBeVisible();
+      await expectProfileMenu(owner, name, saved.avatarUrl);
       await owner.screenshot({ path: info.outputPath("perfil-claro.png"), animations: "disabled" });
       await reopened.emulateMedia({ colorScheme: "dark" });
       await reopened.reload();
       await expect(reopened.getByLabel("Nome", { exact: true })).toHaveValue(name);
-      await expect(reopened.locator('img[src^="data:image/webp"]').first()).toHaveAttribute(
+      await expect(reopened.locator('img[src^="data:image/"]').first()).toHaveAttribute(
         "src",
         saved.avatarUrl,
       );
@@ -533,11 +567,12 @@ test("Perfil preserva nome e foto por conta após falha e reabertura", async ({
         expect(await other.content()).not.toContain(saved.avatarUrl);
       }
       const updated = "Revisora de teste";
-      expect((await owner.request.put(profile, { headers: { "X-Profile-Scope": result.request().headers()["x-profile-scope"] }, data: { name: updated, avatarUrl: null } })).status()).toBe(
+      expect((await owner.request.put(profile, { headers: { "X-Profile-Scope": (await response).request().headers()["x-profile-scope"] }, data: { name: updated, avatarUrl: null } })).status()).toBe(
         200,
       );
       await reopened.reload();
       await expect(reopened.getByLabel("Nome", { exact: true })).toHaveValue(updated);
+      await expectProfileMenu(reopened, updated);
       expect(await reopened.content()).not.toContain(saved.avatarUrl);
     } finally {
       await reopened.close();
@@ -750,7 +785,9 @@ test("Especialistas remove a lista e a edição ao perder a sessão durante a co
     await expect(admin.getByText("Não foi possível atualizar os especialistas.")).toBeVisible();
     await expect(person).toBeVisible();
     await person.click();
-    await expect(admin.getByLabel("Nome do especialista")).toBeVisible();
+    const field = admin.getByLabel("Nome do especialista");
+    await field.focus();
+    await expect(field).toBeFocused();
     let resume!: () => void;
     const gate = new Promise<void>((resolve) => {
       resume = resolve;
@@ -771,12 +808,16 @@ test("Especialistas remove a lista e a edição ao perder a sessão durante a co
     await admin.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     await pending;
     await admin.route("**" + endpoint, (r) => r.fulfill({ status: 403, json: {} }));
-    await refresh(403);
-    await expect(admin.getByRole("dialog")).toHaveCount(0);
-    await expect(admin.getByText("Especialista Teste", { exact: true })).toHaveCount(0);
     const delayed = admin.waitForResponse((r) => r.url().endsWith(endpoint) && r.status() === 200);
-    resume();
-    await (await delayed).finished();
+    try {
+      await refresh(403);
+      await expect(admin.getByRole("link", { name: "Voltar ao início" })).toBeVisible();
+      await expect(admin.getByRole("dialog")).toHaveCount(0);
+      await expect(admin.getByText("Especialista Teste", { exact: true })).toHaveCount(0);
+    } finally {
+      resume();
+      await (await delayed).finished();
+    }
     await expect(admin.getByRole("link", { name: "Voltar ao início" })).toHaveAttribute("href", "/inicio");
     await admin.screenshot({ path: info.outputPath("diretorio-restrito.png"), animations: "disabled" });
   } finally {
@@ -1146,7 +1187,10 @@ test("Perfil global persiste recorte e mantém os controles da demo", async ({ b
     await expect(demo.getByText("Alterações salvas.")).toBeVisible();
     await demo.reload();
     await expect(demo.locator("#admin-profile-name")).toHaveValue("Perfil local");
-    await expect(demo.locator('main img[src^="data:image/webp"]').first()).toBeVisible();
+    const preview = demo.getByRole("main").locator('img[src^="data:image/"]').first();
+    await expect(preview).toBeVisible();
+    expect((await preview.getAttribute("src"))?.startsWith(await cropPrefix(demo))).toBe(true);
+    await expect(preview).toHaveJSProperty("naturalWidth", 512);
     expect(writes).toEqual([]);
     const name = admin.locator("#admin-profile-name");
     const original = await name.inputValue();
@@ -1170,21 +1214,30 @@ test("Perfil global persiste recorte e mantém os controles da demo", async ({ b
     await save.click();
     await expect(admin.getByText("Não foi possível confirmar a gravação do perfil.")).toBeVisible();
     await expect(name).toHaveValue("Operação global");
+    await expectProfileMenu(admin, original);
     await reopened.goto("/admin/perfil");
     await expect(reopened.locator("#admin-profile-name")).toHaveValue(original);
     const response = admin.waitForResponse(
       (r) => r.url().endsWith("/api/profile") && r.request().method() === "PUT",
     );
-    await save.click();
-    const result = await response;
-    expect(result.status()).toBe(200);
-    await expect(admin.getByText("Alterações salvas.")).toBeVisible();
-    const saved = result.request().postDataJSON();
-    expect(saved.name).toBe("Operação global");
-    expect(saved.avatarUrl).toMatch(/^data:image\/webp;base64,/);
+    const refresh = await holdProfileRefresh(admin);
+    let saved: { name: string; avatarUrl: string };
+    try {
+      await save.click();
+      const result = await response;
+      expect(result.status()).toBe(200);
+      await expect(admin.getByText("Alterações salvas.")).toBeVisible();
+      await expect.poll(refresh.isHeld).toBe(true);
+      saved = result.request().postDataJSON();
+      expect(saved.name).toBe("Operação global");
+      expect(saved.avatarUrl.startsWith(await cropPrefix(admin))).toBe(true);
+      await expectProfileMenu(admin, saved.name, saved.avatarUrl);
+    } finally {
+      refresh.release();
+    }
     await reopened.reload();
     await expect(reopened.locator("#admin-profile-name")).toHaveValue("Operação global");
-    await expect(reopened.locator('img[src^="data:image/webp"]').first()).toHaveAttribute(
+    await expect(reopened.locator('img[src^="data:image/"]').first()).toHaveAttribute(
       "src",
       saved.avatarUrl,
     );
@@ -1211,8 +1264,17 @@ test("PDF administrativo persiste, restringe a empresa e permite retirada", asyn
   const endpoint = (id: string) => "/api/admin/companies/company_" + id + "/documents";
   const dimensions = [];
   try {
-    await page.setContent("<h1>Relatório fictício para teste local</h1>");
-    const buffer = await page.pdf();
+    // Apenas o gerador da amostra depende de Chromium. A operação continua no navegador em teste.
+    const generator = browser.browserType().name() === "chromium" ? browser : await chromium.launch();
+    let buffer: Buffer;
+    try {
+      const sample = await generator.newPage();
+      await sample.setContent("<h1>Relatório fictício para teste local</h1>");
+      buffer = await sample.pdf();
+      await sample.close();
+    } finally {
+      if (generator !== browser) await generator.close();
+    }
     const file = { name: "janeiro.pdf", mimeType: "application/pdf", buffer };
     expect(
       (await owner.request.post(endpoint(a), { multipart: { title, kind: "report", file } })).status(),
@@ -1269,6 +1331,7 @@ test("PDF administrativo persiste, restringe a empresa e permite retirada", asyn
           (await admin.request.delete(endpoint(b), { data: { documentId: document.id } })).status(),
         ).toBe(404);
       }
+      await expect(dialog).toHaveCount(0);
       const link = surface.getByRole("button", { name: title, exact: true });
       await expect(link).toHaveCount(1);
       await surface.reload({ waitUntil: "networkidle" });
@@ -1743,3 +1806,58 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
   });
 }
+
+
+test("Recorte grande em PNG preserva transparência e cabe no perfil", async ({ page }) => {
+  test.setTimeout(90000);
+  await page.goto("/demo/admin/perfil");
+  await expect(page.getByRole("button", { name: "Salvar alterações" })).toBeVisible();
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 512;
+    const context = canvas.getContext("2d")!;
+    const pixels = context.createImageData(512, 512);
+    let seed = 48668;
+    for (let i = 0; i < pixels.data.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+      pixels.data[i] = seed >>> 24;
+    }
+    context.putImageData(pixels, 0, 0);
+    const encode = HTMLCanvasElement.prototype.toDataURL;
+    HTMLCanvasElement.prototype.toDataURL = function () {
+      return encode.call(this, "image/png");
+    };
+    return canvas.toDataURL().split(",")[1];
+  });
+  await page.locator("#admin-profile-avatar").setInputFiles({
+    name: "amostra.png", mimeType: "image/png", buffer: Buffer.from(data, "base64"),
+  });
+  const apply = page.getByRole("button", { name: "Aplicar recorte" });
+  await expect(apply).toBeEnabled();
+  const crop = page.getByRole("dialog").locator("canvas");
+  await expect.poll(() => crop.evaluate(c => (c as HTMLCanvasElement).toDataURL().length)).toBeGreaterThan(1_000_000);
+  await apply.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const image = page.getByRole("main").locator('img[src^="data:image/png"]').first();
+  await expect(image).toBeVisible();
+  const result = await image.evaluate(async node => {
+    const img = node as HTMLImageElement;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = img.naturalWidth;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    return {
+      width: img.naturalWidth, height: img.naturalHeight, length: img.src.length,
+      corner: ctx.getImageData(0, 0, 1, 1).data[3],
+      center: ctx.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3],
+    };
+  });
+  expect(result).toMatchObject({ width: 416, height: 416, corner: 0 });
+  expect(result.center).toBeGreaterThan(0);
+  expect(result.length).toBeLessThanOrEqual(1_000_000);
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page.getByText("Alterações salvas.")).toBeVisible();
+  await page.reload();
+  await expect(image).toHaveJSProperty("naturalWidth", 416);
+});

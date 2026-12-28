@@ -20,6 +20,11 @@ export function authorizeDemoIntervention(state: DemoState, input: ProcessComman
   return { ...state, demoInterventions: [...rows, { id: crypto.randomUUID(), diagnosisId, proposal, reference }] };
 }
 
+// Na demo, cada edição do ativo avança 1 ms. Some as revisões da fila sem alterar o documento.
+function editorialRevision(updatedAt: string, reviewRevision = 0) {
+  return reviewRevision ? new Date(Date.parse(updatedAt) + reviewRevision).toISOString() : updatedAt;
+}
+
 export function demoEditorialRows(state: DemoState) {
   return editorialRows.parse((state.demoInterventions ?? []).map(({ id, diagnosisId, proposal, reference, generation }) => {
     const asset = generation && state.adminAssets?.find(item => item.id === generation.id);
@@ -27,7 +32,7 @@ export function demoEditorialRows(state: DemoState) {
       asset: generation ? {
         id: generation.id, initial: generation.initial, version: generation.version, frameworkId: generation.frameworkId,
         ms: generation.ms, minutes: generation.minutes, corrections: generation.corrections, status: asset?.status ?? "arquivado", owner: asset?.ownerLabel ?? null,
-        updatedAt: asset?.updatedAt ?? DEMO_DATE,
+        updatedAt: editorialRevision(asset?.updatedAt ?? DEMO_DATE, generation.reviewRevision),
         current: asset?.draft?.content ?? asset?.published?.content ?? null } : null };
   }));
 }
@@ -73,8 +78,11 @@ export function applyDemoEditorial(state: DemoState, input: EditorialCommand): D
     return { ...saved.state, demoInterventions: rows.map(item => item === row ? { ...item, generation } : item) };
   }
   const asset = state.adminAssets?.find(item => item.id === command.assetId);
-  if (!prior || !asset || asset.id !== prior.id || asset.status === "arquivado" || asset.updatedAt !== command.updatedAt)
-    throw new Error("O documento mudou. Atualize as intervenções.");
+  if (!prior || !asset || asset.id !== prior.id || asset.status === "arquivado" ||
+      editorialRevision(asset.updatedAt, prior.reviewRevision) !== command.updatedAt)
+    throw new Error("O documento ou a revisão mudou. Atualize as intervenções.");
+  if (command.action === "review" && prior.minutes === command.minutes && prior.corrections === command.corrections)
+    return state;
   let next = state;
   if (command.action === "reject") {
     if (asset.published) throw new Error("Um ativo publicado não pode ser rejeitado.");
@@ -82,6 +90,7 @@ export function applyDemoEditorial(state: DemoState, input: EditorialCommand): D
     if (!archived || archived.status) throw new Error("Não foi possível arquivar o rascunho.");
     next = archived.state;
   }
-  const generation = { ...prior, minutes: command.minutes, corrections: command.corrections };
+  const generation = { ...prior, reviewRevision: (prior.reviewRevision ?? 0) + 1,
+    minutes: command.minutes, corrections: command.corrections };
   return { ...next, demoInterventions: rows.map(item => item === row ? { ...item, generation } : item) };
 }

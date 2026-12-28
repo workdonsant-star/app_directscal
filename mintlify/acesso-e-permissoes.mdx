@@ -48,6 +48,12 @@ O convite Google compatível concede um vínculo de empresa como dono ou admin. 
 
 Em 25/12/2026, o [ensaio local de acesso](/producao-symbach) usou contas fictícias já vinculadas. A remoção impediu novas leituras e alterações nas tarefas da esteira, inclusive com o detalhe aberto. Arquivos já baixados permanecem com quem os recebeu.
 
+## Falhas de entrada e suporte
+
+Se a entrada falhar, informe ao suporte o horário aproximado, o método de acesso e a etapa em que parou. Guarde a senha e o link de recuperação em sigilo. Evite enviar o endereço completo da página, que pode conter dados de acesso.
+
+Na candidata local, a equipe distingue uma recusa de credenciais de uma falha interna pelas [mensagens de autenticação](/producao-symbach#registros-de-falhas-do-beta). O formulário e os detalhes da exceção ficam fora dessas mensagens. A verificação dos registros da hospedagem continua pendente.
+
 ## Solicitar recuperação
 
 Quando o acesso por senha estiver disponível, use **Esqueceu a senha?** abaixo de **Entrar**. Em `/recuperar-senha`, preencha **E-mail** e escolha **Solicitar recuperação**. **Voltar para entrar** retorna ao login. Quem usa apenas Google gerencia a senha no Google. A demonstração usa os mesmos controles e simula o resultado sem enviar mensagens. O formulário de nova senha depende do código recebido.
@@ -64,13 +70,17 @@ Ao voltar à aba ou recuperar o foco, o painel consulta o diretório. Enquanto a
 
 ## Salvar dados do perfil
 
-Em **Perfil**, o nome e a foto pertencem à conta. Enquanto o Symbach salva, os campos ficam bloqueados. Uma falha ao gravar o perfil mantém a edição disponível para nova tentativa. Após a confirmação, o formulário mantém os novos valores enquanto a barra lateral é atualizada.
+Em **Perfil**, o nome e a foto pertencem à conta. Enquanto o Symbach salva, os campos ficam bloqueados. Assim que o servidor confirma a gravação, o formulário e o menu da barra lateral mostram os novos dados, mesmo que a atualização da página ainda esteja em andamento. Se a confirmação faltar, o menu conserva a identidade anterior e o formulário mantém a edição para conferência.
 
 Em contas com senha, a troca ocorre depois de salvar o perfil. Se a troca falhar, o nome e a foto salvos continuam válidos. Corrija os campos de senha e tente novamente. Em **Empresa**, somente o dono pode alterar o cadastro compartilhado. O Admin pode atualizar o próprio cargo.
 
 Se você sair da conta ou entrar com outra conta em uma segunda aba, o Symbach recusa a gravação do formulário antigo. Confira os dados digitados antes de recarregar, pois a recarga descarta a edição. Reabra o perfil na conta correta. Essa conferência também vale para o cargo e os dados da empresa.
 
-No perfil da administração global, apenas nome e foto são editáveis. A gravação confirmada aparece ao reabrir o perfil. Na demonstração, o perfil administrativo fica separado do perfil do cliente e volta ao padrão ao reiniciar os exemplos.
+No perfil da administração global, apenas nome e foto são editáveis. A mesma confirmação atualiza o menu e os dados voltam a aparecer ao reabrir o perfil. Na demonstração, o perfil administrativo fica separado do perfil do cliente e volta ao padrão ao reiniciar os exemplos.
+
+O [teste local de perfil](/arquitetura#atualizacao-do-perfil-no-painel) de 28/12/2026 verificou os dois formulários com contas fictícias. A homologação externa segue pendente.
+
+O recorte de foto ou logo preserva a transparência. Se a imagem recortada exceder o limite de gravação, o Symbach reduz a resolução automaticamente. Ao salvar, reabra o perfil ou a empresa para conferir a imagem. O [mapa técnico](/arquitetura#recortes-e-arquivos-locais) descreve os formatos e limites.
 
 ## Quando não é possível verificar os módulos
 

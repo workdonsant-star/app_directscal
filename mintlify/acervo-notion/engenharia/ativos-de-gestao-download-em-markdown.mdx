@@ -1,0 +1,28 @@
+---
+title: "Ativos de gestão — download em Markdown"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/3f4026c1ddec81289b39e641295bcc92)
+- Última edição informada na origem: 2026-10-09
+
+## Comportamento
+
+A leitura individual de SOPs, Playbooks, Governança e Matriz RACI oferece Baixar MD logo abaixo do sumário lateral, com 24 px de intervalo e o botão cinza compartilhado do sistema (variante secondary). Em larguras sem sumário lateral, aparece acima do artigo.
+
+A pedido do usuário, a exportação em PDF foi substituída por Markdown (.md, UTF-8). O arquivo inclui título, resumo, responsável, versão, ciclo de revisão, autoria, atualização e conteúdo RichText: títulos, marcas, links, listas aninhadas, destaques e tabelas simples GFM. Tabelas sem cabeçalho recebem um cabeçalho vazio para preservar todas as linhas de dados.
+
+## Implementação e acesso
+
+O handler `/ativos-de-gestao/download/[type]/[id]` reutiliza getManagementAssetDocument, respeitando organizações da sessão e versão publicada vigente de ativos não arquivados. Exige sessão, recusa superadmin global e devolve 404 para conteúdo indisponível. Envia text/markdown com charset UTF-8, attachment com extensão .md, nome normalizado e Cache-Control no-store.
+
+O helper puro buildManagementAssetMarkdown serializa o DTO com caracteres literais escapados. O renderizador PDF exclusivo deste download foi removido; os relatórios PDF de Maturidade permanecem independentes.
+
+Implementação local no checkout app\_directscal, branch main. Sem migração, escrita no banco, dependência nova ou deploy.
+
+## Validação
+
+Onze testes unitários passaram, cobrindo acesso, download dos quatro tipos, MIME, extensão, tamanho UTF-8 e serialização Markdown de títulos, marcas, links, listas, destaques e tabelas. TypeScript, lint completo e diff-check passaram. Não foram usados dados reais de produção.
+

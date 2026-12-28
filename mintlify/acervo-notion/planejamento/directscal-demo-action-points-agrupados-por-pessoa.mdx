@@ -1,0 +1,37 @@
+---
+title: "DirectScal Demo — Action points agrupados por pessoa"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/40b026c1ddec812ab3dcdfbe08c45c32)
+- Última edição informada na origem: 2026-11-01
+
+## Comportamento implementado
+
+Na aba Action points da empresa fictícia, cada líder aparece com foto, nome e quantidade de ações. Clicar na pessoa expande seus action points; clicar em uma ação abre o editor lateral existente. A listagem segue o padrão por responsável da visão do cliente.
+
+Os grupos usam o ID do líder no diretório fictício. Salvar abre o grupo escolhido. Alterar o responsável move a ação para o novo grupo; pessoas sem ações deixam de aparecer. Fotos usam os mesmos arquivos locais da visão do cliente e iniciais quando indisponíveis.
+
+## Escopo
+
+Implementação local em `/demo/admin/empresas/demo-vertex/action-points`, no componente `src/components/demo/demo-admin-action-points.tsx`. O estado continua no navegador. A visão do cliente não passa a consumir os registros administrativos nesta mudança. Sem backend, integração Slack ou publicação em produção.
+
+## Verificação
+
+TypeScript aprovado. Lint sem erros, com um aviso preexistente de dependência de efeito em `admin-specialists-workspace.tsx`. Conferência visual desktop nos temas claro e escuro. Expansão, abertura do editor e troca de responsável verificadas no navegador; a atribuição original foi restaurada após a verificação.
+
+## Prazo opcional e recorrência sem horários
+
+A aba administrativa da demo passa a permitir dois tipos de action point:
+
+- Pontual: prazo opcional; sem data, a listagem mostra Sem prazo.
+- Recorrente: frequência diária, semanal, quinzenal ou mensal, sem horários. Encerramento opcional; sem data, a listagem mostra a frequência e Sem encerramento. Quando houver encerramento, mostra Até e a data.
+
+Trocar o tipo limpa a data para evitar interpretar um prazo pontual como encerramento da recorrência. Registros anteriores sem frequência são restaurados como pontuais e conservam o prazo existente. Os exemplos iniciais passam a ser semanais. O estado permanece local e reiniciável, sem agenda, geração de ocorrências ou envio ao Slack. A visão do cliente continua separada.
+
+### Validação desta alteração
+
+TypeScript aprovado; 15 testes da demo passaram, incluindo restauração de registros antigos e novos com e sem prazo/encerramento, preservando outras alterações locais. Lint sem erros, com um aviso preexistente em admin-specialists-workspace.tsx. Formulário pontual com prazo opcional conferido no Chrome em tema claro. A conferência de reentrada pelo navegador e do tema escuro ficou incompleta porque o servidor local parou e o ambiente recusou reiniciá-lo com erro de permissão ao abrir a porta 3000.
+

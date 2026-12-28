@@ -1,0 +1,241 @@
+---
+title: "06 - OMDx core - diagnóstico, respostas e relatórios"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/80c026c1ddec82dcb128814ce8f1db1e)
+- Última edição informada na origem: 2026-11-03
+
+## Produto técnico
+
+O OMDx core implementa um diagnóstico de maturidade operacional com seis dimensões, três grupos respondentes e escala Likert de 1 a 5. O backend persiste diagnósticos, links por grupo, sessões de resposta anônimas, respostas Likert e relatórios consolidados.
+
+## Template atual
+
+Template: `omdx-v1`.
+
+Dimensões:
+
+1. Cultura.
+2. Visão.
+3. Comunicação.
+4. Processos.
+5. Liderança.
+6. Performance.
+
+Cada dimensão tem cinco perguntas no seed atual, totalizando 30 perguntas.
+
+Escala:
+
+- 1: Discordo totalmente.
+- 2: Discordo parcialmente.
+- 3: Nem concordo nem discordo.
+- 4: Concordo parcialmente.
+- 5: Concordo totalmente.
+
+## Grupos respondentes
+
+Arquivo: `src/lib/data/omdx-domain.ts`.
+
+- `fundador`: sócios e principais decisores.
+- `lideranca`: gestores e responsáveis por times.
+- `operacao`: pessoas que executam o trabalho no dia a dia.
+
+Cada diagnóstico gera um link público por grupo.
+
+## Estados do diagnóstico
+
+- `rascunho`: criado, editável e ainda sem coleta aberta.
+- `ativo`: coleta aberta para respostas públicas.
+- `encerrado`: coleta encerrada.
+
+## Criação de diagnóstico
+
+Endpoint: `POST /api/omdx/diagnostics`.
+
+Fluxo:
+
+1. Valida sessão com `getCurrentAuthSession()`.
+2. Valida payload com `createDiagnosticInputSchema`.
+3. Resolve a organização primária do usuário por `getAccessibleOrganizationIdsForUser()`.
+4. Busca template `omdx-v1` com `is_locked = true`.
+5. Insere `diagnostics` com `status = rascunho`.
+6. Cria três linhas em `diagnostic_share_links`.
+7. Retorna links com `publicUrl`, `previewPath` e `suggestedMessage`.
+
+Formato do token gerado:
+
+- `<diagnostic.id>-<group>-<randomUUID()>`.
+
+## Edição e exclusão
+
+`PATCH /api/omdx/diagnostics/[id]` atualiza apenas rascunhos. A query exige `.eq("status", "rascunho")`.
+
+`DELETE /api/omdx/diagnostics/[id]` remove o diagnóstico depois de validar acesso. Cascatas do banco removem dados dependentes conforme foreign keys.
+
+## Ativação
+
+`POST /api/omdx/diagnostics/[id]/activate` muda o status para `ativo`, mas antes aplica o gate do onboarding operacional:
+
+- Resolve organização do diagnóstico.
+- Chama `assertOperationalOnboardingAllowsAssessment(organizationId)`.
+- Se a organização exige onboarding e ainda não concluiu, retorna `409` e `redirectTo: "/omdx/membros-da-operacao"`.
+
+Somente rascunhos são ativados, pois a update usa `.eq("status", "rascunho")`.
+
+## Encerramento
+
+`POST /api/omdx/diagnostics/[id]/close` grava `closed_at` e status `encerrado`. O endpoint valida sessão e acesso ao diagnóstico.
+
+## Resposta pública anônima
+
+Endpoint: `POST /api/omdx/responses`.
+
+Sequência real:
+
+1. Extrai IP por `x-forwarded-for`, `x-real-ip` ou `unknown`.
+2. Aplica rate limit em memória: máximo 5 tentativas por 60 segundos por chave.
+3. Valida payload com `submitLikertResponseInputSchema.strict()`.
+4. Verifica cookie `directscal_omdx_response_<token>`.
+5. Busca `diagnostic_share_links` por token.
+6. Valida expiração do link.
+7. Busca diagnóstico e exige `status = ativo` e `closed_at` nulo.
+8. Busca perguntas do template.
+9. Usa `hasCompleteLikertAnswerSet()` para exigir exatamente todas as perguntas esperadas, sem duplicatas.
+10. Insere `response_sessions` com `respondent_id` nulo, grupo do link, `status = concluido` e `submitted_at`.
+11. Insere `likert_answers` para cada pergunta.
+12. Grava cookie `httpOnly` por 365 dias.
+
+A resposta pública não coleta nome, e-mail ou cargo do respondente.
+
+## Deduplicação
+
+Há duas travas:
+
+- Server-side: cookie `directscal_omdx_response_<token>`.
+- Client-side visual: `localStorage` com chave `directscal:omdx-response:<token>`.
+
+A trava real de persistência é o cookie server-side.
+
+## Base mínima para análise
+
+Arquivo: `src/lib/data/omdx-production-rules.ts`.
+
+- `minimumFounderResponsesForAnalysis = 1`.
+- `hasFounderAnalysisBase()` exige pelo menos uma resposta de Fundador.
+- `canGenerateDiagnosticReport()` exige `generalScore !== null` e base de Fundador.
+- `canGenerateDiagnosticActionPlan()` segue a mesma regra do relatório.
+
+## Montagem de relatórios
+
+Arquivo: `src/lib/data/omdx-data-source.ts`.
+
+`getDiagnosticReport(diagnosticId)`:
+
+1. Carrega diagnósticos autorizados.
+2. Tenta usar RPC `omdx_question_aggregates`.
+3. Se a RPC não existir, usa fallback TypeScript com `response_sessions` e `likert_answers`.
+4. Calcula scores por pergunta, dimensão e grupo.
+5. Monta `DiagnosticReport` validado por Zod.
+
+Campos consolidados:
+
+- `generalScore`.
+- `classification`.
+- `responses` por grupo.
+- `layerAverages`.
+- `weakestDimension`.
+- `highestMisalignment`.
+- `dimensions` com perguntas e scores por camada.
+
+## Classificação
+
+Arquivo: `src/lib/data/omdx-domain.ts`.
+
+- Score `<= 2.0`: Crítico.
+- Score `<= 3.0`: Inconsistente.
+- Score `<= 4.0`: Atenção.
+- Score `> 4.0`: Consistente.
+
+## Action points
+
+Arquivo: `src/lib/data/omdx-data-source.ts`.
+
+`getDiagnosticActionPlan()` usa o relatório consolidado e gera action points por dimensão.
+
+Critérios principais:
+
+- Prioridade Alta quando score está abaixo do threshold de relatório ou gap alto.
+- Prioridade Média quando score está em faixa média ou há perguntas com alta variância.
+- Prioridade Baixa nos demais casos.
+- Dono sugerido: Fundador para Cultura e Visão; Liderança para outras dimensões.
+- Prazo sugerido: 30 dias para Alta, 60 dias para Média, 90 dias para Baixa.
+
+Cada action point inclui problema, ação recomendada, envolvidos, impacto esperado e indicador de sucesso.
+
+## Downloads
+
+- `/omdx/[id]/relatorio`: PDF consolidado por padrão.
+- `/omdx/[id]/relatorio?formato=csv`: CSV consolidado do relatório.
+- `/omdx/[id]/action-points`: PDF de plano de ação.
+
+Todos exigem sessão e retornam `409` quando ainda não há dados consolidáveis.
+
+## Arquivos de referência
+
+- `src/app/api/omdx/diagnostics/route.ts`
+- `src/app/api/omdx/diagnostics/[id]/route.ts`
+- `src/app/api/omdx/diagnostics/[id]/activate/route.ts`
+- `src/app/api/omdx/diagnostics/[id]/close/route.ts`
+- `src/app/api/omdx/responses/route.ts`
+- `src/lib/data/omdx-data-source.ts`
+- `src/lib/data/omdx-domain.ts`
+- `src/lib/data/omdx-production-rules.ts`
+- `src/lib/contracts/omdx.ts`
+
+## Atualização em 2026-08-26: criação com lideranças e links setoriais
+
+O fluxo local de criação foi alterado para três etapas: informações, lideranças responsáveis e revisão.
+
+- O rascunho pode ser salvo sem liderança.
+- A ativação exige ao menos uma liderança ativa já cadastrada na estrutura da empresa.
+- O diagnóstico registra o criador e os setores derivados das lideranças selecionadas.
+- A ativação gera um link de Fundador, um link geral de Liderança e um link de Time para cada setor selecionado.
+- A tabela de diagnósticos exibe criador, setores, link de Liderança e seletor de links dos Times.
+- Um Admin vê diagnósticos próprios e diagnósticos em que foi atribuído; o Superadmin da empresa vê todos, inclusive os criados por Admins.
+- O link de Fundador fica exclusivo do Superadmin da empresa.
+
+**Estado:** frontend, contratos, APIs e testes estão concluídos localmente. A migration Supabase necessária ainda não foi aplicada ao projeto ativo.
+
+## Atualização em 2026-08-26: fluxo de liderança liberado no banco
+
+A gestão de diagnósticos por liderança deixou de estar somente local: schema, RPCs, políticas e índices foram aplicados ao Supabase OMDx.
+
+- Superadmin da empresa enxerga todos os diagnósticos da organização.
+- Admin enxerga diagnósticos criados por ele ou atribuídos a ele.
+- Na ativação são gerados um link de Fundador, um link geral de Liderança e um link de Time por setor selecionado.
+- O link de Fundador permanece exclusivo do Superadmin da empresa; lideranças recebem apenas os links geral e dos seus setores.
+- O drawer foi validado em light e dark. A grade da etapa `Lideranças responsáveis` foi ajustada para manter os cabeçalhos alinhados.
+
+## Relatório de exemplo — Acme
+
+Adicionado em 2026-10-14 no código local. A listagem `/relatorios` inclui um card identificado como relatório de exemplo de uma empresa fictícia. A leitura autenticada fica em `/relatorios/exemplo-acme`, preservando a restrição da superfície cliente.
+
+O exemplo apresenta seis dimensões, três camadas, 27 participantes fictícios, 24 perguntas, gráficos nativos e seis textos editoriais próprios, incluindo recomendações para 90 dias. Os dados determinísticos são validados pelo contrato DiagnosticReport; não há inserção de empresa, pesquisa, respostas ou publicação no banco. Não altera Analytics ou Action Points reais e não oferece download ou especialista real associado.
+
+Arquivos principais: `src/lib/data/acme-report-example.ts`, `src/app/(app)/relatorios/exemplo-acme/page.tsx`. O gerador de relatórios analíticos de exemplo foi exposto para reaproveitar os scores sem duplicar a base.
+
+Validação local: TypeScript e lint completos passaram. Publicação em produção não realizada.
+
+### Alinhamento visual dos relatórios com ativos de gestão
+
+A leitura de relatórios, incluindo o exemplo Acme, passa a seguir as medidas dos ativos de gestão: índice lateral sem card de 220px, intervalo de 40px e artigo de até 768px, em grid de até 1028px a partir de lg. Cabeçalho 36/40px, seções 28/36px, subtítulos 18/28px e corpo 15/25px, com 32px entre seções. Identificação de exemplo e data entram no cabeçalho, sem banner separado. Nos relatórios publicados, ações e especialista permanecem abaixo do índice. Conteúdo, gráficos, permissões e publicação preservam os contratos existentes.
+
+## Atualização em 2026-11-03: editor de relatório no detalhe da empresa
+
+O superadmin encontra a aba Relatório em `/admin/empresas/[id]/relatorio`. A rota mostra pesquisas ativas ou encerradas da empresa da URL, permite escolher entre elas e reutiliza o mesmo editor e os gráficos calculados das respostas. Em coleta aberta, o texto é salvo como rascunho apenas neste navegador; após o encerramento, o editor recupera esse texto para o salvamento persistido da entrega. O editor não exige upload de documentos nem CSV. Os campos editoriais começam vazios em relatórios novos, enquanto os gráficos usam as respostas da pesquisa selecionada.
+
+Esta entrega reabilita a superfície de edição. A redação é inserida e revisada no editor; não foi implantado um gerador automático por IA nem feita publicação do relatório ao cliente. A publicação continua no fluxo de Operação.
+

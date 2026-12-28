@@ -1,0 +1,84 @@
+---
+title: "01 - Backend - visão geral"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/316026c1ddec8291964681c33d3a747f)
+- Última edição informada na origem: 2026-10-05
+
+## Resumo
+
+O backend do OMDx App está implementado dentro do próprio Next.js 16, usando App Router, Route Handlers server-side, Auth.js/NextAuth 5 beta e Supabase. A arquitetura atual não separa um serviço HTTP externo: as páginas, rotas API, downloads e callbacks rodam dentro do app Next.js.
+
+O produto já tem backend real para OMDx core, aquisição por campanha, superadmin, Google OAuth, login de superadmin por senha quando habilitado, onboarding operacional e relatórios. Algumas superfícies ainda preservam mocks ou persistência local, principalmente perfil e SOPs.
+
+## Stack backend atual
+
+- Next.js `16.2.6` com App Router e Turbopack.
+- React `19.2.4`.
+- TypeScript `strict`.
+- Auth.js/NextAuth `5.0.0-beta.31`.
+- Supabase JS `2.105.4`.
+- `@auth/supabase-adapter` para persistência Auth.js em Supabase.
+- Zod `4.4.3` para contratos runtime.
+- `jsonwebtoken` para assinar JWT compatível com policies RLS.
+- `@react-pdf/renderer` para PDFs server-side.
+- Vitest e Playwright para validação.
+
+## Fronteiras principais
+
+- `auth.ts`: configuração central do Auth.js, providers, callbacks, Supabase Adapter e escrita da sessão.
+- `src/app/api`: Route Handlers HTTP para auth, OMDx, aquisição e admin.
+- `src/app/(app)/omdx/[id]/relatorio/route.ts`: download autenticado de relatório PDF ou CSV consolidado.
+- `src/app/(app)/omdx/[id]/action-points/route.ts`: download autenticado de action points em PDF.
+- `src/lib/auth`: regras de acesso, sessão, autorização, fallback mockado, senha e ponte com Supabase.
+- `src/lib/data`: data sources server-side, regras de domínio, agregações, relatório e CSV.
+- `src/lib/contracts`: contratos Zod, tipos públicos e mappers.
+- `src/lib/supabase`: clients server-side Supabase.
+- `src/lib/pdf`: documentos PDF renderizados a partir de DTOs consolidados.
+- `supabase/migrations`: schema, RLS, seeds, RPCs e tabelas privadas.
+
+## Papéis e acesso
+
+- `superadmin`: administra módulos, campanhas, leads, empresas e acessos por módulo. Também consegue ver diagnósticos de todas as organizações na data source do OMDx.
+- `admin`: papel corporativo previsto pela allowlist, tratado como usuário autenticado de organização.
+- `cliente`: cliente final da plataforma, criado por campanha ou membership real.
+- Respondente público: não autentica. Responde por token em `/r/[token]` e envia respostas anônimas para `/api/omdx/responses`.
+- Membro da Operação: não autentica no cadastro público `/o/[token]`; é identificado pelo token de onboarding e e-mail do domínio autorizado.
+
+## Fluxos backend ativos
+
+1. Login corporativo: Google OAuth valida e-mail verificado, allowlist e acesso ativo quando Supabase está configurado.
+2. Login superadmin por senha: Credentials com `flow: "app"`, habilitado por env, persiste hash em `app_private.user_password_credentials`.
+3. Aquisição por campanha: link `/a/[slug]`, cadastro por senha ou Google, criação de usuário, organização, membership `cliente` e lead.
+4. OMDx diagnóstico: criação em rascunho, geração de três links por grupo, atualização, ativação, encerramento e exclusão.
+5. Resposta pública: token de link, validação de coleta ativa, resposta anônima, rate limit em memória e cookie de deduplicação por navegador.
+6. Relatórios: relatório consolidado, CSV consolidado e action points PDF gerados server-side.
+7. Onboarding operacional: link público por organização, cadastro de membros, gate de conclusão e bloqueio antes de ativar diagnóstico.
+8. Superadmin: snapshot de módulos, campanhas, leads e empresas; edição de campanha; controle de acesso por módulo.
+
+## Regra de ouro de dados
+
+Componentes e páginas não devem importar `src/lib/mock-data.ts` diretamente. A leitura e mutação devem passar por `src/lib/data/*`, e a forma pública deve ser validada por `src/lib/contracts/*`.
+
+## Estado dos mocks
+
+- OMDx core, aquisição e superadmin já usam Supabase via server-side em partes importantes.
+- Perfil ainda preserva persistência local por usuário em `profile-storage.ts`.
+- SOPs usam seed e persistência local/protótipo em `sops-data-source.ts`.
+- Login demo por senha usa cookie mockado `directscal_session` somente fora de produção e com `AUTH_ENABLE_DEV_PASSWORD_LOGIN=true`.
+
+## Arquivos de referência
+
+- `package.json`
+- `auth.ts`
+- `src/app/api/*`
+- `src/lib/CLAUDE.md`
+- `src/lib/auth/*`
+- `src/lib/data/*`
+- `src/lib/contracts/*`
+- `src/lib/supabase/server.ts`
+- `supabase/migrations/*`
+

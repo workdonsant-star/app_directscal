@@ -189,11 +189,61 @@ async function checkVersion(admin, completed, otherOrg) {
   console.log("✓ Modelo v2 preservou os documentos da v1. Conflito, outra empresa e esforço individual verificados");
 }
 
+async function checkGuidePublication(db, url, testEnv, { asset, organizationId, proposal }) {
+  const browser = await chromium.launch();
+  try {
+    const pageFor = async role => {
+      const page = await browser.newPage({ baseURL: url, storageState: testEnv["DIRECTSCAL_E2E_" + role + "_STATE"] });
+      await page.route("**/*", route => new URL(route.request().url()).origin === url ? route.continue() : route.abort());
+      return page;
+    };
+    const owner = await pageFor("OWNER");
+    const admin = await pageFor("SUPERADMIN");
+    const guides = owner.getByRole("list", { name: "Guias das intervenções" });
+    await owner.goto("/evolucao?secao=resultados");
+    const item = guides.getByRole("listitem").filter({ has: owner.getByText(proposal, { exact: true }) });
+    await item.getByText(/· Rascunho/).waitFor();
+    assert.equal(await guides.getByRole("link").count(), 0);
+    await admin.goto("/admin/empresas/company_" + organizationId + "/criacao-dos-ativos/" + asset.id);
+    await admin.getByLabel("Líder responsável").fill("Produção");
+    const requests = [];
+    admin.on("request", req => {
+      if (req.method() === "POST" && new URL(req.url()).pathname.endsWith("/transition")) requests.push(req);
+    });
+    await admin.getByRole("button", { name: "Publicar versão 1", exact: true }).dblclick();
+    await admin.getByText(/Versão publicada/).first().waitFor();
+    await owner.reload();
+    const link = item.getByRole("link", { name: "Protocolo · " + proposal + " · v1" });
+    await link.waitFor();
+    assert.equal(await guides.getByRole("link").count(), 1);
+    assert.equal(await link.getAttribute("href"), "/ativos-de-gestao/sops/" + asset.id);
+    const label = await link.innerText();
+    await link.click();
+    const document = owner.getByRole("main").filter({ hasText: "Conferir o vídeo." });
+    await document.waitFor();
+    const timestamp = await document.locator("time[datetime]").first().getAttribute("datetime");
+    assert.ok(timestamp && label.includes(new Date(timestamp).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })));
+    assert.doesNotMatch(await document.innerText(), privateData);
+    assert.equal(requests.length, 1);
+    assert.equal((await requests[0].response())?.status(), 200);
+    assert.equal(db.exec(`select count(*), count(*) filter (where v.id = a.current_published_version_id
+      and v.review_status = 'publicado' and v.version_number = '1' and v.published_at is not null)
+      from public.management_assets a join public.management_asset_versions v on v.asset_id = a.id
+      where a.id = '${asset.id}' and a.organization_id = '${organizationId}'`), "1|1");
+  } finally { await browser.close(); }
+}
+
 export async function prepareProcesses(db, baseline, issue) {
   const meet = await prepareAgents(db, baseline, issue);
   const { organization_id: org } = baseline.find(row => row.content);
   const id = randomUUID();
   const email = "editorial@example.invalid";
+  const diagnostic = randomUUID();
+  db.exec(`insert into public.diagnostics(id,organization_id,template_id,name,status,general_score)
+    select '${diagnostic}','${org}',template_id,'Referência editorial','encerrado',3.75 from public.questions limit 1;`);
+  const readScore = () => db.exec(`select general_score from public.diagnostics
+    where organization_id = '${org}' and id = '${diagnostic}'`);
+  assert.equal(readScore(), "3.75");
   db.exec(`insert into next_auth.users(id,name,email) values('${id}','Editorial','${email}');
     insert into public.organization_members(organization_id,user_id,role)
       values('${org}','${id}','superadmin');`);
@@ -220,6 +270,10 @@ export async function prepareProcesses(db, baseline, issue) {
         const completed = await checkBatch(db, url, this.testEnv.DIRECTSCAL_E2E_SUPERADMIN_STATE,
           outputDir, clients.SUPERADMIN, shared);
         await checkVersion(clients.SUPERADMIN, completed, baseline.find(row => !row.content).organization_id);
+        assert.equal(readScore(), "3.75");
+        await checkGuidePublication(db, url, this.testEnv, completed[0]);
+        assert.equal(readScore(), "3.75");
+        console.log("✓ Clique duplo publicou uma versão, com a mesma data na Biblioteca e em Evolução e nota de Maturidade preservada");
         assert.equal(db.exec(`select count(*), sum(review_minutes), sum(corrections)
           from app_private.editorial_generation where organization_id='${org}' and reviewer='${id}'`), "4|26|4");
         assert.equal(db.exec("select count(*) from public.management_assets;"), "7");

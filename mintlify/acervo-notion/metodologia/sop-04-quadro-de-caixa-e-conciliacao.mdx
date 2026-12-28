@@ -1,0 +1,111 @@
+---
+title: "SOP 04 — Quadro de caixa e conciliação"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/40d026c1ddec815cbc58d2935d105e31)
+- Última edição informada na origem: 2026-11-03
+- Categoria na origem: Estruturação
+
+**Padrão DirectScal para produzir Quadro de caixa e conciliação com fontes, revisão e decisão de liberação registradas.**
+
+Versão 1.1 • 03/11/2026
+
+## Objetivo e aplicação
+
+Mostrar a evolução do dinheiro disponível por saldos e variação líquida, com nível de detalhe nomeado corretamente. A ponte entre caixa e DRE só é feita com ajustes comprovados. Produzir quando houver saldo inicial/final confiável; aprofundar para fluxo de caixa completo apenas com recebimentos e pagamentos classificados.
+
+## Papéis envolvidos
+
+| Papel | Responsabilidade |
+| --- | --- |
+| Fonte do cliente | Tesouraria entrega extratos, contas incluídas e conciliação; financeiro explica classificação de movimentos. |
+| Responsável DirectScal | Monta a tabela, calcula variações e registra movimentos não explicados. |
+| Revisor técnico DirectScal | Conferir números, fontes, coerência e limites antes da liberação. |
+| Aprovador do cliente | Confirma perímetro das contas e saldos para circulação. |
+
+## Visão rápida do fluxo
+
+Fixar o perímetro → Montar o quadro mínimo → Detalhar movimentos → Conciliar com a DRE quando possível → Validar e liberar. A versão de trabalho permanece em revisão até que os dados essenciais tenham fonte e a aprovação aplicável esteja registrada.
+
+## Fontes e preparação
+
+Reúna antes de redigir:
+
+- Extratos e saldos com datas, moeda e contas incluídas.
+- Relação de transferências internas e aplicações de liquidez imediata.
+- Movimentos classificados e dados de capital de giro, quando houver ponte com DRE.
+
+Classifique cada entrada como documento recebido, documento auditado, relato, percepção, hipótese ou dado ausente. Preserve o original e registre data, responsável, período, versão e link.
+
+## Procedimento de elaboração
+
+### Passo 1 — Fixar o perímetro
+
+Liste contas e equivalentes incluídos. Confira se abertura do mês coincide com fechamento anterior. Se uma conta entra ou sai do perímetro, registre quebra da série.
+
+**Saída da etapa:** Perímetro e saldo de abertura documentados.
+
+### Passo 2 — Montar o quadro mínimo
+
+Calcule variação = saldo final − saldo inicial e confira inicial + variação = final. Quando o mês anterior não existir, cite a fonte do saldo inicial.
+
+**Saída da etapa:** Tabela que fecha mês a mês.
+
+### Passo 3 — Detalhar movimentos
+
+Classifique recebimentos, pagamentos operacionais, investimento e financiamento apenas a partir de lançamentos. Transferência entre contas próprias não é entrada externa. Diferença entre classes e variação vira pendência.
+
+**Saída da etapa:** Fluxo detalhado conciliado ou limite declarado.
+
+### Passo 4 — Conciliar com a DRE quando possível
+
+Parta do resultado e ajuste itens sem caixa, contas a receber, estoques, fornecedores, impostos, investimento e financiamento com fontes próprias. Sem esses dados, não atribua a queda de caixa a uma causa.
+
+**Saída da etapa:** Ponte documentada ou impossibilidade explícita.
+
+### Passo 5 — Validar e liberar
+
+Tesouraria confirma saldos; DirectScal refaz contas; aprovador valida a versão. Não use o título 'fluxo de caixa completo' para um quadro só de saldos.
+
+**Saída da etapa:** Versão correta para o nível de evidência.
+
+## Estrutura do documento gerado
+
+- Empresa, período, contas, moeda, unidade e versão.
+- Saldo inicial, variação líquida e saldo final por mês.
+- Movimentos classificados somente se reconciliados.
+- Ponte com DRE ou lacuna declarada.
+- Fontes, diferenças, responsável e aprovação.
+
+Use campo “A validar” quando a informação for necessária mas não estiver disponível.
+
+## Referência aplicada
+
+Na Nutrivance, setembro: 3,20 − 0,26 = 2,94 milhões. O quadro não informa as entradas e saídas que formaram essa variação e não explica o resultado positivo da DRE.
+
+## Checklist de revisão
+
+- [ ] Saldos consecutivos se ligam.
+- [ ] Todas as variações foram recalculadas.
+- [ ] Transferências internas não inflam o fluxo.
+- [ ] Movimentos por classe têm fonte.
+- [ ] Ponte com DRE não foi inventada.
+- [ ] Fontes, versões, limitações e responsável constam na versão final.
+- [ ] Há revisão técnica e decisão de liberação registradas.
+
+## Critério de conclusão e manutenção
+
+Concluir quando saldos fecharem no perímetro e o nível de detalhe estiver nomeado corretamente; sem classificação, entregar quadro de caixa, não fluxo completo. Guarde a versão anterior, a data, o revisor e o motivo de cada revisão material. Documento produzido, documento aprovado e documento em uso são estados distintos.
+
+## Matriz de responsabilidade
+
+| Atividade | Fonte do cliente | DirectScal | Revisor DSC | Aprovador do cliente |
+| --- | --- | --- | --- | --- |
+| Fornecer e confirmar dados de origem | A/R | C | I | I |
+| Elaborar primeira versão | C | A/R | C | I |
+| Conferir cálculo e coerência | C | R | A | I |
+| Aprovar circulação | C | R | C | A |
+

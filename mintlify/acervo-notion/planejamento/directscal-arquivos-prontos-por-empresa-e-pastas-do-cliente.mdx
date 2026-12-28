@@ -1,0 +1,43 @@
+---
+title: "DirectScal — Arquivos prontos por empresa e pastas do cliente"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/40b026c1ddec8137929bf41a0a237b7c)
+- Última edição informada na origem: 2026-11-04
+
+## Decisão de produto
+
+A operação DirectScal envia arquivos prontos na empresa escolhida. Ativos de gestão aceitam PDF ou DOCX e pertencem a uma pasta. Relatórios de diagnóstico aceitam PDF. Concluir o envio publica o arquivo para o cliente. O superadmin cria pastas de ativos; cada pasta aparece como categoria na sidebar do cliente, mesmo vazia.
+
+## Fluxo implementado localmente
+
+1. Superadmin: Empresas cadastradas → empresa → Arquivos. Nova pasta abre a criação em modal; Novo arquivo abre a modal para escolher destino, pasta e arquivo pronto. A Visão geral permanece dedicada aos dados da empresa. As abas visíveis são Visão geral e Arquivos.
+2. Cliente: a pasta aparece em Ativos de gestão na sidebar; arquivos da pasta podem ser baixados. PDFs de relatório aparecem em Relatórios.
+3. Downloads passam por autorização da organização no servidor. O armazenamento é privado; formatos e tamanho máximo de 10 MB são validados.
+4. O editor e os relatórios gerados pelo app permanecem disponíveis para preservar o conteúdo anterior.
+
+## Estado da entrega
+
+Código e migração foram preparados no repositório `app_directscal`. A migração `20261031230000_customer_uploaded_documents.sql` foi aplicada ao projeto OMDx em 2026-11-01 (versão remota `20261101162707`) após a aba Arquivos local falhar ao consultar a tabela ausente. Foram confirmados tabela, função privada, bucket privado e grants restritos à service role. A aplicação e o aceite operacional ainda não foram publicados ou concluídos em produção. A demo local da Vertex Logistics permite criar pasta, enviar e baixar arquivos na aba Arquivos, com armazenamento apenas no navegador. O envio é aberto pelo botão Novo arquivo em modal. O fluxo da demo foi verificado em navegador isolado, incluindo sidebar do cliente, relatório enviado e tema escuro. A validação operacional com duas empresas e dois perfis ainda precisa ser feita.
+
+## Aceite no produto
+
+- [ ] Na empresa A, criar uma pasta e enviar um PDF de ativo. Entrar como cliente A e conferir pasta na sidebar, arquivo e download.
+- [ ] Enviar um DOCX de ativo e um PDF de relatório. Conferir a pasta e a página Relatórios do cliente A.
+- [ ] Entrar como cliente B e confirmar que os arquivos da empresa A não aparecem nem podem ser baixados por URL.
+- [ ] Excluir um arquivo no superadmin e confirmar que ele deixa de aparecer para o cliente.
+- [ ] Conferir light e dark no desktop; conferir leitura e download no mobile.
+
+Responsável pela publicação e pelo aceite: operação DirectScal.
+
+## Atualização de 04/11/2026 — Diagnósticos na empresa
+
+O app local agora apresenta a aba Diagnósticos no detalhe da empresa, junto de Visão geral, Arquivos e Action points. O superadmin envia um PDF final nessa aba; o arquivo é validado (PDF, até 10 MB), armazenado no bucket privado da organização e aparece imediatamente em Diagnósticos para o cliente. A página do cliente lista somente os PDFs enviados à sua organização e baixa pelo endpoint autenticado. A demo usa os mesmos componentes de interface, com estado e bytes locais reiniciáveis, sem acesso ao banco.
+
+A primeira abertura da aba real mostrou uma tela genérica de erro. Os logs do Next.js identificaram a causa: a página de servidor passava a função `renderTabs` para um componente de cliente. A composição das abas e do botão foi movida para `AdminCompanyReportsWorkspace`, na fronteira de cliente. A página de servidor passa somente o ID da empresa e a lista de documentos. Lint, TypeScript e build de produção passaram após a correção.
+
+Estado: código local validado por build; publicação e aceite autenticado em claro/escuro, envio, download e isolamento entre empresas ainda pendentes. O registro anterior acima descreve o estado em 01/11/2026 e não substitui este avanço.
+

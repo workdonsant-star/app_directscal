@@ -1,0 +1,228 @@
+---
+title: "10 - Segurança, privacidade e RLS"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/86c026c1ddec82828ce401bb964a4707)
+- Última edição informada na origem: 2026-10-05
+
+## Princípios aplicados
+
+O backend tenta separar claramente:
+
+- sessão e identidade;
+- autorização por papel, organização, diagnóstico e módulo;
+- service role apenas server-side;
+- dados públicos por token sem autenticação;
+- respostas OMDx anônimas;
+- dados sensíveis em schema privado.
+
+## Service role
+
+`SUPABASE_SERVICE_ROLE_KEY` só deve ser usado no servidor.
+
+Pontos de uso legítimo:
+
+- Route Handlers.
+- Auth.js callbacks.
+- Data sources server-side.
+- Operações administrativas controladas.
+
+Arquivo de criação: `src/lib/supabase/server.ts`.
+
+Nunca criar Supabase admin client em Client Component.
+
+## RLS
+
+Todas as tabelas públicas relevantes têm RLS habilitado nas migrations.
+
+As policies dependem de:
+
+- `next_auth.uid()`.
+- `app_private.is_superadmin()` apenas para recursos realmente administrativos.
+- `app_private.is_org_member(organization_id)`, que nega identidades com membership `superadmin` mesmo quando também possuem membership `cliente`.
+- `app_private.can_access_diagnostic(diagnostic_id)`, que herda a negação de `is_org_member()`.
+
+A sessão Auth.js de `admin` ou `cliente` pode receber `session.supabaseAccessToken`, assinado com `SUPABASE_JWT_SECRET`, para permitir uso futuro de cliente RLS. A sessão `superadmin` não recebe esse token.
+
+## `app_private`
+
+Dados sensíveis ficam em `app_private`:
+
+- hashes de senha em `user_password_credentials`;
+- OAuth intents de aquisição em `acquisition_oauth_intents`;
+- funções de segurança e triggers.
+
+A migration de hardening revoga execute de funções privadas para `public` e `anon`.
+
+## Senhas
+
+Arquivo: `src/lib/auth/password-credentials.ts`.
+
+- Hash: `scrypt`.
+- Salt aleatório de 16 bytes em base64url.
+- Comprimento da chave: 64.
+- Parâmetros: `N=16384`, `r=8`, `p=1`.
+- Verificação usa `timingSafeEqual`.
+
+Senha real de superadmin só funciona com:
+
+- Supabase configurado;
+- `AUTH_ENABLE_SUPERADMIN_PASSWORD_LOGIN=true`;
+- `AUTH_SUPERADMIN_PASSWORD` definido;
+- e-mail em `AUTH_SUPERADMIN_EMAILS`.
+
+## Cookies
+
+### `directscal_session`
+
+Cookie mockado de desenvolvimento.
+
+- `httpOnly`.
+- `sameSite: lax`.
+- `path: /`.
+- `secure` em produção.
+- Só aceito quando `AUTH_ENABLE_DEV_PASSWORD_LOGIN=true` e fora de produção.
+
+### Auth.js session cookies
+
+Gerenciados pelo Auth.js. O fluxo de campanha limpa esses cookies antes de iniciar Google para evitar vínculo de conta errada.
+
+### `directscal_acquisition_oauth_intent`
+
+Cookie httpOnly para intent de campanha.
+
+- Max age: 15 minutos.
+- Guarda token bruto; banco guarda apenas hash SHA-256.
+- Consumido após completar lead Google.
+
+### `directscal_omdx_response_<token>`
+
+Cookie httpOnly de deduplicação de resposta pública.
+
+- Max age: 365 dias.
+- Escopado ao token.
+- Não identifica pessoa.
+
+## Respostas OMDx anônimas
+
+A migration `20260517000600_anonymous_omdx_responses.sql` remove `NOT NULL` de `response_sessions.respondent_id`.
+
+O fluxo atual de `/api/omdx/responses` não coleta:
+
+- nome;
+- e-mail;
+- cargo;
+- dados pessoais do respondente.
+
+Ele grava apenas:
+
+- diagnóstico;
+- grupo respondente derivado do token;
+- link usado;
+- status;
+- timestamp;
+- respostas Likert.
+
+## Rate limit público
+
+`/api/omdx/responses` usa rate limit em memória:
+
+- chave: IP de headers `x-forwarded-for` ou `x-real-ip`.
+- limite: 5 tentativas.
+- janela: 60 segundos.
+
+Limitação: esse rate limit é local ao processo Node. Em ambiente serverless ou múltiplas instâncias, não é global. Para produção com alto tráfego, mover para storage compartilhado ou camada de edge/rate limit.
+
+## Aquisição e prevenção de conflito
+
+Antes de criar acesso por senha, `registerAcquisitionPasswordUser()` verifica se o e-mail já tem:
+
+- membership em `organization_members`; ou
+- lead com `status = account_created`.
+
+Se houver, retorna `AcquisitionAccountConflictError` e o endpoint responde `409`.
+
+No Google, `assertNextAuthUserMatchesEmail()` garante que o `userId` da sessão pertence ao e-mail autenticado.
+
+## Autorização de downloads
+
+As rotas de download validam sessão e negam `superadmin` com `403`. Para `admin` e `cliente`, chamam `getDiagnosticById()`/`getDiagnosticReport()` por data source, que filtra diagnósticos pelas organizações acessíveis ao usuário atual.
+
+## Privacidade em exports
+
+CSV consolidado de relatório não exporta respondente individual. Ele exporta scores agregados por dimensão e pergunta.
+
+A documentação local menciona exportação bruta anônima em `/omdx/[id]/respostas`, mas o arquivo da rota não existe no tree atual. Verificar antes de prometer esse export.
+
+## Segredos e envs
+
+Não versionar valores reais de:
+
+- `AUTH_SECRET`.
+- `NEXTAUTH_SECRET`.
+- `AUTH_GOOGLE_SECRET`.
+- `SUPABASE_SERVICE_ROLE_KEY`.
+- `SUPABASE_JWT_SECRET`.
+- `AUTH_SUPERADMIN_PASSWORD`.
+
+`.env.example` contém apenas chaves vazias ou valores de exemplo.
+
+## Barreira administrativa aplicada em 2026-08-25
+
+- A migration `20260825155857_restrict_superadmin_to_admin_surface.sql` removeu o bypass global de `superadmin` em `is_org_member()` e `can_access_diagnostic()`.
+- Antes da migration, o usuário de membership dupla era reconhecido como superadmin e ainda acessava organização e diagnóstico de cliente. Depois da migration, ambos os checks retornam `false`.
+- Um usuário legítimo `admin` ou `cliente` continua acessando a própria organização e diagnóstico.
+- A defesa é aplicada em profundidade: sessão sem JWT Supabase para superadmin, autorização server-side sem escopo organizacional, páginas com redirect, APIs internas com `403` e RLS sem bypass.
+
+## Pontos de atenção
+
+- Service role bypassa RLS; todo uso precisa ser server-side e escopado.
+- `AUTH_ALLOWED_EMAILS` preenchido restringe além de domínio permitido.
+- Linha em `next_auth.users` sem membership/lead ativo não deve liberar login quando Supabase está configurado.
+- OAuth de campanha precisa limpar sessão anterior antes de redirecionar ao Google.
+- Cookies mockados não devem funcionar em produção.
+- `app_private` exposto ao PostgREST exige grants mínimos e uso por service role.
+
+## Convites de liderança, hierarquia e sessão temporária
+
+O fluxo de liderança autentica a conta Google convidada e concede somente um papel da empresa previamente escolhido.
+
+- Cookie `directscal_leadership_invitation`: `httpOnly`, `sameSite=lax`, `secure` em produção, duração de 15 minutos.
+- O token bruto não é persistido; `app_private.leadership_invitations.token_hash` guarda SHA-256.
+- O callback Auth.js só aceita Google com e-mail verificado e exatamente igual ao convite.
+- Enquanto o aceite não terminou, a sessão `leadershipInvitation` não recebe `supabaseAccessToken` e `getCurrentAppAccessContext()` a recusa.
+- O convite persiste `access_role` limitado por check a `cliente | admin`; o papel global `superadmin` não é aceito.
+- O aceite consulta `next_auth.users`, compara novamente o e-mail, grava identidade/estado em `organization_people` e cria o membership da empresa.
+- O upsert preserva `superadmin` global ou `cliente` já existente e permite a promoção de `admin` para `cliente`; nunca rebaixa um papel mais privilegiado.
+- No sucesso, o cookie de intent é removido, mas a nova sessão Auth.js é mantida. O callback JWT a converte em sessão regular ao resolver o membership recém-criado.
+- Somente `cliente`, apresentado como Superadmin da empresa, pode criar/reenviar convites e acessar `/configuracoes`; `admin` recebe `403` em `/api/settings/*`.
+- `create_leadership_invitation` e `accept_leadership_invitation` são `security invoker`; execute foi revogado de `public`, `anon` e `authenticated` e concedido apenas a `service_role`.
+
+A auditoria do Supabase em 2026-08-26 confirmou os grants e um teste transacional revertido confirmou as fronteiras de papel. O aviso informativo de RLS sem policy em `app_private.leadership_invitations` é deliberado: nenhuma role pública possui grant e a tabela é acessada somente pelo servidor.
+
+## Atualização em 2026-08-26: autorização setorial de diagnósticos
+
+A implementação local substitui o acesso organizacional amplo por decisões de leitura e gestão específicas do diagnóstico.
+
+- `cliente`: vê e gerencia todos os diagnósticos da empresa e acessa o link de Fundador.
+- `admin` criador: vê e gerencia o próprio diagnóstico, o link geral de Liderança e todos os links setoriais de Time, mas não o link de Fundador.
+- `admin` atribuído: vê o diagnóstico, o link geral de Liderança e somente os links de Time dos setores aos quais foi atribuído; não pode reconfigurar ou encerrar a coleta.
+- `superadmin` global continua fora da superfície e dos dados do cliente.
+
+A regra pura fica em `src/lib/auth/diagnostic-access.ts`; as verificações com banco ficam em `authorization.ts`. As policies RLS equivalentes estão na migration `20260826190422_diagnostic_leadership_assignment.sql`.
+
+**Pendência:** aplicar a migration no projeto ativo e executar os advisors de segurança e performance depois da aplicação.
+
+## Atualização em 2026-08-26: RLS de diagnósticos por liderança
+
+As políticas e helpers de autorização do novo fluxo foram aplicados e testados em transações revertidas.
+
+- Admin atribuído: vê o diagnóstico e os links de Liderança e Time, mas não gerencia diagnóstico alheio nem acessa o link de Fundador.
+- Admin criador: pode visualizar e gerenciar o próprio diagnóstico, sem acesso ao link de Fundador.
+- Superadmin da empresa: visualiza e gerencia todos os diagnósticos da organização e acessa os três escopos de link.
+- Índices compostos foram adicionados para as novas chaves estrangeiras.
+- Os advisors não apontaram nova falha de segurança específica da funcionalidade. Permanecem avisos anteriores e um aviso de performance sobre initplan que continua sendo reportado mesmo com `next_auth.uid()` encapsulado em subselect nas políticas efetivas.
+

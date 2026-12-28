@@ -1,0 +1,70 @@
+---
+title: "Fluxo 09 - Encerramento da coleta"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/faa026c1ddec828a95db012b7cc7f0f0)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Encerrar uma coleta ativa e bloquear novas respostas públicas para o diagnóstico.
+
+## Sequência principal
+
+1. Usuário abre a central de compartilhamento.
+2. Usuário revisa respostas e contadores.
+3. Usuário clica em encerrar coleta.
+4. UI pede confirmação.
+5. Se usuário confirma, frontend chama API.
+6. Backend verifica sessão e autorização.
+7. Backend altera status do diagnóstico para `encerrado`.
+8. Backend registra data de encerramento.
+9. Links públicos passam a bloquear novas respostas.
+10. Frontend atualiza tela.
+
+## Decisões e desvios
+
+- Confirma encerramento?
+  - Sim: chama API.
+  - Não: mantém coleta ativa.
+- Acesso permitido?
+  - Sim: encerra.
+  - Não: mostra erro.
+
+## Frontend
+
+- `/omdx/[id]/compartilhar`.
+- `ShareWorkspace`: ação de encerramento.
+- `ResponseCounters`: apoia decisão com contadores.
+- UI atualiza após `router.refresh()` ou estado equivalente.
+
+## Backend
+
+- `POST /api/omdx/diagnostics/[id]/close`.
+- `getCurrentAuthSession()`: valida sessão.
+- `userCanAccessDiagnostic()`: valida acesso.
+- Atualização persiste `status = encerrado` e `closed_at`.
+- `/r/[token]` passa a retornar estado de coleta indisponível.
+
+## Dados e contratos
+
+- `CloseDiagnosticInput`.
+- `DiagnosticStatus`.
+- `Diagnostic.closedAt`.
+- `ResponsesByGroup` para contexto da decisão.
+
+## Estados e erros
+
+- Usuário cancela confirmação.
+- Sem sessão.
+- Sem acesso ao diagnóstico.
+- Falha de persistência.
+- Coleta já encerrada.
+
+## Status
+
+Implementado via route handler server-side.
+

@@ -11,6 +11,15 @@ function ProposalOperation({ operation }: { operation: RoutineReplyOperation }) 
     {operation.evidence.length ? <ul className="mt-2 space-y-1">{operation.evidence.map(url => <li key={url}><a className="break-all underline underline-offset-4" href={url} target="_blank" rel="noopener noreferrer">{url}</a></li>)}</ul> : <p className="mt-1 text-xs text-muted-foreground">Sem referência de evidência anexada.</p>}</>;
 }
 
+function standaloneFacts(record: RoutineExecutionRecord) {
+  const displayed = new Set(record.proposals.map(proposal => proposal.factId));
+  // A revisão e o fato que ela gera compartilham o ID em save_routine_supervision.
+  for (const event of record.supervision) {
+    if (event.operation === "evidencia" || event.operation === "excecao") displayed.add(event.id);
+  }
+  return record.cycle.facts.filter(fact => !displayed.has(fact.id));
+}
+
 export function RoutineExecutionRecords({ records, now }: { records: RoutineExecutionRecord[]; now: Date }) {
   if (!records.length) return <p className="text-xs text-muted-foreground">Nenhuma oportunidade de execução disponível para acompanhamento.</p>;
   const states = records.map(record => ({ record, state: getAdherenceCycleState(record.cycle, now) }));
@@ -37,7 +46,7 @@ export function RoutineExecutionRecords({ records, now }: { records: RoutineExec
           <div className="whitespace-pre-wrap break-words"><ProposalOperation operation={proposal.operation} /></div>
           <p className="break-all text-xs text-muted-foreground">Registro: {proposal.id}</p>
         </div>)}
-        {record.cycle.facts.filter(fact => !record.proposals.some(proposal => proposal.factId === fact.id)).map(fact => <div key={fact.id} className="space-y-1">
+        {standaloneFacts(record).map(fact => <div key={fact.id} className="space-y-1">
           <p className="text-xs text-muted-foreground">Registro da operação · {date(fact.recordedAt)}</p>
           <p>{fact.payload.kind === "execucao_relatada" ? fact.payload.performed ? "Execução relatada" : "Não execução relatada"
             : fact.payload.kind === "leitura_confirmada" ? "Leitura confirmada"

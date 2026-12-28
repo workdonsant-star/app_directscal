@@ -1,0 +1,109 @@
+---
+title: "DirectScal — Módulo de Tracking, Atribuição e Conciliação de Vendas"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/38c026c1ddec81a3a8bdf85339274589)
+- Última edição informada na origem: 2026-09-28
+
+# Sumário executivo
+
+Este documento consolida a especificação inicial do futuro módulo de Tracking, Atribuição e Conciliação de Vendas da DirectScal. O módulo tem como função capturar vendas geradas em plataformas externas, receber eventos por webhook ou pushback, preservar os dados originais da transação, normalizar essas informações em um modelo interno e cruzar cada venda com os dados de aquisição, campanha, anúncio, clique, lead ou sessão.
+
+A proposta central é resolver um problema operacional recorrente em empresas digitais: a venda acontece em uma plataforma de checkout, loja, gateway ou sistema externo, enquanto a origem da aquisição está dispersa em Meta Ads, Google Ads, TikTok Ads, influenciadores, e-mail, WhatsApp, CRM ou tráfego direto. Sem uma camada própria de tracking e atribuição, a empresa passa a depender dos relatórios incompletos das plataformas de mídia, que nem sempre registram corretamente as conversões aprovadas, reembolsadas, recusadas ou recuperadas.
+
+O módulo deve funcionar como uma camada neutra de evidência comercial. Ele não substitui a plataforma de anúncios, o checkout ou o financeiro. Ele organiza a ligação entre aquisição, venda, pagamento e performance.
+
+# Objetivo do módulo
+
+O módulo deve permitir que a DirectScal e seus clientes respondam com precisão a perguntas como:
+
+- Qual campanha gerou esta venda?
+- Quais anúncios geraram vendas aprovadas, e não apenas leads?
+- Quais vendas chegaram sem origem identificada?
+- Qual canal está vendendo, mas não aparece corretamente nas plataformas de mídia?
+- Qual produto, oferta ou funil performa melhor por canal?
+- Qual foi o ROAS real considerando vendas aprovadas, reembolsos e chargebacks?
+- Qual foi o CPA por campanha, anúncio, produto e período?
+- Onde existe perda de rastreabilidade entre clique, sessão, lead, checkout e venda?
+
+# Princípio de produto
+
+O módulo deve ser construído com três princípios:
+
+1. Preservar o dado bruto recebido de cada plataforma antes de qualquer tratamento.
+2. Normalizar o dado externo em um padrão interno único.
+3. Separar registro de venda, atribuição de origem e conciliação financeira como camadas diferentes do sistema.
+
+Essa separação evita que o sistema misture eventos comerciais com regras analíticas. Uma venda pode existir sem atribuição. Uma venda pode ter atribuição estimada. Uma venda pode ser aprovada e depois reembolsada. Uma venda pode ter origem identificada, mas ainda não estar conciliada financeiramente.
+
+# Estrutura da documentação
+
+A documentação foi organizada em páginas-filhas para facilitar uso futuro por produto, desenvolvimento, dados, suporte e operação.
+
+1. Visão de Produto e Negócio
+2. Regras de Negócio e Atribuição
+3. Modelo de Dados
+4. Documentação Técnica e Arquitetura
+5. Integrações, Webhooks e Normalização
+6. Segurança, LGPD e Auditoria
+7. MVP, Roadmap e Backlog Inicial
+
+# Escopo funcional resumido
+
+O módulo deve conter:
+
+- Cadastro de empresas, lojas e integrações.
+- Geração de URL de webhook por loja/plataforma.
+- Recebimento de eventos externos de venda.
+- Armazenamento do payload bruto.
+- Normalização dos eventos para entidades internas.
+- Registro de pedidos, compradores, produtos e pagamentos.
+- Captura de UTMs, click IDs e parâmetros de origem.
+- Cruzamento entre venda, sessão, lead e clique.
+- Atribuição de venda por regras configuráveis.
+- Dashboard de vendas por canal, campanha, anúncio, produto e status.
+- Tela de vendas sem atribuição.
+- Logs técnicos e operacionais.
+- Exportação de dados.
+- Camada futura de conciliação financeira.
+
+# Decisões iniciais
+
+O MVP deve começar com atribuição baseada em UTMs, click IDs e correlação por lead. A integração direta com APIs de mídia paga deve entrar em uma fase posterior, porque ela aumenta a complexidade técnica e exige autenticação, permissões, atualização de custos e reconciliação diária com cada plataforma.
+
+O primeiro valor do produto deve estar em criar uma fonte própria de verdade para vendas e origem. Depois disso, o sistema pode evoluir para cálculo de ROAS, conciliação financeira, alertas e inteligência de recomendação.
+
+[01 — Visão de Produto e Negócio](/acervo-notion/regras/01-visao-de-produto-e-negocio)
+
+[02 — Regras de Negócio e Atribuição](/acervo-notion/regras/02-regras-de-negocio-e-atribuicao)
+
+[03 — Modelo de Dados](/acervo-notion/regras/03-modelo-de-dados)
+
+[04 — Documentação Técnica e Arquitetura](/acervo-notion/regras/04-documentacao-tecnica-e-arquitetura)
+
+[05 — Integrações, Webhooks e Normalização](/acervo-notion/regras/05-integracoes-webhooks-e-normalizacao)
+
+[06 — Segurança, LGPD e Auditoria](/acervo-notion/regras/06-seguranca-lgpd-e-auditoria)
+
+[07 — MVP, Roadmap e Backlog Inicial](/acervo-notion/regras/07-mvp-roadmap-e-backlog-inicial)
+
+[08 — Contratos de Eventos, Telas e Checklist de Implementação](/acervo-notion/regras/08-contratos-de-eventos-telas-e-checklist-de-implementacao)
+
+# Páginas-filhas criadas
+
+- [01 — Visão de Produto e Negócio](/acervo-notion/regras/01-visao-de-produto-e-negocio)
+- [02 — Regras de Negócio e Atribuição](/acervo-notion/regras/02-regras-de-negocio-e-atribuicao)
+- [03 — Modelo de Dados](/acervo-notion/regras/03-modelo-de-dados)
+- [04 — Documentação Técnica e Arquitetura](/acervo-notion/regras/04-documentacao-tecnica-e-arquitetura)
+- [05 — Integrações, Webhooks e Normalização](/acervo-notion/regras/05-integracoes-webhooks-e-normalizacao)
+- [06 — Segurança, LGPD e Auditoria](/acervo-notion/regras/06-seguranca-lgpd-e-auditoria)
+- [07 — MVP, Roadmap e Backlog Inicial](/acervo-notion/regras/07-mvp-roadmap-e-backlog-inicial)
+- [08 — Contratos de Eventos, Telas e Checklist de Implementação](/acervo-notion/regras/08-contratos-de-eventos-telas-e-checklist-de-implementacao)
+
+# Próximas validações necessárias
+
+Para transformar esta documentação em especificação fechada de desenvolvimento, os próximos insumos necessários são: payloads reais das plataformas prioritárias, decisão sobre primeira integração do MVP, confirmação da stack atual do sistema, definição de permissões por perfil e validação jurídica da política de retenção/LGPD.
+

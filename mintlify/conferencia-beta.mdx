@@ -1,0 +1,98 @@
+---
+title: "Conferência por fluxo do Beta"
+description: "Da tela de demonstração ao painel, com permissões, testes locais e verificações antes de liberar cada grupo."
+---
+
+## Como ler a conferência
+
+Em 28/12/2026, a comparação entre a revisão `12da188` observada na entrada pública e a candidata local `058fe79` agrupou 50 ações. A divisão atual separa operações com permissões e efeitos diferentes. Consulte a [evidência de versão](/producao-symbach#verificacao-de-versao-do-beta) e o [panorama de Produto](/evolucao-symbach).
+
+- **22 ações** apontam para páginas novas da candidata. Entre elas estão Esteiras, Visão geral, Memória e Evolução.
+- **24 ações** apontam para padrões de página presentes nas duas revisões. Em `/ativos-de-gestao/[area]`, por exemplo, a candidata trata Squads e Processos explicitamente. O padrão anterior, sozinho, não comprova essas funções.
+- **4 ações** de mídia e vendas ainda dependem da simulação para o percurso integral. Nenhum anúncio deve ser ativado durante essa conferência.
+
+A coluna de referência indica o arquivo em `src/lib/contracts/`, sem a extensão `.ts`, ou o componente local `demo-checkout.tsx` ou `generator-config.ts`. Depois aparecem exemplos de testes em `tests/e2e/`, sem o sufixo `.spec.ts`, com a linha na revisão **ab2a14c**. A regressão dessa revisão passou em 222 cenários do Chromium, incluindo 48 da distribuição isolada. Um teste pode cobrir só parte da ação, como a resposta a um link inválido. A coluna final orienta a repetição em homologação.
+
+A revisão **058fe79** recebeu verificações específicas de conta, perfil, PDF e distribuição, incluindo WebKit. Os 72 testes unitários de planos de ação em 11 arquivos também passaram nessa revisão. O pacote isolado contém a entrada, o roteador da demo e três rotas de download de exemplos, sem rotas `/api`. Reiniciar exemplos e trocar identidades fictícias são controles da apresentação.
+
+**Todos os grupos aguardam decisão de liberação.** Em cada grupo, use duas empresas fictícias, provoque uma falha, revogue o acesso e teste a retomada. Registre a versão, o resultado, o responsável pelo suporte e o retorno ensaiado. Qualquer exclusão de escopo exige uma decisão explícita. A [decisão de liberação](/producao-symbach#decisao-de-liberacao) descreve quando interromper o piloto.
+
+## Entrada e conta
+
+| Ação e cartão | Demo → painel | Referência e teste | Dados, acesso e verificação pendente |
+| --- | --- | --- | --- |
+| Inscrever-se no Beta · S03.06 | `/demo/a/[slug]` → `/a/[slug]` | `acquisition-beta` · `acquisition-beta:8` · `work-pipelines:6318` | Campanha pública, conta e preferência no banco. Conferir CNPJ, Google, e-mail e a exigência inicial de Slack. |
+| Entrar ou voltar após falha · S04.07 | `/demo/entrar` → `/entrar` | `auth` · `acquisition-beta:8` · `account-parity:704` | Sessão individual. Testar Google e retomada no destino. A criação avulsa em /criar-conta é de desenvolvimento. |
+| Recuperar senha · S04.07 | `/demo/recuperar-senha` → `/recuperar-senha` | `password-recovery` · `account-parity:7` · `password-recovery:5` | Credencial existente e link de uso único. Conferir entrega do e-mail e expiração. |
+| Editar o próprio perfil · S04.07 | `/demo/perfil` → `/perfil` | `profile` · `account-parity:452` · `account-parity:629` | Dados da conta no servidor. Conferir recorte e troca de sessão. |
+| Alterar empresa e controlar a entrada · S01.02 | `/demo/configuracoes` → `/configuracoes` | `organization-structure` · `account-parity:576` · `account-parity:1063` | Dono, dados por organização. Conferir entrada Google pelo convite, retirada do vínculo e primeiro acesso. |
+| Abrir alertas e capacidade · S10.05 | `/demo` → `/inicio` | `work-overview` · `work-pipelines:669` · `work-pipelines:5627` | Leitura por acesso, capacidade configurada pelo dono. Conciliar mês e acesso revogado. |
+
+## Trabalho compartilhado
+
+| Ação e cartão | Demo → painel | Referência e teste | Dados, acesso e verificação pendente |
+| --- | --- | --- | --- |
+| Dar e retirar acesso à esteira · S01.03 | `/demo/operacoes/esteiras` → `/operacoes/esteiras` | `work-pipelines` · `work-pipelines:4046` · `company-journey:15` | Participação por organização no servidor. Retirar o membro enquanto o arquivo está aberto. |
+| Vincular oferta e conferir indicadores · S01.04 | `/demo/operacoes/esteiras/kickoff` → `/operacoes/esteiras?quadro=kickoff` | `work-overview` · `work-pipelines:932` · `work-pipelines:6127` | Portfólio no banco limitado às esteiras visíveis. Conferir troca de oferta. |
+| Criar e atribuir uma peça · S01.05 | `/demo/operacoes/esteiras/copywriting` → `/operacoes/esteiras?quadro=copywriting` | `work-items` · `work-pipelines:1483` · `work-pipelines:2536` | Participante autorizado. Conferir responsável, datas e versão em outra sessão. |
+| Sincronizar Lista e Kanban · S02.01 | `/demo/operacoes/esteiras/copywriting` → `/operacoes/esteiras?quadro=copywriting` | `work-pipelines` · `work-pipelines:23` · `work-pipelines:2443` | Etapa compartilhada, ordem pessoal. Recusar gravação obsoleta. |
+| Conversar sobre a tarefa · S02.02 | `/demo/operacoes/esteiras/copywriting` → `/operacoes/esteiras?quadro=copywriting` | `work-comments` · `work-pipelines:5993` · `company-journey:15` | Autoria pela sessão, histórico no servidor. Conferir resposta e remoção do acesso. |
+| Anexar e baixar arquivo privado · S02.04 | `/demo/operacoes/esteiras/video` → `/operacoes/esteiras?quadro=video` | `work-attachments` · `work-pipelines:3018` · `work-pipelines:6035` | Storage por tarefa. Validar substituição, retirada do vínculo e falha parcial. |
+| Editar propriedades e lotes · S02.05X | `/demo/operacoes/esteiras` → `/operacoes/esteiras` | `work-pipelines` · `work-pipelines:1437` · `work-pipelines:2781` | Opções da empresa e visão pessoal. Conferir versão e permissão por item. |
+| Decidir como liderança · S02.09 | `/demo/operacoes/esteiras` → `/operacoes/esteiras` | `work-items` · `work-pipelines:4240` | Decisão ligada à origem no banco. Testar liderança em apenas uma das esteiras. |
+| Enviar de Copy para Vídeo e devolver · S03.01 | `/demo/operacoes/esteiras/video` → `/operacoes/esteiras?quadro=video` | `work-items` · `work-pipelines:401` · `work-pipelines:4415` | Par de tarefas no servidor. Reenviar após ajuste, preservando autoria e destino único. |
+| Aplicar nomenclatura à leva · S03.04X | `/demo/ativos-de-gestao/nomenclaturas` → `/ativos-de-gestao/nomenclaturas` | `work-pipelines` · `work-pipelines:1804` · `work-pipelines:1981` | Editor no navegador e versão aplicada à empresa pelo dono. Repetir a geração sem duplicar. |
+| Revisar Ads prontos · S03.05X | `/demo/operacoes/esteiras/ads-prontos` → `/operacoes/esteiras?quadro=ads-prontos` | `work-items` · `work-pipelines:401` · `work-pipelines:2887` | Dados da esteira e visualização pessoal. Verificar devolução sem acionar veiculação. |
+| Compartilhar projeto e aprovar tarefa · S02.08 | `/demo/projetos` → `/iniciativas` | `initiative-projects` · `work-pipelines:4322` · `work-pipelines:4500` | Cópia pessoal local ou projeto de participantes no banco. Conferir conflito e aprovação pelo criador. |
+| Organizar Squads · S01.07 | `/demo/ativos-de-gestao/squads` → `/ativos-de-gestao/squads` | `squads` · `work-pipelines:1261` · `work-pipelines:4191` | Quadro no banco para donos, diretório Slack. Confirmar que alocação não libera acesso. |
+
+## Conteúdo e atendimento
+
+| Ação e cartão | Demo → painel | Referência e teste | Dados, acesso e verificação pendente |
+| --- | --- | --- | --- |
+| Criar e compartilhar coleta · S04.07 | `/demo/pesquisas` → `/omdx/diagnosticos` | `omdx` · `account-parity:78` | Conta da empresa com módulo ativo. Conferir links do banco nos dois escopos. |
+| Responder pelo link · S04.07 | `/demo/r/[token]` → `/r/[token]` | `omdx` · `account-parity:7` · `account-parity:78` | Vínculo pelo token público. Repetir com link expirado e envio interrompido. |
+| Consultar resultados · S04.07 | `/demo/pesquisas/resultados` → `/omdx` | `omdx` · `account-parity:292` | Diagnóstico da empresa no servidor. Conferir dimensões e acesso após remoção. O teste inclui a navegação por Insights. |
+| Consultar relatório e PDF · S04.07 | `/demo/relatorios` → `/relatorios` | `customer-documents` · `account-parity:292` · `account-parity:1232` | Relatório publicado e arquivo privado. Conferir nova versão e revogação no Storage. |
+| Acompanhar plano de ação · S04.07 | `/demo/action-points` → `/action-points` | `action-point-execution` · `account-parity:1345` | O cenário administrativo foi complementado pelo [ensaio do cliente](/producao-symbach#rotinas-no-painel-do-cliente) com Slack simulado. Verificar a instalação autorizada no destino. |
+| Organizar Biblioteca e Playbooks · S02.10 | `/demo/ativos-de-gestao` → `/ativos-de-gestao` | `management-assets` · `work-pipelines:3652` · `work-pipelines:3775` | Publicações por empresa e arquivos privados. Confirmar quem lê Playbooks e testar revogação. |
+| Perguntar ao Assistente · S03.03 | `/demo/agente` → `/assistente` | `assistant-history` · `account-parity:1718` · `assistant-api:5` | Histórico da sessão e fontes publicadas. Conferir recusa sem fonte e avaliação com provedor autorizado. |
+| Buscar reunião do Meet · S06.05 | `/demo/memoria-organizacional` → `/memoria-organizacional` | `google-meet` · `work-pipelines:1087` · `organizational-memory:4` | Acervo privado do dono. Validar consentimento, OAuth e retomada da importação sem duplicidade. |
+| Gravar e transcrever · S06.06 | `/demo/memoria-organizacional` → `/memoria-organizacional` | `organizational-memory` · `organizational-memory:24` | Gravação restrita ao desenvolvimento configurado. A distribuição só abre exemplos. Validar consentimento e Groq. |
+
+## Operação interna e método
+
+| Ação e cartão | Demo → painel | Referência e teste | Dados, acesso e verificação pendente |
+| --- | --- | --- | --- |
+| Conferir campanha e inscrição · S03.06 | `/demo/admin/campanhas` → `/admin/campanhas` | `acquisition-beta` · `acquisition-beta:8` · `acquisition-beta:132` | Administração global, campanha e lead no servidor. Conferir duplicatas em Leads e contato assistido. |
+| Gerir especialistas e entregas · S04.07 | `/demo/admin/especialistas` → `/admin/especialistas` | `admin` · `account-parity:121` · `account-parity:411` | Administração global, equipe no banco. Testar retirada do acesso durante a edição. |
+| Publicar revisão de relatório · S04.07 | `/demo/admin/entregas/[id]/relatorio` → `/admin/entregas/[id]/relatorio` | `admin-operations` · `account-parity:191` · `account-parity:292` | Operação global. Revisão no servidor por empresa. Preservar versão publicada ao reabrir. |
+| Preparar briefing · S04.07 | `/demo/admin/guia` → `/admin/guia` | `generator-config` · `account-parity:924` · `account-parity:984` | Administração global, revisão em memória nos geradores. Testar arquivo inválido e troca de tipo. |
+| Revisar motores de IA · S04.07 | `/demo/admin/motores-de-ia` → `/admin/motores-de-ia` | `ai-catalog` · `account-parity:1439` | Catálogo da operação global. Conferir persistência autorizada e separação dos exemplos. |
+| Revisar metodologia · S05.03 | `/demo/admin/metodologia` → `/admin/metodologia` | `method-catalog` · `method-catalog:8` | Modelos e versões no banco, acesso global. Validar restauração da revisão anterior. |
+| Entrevistar e registrar referência · S06.03 | `/demo/ativos-de-gestao/processos` → `/ativos-de-gestao/processos` | `process-workspace` · `process-workspace:9` · `process-workspace:50` | Mapa individual do dono no banco. Testar autorização da Memória e preservação da referência. |
+| Gerar rascunho a partir de evidência · S07.04 | `/demo/ativos-de-gestao/processos` → `/ativos-de-gestao/processos` | `editorial-generation` · `process-workspace:121` · `process-workspace:361` | Separar fonte privada e revisão editorial. Validar geração parcial, aprovação e provedor antes da publicação. |
+
+## Agentes e acompanhamento
+
+| Ação e cartão | Demo → painel | Referência e teste | Dados, acesso e verificação pendente |
+| --- | --- | --- | --- |
+| Supervisionar rotina · S03.03 | `/demo/admin/empresas/demo-vertex/rotinas` → `/admin/empresas/[id]/rotinas` | `routine-supervision` · `account-parity:1345` · `account-parity:1569` | Administração global por empresa, fila no servidor. Conferir ocorrência e entrega incerta em Slack autorizado. |
+| Acompanhar VSL · S08.02 | `/demo/agentes?agente=projetos` → `/agentes?agente=projetos` | `project-contacts` · `project-contacts:8` · `work-pipelines:5122` | Dono configura no banco. Conferir vínculo entre conversa Slack, tarefa e autorização antes de qualquer contato. |
+| Configurar agente da empresa · S08.04 | `/demo/agentes` → `/agentes` | `local-agents` · `work-pipelines:5171` · `work-pipelines:5459` | Dono, importação local para o servidor. Revalidar sessão ao alternar empresa. |
+| Suspender recorrência · S08.05 | `/demo/agentes?agente=projetos` → `/agentes?agente=projetos` | `project-contacts` · `project-contacts:199` · `project-routines:4` | Política do dono no banco. Confirmar janelas, cancelamento e reconciliação com a fila parada. |
+| Conferir o resumo gerencial · S09.02 | `/demo/evolucao?secao=resumos` → `/operacoes/relatorio` | `management-digest` · `project-contacts:66` · `work-pipelines:3581` | Dono, período congelado no banco. Validar recusa após revogação e entrega incerta antes de enviar. |
+| Comparar evolução mensal · S10.02 | `/demo/evolucao` → `/evolucao` | `company-evolution` · `work-pipelines:796` · `work-pipelines:3494` | Dono, referência e resultados no servidor. Confirmar autoria entre dois donos e meses sem dados. |
+| Revisar intervenção e guia · S10.04 | `/demo/evolucao` → `/evolucao` | `company-evolution` · `work-pipelines:5263` · `work-pipelines:5794` | Proposta do dono no banco. Repetir o vínculo à Biblioteca após migrar o destino. |
+| Conciliar custos e produtividade · S11.02 | `/demo/configuracoes/custos` → `/configuracoes/custos` | `monthly-costs` · `project-contacts:82` · `demo-costs:3` | Competência por empresa no banco, exclusiva do dono. Conferir rateio, horas e fonte dos resultados. |
+| Aprovar uma etapa do plano · S12.03 | `/demo/evolucao?secao=aprovacoes` → `/evolucao?secao=aprovacoes` | `company-evolution` · `work-pipelines:796` · `demo-evolution:359` | Dono, aprovação persistente e efeito simulado. Exigir ferramenta e orçamento autorizados, testar revogação. |
+
+## Mídia e atribuição
+
+| Ação e cartão | Demo → painel | Referência e teste | Dados, acesso e verificação pendente |
+| --- | --- | --- | --- |
+| Consultar perfis e anúncios · S03.07 | `/demo/configuracoes?secao=meta` → `/configuracoes` | `meta-ads` · `work-pipelines:4570` · `work-pipelines:3181` | Dono, leitura temporária da Meta. Falta validar vínculo durável de dois perfis e revogação independente. |
+| Preparar lote pausado · S03.08 | `/demo/operacoes/esteiras/ads-prontos` → sem equivalente integral | `demo-meta` · `work-pipelines:4570` | Demonstração local. O teste individual no projeto completo não cobre persistência e retomada do lote. |
+| Pausar ou ativar publicação · S03.09 | `/demo/operacoes/esteiras/ads-prontos` → sem equivalente integral | `demo-meta` · `work-pipelines:4570` | Simulação por perfil. Exigir conciliação e autorização de mídia antes de qualquer efeito real. |
+| Rastrear pedido e estorno · S11.04 | `/demo/operacoes/esteiras/ads-prontos` → sem equivalente integral | `demo-checkout` · `work-pipelines:5289` | Checkout fictício. Conferir referência ausente e duplicação. A origem real depende da página do cliente. |
+| Conferir CPA e ROAS por criativo · S11.05 | `/demo/operacoes/esteiras/ads-prontos` → sem equivalente integral | `demo-checkout` · `work-pipelines:5289` | Simulação no navegador. Faltam conciliação de mídia com vendas e fonte autorizada por empresa. |

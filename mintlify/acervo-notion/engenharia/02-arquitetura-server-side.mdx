@@ -1,0 +1,101 @@
+---
+title: "02 - Arquitetura server-side"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/227026c1ddec83a68b36015335fa2183)
+- Última edição informada na origem: 2026-10-05
+
+## Modelo arquitetural
+
+O backend é uma camada server-side dentro do Next.js App Router. Route Handlers, Server Components e handlers de download compartilham a mesma camada de autenticação, data sources e contratos.
+
+Não há Pages Router, `_app`, `getServerSideProps` ou API externa separada. O App Router é a fronteira HTTP e de renderização.
+
+## Caminho padrão de uma mutação autenticada
+
+1. A UI chama um Route Handler em `src/app/api/...`.
+2. O handler valida sessão com `getCurrentAuthSession()`.
+3. Quando necessário, valida autorização por organização, diagnóstico ou papel.
+4. O payload é validado com Zod em `src/lib/contracts` ou schema local.
+5. A mutação usa uma função de `src/lib/data` ou `createSupabaseAdminClient()` no servidor.
+6. A resposta HTTP retorna DTO em `camelCase` ou mensagem curta em pt-BR.
+
+## Caminho padrão de uma leitura de página
+
+1. A página Server Component chama uma data source em `src/lib/data`.
+2. A data source resolve sessão e escopo.
+3. Usuários `superadmin` podem obter dados de todas as organizações onde a função permite.
+4. Usuários de organização recebem apenas dados de organizações acessíveis.
+5. DTOs retornam em `camelCase` para a UI.
+
+## Route Handlers fora de `src/app/api`
+
+Alguns endpoints de backend vivem sob rotas de produto porque são downloads diretos:
+
+- `/omdx/[id]/relatorio`: `src/app/(app)/omdx/[id]/relatorio/route.ts`.
+- `/omdx/[id]/action-points`: `src/app/(app)/omdx/[id]/action-points/route.ts`.
+
+Essas rotas não renderizam página. Elas validam sessão internamente porque Route Handlers não herdam o layout autenticado. Ambas usam `runtime = "nodejs"` e `dynamic = "force-dynamic"`.
+
+## Data-source como camada de aplicação
+
+`src/lib/data` é a fronteira entre UI, HTTP e banco. Ela concentra:
+
+- Leituras OMDx Supabase.
+- Agregações de relatório e overview.
+- Regras de domínio puras.
+- Escritas server-side de aquisição.
+- Snapshot e helpers do superadmin.
+- Onboarding operacional.
+- Exportação CSV.
+
+Client Components podem importar helpers puros como `omdx-domain.ts`, mas não devem importar data sources que criam Supabase client ou dependem de sessão server-side.
+
+## Supabase clients
+
+- `createSupabaseAdminClient()`: usa `SUPABASE_SERVICE_ROLE_KEY`, roda apenas no servidor, bypassa RLS e é usado em Route Handlers, callbacks Auth.js e data sources controladas.
+- `createSupabaseRlsClient(accessToken)`: usa `SUPABASE_ANON_KEY` e header `Authorization: Bearer <token>`, preparado para policies RLS com JWT assinado pela sessão.
+- `maybeCreateSupabaseAdminClient()`: retorna `null` quando Supabase não está configurado.
+- `canCreateSupabaseRlsClient()`: verifica envs mínimas para cliente RLS.
+
+## Caching
+
+A aplicação usa `cache()` do React em várias data sources para memoização por request e por argumentos. Exemplos:
+
+- `getCurrentAuthSession()`.
+- `getAccessibleOrganizationIdsForUser()`.
+- `loadOmdxModel()`.
+- `loadAuthorizedDiagnosticRows()`.
+- `getDiagnosticReport()`.
+- `getOmdxOverviewPageData()`.
+
+A documentação local orienta não usar cache persistente ou global para sessão, organizações, diagnósticos, respostas, tokens, cookies, JWT ou resultados obtidos com service role. Helpers memoizados que dependem de usuário devem receber `userId` explicitamente.
+
+## Contratos e formatos
+
+- Banco usa `snake_case` e tipos `Db*`.
+- UI e DTO HTTP usam `camelCase`.
+- Zod valida runtime e infere TypeScript.
+- Conversões de banco para UI devem passar por mappers ou funções centralizadas.
+- Datas de evento usam ISO datetime com offset.
+- Datas de prazo usam `YYYY-MM-DD`.
+
+## Convenções de erro
+
+- Erros HTTP são curtos e em pt-BR.
+- Handlers públicos não expõem detalhes de banco.
+- Respostas públicas usam status semântico: `400`, `401`, `403`, `404`, `409`, `410`, `429`, `500` conforme o caso.
+- Alguns erros internos são logados no servidor, como em `/api/omdx/responses`.
+
+## Arquivos de referência
+
+- `src/app/CLAUDE.md`
+- `src/app/api/*/route.ts`
+- `src/app/(app)/omdx/[id]/relatorio/route.ts`
+- `src/app/(app)/omdx/[id]/action-points/route.ts`
+- `src/lib/data/CLAUDE.md`
+- `src/lib/supabase/server.ts`
+

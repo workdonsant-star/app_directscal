@@ -1,0 +1,85 @@
+---
+title: "Fluxo 01 - Autenticação e sessão"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/871026c1ddec8317bde681ed27d0f046)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Controlar entrada, criação de sessão, redirecionamento por papel e encerramento de sessão do usuário.
+
+## Sequência principal
+
+1. Usuário acessa `/entrar`.
+2. Sistema verifica se já existe sessão ativa.
+3. Se houver sessão ativa, redireciona conforme papel do usuário.
+4. Se não houver sessão, exibe métodos de acesso.
+5. Usuário escolhe Google OAuth ou senha dev/admin.
+6. Sistema valida credenciais ou perfil Google.
+7. Sistema decide se o acesso é permitido.
+8. Se permitido, cria sessão.
+9. Se usuário for cliente/admin, envia para `/omdx`.
+10. Se usuário for superadmin, envia para `/admin/modulos`.
+11. Usuário pode fazer logout pelo menu do usuário.
+12. Logout encerra sessão e volta ao estado sem autenticação.
+
+## Decisões e desvios
+
+- Sessão ativa?
+  - Sim: não mostra login; redireciona direto.
+  - Não: mostra tela de entrada.
+- Método de acesso?
+  - Google OAuth: usa Auth.js e regras de e-mail/domínio/acesso ativo.
+  - Senha dev/admin: usa Credentials ou fallback mockado conforme ambiente.
+- Acesso permitido?
+  - Sim: cria sessão e resolve destino.
+  - Não: exibe erro seguro na tela.
+
+## Frontend
+
+- `/entrar`: `src/app/(auth)/entrar/page.tsx`.
+- `/criar-conta`: `src/app/(auth)/criar-conta/page.tsx`, usado apenas no fallback mockado.
+- `/recuperar-senha`: `src/app/(auth)/recuperar-senha/page.tsx`.
+- `SignInForm`: renderiza Google, divisor e formulário de senha quando habilitado.
+- `SignUpForm`: cadastro mockado de desenvolvimento.
+- `PasswordResetForm`: recuperação mockada.
+- `AuthPageShell`: estrutura visual das telas públicas.
+- `NavUser`: aciona logout no shell autenticado.
+
+## Backend
+
+- `GET/POST /api/auth/[...nextauth]`: Auth.js/NextAuth.
+- `POST /api/auth/login`: fallback dev ou credentials por senha.
+- `POST /api/auth/register`: cadastro mockado.
+- `POST /api/auth/reset-password`: recuperação mockada segura.
+- `POST /api/auth/logout`: encerra cookie mockado e sessão.
+- `getCurrentAuthSession()`: resolve sessão atual.
+- `getSignedInRedirectPath()`: decide destino por role.
+- `isGoogleProfileAllowed()` e `resolveAuthUserFromGoogleProfile()`: validam Google.
+- `authenticateSuperadminPasswordUser()` e `authenticateAcquisitionPasswordUser()`: validam senha real quando configurado.
+
+## Dados e contratos
+
+- `AuthUser`, `AuthSession`, `AuthRole`.
+- `SignInInput`, `SignUpInput`, `ResetPasswordInput`.
+- Cookie mockado: `directscal_session`.
+- Sessão real: Auth.js/NextAuth.
+- Membership e acesso ativo vêm do Supabase quando configurado.
+
+## Estados e erros
+
+- Google não configurado.
+- E-mail sem cadastro ativo.
+- OAuth não vinculado.
+- Credentials inválidas.
+- Fallback de senha desabilitado.
+- Usuário já autenticado.
+
+## Status
+
+Implementado. Há fallback mockado em desenvolvimento e autenticação real via Auth.js/Supabase quando o ambiente está configurado.
+

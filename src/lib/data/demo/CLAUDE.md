@@ -182,6 +182,8 @@ demo-processes fornece as entrevistas fictícias comuns a Memória e Processos. 
 
 demo-editorial usa processCommand e editorialCommand. Guarde apenas a intervenção autorizada com seus IDs e referência, o original e metadados de geração em demoInterventions. Derive conteúdo atual, situação e responsável de adminAssets. Preserve o ID em repetições da mesma versão.
 
+Na fila da demo, editorialRevision soma ao updatedAt do ativo 1 ms por alteração de esforço. reviewRevision ausente conta como zero. Confira a versão dentro de updateDemoPublication antes de registrar ou rejeitar, inclusive ao repetir os mesmos valores. Não altere o documento ao registrar horas e correções.
+
 O catálogo de horas inclui arquivadas, ao contrário da contagem de tarefas ativas da oferta. Compare planilha e fontes normalizadas antes de recusar revisão antiga. Repetir conteúdo idêntico conserva a versão, o motivo e o instante originais. demo-monthly-costs cria costLinks para IDs estáveis e costMonths para as versões. Use apenas pessoas, produtos, tarefas e ofertas locais. Não copie conteúdo editorial. O instante generatedAt da primeira geração determina a competência da revisão. Não invente uma data para gerações legadas.
 
 publicationResults verifica a conexão de leitura do perfil, BM e conta original. Agrupe por criativo e oferta, deduplique conta e publicação, preserve vendas fictícias e suprima mídia incompleta. Registros sem offerId ficam separados e não alimentam a lista.

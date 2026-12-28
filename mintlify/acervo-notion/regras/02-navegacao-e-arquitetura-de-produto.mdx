@@ -1,0 +1,159 @@
+---
+title: "02 - Navegação e arquitetura de produto"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/7da026c1ddec8202b84881765a53bf17)
+- Última edição informada na origem: 2026-10-05
+
+Atualizado em 2026-06-22.
+
+## Objetivo da página
+
+Definir a arquitetura de produto do módulo Pessoas: navegação, páginas, relação entre perfil individual e visões agregadas, e critérios para criar ou não uma página própria para cada domínio.
+
+## Princípio central
+
+Tudo que pertence a uma pessoa específica deve aparecer no perfil da pessoa. Páginas agregadas só devem existir quando a operação precisa comparar, aprovar, configurar ou executar ações em lote.
+
+Exemplo:
+
+- Ver metas da Marina: perfil da Marina.
+- Fechar bônus de todo o time comercial: página agregada de metas e incentivos.
+- Ver benefícios do Bruno: perfil do Bruno.
+- Administrar todos os benefícios ativos da empresa: página agregada de benefícios ou configurações.
+
+## Navegação recomendada do módulo
+
+A navegação inicial recomendada é:
+
+1. Overview.
+2. Pessoas.
+3. Contratações.
+4. Pagamentos.
+5. Documentos.
+6. Matriz de papéis.
+7. Matriz de competências.
+8. Configurações.
+
+Metas, incentivos e benefícios podem começar dentro do perfil e de pagamentos. Eles viram páginas próprias quando houver volume operacional suficiente.
+
+## Página: Overview
+
+Função: visão executiva do módulo.
+
+Deve mostrar:
+
+- custo total de pessoas;
+- custo CLT;
+- custo PJ;
+- bônus provisionado;
+- benefícios ativos;
+- pagamentos pendentes;
+- documentos pendentes;
+- pessoas sem vínculo completo;
+- papéis críticos sem dono;
+- concentração de responsabilidade;
+- custo por área, squad, oferta ou centro de custo.
+
+## Página: Pessoas
+
+Função: diretório operacional e financeiro.
+
+Deve listar pessoas com filtros por:
+
+- status;
+- vínculo;
+- área;
+- papel;
+- centro de custo;
+- gestor ou referência;
+- elegibilidade a bônus;
+- pendência de documento;
+- pendência de dados bancários;
+- pendência de configuração de remuneração.
+
+A ação principal é abrir o perfil da pessoa.
+
+## Página: Contratações
+
+Função: gerir entrada, alteração e saída de pessoas.
+
+Essa área pode virar um fluxo próprio no futuro. No início, deve cobrir:
+
+- convite para cadastro;
+- cadastro de dados iniciais;
+- escolha do vínculo;
+- checklist documental;
+- definição de papel e área;
+- definição de remuneração inicial;
+- aprovação para ativar a pessoa.
+
+## Página: Pagamentos
+
+Função: operação mensal de fechamento.
+
+Deve permitir:
+
+- abrir ciclo de fechamento;
+- calcular valores fixos;
+- importar ou lançar variáveis;
+- calcular bônus;
+- revisar benefícios e descontos;
+- identificar pendências;
+- aprovar pagamento;
+- exportar relatório;
+- marcar como pago;
+- guardar histórico por competência.
+
+## Página: Documentos
+
+Função: visão agregada de documentos.
+
+Serve para controlar pendências e vencimentos, não para substituir o perfil. Cada documento continua associado a uma pessoa, vínculo ou pagamento.
+
+## Página: Matriz de papéis
+
+Função: mapear responsabilidades, donos, executores, apoios, consultas e lacunas operacionais.
+
+Deve se alimentar do cadastro de pessoas e deixar de ser uma matriz solta.
+
+## Página: Matriz de competências
+
+Função: mapear competências esperadas e atuais por papel, área ou pessoa.
+
+Deve apoiar decisões de contratação, treinamento, substituição, progressão e risco operacional.
+
+## Página: Configurações
+
+Função: concentrar regras globais do módulo.
+
+Deve incluir:
+
+- tipos de vínculo;
+- rubricas;
+- regras de cálculo;
+- benefícios disponíveis;
+- políticas de elegibilidade;
+- regras de bonificação;
+- centros de custo;
+- ciclos de fechamento;
+- aprovações;
+- integrações futuras.
+
+## Regra para criar novas páginas
+
+Criar página própria quando uma área tiver uma destas necessidades:
+
+- comparação entre várias pessoas;
+- ações em lote;
+- aprovação recorrente;
+- configuração reutilizável;
+- análise executiva;
+- histórico por período;
+- exportação.
+
+Caso contrário, manter dentro do perfil da pessoa.
+

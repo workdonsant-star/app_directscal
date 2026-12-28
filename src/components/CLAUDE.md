@@ -127,7 +127,7 @@ Não use spinners centrais. Skeletons localizados são mais informativos.
 
 - O shell usa sidebar expandida de 256px, topbar de 56px e raio de 20px. O frame `318:2` posiciona a topbar dentro da superfície de conteúdo, com recuo externo de 20px no desktop. O frame `252:545` orienta switcher e alinhamento da topbar ao conteúdo. Avatar do perfil circular. Iniciativas fica fora da sidebar; as pastas por categoria reutilizam dados publicados existentes, sem migração.
 
-- NavUser usa nome e avatar resolvidos pelo servidor, atualiza ao recuperar foco e a cada minuto enquanto visível. Overrides locais não substituem o banco no shell.
+- NavUser mostra a identidade do servidor. Nos perfis autenticados, a confirmação validada do PUT atualiza o menu enquanto o layout ainda traz o nome e a foto anteriores. A foto nula confirmada remove a imagem. Preserve a atualização ao recuperar foco e a cada minuto enquanto visível. Dados antigos do localStorage não substituem a conta da sessão.
 
 A topbar mantém o controle de navegação no aplicativo autenticado; na demo o controle desktop fica na borda da sidebar. O glifo Symbach e o perfil compacto continuam visíveis recolhidos.
 

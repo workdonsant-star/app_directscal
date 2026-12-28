@@ -5,6 +5,7 @@ import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { vector } from "@electric-sql/pglite/vector";
 import { startPostgres } from "./native-postgres.mjs";
 import { checkConcurrency } from "./concurrency.mjs";
+import { migrationState, verifyMigrationState } from "./migration-state.mjs";
 
 const extensions = { vector, unaccent };
 const native = process.argv.includes("--native");
@@ -67,6 +68,7 @@ async function apply(database, migrations) {
         await database.exec(read("supabase/tests/admin-adherence-operations.sql"));
       }
       await database.exec("begin;\n" + sql + "\ncommit;");
+      if (file >= "20261224210511") await verifyMigrationState(database, file.slice(0, 14));
     } catch (error) {
       throw new Error(file + " · " + error.message + " " + (error.where ?? ""));
     }
@@ -130,6 +132,15 @@ async function checkUpgrade(database, upgrade, baseline) {
   const body = () => database.exec(`select pg_get_functiondef(
     'app_private.write_items_before_position(uuid,uuid,jsonb)'::regprocedure);`);
   const previous = body();
+  // Uma alteração local mantém a assinatura e deve ser detectada mesmo assim.
+  assert.equal(database.exec(`begin;
+    do $test$ begin
+      execute replace(pg_get_functiondef('app_private.project_reply(uuid,uuid,boolean)'::regprocedure),
+        '^revisão ', '^outra ');
+    end $test$;
+    select result from (${migrationState}) as drift where name = 'project_reply(uuid,uuid,boolean)';
+    rollback;`), "divergente");
+  await verifyMigrationState(database);
   const index = read("supabase/migrations/" + emailIndex);
   assert.equal(database.exec(`begin;
     insert into next_auth.users(email) values (' Cliente@example.invalid ');
@@ -151,6 +162,7 @@ async function checkUpgrade(database, upgrade, baseline) {
     rollback;`), "t");
   assert.deepEqual(inspect(), before);
   assert.equal(body(), previous);
+  await verifyMigrationState(database);
   assert.deepEqual(await snapshot(database), baseline);
   console.log("✓ Colisão simulada detectada e atualização revertida com catálogo e dados preservados");
 }
@@ -183,6 +195,7 @@ try {
   assert.equal(baseline.filter(row => row.content).length, 2);
   const originalCatalog = (await db.query(audit)).rows;
   assert.ok(originalCatalog.some(row => row.name === "app_private.initiatives" && row.result === "ausente"));
+  await verifyMigrationState(db);
   const backup = native ? db.backup() : await db.dumpDataDir("none");
   if (native) await checkUpgrade(db, upgrade, baseline);
   await apply(db, upgrade);
@@ -194,6 +207,7 @@ try {
   try {
     assert.deepEqual((await restored.query(audit)).rows, originalCatalog);
     assert.deepEqual(await snapshot(restored), baseline);
+    await verifyMigrationState(restored);
     await apply(restored, upgrade.filter(file => !fallback || file !== access));
     assert.deepEqual(await snapshot(restored), baseline);
     if (scenarios) {
@@ -207,6 +221,8 @@ try {
     }
     if (fallback) await apply(restored, [access]);
     await verifyCatalog(restored);
+    await verifyMigrationState(restored, "20261228005500");
+    console.log("✓ Corpos de 17 funções conferidos por etapa nas duas bases");
     const current = await snapshot(restored);
     if (journey || evolution) {
       // O JOIN retorna uma linha por documento e membro, inclusive os 16 novos membros.

@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Auth } from "@auth/core";
 import type { NextAuthConfig } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 
 const captured = vi.hoisted(() => ({ config: undefined as NextAuthConfig | undefined }));
 vi.mock("@/lib/auth/password-recovery", () => ({ getUserSessionVersion: vi.fn() }));
-vi.mock("next-auth", () => ({ default: (config: NextAuthConfig) => { captured.config = config; return {}; } }));
+vi.mock("next-auth", async () => ({
+  CredentialsSignin: (await import("@auth/core/errors")).CredentialsSignin,
+  default: (config: NextAuthConfig) => { captured.config = config; return {}; },
+}));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 vi.mock("@auth/supabase-adapter", () => ({ SupabaseAdapter: vi.fn() }));
 vi.mock("@/lib/auth/access-snapshot", () => ({ getUserAccessSnapshot: vi.fn() }));
@@ -27,7 +31,7 @@ vi.mock("@/lib/data/acquisition-data-source", () => ({
 vi.mock("@/lib/data/organization-structure-data-source", () => ({ getLeadershipInvitationPreview: vi.fn() }));
 
 import "../../auth";
-import { resolveSupabaseAuthUser } from "@/lib/auth/supabase-auth";
+import { authenticateSuperadminPasswordUser, resolveSupabaseAuthUser } from "@/lib/auth/supabase-auth";
 import { getUserSessionVersion } from "@/lib/auth/password-recovery";
 import { getUserAccessSnapshot, type UserAccessSnapshot } from "@/lib/auth/access-snapshot";
 
@@ -135,5 +139,80 @@ describe("revalidação pelo snapshot de acesso", () => {
       organization: { id: globalOrg, name: "Registro interno", employee_count: 1 },
     });
     expect(await refresh({ userId, email: "owner@example.com" })).toMatchObject({ role: "superadmin", company: "Registro interno" });
+  });
+});
+
+describe("registros da autenticação", () => {
+  function request(path: string, init?: RequestInit, debug = false) {
+    const config = captured.config!;
+    return Auth(new Request("http://localhost/api/auth/" + path, init), {
+      basePath: "/api/auth",
+      secret: "chave-local-exclusiva-do-teste",
+      trustHost: true,
+      providers: config.providers,
+      pages: config.pages,
+      logger: config.logger,
+      debug,
+    });
+  }
+
+  it("omite o endereço recusado pelo Auth.js", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const response = await request("session?callbackUrl=destino-ficticio-invalido");
+      expect(response.status).toBe(500);
+      expect(error.mock.calls).toEqual([["Falha na autenticação."]]);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it.each([
+    { debug: false, failure: true },
+    { debug: true, failure: true },
+    { debug: false, failure: false },
+  ])("protege o formulário com debug=$debug e falha interna=$failure", async ({ debug, failure }) => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      const csrf = await request("csrf");
+      const { csrfToken } = await csrf.json();
+      const cookie = csrf.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
+      const authorize = vi.mocked(authenticateSuperadminPasswordUser);
+      if (failure) {
+        const cause = new Error("Conta fictícia indisponível");
+        cause.name = "FalhaSimulada";
+        authorize.mockRejectedValueOnce(cause);
+      } else {
+        authorize.mockResolvedValueOnce(null);
+      }
+      const response = await request("callback/credentials", {
+        method: "POST",
+        headers: { cookie },
+        body: new URLSearchParams({ csrfToken, email: "conta@example.invalid", password: "senha-ficticia", flow: "app" }),
+      }, debug);
+      expect(authorize).toHaveBeenCalledOnce();
+      expect(response.status).toBe(302);
+      const suffix = failure ? "Configuration" : "CredentialsSignin&code=credentials";
+      expect(response.headers.get("location")).toBe("http://localhost/entrar?error=" + suffix);
+      expect(log.mock.calls.length).toBe(0);
+      expect(error.mock.calls).toEqual(failure ? [["Falha na autenticação."]] : []);
+      expect(warn.mock.calls).toEqual(failure ? [] : [["Credenciais recusadas."]]);
+    } finally {
+      error.mockRestore();
+      warn.mockRestore();
+      log.mockRestore();
+    }
+  });
+
+  it("mantém uma mensagem fixa nos avisos da biblioteca", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      captured.config!.logger?.warn?.("debug-enabled");
+      expect(warn.mock.calls).toEqual([["Aviso na autenticação."]]);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

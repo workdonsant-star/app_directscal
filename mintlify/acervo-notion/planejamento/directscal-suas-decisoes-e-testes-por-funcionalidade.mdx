@@ -1,0 +1,381 @@
+---
+title: "DirectScal — Suas decisões e testes por funcionalidade"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/3ff026c1ddec81a6a518c487d3f651f6)
+- Última edição informada na origem: 2026-12-18
+
+Conferência do Notion em 2026-10-20. Roteiro pessoal organizado pelas funcionalidades do sistema, com as fontes originais em cada seção.
+
+**Como usar:** primeiro responda às decisões; depois faça as revisões no ambiente que o responsável técnico preparar. Servidores, banco, configurações, implantação e comprovação técnica ficam com o responsável técnico. Os checkboxes abaixo são uma consolidação: marcar aqui não altera automaticamente a tarefa original.
+
+## Comece por estas decisões
+
+1. **Privacidade:** base mínima, públicos, relatos identificados e tempo de guarda — A16.
+2. **Resultado:** perguntas do piloto, exemplos de melhoria e revisor humano — A10.
+3. **Slack:** participantes autorizados, segunda pessoa para transferência, horários, limites e tom — A04/A05/A15.
+4. **Supervisão:** atendimento de bloqueios/exceções e regra de 24/48 horas — A07.
+5. **Acesso:** meios de entrada e sua conta autorizada para recuperação — A14.
+
+Essa ordem é uma sugestão de organização para destravar o trabalho; não cria prazo nem substitui as dependências técnicas.
+
+## Situação encontrada
+
+Na base atual, A01–A18 somam **14 bloqueadas e quatro concluídas: A02, A03, A13 e A17**. Todas estão sem prazo definido. A auditoria ainda fala em três concluídas e 15 bloqueadas; esse resumo antecede a atualização da A17.
+
+A17: seu checklist está todo marcado e o comentário define o **consultor DSC responsável pelo cliente** como responsável pelas dúvidas. O corpo técnico ainda fala em erros/monitoramento/aviso externo e implantação pendentes. Esta consolidação preserva as duas informações, sem desfazer seu aceite nem assumir que a implantação está pronta.
+
+As dez tarefas F01–F10 pertencem ao plano anterior e têm sobreposição com A01–A18. Use as tarefas A como roteiro atual de aceite e mantenha as F como rastreabilidade; pendências específicas das F estão resumidas ao final.
+
+## 1. Acesso, conta e privacidade
+
+Fontes: [A14 — Acesso e implantação](/acervo-notion/planejamento/a14-acesso-e-implantacao) · [A16 — Base e privacidade](/acervo-notion/planejamento/a16-base-e-privacidade)
+
+A14 e A16 bloqueadas. Privacidade ainda exige decisões e implementação.
+
+### Suas decisões e definições
+
+- [x] Confirmar os meios de entrada que serão oferecidos a cada conta: Google, senha ou ambos quando disponíveis; indicar sua própria conta autorizada para recuperação.
+- [ ] Aprovar ou ajustar o mínimo proposto de cinco respostas para resultados de time/liderança. Há referência anterior a três; a regra final precisa ser única. Cinco ainda é proposta.
+- [ ] Definir quem vê a percepção identificável do fundador, relatos individuais e conversas completas de rotina.
+- [ ] Aprovar ou ajustar a guarda proposta de conversas por 90 dias e pesquisas/relatórios por 12 meses após o contrato; indicar quem atende pedidos de correção/remoção.
+- [ ] Revisar o aviso aos participantes, distinguindo pesquisa anônima de acompanhamento identificado.
+
+### Seus testes e revisões no ambiente preparado
+
+- [ ] No ambiente preparado, recuperar sua conta, conferir o e-mail e as instruções e entrar novamente; usar senha e link somente no fluxo seguro.
+- [ ] Conferir empresa, opções de acesso e clareza de entrada/saída para cada perfil.
+
+### Preparação e validação técnica
+
+Preparar envio de e-mail e implantação; testar cadastro isolado, links vencidos, sessões antigas e acesso entre empresas. Aplicar as regras de privacidade em telas, relatórios e agente após as decisões.
+
+## 2. Pesquisas e coleta
+
+Fontes: [A13 — Coleta íntegra](/acervo-notion/planejamento/a13-coleta-integra)
+
+A13 concluída no escopo testado. Sua revisão é opcional no teste geral.
+
+### Seus testes e revisões no ambiente preparado
+
+- [ ] No teste geral, responder à pesquisa, conferir que o formulário não solicita identificação pessoal e que a confirmação de envio é clara.
+- [ ] Conferir o fluxo no celular, inclusive textos e etapas que possam confundir o respondente.
+
+### Preparação e validação técnica
+
+Conferir gravação integral, reenvios e falhas; a base mínima e a proteção de grupos pequenos dependem da A16. A revisão opcional não reabre A13.
+
+## 3. Action Points e rotinas
+
+Fontes: [A01 — Fonte única de Action Points](/acervo-notion/planejamento/a01-fonte-unica-de-action-points) · [A02 — Persistência de execução](/acervo-notion/planejamento/a02-persistencia-de-execucao) · [A03 — Modelo de aderência](/acervo-notion/planejamento/a03-modelo-de-aderencia) · [Referência no Notion](https://app.notion.com/p/3fe026c1ddec81c6802cd2135b8da62b)
+
+A01 e A04 bloqueadas; A02 e A03 concluídas no escopo técnico.
+
+### Suas decisões e definições
+
+- [ ] Indicar uma segunda pessoa ativa e autorizada no Slack para testar transferência.
+- [ ] Escolher uma rotina e conferir se responsável, setor, frequência, expectativa e indicador representam o serviço que você quer oferecer.
+
+### Seus testes e revisões no ambiente preparado
+
+- [ ] Abrir as ações pelo relatório e comparar títulos, descrições e seleção com o PDF da mesma pesquisa; conferir prioridades e clareza dos detalhes.
+- [ ] Conferir responsável, ausência de medição e diferença entre leitura, execução relatada e comprovação revisada; falta de dados não deve aparecer como 0%.
+- [ ] Na demonstração, transferir responsável, pausar e retomar; conferir que o histórico anterior permanece compreensível.
+- [ ] Opcional no teste geral: alterar etapa/prazo e conferir registro único no histórico. Isso não reabre A02/A03.
+
+### Preparação e validação técnica
+
+Preparar exemplo publicado e duas pessoas elegíveis; testar persistência, transferência, pausa e histórico, além de telas administrativas e cliente nos dois temas.
+
+## 4. Agente e acompanhamento pelo Slack
+
+Fontes: [Referência no Notion](https://app.notion.com/p/3fe026c1ddec8119a640e215a544e645) · [Referência no Notion](https://app.notion.com/p/3fe026c1ddec811bae69de8cc6d77c0c) · [Referência no Notion](https://app.notion.com/p/3fe026c1ddec8138b687ea6cffa9f3d5)
+
+Três tarefas bloqueadas. Contatos automáticos ainda desativados; piloto real pendente.
+
+### Suas decisões e definições
+
+- [ ] Definir pessoas/setores autorizados, dias, horários de São Paulo, frequência e limites de contato por pessoa.
+- [ ] Aprovar ou ajustar as convenções do piloto: diário em dias úteis, semanal até domingo às 17h, quinzenal em blocos de 14 dias e meses de calendário. Feriados não são detectados automaticamente.
+- [ ] Escolher a rotina de exemplo e revisar o texto e o tom do primeiro contato; indicar participante autorizado para o piloto.
+
+### Seus testes e revisões no ambiente preparado
+
+- [ ] Conferir que o contato chega uma única vez, no horário adequado, e que pausar interrompe novos contatos.
+- [ ] Responder “fiz”, “li”, “não consegui” e “preciso de uma exceção”; conferir entendimento, confirmação e histórico. Cancelar ou fazer uma pergunta não deve concluir a rotina.
+- [ ] Fazer uma pergunta e conferir resposta com fonte ou explicação de falta de informação.
+- [ ] Na interrupção preparada pelo responsável técnico, conferir resposta final legível e sem duplicação.
+
+### Preparação e validação técnica
+
+Implantar/configurar agenda, consumidor da fila e recuperação; testar limites, mudanças de versão/responsável, eventos repetidos e falhas. Envio incerto exige conferir a conversa antes de qualquer retomada. Transparência e público dependem da A16.
+
+## 5. Supervisão, suporte e operação DirectScal
+
+Fontes: [Referência no Notion](https://app.notion.com/p/3fe026c1ddec815baa85c79f30ac0075) · [Referência no Notion](https://app.notion.com/p/3fe026c1ddec81de8442fe48e87eba72) · [A17 — Alertas, suporte e qualidade](/acervo-notion/planejamento/a17-alertas-suporte-e-qualidade)
+
+A07 e A11 bloqueadas. A17 consta como concluída e seu checklist de revisão está todo marcado; o histórico ainda registra pendências técnicas.
+
+### Suas decisões e definições
+
+- [ ] Definir quem acompanha bloqueios/exceções e a frequência de revisão. Para dúvidas sem resposta, já está definido: consultor DSC responsável pelo cliente.
+- [ ] Aprovar ou ajustar um lembrete após 24 horas e revisão interna após 48 horas sem resposta.
+- [ ] Conferir especialista principal de cada empresa, nome, foto, cargo e contato apresentados ao cliente.
+- [ ] Na preparação técnica, recuperar o prazo/canal de alerta já aceitos na A17: os itens estão marcados, mas os valores completos não aparecem no texto consultado. Evitar pedir a mesma decisão novamente.
+
+### Seus testes e revisões no ambiente preparado
+
+- [ ] Revisar exemplos de aprovação, devolução e recusa; motivos devem ser claros, e uma nova data não deve apagar o prazo original.
+- [ ] Conferir entregas e histórico da empresa; trocar especialista principal deve preservar o profissional dos relatórios antigos.
+
+### Preparação e validação técnica
+
+Preparar demonstração de supervisão e troca de especialista. A17 ainda descreve correção de falhas do agente, monitoramento, aviso externo e teste após implantação. Conciliar o texto técnico com o status concluído antes de tomar esse status como liberação integral; não reabrir automaticamente sua revisão já marcada.
+
+## 6. Relatórios e PDF
+
+Fontes: [Referência no Notion](https://app.notion.com/p/3fe026c1ddec81bc9eecc3ada9742108)
+
+A08 bloqueada por revisão editorial/visual e implantação.
+
+### Seus testes e revisões no ambiente preparado
+
+- [ ] Ler um relatório de exemplo e apontar frases confusas, conclusões sem apoio nos dados ou recomendações inadequadas.
+- [ ] Comparar tela e PDF da mesma pesquisa: conteúdo editorial e ações devem corresponder.
+- [ ] Conferir na demonstração que salvar rascunho mantém a versão publicada anterior disponível ao cliente.
+- [ ] Revisar títulos, quebras de página, texto e legibilidade do PDF.
+
+### Preparação e validação técnica
+
+Preparar relatório fictício; conferir publicação, versões, seleção de ações e apresentação nos dois temas. Corrigir divergências antes do aceite.
+
+## 7. Ativos de gestão: SOP, Playbook, Governança e RACI
+
+Fontes: [Referência no Notion](https://app.notion.com/p/3fe026c1ddec8150aa95f0ef8b99e83d)
+
+A12 bloqueada, com revisão principal na manutenção administrativa e no modelo RACI.
+
+### Suas decisões e definições
+
+- [ ] Revisar o modelo RACI e dizer se a distribuição de responsabilidades é clara e útil para a operação.
+
+### Seus testes e revisões no ambiente preparado
+
+- [ ] Conferir que a fila de revisão mostra documento, responsável e data; documentos sem prazo devem aparecer sem data inventada.
+- [ ] Conferir que revisão vencida mantém o documento disponível enquanto aguarda manutenção.
+- [ ] Conferir a orientação de arquivamento para documentos ligados a rotinas e a preservação do histórico.
+
+### Preparação e validação técnica
+
+Preparar os quatro tipos de documento; concluir verificações de edição, revisão, publicação, busca, versões, conflitos sem perda de texto e telas administrativas.
+
+## 8. Analytics, evolução e resultado
+
+Fontes: [Referência no Notion](https://app.notion.com/p/3fe026c1ddec810491c6c44d3d65f38d)
+
+A10 bloqueada. Situação inicial registrada; coleta de novas percepções, estimativa, revisão e calibração ainda têm desenvolvimento pendente.
+
+### Suas decisões e definições
+
+- [ ] Escolher perguntas do piloto e descrever situações ruins, intermediárias e boas. O responsável técnico organizará cinco níveis comportamentais por pergunta, com exemplos de evidência e contradições.
+- [ ] Indicar quem percebe a melhoria além do executor e quem da DirectScal revisa uma estimativa antes de ela aparecer para o cliente.
+- [ ] Confirmar identificação explícita de estimativa, origem/data/confiança e ausência de nota quando a informação for insuficiente.
+- [ ] Aprovar privacidade antes de coletar percepções e definir uma pesquisa posterior comparável.
+
+### Seus testes e revisões no ambiente preparado
+
+- [ ] Depois da implementação, conferir a clareza da situação inicial, da estimativa e da medição posterior, sem misturar essas leituras.
+
+### Preparação e validação técnica
+
+Transformar exemplos em rubrica e política; implementar coleta autorizada, estimativa/revisão/publicação e calibração. O plano anterior F03 também mantém validação de pesos, bases, distribuições e comparação histórica, sem alegação automática de causa/impacto.
+
+## 9. Indicadores de uso e vínculo app/Slack
+
+Fontes: [Referência no Notion](https://app.notion.com/p/3fe026c1ddec8118a143e4ac64a929c2)
+
+A09 bloqueada por confirmação real de identidade e revisão da experiência.
+
+### Seus testes e revisões no ambiente preparado
+
+- [ ] No fluxo preparado, vincular sua própria conta ao Slack e conferir a pessoa exibida; usar o código temporário apenas na conversa privada indicada.
+- [ ] Conferir que usar app e Slack conta a pessoa uma vez, sem transformar consulta em execução da rotina.
+- [ ] Desvincular e conferir instruções claras e histórico preservado.
+
+### Preparação e validação técnica
+
+Testar expiração/reutilização do código, permissões, população elegível e contagens. O plano F08 exige período/base explícitos e distinção entre falta de informação, falha de leitura e zero uso.
+
+## 10. Teste final do produto
+
+Fontes: [Referência no Notion](https://app.notion.com/p/3fe026c1ddec81cdb611d2163f430e22)
+
+A18 bloqueada. Produto integral ainda não homologado.
+
+### Suas decisões e definições
+
+- [ ] Confirmar, ao final, se a operação demonstrada entrega o serviço que você pretende vender e registrar o que faltar.
+
+### Seus testes e revisões no ambiente preparado
+
+- [ ] No ambiente preparado, percorrer entrada → pesquisa → relatório/PDF → Action Points → ativos → agente.
+- [ ] Acompanhar uma rotina completa: contato, confirmação, relato, revisão DirectScal e resultado visível.
+- [ ] Conferir se cliente e operação entendem o próximo passo, o responsável e onde acompanhar pendências; revisar claro/escuro e pesquisa no celular.
+
+### Preparação e validação técnica
+
+Concluir decisões e desenvolvimento pendentes, implantar versão identificada e executar testes completos com dois papéis/empresas, falhas, reentrada e piloto Slack. Os registros informam 508 testes locais aprovados e 13 cenários de navegador preparados, sem execução integral/produção nesta rodada.
+
+## Pendências do plano anterior, sem duplicar trabalho
+
+- **Acesso:** entrada, saída, convite expirado/conta incorreta, identidade e isolamento entre empresas — [Referência no Notion](https://app.notion.com/p/3f2026c1ddec81c487b1f59887b8a98d). Conferir junto de A14/A18.
+- **Confiabilidade analítica:** cálculos, distribuição observada, peso entre coletas, pouca base e sugestões metodológicas identificadas — [Referência no Notion](https://app.notion.com/p/3f2026c1ddec81889ae9d2ed7a6baef6). Conferir junto de A10/A16/A18; não presumir encerramento apenas porque a base inicial foi criada.
+- **Consulta:** instalação/desconexão Slack, DM/menção/thread, fonte, feedback, recusa e avaliação — [Referência no Notion](https://app.notion.com/p/3f2026c1ddec81c890a7eea8160b24bc). Cobrir com A05/A06/A15/A17/A18; descrições antigas de canais e recuperação precisam ser conciliadas com a implementação atual.
+- **Indicadores:** período, base, população e ausência de dados — [Referência no Notion](https://app.notion.com/p/3f2026c1ddec819d982ada567facf806). Cobrir com A09.
+- **Procedimento operacional e documentação:** outra pessoa da DSC deve conseguir preparar e entregar a conta; documentação e oferta precisam refletir o caminho atual — [Referência no Notion](https://app.notion.com/p/3f2026c1ddec81f5bed8e2a56f43a280). Cobrir com A07/A11/A17/A18.
+- **Liberação:** versão implantada, configuração, suporte, backup/restauração, rollback e piloto acompanhado — [Referência no Notion](https://app.notion.com/p/3f2026c1ddec81479c3cf0ad0149c640). Cobrir na A18.
+
+F02, F04, F05 e F06 constam como concluídas no plano anterior. Isso não encerra os aceites ampliados das tarefas A relacionadas.
+
+## Registro de cada revisão
+
+Na tarefa original, registrar: **funcionalidade, passo, o que você esperava, o que apareceu e aprovado/precisa ajustar**. Acrescentar imagem apenas quando ajudar. Decisões devem registrar o valor escolhido, não apenas o checkbox.
+
+Esta organização foi feita por leitura das tarefas e da auditoria no Notion. Nenhum teste de sistema, mudança de código, envio Slack ou implantação foi executado nesta organização.
+
+Auditoria de origem: [Auditoria de operação integral — cliente e DirectScal — 18/10/2026](/acervo-notion/planejamento/auditoria-de-operacao-integral-cliente-e-directscal-18-10-2026).
+
+
+
+
+## Ambiente de demo — interface corrigida em 2026-10-21
+
+[Abrir demonstração da DirectScal](https://app.directscal.com/demo)
+
+A primeira versão criou uma navegação própria e divergiu do produto. A correção passou a usar a sidebar, perfil, cabeçalho e componentes das telas da produção. A base operacional conferida foi o commit 7a4854a. Dados continuam fictícios da Vertex Logistics, em hospedagem independente, sem banco, autenticação, e-mail ou mensagens reais.
+
+### O que mudou para apresentar
+
+- Sidebar original com os mesmos ícones, grupos, pastas de ativos e seis dimensões.
+- Configurações com a navegação contextual original: Setores e lideranças, Empresa e Slack.
+- Relatórios com os cards do produto, leitura com sumário, contato fictício e PDF; duas coletas encerradas.
+- Pesquisas com o workspace e o formulário original de 24 afirmações.
+- Ativos com biblioteca, quadro/tabela, busca, leitor e editor originais; alterações e categorias persistem somente neste navegador.
+- Action Points por liderança, detalhes e PDF do cenário.
+- Agente com compositor, fontes, avaliação e histórico originais; respostas locais ao acervo fictício.
+- Menu Demo na topbar para reiniciar e abrir o agente. A administração DirectScal não fica misturada à sidebar do cliente.
+
+### Roteiro sugerido
+
+1. Analytics: selecionar a coleta de outubro.
+2. Diagnósticos: abrir um relatório e baixar o PDF.
+3. Action Points: expandir uma liderança e abrir a rotina.
+4. Ativos: entrar em uma pasta, buscar, alternar quadro/tabela e editar um documento.
+5. Demo → Agente: perguntar “Como funciona a comunicação?” e abrir a fonte.
+6. Pesquisas: criar uma coleta, copiar um link e demonstrar o formulário.
+7. Configurações: conferir as três seções.
+8. Demo → Reiniciar demo antes da apresentação seguinte.
+
+### Verificação e limites
+
+Build principal e build independente aprovados. TypeScript, lint e 517 testes unitários passaram, incluindo nove testes da demo. Conferência visual da sidebar e telas em claro/escuro; formulário em 375px, envio das 24 respostas, confirmação e contagem 12→13 conferidos. Edição local de ativo e navegação contextual também verificadas no navegador.
+
+Publicação READY no projeto dedicado directscal-demo, deployment dpl\_iUBaHgCTZofKqpG8mayzzda58eWL. Mesmo endereço público, recarregado e conferido; sem erros de console capturados. Páginas das seis dimensões, relatórios, bibliotecas e configurações retornam 200. PDF de relatório, PDF de Action Points, CSV e Markdown retornam arquivos válidos. APIs operacionais e IDs desconhecidos retornam 404.
+
+Alterações da apresentação ficam no navegador; relatórios históricos permanecem fixos. O agente é determinístico e não chama IA/Slack. Downloads de ativos usam o catálogo inicial, enquanto a leitura mostra as edições locais. A demo apresenta a interface de cliente; a administração global e a homologação dos serviços reais mantêm seus aceites próprios. Não houve deploy do app operacional nem alteração no banco.
+
+Documentação: `docs/ambiente-demo.md`. Empacotamento: `scripts/demo/prepare.mjs`.
+
+### Repositório, endereço final e contato minimalista — 2026-10-21
+
+Código enviado para [demo\_directscal no GitHub](https://github.com/workdonsant-star/demo_directscal), branch main, commit 0262d49. O projeto Vercel directscal-demo está conectado ao repositório para futuras publicações.
+
+Endereço principal: [app.directscal.com/demo](https://app.directscal.com/demo). Foram ativadas somente as regras de páginas /demo e arquivos /demo-static. Os demais caminhos continuam no aplicativo operacional. Cookies e Authorization não são encaminhados à origem da demo. Sem publicação do código operacional ou alteração de banco.
+
+O contato do especialista ficou reduzido a nome, cargo e link “Entrar em contato”. A opção compacta da demo foi conferida em claro/escuro no desktop e em 375px.
+
+Pacote isolado com build, TypeScript, lint e nove testes aprovados. Regras testadas em staging: relatório, /demo, logo e JavaScript retornaram 200; /entrar preservado. No endereço final, relatório e navegação de Pesquisas, incluindo abertura do formulário de criação, foram conferidos no navegador. Console sem erros capturados. Consultas diretas por Python são bloqueadas pelo Cloudflare com 1010; a validação do domínio final é de navegador, separada do HTTP em staging.
+
+Deployment dpl\_9rc3NJTSu75DYHUyerWxX8dggf5o READY; duas regras ativas e nenhuma ocorrência de erro retornada na consulta de logs de dez minutos.
+
+Revisão opcional: abrir um relatório no novo endereço e conferir se o contato discreto deixa a leitura mais limpa. Decisões e tarefas de homologação acima mantêm seus aceites próprios.
+
+### Demo — Download de Action Points na topbar — 21/10/2026
+
+O link no conteúdo foi substituído pelo botão **Baixar Action Points**, com ícone de download, na barra superior de [Action Points da demo](https://app.directscal.com/demo/action-points). Preserva o PDF da coleta e usa o portal de ações compartilhado do app. O grupo de ações não encolhe em telas estreitas, evitando sobreposição com o título.
+
+Conferência local em claro/escuro no desktop e topbar em 375px; acionamento pelo botão e PDF válido (HTTP 200, application/pdf). TypeScript, lint, nove testes e build aprovados. Endereço público recarregado e botão conferido após publicação READY no projeto independente directscal-demo, commit 9c2dc0f, deployment dpl\_5hYcb61k3hXmdbfQm2Lfg2mABWfE. A alteração é da demo e não modifica os aceites de homologação do produto operacional.
+
+[DirectScal — Arquivos prontos por empresa e pastas do cliente](/acervo-notion/planejamento/directscal-arquivos-prontos-por-empresa-e-pastas-do-cliente)
+
+[DirectScal Demo — Action points agrupados por pessoa](/acervo-notion/planejamento/directscal-demo-action-points-agrupados-por-pessoa)
+
+### Início CloudScal: KPIs e próximos passos — 2026-11-13
+
+Implementada localmente a evolução do wireframe aprovado em `/demo`, preservando shell, navegação e tabela operacional. O Início reúne Pedem decisão (2), Projetos no prazo (75%), Execução relatada (57%) e Bloqueios abertos (1), derivados das mesmas fontes demonstrativas de Projetos e Rotinas. Relato não equivale a execução verificada.
+
+A distribuição Crítico/Atenção/Funcionando representa os 12 pontos de triagem. Filtro por área cruza com Precisa de ação, Funcionando e Todos; contagens das abas seguem a área, enquanto KPIs e distribuição permanecem globais. Combinações sem pontos têm estado vazio.
+
+A coluna Próximo passo substitui Abrir por Revisar decisão, Verificar rotina, Definir prazos, Revisar carga, Definir alçada e Ver resultados. Abrem o painel existente com contexto, responsável, encaminhamento, histórico e destinos da demo. Não registram decisão, alteram prazo nem enviam mensagem. Equipe continua em construção.
+
+Verificação: TypeScript e 22 testes da demo passaram. Filtros, estado vazio, painel e navegação para Projetos conferidos no navegador; claro/escuro em desktop e painel em 375px, sem overflow global nem erros de console capturados. Lint sem erros ao excluir `.claude/**`: o comando geral inclui arquivos gerados de outro worktree; permanece um aviso preexistente em admin-specialists-workspace. Documentação local atualizada e comparação visual registrada em `design-qa.md`.
+
+Entrega somente local, sem build de produção ou deploy. Dados fictícios, sem nova conexão com Slack, IA, autenticação ou banco. Arquivos principais: `src/components/demo/demo-home.tsx` e `src/lib/data/demo/demo-home.ts`.
+
+## CloudScal: entrada centrada nas rotinas existentes
+
+Atualização local em 2026-11-13. Esta decisão substitui a overview geral de quatro KPIs registrada anteriormente: o escopo aprovado prioriza reaproveitar o sistema atual, sem novos módulos ou integrações.
+
+A raiz `/demo` e `/demo/action-points` reutilizam `ActionPointsPeopleView` com a apresentação `overview`. O resumo único mantém a execução relatada e a distribuição calculadas das fixtures existentes (21 rotinas, quatro lideranças e grupo sem responsável). Os números do wireframe não foram copiados para os dados.
+
+A navegação cliente passa a Rotinas, Processos e regras, Consultar processos e Diagnósticos, este último com Resultados, Coletas e Relatórios. Configurações permanece no rodapé. Projetos, Equipe, Agentes e Evolução saem da navegação; seus protótipos e URLs são preservados. O aplicativo autenticado não habilita essa navegação.
+
+Acompanhamento por liderança mantém expansão e painel de histórico existentes, acrescentando rótulos textuais aos estados e cadência nas rotinas. As lideranças começam recolhidas para facilitar a leitura executiva. A tabela tem rolagem própria em telas estreitas. Ausência de medição e de responsável não vira falha de execução. Relato não é apresentado como verificação automática.
+
+Verificação: TypeScript aprovado; 22 testes unitários da demo aprovados; ESLint sem erros ao excluir a cópia gerada em `.claude/**`, com um aviso preexistente em Especialistas. Revisão visual desktop em claro e escuro (1440 × 1024), mobile (375 × 812), expansão, histórico, biblioteca, consulta e navegação de resultados. Página mobile sem overflow horizontal global. O aviso do Collapsible ao trocar a rota ativa foi corrigido e não reapareceu na repetição do fluxo.
+
+Estado: somente código local, sem deploy. Nenhuma chamada real de Slack, IA ou banco foi acrescentada, e a demo continua com dados fictícios.
+
+### Saudação na entrada
+
+O título da raiz da demo passa a ser `Olá, {primeiro nome}`, usando o perfil local já compartilhado com a sidebar. Sem nome, mostra apenas Olá. A página específica de Rotinas conserva seu título. Ajuste local de apresentação; o wireframe que acrescenta os KPIs de consulta aos ativos ainda não foi implementado nesta alteração.
+
+## Visão geral com rotinas e consultas — implementação local de 13/11/2026
+
+O wireframe que acrescenta KPIs dos ativos foi implementado em `/demo`, substituindo a entrada exclusiva de Rotinas. O título permanece `Olá, {primeiro nome}`. A sidebar separa Visão geral e Rotinas.
+
+A tela reúne execução relatada e distribuição das rotinas; adoção, respostas com fonte e utilidade; acompanhamento expansível por liderança com histórico existente; ranking com links para os ativos; e perguntas ao longo de oito semanas. Os componentes de Rotinas e Analytics foram reaproveitados com apresentações compactas, sem nova fonte de dados, integração ou funcionalidade operacional.
+
+Os dados continuam sendo `demoBoard` e `buildDemoUsage()`: 57% de execução relatada, 75% de adoção, 82% de respostas com fonte e 86% de utilidade. Consultas representam citações em respostas do agente, não visualizações de arquivos. O período de 30 dias aplica-se às métricas de consulta; as rotinas conservam seus ciclos heterogêneos e o gráfico usa oito semanas. Ausência de responsável e de medição continuam explícitas.
+
+Validação local: TypeScript aprovado; 24 testes de demo/analytics aprovados; revisão visual em claro e escuro no desktop e em 375px; expansão, histórico, abertura de ativo e navegação para Rotinas conferidos. Dados fictícios e entrega local, sem deploy nem homologação de serviços operacionais. Esta implementação substitui a pendência de KPIs registrada na seção anterior.
+
+## Sidebar da demo: Ativos de gestão e Coletas — 13/11/2026
+
+Por solicitação do produto, Rotinas foi removido da sidebar do cliente da demo. O acompanhamento permanece no dashboard e na rota existente, acessível por Ver rotinas.
+
+A seção Ativos de gestão foi restaurada com o componente compartilhado ManagementAssetNavigation, suas pastas, ordenação e controles existentes. Substitui o atalho Processos e regras. A seção Coletas substitui o grupo expansível Diagnósticos e contém Gerenciar coletas (lista e formulário existentes), Resultados e Relatórios. Visão geral e Consultar processos permanecem no grupo principal.
+
+Alteração local restrita à navegação da demo; nenhuma nova API, fonte, permissão ou funcionalidade de coleta. A navegação operacional e a administrativa permanecem como antes. TypeScript aprovado; navegação para coletas e abertura do formulário, resultados e apresentação claro/escuro/375px verificadas. Sem publicação.
+
+## Composição do dashboard — 13/11/2026
+
+Na demo local, Acompanhamento por liderança passa a ocupar toda a largura. Abaixo dele, Ativos mais consultados utiliza o gráfico horizontal já existente de ProcessRanking, ao lado de Perguntas ao longo do tempo. A grade tem duas colunas a partir de 1280px e empilha no celular. O gráfico semanal compacto foi ajustado para 440 × 300, com rolagem própria em telas estreitas, preservando rótulos legíveis. Dados, legendas, links de ativos, expansão e histórico das rotinas permanecem os existentes. Verificação visual em claro/escuro e 375px, sem transbordamento da página. Entrega local, sem publicação.
+
+Ajuste da sidebar da demo em 13/11/2026: removido o item Consultar processos por solicitação do produto. O grupo principal passa a conter somente Visão geral, seguido das seções Ativos de gestão e Coletas. A rota do agente e o atalho existente no menu Demo permanecem disponíveis. Alteração local, sem publicação.
+
+## Duplicação de tarefas das esteiras — 18/12/2026
+
+No ambiente de desenvolvimento da demo Symbach, o menu de três pontos de cada tarefa oferece Duplicar tarefa no Kanban, na Lista e em Arquivadas. A nova tarefa ativa recebe título com (cópia), ID próprio e os valores atuais da tarefa de origem, incluindo status, responsável, oferta, datas, prioridade, propriedades personalizadas, descrição, vínculos, checklist e subtarefas. A cópia inicia seu próprio histórico com a duplicação. Os comentários anteriores não são copiados. O estado persiste no navegador. Entrega local de desenvolvimento.
+
+## Ordenação vertical dos cartões — 18/12/2026
+
+O Kanban das esteiras da demo Symbach permite arrastar cartões para cima ou para baixo na mesma coluna e inseri-los antes ou depois de qualquer cartão em outra coluna. Durante o arraste, uma linha horizontal sinaliza o ponto de inserção. A ordem das tarefas é persistida no navegador, compartilhada entre as esteiras e a visão consolidada e preservada ao aplicar filtros. A alteração de coluna continua registrando a mudança de status. Entrega local de desenvolvimento.
+
+## Edição de ícones das esteiras — 18/12/2026
+
+Na sidebar expandida da demo Symbach, clicar diretamente no ícone da esteira abre seu seletor de ícone e cor, com opção de restaurar o padrão. Renomear esteira permanece no menu de três pontos com ícone de edição de texto. Na sidebar recolhida, o ícone continua sendo o link de navegação. Validação em claro e escuro, com troca de ícone, restauração e renomeação. Entrega local.
+

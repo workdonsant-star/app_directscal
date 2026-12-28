@@ -1,0 +1,159 @@
+---
+title: "A16 — Base e privacidade"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/3fe026c1ddec8164b4a3fe40b755cee4)
+- Última edição informada na origem: 2026-10-26
+- Status na origem: Concluída
+- Prioridade na origem: Alta
+
+## Entrega para revisão — 2026-10-24
+
+**Situação: proposta e aviso preparados; proteção por base mínima ainda depende da sua decisão e de implementação.** Bloqueada para revisão, conforme solicitado. Não é aceite de produção.
+
+### O que fiz
+
+- [x] Preparei exemplos de 1, 4 e 5 respostas e do risco de subtração entre grupos.
+- [x] Corrigi o aviso local da pesquisa: não promete anonimato absoluto e distingue pesquisa de rotina identificada no Slack.
+- [x] Separei a decisão de retenção: não houve exclusão de dados nem ativação de contatos.
+
+### Proposta pronta para sua decisão
+
+- **1 ou 4 respostas de liderança/time:** mostrar Base insuficiente, sem notas, distribuições, gaps ou textos derivados.
+- **5 respostas por pergunta na camada:** liberar agregado se nenhuma outra camada anônima presente ficar abaixo do mínimo.
+- **5 de time e 4 de liderança:** proteger os números da coleta inteira; ocultar só a liderança permitiria recuperar a nota por subtração.
+- **Fundador com 1 resposta:** tratar como percepção identificável. Proposta de acesso: dono e operação responsável, sem admin de setor e sem totais que revelem o fundador indiretamente.
+- **Coleta ativa:** aguardar encerramento, evitando que diferenças entre leituras sucessivas revelem uma resposta.
+- **Rotinas:** responsável vê a própria rotina; gestor autorizado vê execução e bloqueios necessários; operação vê evidências para revisão. A conversa completa não se torna visível a todos.
+
+### Sua revisão
+
+- [ ] Aprovar ou ajustar mínimo de cinco, proteção da coleta inteira, encerramento e público do fundador/rotinas.
+- [ ] Revisar o aviso: “Esta pesquisa registra percepções, sem solicitar nome, e-mail ou cargo. Os resultados são analisados por grupo. Grupos pequenos e a percepção do fundador podem permitir identificação pelo contexto.”
+
+### Trabalho técnico restante após sua decisão
+
+- [ ] Aplicar a política versionada no servidor, leitura direta autorizada, filtros, PDF, CSV e contexto analítico do agente; testar cruzamentos e subtração.<br />**Limite atual:** o cálculo ainda aceita uma resposta. O aviso não substitui a barreira de acesso. Grupos pequenos ainda não estão homologados. Retenção/expurgo continuam separados e sem autorização.<br />Documento local: `docs/politica-de-base-e-privacidade-proposta.md`.
+
+## Recorte de produção — 24/10/2026
+
+**C1 — Entrega confiável · ordem 2.** Permite usar a coleta e compartilhar a entrega sem expor grupos pequenos.<br />Plano e regras de passagem: [P00 — Plano de produção e validação por ciclos](https://app.notion.com/p/403026c1ddec8183a16de9d626ddd9cb).<br />Este é o recorte atual de execução. A ordem anterior no histórico é substituída pelos ciclos; requisitos não atendidos continuam explícitos e não são considerados concluídos.
+
+### O que Codex vai fazer
+
+- [ ] Preparar uma proposta curta com exemplos de grupo de 1, 4 e 5 respostas; explicitar quando agregar e quando mostrar Base insuficiente, incluindo o fundador.
+- [ ] Adicionar aviso claro na pesquisa e no acompanhamento: pesquisa anônima e rotina identificada têm finalidades e públicos diferentes.
+- [ ] Aplicar a regra aprovada no servidor, filtros, PDF, CSV e contexto do agente; impedir identificação por combinação de recortes.
+- [ ] Separar a decisão de retenção da proteção mínima; apresentar proposta pronta, sem excluir dados ou ativar contatos nesta tarefa de planejamento.
+
+### Como Don valida
+
+- [ ] Comparar os três exemplos e aprovar a regra de exibição e o aviso. Conferir que tela e PDF respeitam a mesma proteção.
+
+**Decisão necessária:** Don valida a proposta preparada de agregação, visibilidade do fundador e dos relatos. Retenção e expurgo não são aprovados por esta reativação.
+
+### Dependências e fechamento
+
+Pode iniciar a preparação sem dependências novas.
+
+Aceite do ciclo: [V01 — Validar entrada, Analytics, relatório e Action Points](https://app.notion.com/p/403026c1ddec811a912cfe9422cfca67). Codex prepara ambiente, testes e link. Don valida a experiência; não configura infraestrutura. Não encerrar só por build ou tela demonstrativa.
+
+### Situação desta reorganização
+
+Status anterior: Bloqueada. Status atual: Em produção. Sem prazo novo comprometido. Esta atualização organiza/reativa a fila e não comprova código novo, implantação ou teste realizado. Implementação, demonstração, aceite e produção serão registrados separadamente.
+
+### Evidência a preencher na execução
+
+- Link de teste e versão/ambiente: pendentes.
+- Testes de persistência, permissões, erro e interface: pendentes neste recorte.
+- Aceite de Don ou ajustes solicitados: pendentes.
+
+---
+
+## Resumo para você
+
+Foi preparada uma proposta de privacidade para a pesquisa e para o acompanhamento das rotinas. Ela explica que a pesquisa não identifica o respondente, enquanto uma conversa de rotina envolve uma pessoa conhecida. As regras propostas para grupos pequenos e tempo de guarda ainda não foram aplicadas.
+
+### O que ainda falta
+
+Esta tarefa depende de decisões de negócio e ainda terá implementação depois delas. As sugestões abaixo são propostas para sua revisão, não políticas já aprovadas.
+
+### Seu checklist de revisão
+
+- [ ] Aprovar ou ajustar a sugestão de mostrar resultados de time e liderança somente com pelo menos cinco respostas no grupo. Abaixo disso, mostrar “base insuficiente” para reduzir o risco de identificar alguém.
+- [ ] Definir quem pode ver a percepção do fundador, que é identificável: o próprio fundador, o especialista e quais outras pessoas, se houver.
+- [ ] Definir quem pode ver relatos individuais de rotina e quem pode abrir a conversa completa; dizer o que o gestor do cliente realmente precisa acessar.
+- [ ] Revisar o aviso aos participantes: deve explicar de forma simples o que é anônimo, o que tem identificação e para que será usado.
+- [ ] Aprovar ou ajustar a proposta de guardar conversas por 90 dias e pesquisas/relatórios por 12 meses após o contrato; registrar situações que exijam outro prazo.
+- [ ] Indicar quem recebe pedidos de correção ou remoção de dados.
+
+Marque os itens após conferir. Se precisar de ajuste, escreva em uma frase o que esperava e o que viu.
+
+### O que fica comigo
+
+Explicar os efeitos das escolhas, escrever o aviso para sua revisão e aplicar as regras em telas, relatórios e agente. Também vou testar formas de cruzar informações que possam revelar pessoas. Não houve exclusão de dados por esta proposta.
+
+**Sua lista de revisão é a desta seção. As listas técnicas no histórico abaixo ficam sob minha responsabilidade. Os testes com o sistema serão feitos quando eu preparar o ambiente e o caminho de acesso; você não precisa iniciar servidores ou fazer configurações.**
+
+## Histórico técnico e evidências
+
+Plano de fechamento da operação integral DirectScal. Origem: [Auditoria de operação integral — cliente e DirectScal — 18/10/2026](/acervo-notion/planejamento/auditoria-de-operacao-integral-cliente-e-directscal-18-10-2026).
+
+Prioridade de fechamento: **P1**. P0 bloqueia o objetivo confirmado; P1 é necessário para operar e sustentar a entrega.
+
+## Objetivo
+
+Definir limiar de agregação aprovado, público de cada leitura, consentimento/transparência e retenção.
+
+## Dependências
+
+Sem dependência técnica obrigatória entre as outras tarefas deste plano. Pode iniciar.
+
+As dependências organizam o aceite; investigação e desenho podem avançar em paralelo quando não dependem da implementação anterior.
+
+## Lista de execução
+
+- [ ] Definir limiar de agregação aprovado, público de cada leitura, consentimento/transparência e retenção.
+- [ ] Definir e aprovar mínimo de agregação por camada.
+- [ ] Definir transparência, finalidade, retenção e acesso à evidência.
+- [ ] Impedir exposição indevida de respostas individuais ou conversas.
+
+## Critério de conclusão
+
+- [ ] Uma resposta não expõe pessoa/camada indevidamente; estimativa/consulta respeitam o escopo combinado.
+- [ ] Registrar evidência de teste e atualizar a documentação relevante antes de concluir.
+
+## Rastreabilidade
+
+Requisitos da auditoria: C13, C32, C40, C47; D11, D43.
+
+Frentes anteriores relacionadas: [Referência no Notion](https://app.notion.com/p/3f2026c1ddec81c487b1f59887b8a98d), [F02 — Fechar coleta confiável](https://app.notion.com/p/3f2026c1ddec8116a53ff3ff044b3d77).
+
+As tarefas anteriores preservam seu histórico e status. Esta tarefa detalha o trabalho pendente ou de correção identificado na auditoria mais recente.
+
+## Evidência esperada
+
+Reprodução do cenário anterior, resultado corrigido, leitura persistida e teste de falha/reentrada aplicável. Guardar evidência da tela, API e dados sem credenciais ou dados pessoais.
+
+Prazo não definido; planejar após dimensionar o trabalho. Nenhuma implementação foi iniciada por esta criação de tarefa.
+
+## Decisões preparadas para revisão — 2026-10-20
+
+A regra atual de análise aceita uma resposta. Isso não foi tratado como garantia de anonimato. Proposta concreta em `docs/politica-de-base-e-privacidade-proposta.md`: mínimo inicial de cinco por camada/recorte anônimo; fundador como percepção identificável com público restrito; rotina e consulta identificadas separadas da pesquisa; mesma regra em tela, filtros, exportações e agente, incluindo risco de subtração.
+
+Prazos propostos para revisão, sem executar limpeza: código dez minutos, desafios sem vínculo trinta dias, texto de conversa noventa dias, transporte resolvido trinta dias e pesquisa/publicação doze meses após contrato. Não são política aprovada nem conclusão jurídica. A03/A13/A15/A09 fornecem separação, privacidade de tabelas e prova de identidade, mas não substituem a definição de público e retenção.
+
+**Bloqueio:** confirmar política antes de alterar os recortes e executar retenção. Enforcement no servidor, downloads e agente ainda depende desses parâmetros; esta tarefa não está implementada ou concluída por haver um documento.
+
+## Checklist de decisões para desbloquear
+
+- [ ] Aprovar ou ajustar o mínimo proposto de cinco respostas por pergunta/camada/recorte anônimo. Definir também a proteção por subtração; sem isso, não homologar anonimato de grupos pequenos.
+- [ ] Definir quem pode ver a percepção identificável do fundador: próprio/dono, especialista atribuído e eventual admin de setor. Registrar explicitamente se admin pode ou não acessar.
+- [ ] Aprovar o público da evidência de rotina: responsável, gestor/setor e operação DirectScal. Definir se algum papel pode abrir a conversa completa e em qual condição.
+- [ ] Revisar as finalidades e o aviso antes da coleta e do acompanhamento identificado. Esperado: não chamar rotina identificada de pesquisa anônima nem adoção de produtividade.
+- [ ] Aprovar ou substituir os prazos propostos de retenção, o responsável por solicitações e o tratamento de casos em revisão. Nenhum expurgo deve ser executado por marcar esta tarefa.
+- [ ] Registrar as decisões nesta tarefa para implementar e testar as barreiras em tela, filtros, PDF/CSV e agente; depois repetir com uma pessoa, grupo abaixo do limiar e grupo elegível.
+

@@ -1,0 +1,280 @@
+---
+title: "06 — Segurança, LGPD e Auditoria"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/38c026c1ddec81f69a63e8f51b763723)
+- Última edição informada na origem: 2026-06-27
+
+# Objetivo
+
+Esta página documenta os princípios de segurança, privacidade, auditoria e governança de dados do módulo. Como o sistema lida com dados de compradores, campanhas, pedidos e pagamentos, a arquitetura deve considerar LGPD desde a primeira versão.
+
+# Dados pessoais tratados
+
+O módulo pode receber ou armazenar:
+
+- Nome do comprador.
+- E-mail.
+- Telefone.
+- Documento, quando a plataforma enviar.
+- Endereço, quando aplicável.
+- IP ou hash de IP.
+- User agent ou hash de user agent.
+- Histórico de compra.
+- Produto comprado.
+- Valor da transação.
+- Status de pagamento.
+
+Nem todos esses dados precisam ser exibidos para todos os usuários.
+
+# Princípio de minimização
+
+O sistema deve coletar apenas o necessário para:
+
+- Registrar a venda.
+- Deduplicar eventos.
+- Cruzar comprador com lead ou sessão.
+- Gerar relatórios comerciais.
+- Permitir auditoria e suporte.
+- Cumprir obrigações contratuais e legais.
+
+Dados sensíveis que não forem necessários para o módulo não devem ser armazenados.
+
+# Estratégia para dados pessoais
+
+Recomendação técnica:
+
+- Usar hash para campos usados em matching.
+- Usar criptografia para campos exibíveis.
+- Restringir payload bruto a usuários administrativos autorizados.
+- Mascarar dados em dashboards gerais.
+- Registrar acesso a dados sensíveis.
+
+Campos com hash:
+
+- email\_hash
+- phone\_hash
+- document\_hash
+- ip\_hash
+- user\_agent\_hash
+
+Campos criptografados:
+
+- email\_encrypted
+- phone\_encrypted
+- document\_encrypted
+- name\_encrypted, se necessário
+
+# Exibição de dados pessoais
+
+Dashboards não precisam exibir dados pessoais completos.
+
+Recomendação:
+
+- Para gestor: exibir dados comerciais agregados.
+- Para analista de tráfego: não exibir dados pessoais completos.
+- Para financeiro: exibir dados necessários à conciliação, conforme permissão.
+- Para suporte/admin: permitir acesso controlado ao detalhe do pedido.
+
+# Controle de permissões
+
+Perfis sugeridos:
+
+- DirectScal Admin
+- DirectScal Consultant
+- Client Admin
+- Traffic Analyst
+- Finance
+- Viewer
+- Support
+
+Permissões críticas:
+
+- Ver payload bruto.
+- Ver dados pessoais completos.
+- Exportar dados.
+- Reprocessar webhook.
+- Alterar atribuição.
+- Alterar regras de atribuição.
+- Configurar integrações.
+- Ver logs técnicos.
+- Excluir ou anonimizar dados.
+
+# Auditoria de ações
+
+Ações sensíveis devem gerar audit log.
+
+Ações auditáveis:
+
+- Criação de integração.
+- Alteração de token ou segredo.
+- Ativação ou desativação de integração.
+- Visualização de payload bruto.
+- Exportação de dados.
+- Alteração manual de atribuição.
+- Reprocessamento de webhook.
+- Exclusão ou anonimização de comprador.
+- Alteração de permissão.
+
+Campos do audit log:
+
+- id
+- company\_id
+- user\_id
+- action
+- entity\_type
+- entity\_id
+- previous\_value
+- new\_value
+- ip\_hash
+- user\_agent\_hash
+- created\_at
+
+# Segurança de webhooks
+
+Endpoints públicos devem ser protegidos.
+
+Medidas recomendadas:
+
+- Token único por integração.
+- Assinatura HMAC quando a plataforma permitir.
+- Validação de timestamp para evitar replay attack, quando possível.
+- Rate limit por integration\_id e IP.
+- Limite de tamanho de payload.
+- Bloqueio de integrações inativas.
+- Logs de tentativas inválidas.
+
+# Segredo da integração
+
+O token secreto não deve ser armazenado em texto puro.
+
+Recomendação:
+
+- Armazenar hash do segredo.
+- Exibir o segredo apenas no momento de criação.
+- Permitir rotação de segredo.
+- Invalidar o segredo anterior quando o cliente rotacionar.
+
+# Retenção de dados
+
+Definir política por tipo de dado.
+
+Sugestão inicial:
+
+- Pedidos normalizados: enquanto o contrato estiver ativo e enquanto necessário para relatórios históricos.
+- Payload bruto: período menor e controlado, por exemplo 180 ou 365 dias, conforme política jurídica e necessidade de auditoria.
+- Logs técnicos: 90 a 180 dias para logs detalhados; agregados podem ser mantidos por mais tempo.
+- Dados pessoais: manter enquanto houver finalidade legítima, obrigação contratual ou necessidade operacional.
+
+Essa política deve ser validada juridicamente antes da implementação final.
+
+# Anonimização
+
+O sistema deve permitir anonimizar dados pessoais de um comprador sem destruir métricas comerciais agregadas.
+
+Ao anonimizar:
+
+- Remover ou sobrescrever campos criptografados.
+- Preservar valores comerciais do pedido.
+- Preservar status, canal, campanha e produto.
+- Preservar hash apenas se houver base legal e necessidade operacional; caso contrário, remover também.
+
+# Consentimento e tracking
+
+O tracking client deve ser compatível com política de privacidade e consentimento quando aplicável.
+
+Pontos a definir:
+
+- O script será carregado sempre ou apenas após consentimento?
+- Quais cookies serão usados?
+- Qual será a duração do cookie?
+- Como o usuário pode solicitar exclusão de dados?
+- Como a empresa cliente informa isso em sua política de privacidade?
+
+# Dados de mídia e campanhas
+
+Dados de campanhas, anúncios e custos não são necessariamente dados pessoais, mas são dados estratégicos da empresa cliente. Devem ser protegidos por controle de acesso.
+
+# Isolamento entre empresas
+
+O sistema deve garantir segregação por company\_id.
+
+Nenhum usuário de uma empresa pode acessar vendas, compradores, campanhas, logs ou integrações de outra empresa.
+
+Esse isolamento deve existir no backend e não apenas no frontend.
+
+# Logs técnicos
+
+Logs devem evitar armazenar dados pessoais em texto puro.
+
+Recomendação:
+
+- Evitar logar payload completo em sistemas externos de observabilidade.
+- Usar IDs internos e códigos de erro.
+- Armazenar payload bruto apenas no banco controlado.
+- Mascarar e-mails, telefones e documentos em logs de aplicação.
+
+# Exportação de dados
+
+Exportação deve exigir permissão específica.
+
+O sistema deve registrar:
+
+- Quem exportou.
+- Quando exportou.
+- Qual filtro usou.
+- Quantidade de registros.
+- Tipo de arquivo.
+
+# Ambientes
+
+Separar ambientes:
+
+- development
+- staging
+- production
+
+Nunca usar payloads reais com dados pessoais em ambiente local ou staging sem anonimização.
+
+# Backups
+
+Backups devem respeitar a política de segurança.
+
+Recomendações:
+
+- Criptografia em repouso.
+- Controle de acesso restrito.
+- Teste de restauração.
+- Retenção definida.
+- Procedimento para exclusão ou anonimização quando aplicável.
+
+# Riscos principais
+
+- Vazamento de payload bruto com dados pessoais.
+- Exportação indevida de base de compradores.
+- Acesso cruzado entre empresas.
+- Token de webhook exposto.
+- Script de tracking instalado em domínio não autorizado.
+- Logging excessivo de dados sensíveis.
+
+# Controles mínimos para MVP
+
+O MVP deve ter:
+
+- Autenticação de usuários.
+- Controle de permissão por empresa.
+- Token por integração.
+- Armazenamento seguro de segredo.
+- Hash de campos usados para matching.
+- Restrição de acesso a payload bruto.
+- Audit log para ações sensíveis.
+- Máscara de dados pessoais em telas gerais.
+- Rate limit nos endpoints públicos.
+
+# Nota jurídica
+
+Esta documentação orienta o desenho técnico e operacional, mas a política final de LGPD, base legal, retenção, termos de uso e política de privacidade devem ser validadas com assessoria jurídica.
+

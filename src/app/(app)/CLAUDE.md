@@ -4,6 +4,8 @@ Leia `src/app/CLAUDE.md` e `AGENTS.md`. O layout resolve sessão/empresa e comp�
 
 O layout renderiza `AppShell`, compartilhado com a demo. A sidebar escura usa o logo Symbach no topo e `NavUser` compacto no rodapé. A marca e o sino ocupam a linha de 80px no desktop. O controle de recolher fica na borda. O ícone de Configurações fica à direita do perfil no rodapé para o dono.
 
+Depois de autorizar a sessão e conferir o onboarding, o layout autenticado envolve AppShell em ProfileConfirmationProvider. A chave usa o mesmo profileScope pessoal dos formulários. A troca de conta ou papel descarta a confirmação anterior. O escopo não concede acesso e o layout não realiza uma segunda consulta de perfil.
+
 A Visão geral `/inicio` abre Operação e conserva rotinas e consultas aos ativos na segunda aba. O dono acessa Evolução empresarial em /evolucao. Os links antigos continuam disponíveis, incluindo `/omdx` para os resultados de Maturidade. A administração conserva o menu autorizado e as rotas próprias.
 
 A navegação principal de cliente e admin da empresa reúne Biblioteca, Playbooks e Nomenclaturas em Ativos de gestão. Para o dono, Coletas e Relatórios ficam em Configurações; a sidebar mantém essa navegação ao abrir seus destinos e detalhes. Admins da empresa conservam esses dois atalhos na navegação principal, conforme as permissões existentes. Resultados conserva a navegação principal. Quando há itens abaixo da área visível, um degradê no fim da lista indica que ela pode rolar acima do perfil. Voltar fica no início da navegação de Configurações. Esteiras abre /operacoes/esteiras para contas de cliente. Sessões definitivas usam /api/operations. A apresentação permanece isolada.

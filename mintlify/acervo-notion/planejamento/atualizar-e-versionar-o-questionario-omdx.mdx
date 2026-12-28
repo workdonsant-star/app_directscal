@@ -1,0 +1,207 @@
+---
+title: "Atualizar e versionar o questionário OMDx"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/79e026c1ddec826dbf61012f3b187b28)
+- Última edição informada na origem: 2026-11-09
+- Status na origem: Concluída
+- Categoria na origem: Produto e soluções
+- Prioridade na origem: Alta
+
+## Do que se trata
+
+Atualizar as perguntas do OMDx para cobrir as seis dimensões do método: direção; decisões e autonomia; cultura e confiança; execução; desempenho e recursos; capacidade de adaptação.
+
+## Resultado esperado
+
+Novas pesquisas usam o questionário aprovado por você. As antigas preservam perguntas e respostas originais. Resultados, relatórios e arquivos baixados mantêm a versão correta; comparações incompatíveis ficam bloqueadas, com explicação.
+
+## O que você precisa revisar
+
+- [ ] Ler as perguntas propostas e confirmar se são claras e cobrem o método.
+- [ ] Revisar a pontuação e aprovar quais comparações com pesquisas antigas fazem sentido.
+- [ ] Responder uma pesquisa nova, conferir seus resultados e abrir uma antiga para verificar a preservação do histórico.
+
+**Sua decisão:** aprovar as perguntas antes de ativá-las em novas pesquisas. A equipe prepara a proposta e o acesso de teste; você avalia conteúdo e experiência.
+
+**Situação:** em revisão da proposta e da implementação local. V1 preservada; v2 sem liberação. Aprovação metodológica, deploy e homologação autenticada pendentes. Ver entrega S2 ao final.
+
+Referência anterior — requisitos e histórico
+
+## Recorte de produção — 24/10/2026
+
+**C4 — Diagnóstico rastreável · ordem 1.** Alinha novas pesquisas ao método sem perder as anteriores.<br />Plano e regras de passagem: [Plano de produção e validação por ciclos](https://app.notion.com/p/17f026c1ddec82af9bd7818d875912eb).<br />Este é o recorte atual de execução. A ordem anterior no histórico é substituída pelos ciclos; requisitos não atendidos continuam explícitos e não são considerados concluídos.
+
+### O que Codex vai fazer
+
+- [ ] Preparar a lista de perguntas das seis dimensões do método e submetê-la à revisão de Don.
+- [ ] Adicionar na criação de pesquisa a identificação da versão do questionário e a ação Ver perguntas.
+- [ ] Implementar a nova versão no formulário público, resultados e exportações; preservar coletas antigas.
+- [ ] Mostrar Comparação indisponível quando instrumentos não forem compatíveis.
+
+### Como Don valida
+
+- [ ] Revisar as perguntas; criar e responder uma coleta nova e abrir uma antiga sem alteração do histórico.
+
+**Decisão necessária:** Don valida o conteúdo do instrumento antes da ativação para novas pesquisas.
+
+### Dependências e fechamento
+
+- [Base e privacidade](https://app.notion.com/p/ad5026c1ddec831493d701f66b759615)
+
+Aceite do ciclo: [Validar o caminho da evidência ao plano aprovado](https://app.notion.com/p/34b026c1ddec836a85e181ba6c78cb83). Codex prepara ambiente, testes e link. Don valida a experiência; não configura infraestrutura. Não encerrar só por build ou tela demonstrativa.
+
+### Situação desta reorganização
+
+Status anterior: A fazer. Status atual: A fazer. Sem prazo novo comprometido. Esta atualização organiza/reativa a fila e não comprova código novo, implantação ou teste realizado. Implementação, demonstração, aceite e produção serão registrados separadamente.
+
+### Evidência a preencher na execução
+
+- Link de teste e versão/ambiente: pendentes.
+- Testes de persistência, permissões, erro e interface: pendentes neste recorte.
+- Aceite de Don ou ajustes solicitados: pendentes.
+
+---
+
+**Tipo: Ajuste de feature. Ordem sugerida: 01 de 15.**
+
+Fazer a pesquisa medir as seis dimensões do novo método e conservar a integridade das coletas anteriores.
+
+## Origem e situação atual
+
+Referência: [Metdologia DirectScal V2](/acervo-notion/metodologia/metdologia-directscal-v2). Trechos do método: Fase I, 6.1; Fase III, 7.
+
+O contrato atual usa Cultura, Visão, Comunicação, Processos, Liderança e Performance, com o template omdx-v1. A nova organização inclui arquitetura decisória, segurança psicológica e capacidade adaptativa.
+
+A análise de origem considera código e documentação locais do app operacional em 24/10/2026. Demonstração, código local, banco, implantação e uso real são evidências distintas. Esta tarefa está planejada; sua criação não inicia implementação.
+
+## O que precisa ser feito
+
+- [ ] Preparar a matriz dimensão → finalidade → perguntas → público, cobrindo: direção; arquitetura decisória e autonomia; cultura, confiança e segurança psicológica; fluxos de valor e execução; governança de desempenho e recursos; capacidade adaptativa.
+- [ ] Revisar a redação das perguntas e os critérios de pontuação com o responsável metodológico. Não apresentar o instrumento próprio como validado psicometricamente.
+- [ ] Implementar nova versão imutável do instrumento. Preservar texto, dimensões, escala e respostas das coletas existentes; novas coletas escolhem a versão vigente.
+- [ ] Adequar criação, resposta pública, análise por dimensão, relatório, PDF/CSV e vínculos de rotina ao versionamento.
+- [ ] Definir comparabilidade explícita. Não juntar séries de instrumentos diferentes por simples troca de nomes ou IDs.
+
+## Sua revisão e suas decisões
+
+- [ ] Revisar perguntas propostas, linguagem e cobertura das seis dimensões antes da implantação.
+- [ ] Aprovar quais comparações históricas são aceitáveis e quais precisam ser interrompidas.
+
+A equipe técnica prepara proposta, exemplos e ambiente antes de pedir o aceite. Você revisa método, experiência e escopo; não precisa iniciar servidores nem definir algoritmos.
+
+## Critérios de aceite
+
+- [ ] Nova coleta apresenta o instrumento aprovado; coleta antiga continua reproduzindo seu instrumento original.
+- [ ] Responder, encerrar, analisar e exportar conserva a mesma versão e escala.
+- [ ] Comparação incompatível informa o motivo e não calcula evolução enganosa.
+- [ ] Formulário público verificado em 375px; regressões das coletas antigas preservadas.
+- [ ] Atualizar contratos, documentação local e registro no Notion conforme a mudança; verificar tipos, lint e testes relevantes.
+- [ ] Verificar alterações visuais em claro/escuro, com foco e teclado; em fluxo público, incluir mobile.
+- [ ] Registrar evidência e limitações por ambiente. Publicar somente dentro de uma entrega autorizada e revisável.
+
+## Dependências e reaproveitamento
+
+Pode começar sem depender das demais etapas novas.
+
+- Reaproveitar [Coleta íntegra](https://app.notion.com/p/64d026c1ddec828aa79181b7f1655d0a).
+
+A ordem orienta a entrega. Levantamento e desenho podem avançar antes das dependências; conclusão integrada depende dos vínculos e decisões indicados.
+
+## Limites do escopo
+
+Não apagar respostas antigas nem migrar notas para novas dimensões por equivalência presumida.
+
+Entrevistas, interpretação, negociação e decisão continuam humanas. Documentos externos podem ser vinculados com origem e acesso definidos. Sem prazo comprometido nesta criação; dimensionar depois do recorte aprovado.
+
+## Entrega S2 — 2026-10-26
+
+Implementação no app operacional, no worktree isolado 0b1a/app\_directscal. As alterações recentes do checkout principal foram conciliadas como base; o checkout principal não foi editado. Não houve deploy do app nem aceite de uso em produção.
+
+Verificação: 545 testes automatizados em 96 arquivos; tipos, lint e build aprovados; 10 cenários de navegador em claro/escuro, incluindo 375 px, e quatro rechecagens das capturas públicas. PostgreSQL local testado também após reabertura. Migrações aplicadas ao OMDx; teste transacional remoto com fixtures e ROLLBACK aprovado. Nenhuma mensagem externa foi enviada.
+
+Caderno de revisão entregue neste chat: docs/evidencias/s2-diagnostico-2026-10-26/index.html. Registro completo: docs/[s2-diagnostico-rastreavel.md](http://s2-diagnostico-rastreavel.md). As telas usam dados fictícios e APIs substituídas; persistência/permissões foram testadas separadamente. O caderno permite revisar conteúdo e interface; não representa acesso autenticado para homologação integral.
+
+### Proposta pronta para revisão metodológica
+
+Versão proposta-2026-10-26.1: seis dimensões, 24 perguntas, público Fundador/Liderança/Operação. A v1 continua vigente. A v2 não foi instalada nem liberada no banco conectado.
+
+Considere o funcionamento da empresa nos últimos 90 dias. Esta proposta mede percepção; não demonstra fatos nem causalidade. Se não houver informação suficiente, registre essa limitação na revisão do instrumento.
+
+Proposta: escala de concordância de 1 a 5, todas as perguntas no mesmo sentido, pesos iguais dentro de cada dimensão e média das seis dimensões. Sem equivalência automática com v1. Faixas atuais de leitura são apenas referências operacionais, sem validação psicométrica.
+
+**Decisão pendente:** A opção Não sei/não se aplica precisa de decisão metodológica antes da ativação; o formulário atual exige resposta a todos os itens. Não usar resposta neutra como ausência de informação.
+
+Escala proposta:
+
+1. Discordo totalmente
+2. Discordo
+3. Nem concordo nem discordo
+4. Concordo
+5. Concordo totalmente
+
+### Direção
+
+Finalidade: Compreensão dos objetivos e sua tradução em prioridades.
+
+- Sei quais resultados a empresa considera prioritários para os próximos meses.
+- Entendo como meu trabalho contribui para as prioridades da empresa.
+- Quando as prioridades mudam, recebo explicação suficiente para orientar meu trabalho.
+- As prioridades comunicadas são coerentes com as decisões que observo no dia a dia.
+
+### Decisões e autonomia
+
+Finalidade: Direitos de decisão, delegação e gargalos de autoridade.
+
+- Sei quais decisões posso tomar sem pedir aprovação.
+- Sei quem decide quando um assunto envolve mais de uma área.
+- As aprovações necessárias chegam a tempo de evitar atrasos no meu trabalho.
+- As decisões rotineiras podem avançar sem depender sempre da mesma pessoa.
+
+### Cultura, confiança e segurança psicológica
+
+Finalidade: Abertura para informar problemas, discordar e aprender.
+
+- Posso comunicar um erro no trabalho sem receio de humilhação.
+- Posso discordar de uma proposta de liderança de forma respeitosa.
+- Quando surge um problema, as pessoas compartilham as informações necessárias para resolvê-lo.
+- Os erros são discutidos para melhorar a forma de trabalhar.
+
+### Fluxos de valor e execução
+
+Finalidade: Clareza de processos, passagens entre áreas e condições de entrega.
+
+- Sei quais etapas e critérios seguir para concluir minhas principais entregas.
+- Recebo de outras áreas as informações necessárias para executar meu trabalho.
+- Quando há um impedimento, existe um caminho claro para encaminhá-lo.
+- As orientações essenciais do trabalho estão acessíveis sem depender da memória de uma pessoa.
+
+### Desempenho e recursos
+
+Finalidade: Acompanhamento de resultados e disponibilidade de recursos.
+
+- Os resultados esperados do meu trabalho têm critérios claros de acompanhamento.
+- Os indicadores usados pela equipe ajudam a decidir o que precisa mudar.
+- A equipe dispõe dos recursos necessários para as prioridades assumidas.
+- Quando a demanda supera a capacidade da equipe, as prioridades são revistas.
+
+### Capacidade de adaptação
+
+Finalidade: Aprendizagem, teste e absorção de mudanças.
+
+- A equipe revê sua forma de trabalhar quando as condições mudam.
+- As mudanças são explicadas antes de exigirem uma nova forma de trabalho.
+- Há espaço para testar melhorias e avaliar o que funcionou.
+- A equipe recebe o apoio necessário para incorporar uma mudança.
+
+### Implementado e limite da entrega
+
+Criação/configuração identifica versão e oferece Ver perguntas. Leitura, resposta pública, relatórios, PDF/CSV resolvem o template original. Banco bloqueia troca do instrumento, alteração das dimensões e inclusão de itens em versão bloqueada. Comparações incompatíveis não produzem evolução; novas dimensões não recebem equivalência nem afinidades da v1. Vínculos de rotina continuam presos à pergunta e coleta originais.
+
+A rota /admin/questionarios contém a proposta; /omdx/questionario consulta a versão vigente ou a da pesquisa autorizada. SQL candidato fica separado das migrations e não registra aprovação. Após sua revisão ainda faltam instalar a redação aprovada, registrar liberação, publicar código compatível e homologar uma coleta nova completa com sessão normal. A política de base/privacidade continua dependência: [Base e privacidade](https://app.notion.com/p/ad5026c1ddec831493d701f66b759615).
+
+**Revisão disponível:** clareza, cobertura, escala, pesos, ausência de informação e início de série independente. Não foi registrado aceite nem conclusão da tarefa.
+

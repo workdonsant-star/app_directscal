@@ -292,13 +292,20 @@ test("entrevistas fictícias da Memória preservam divergências e trechos após
   for (const [sector, transcript] of sources) {
     await page.goto(route);
     await button("Nova entrevista").click();
-    await field("Nome do processo").fill("Produção de " + sector);
-    await field("Setor").fill(sector);
+    const name = field("Nome do processo");
+    const area = field("Setor");
+    const title = "Produção de " + sector;
+    await expect(name).toBeFocused();
+    await name.fill(title);
+    await area.fill(sector);
     await page.getByRole("combobox", { name: "Origem da entrevista" }).click();
     await page.getByRole("option", { name: new RegExp("Entrevista de " + sector) }).click();
     await expect(page.getByRole("textbox", { name: "Transcrição da entrevista", exact: true })).toHaveValue(transcript);
     await expect(page.getByRole("textbox", { name: "Transcrição da entrevista", exact: true })).toHaveAttribute("readonly", "");
+    await expect(name).toHaveValue(title);
+    await expect(area).toHaveValue(sector);
     await button("Gerar diagnóstico").click();
+    await expect(page.getByRole("dialog", { name: "Nova entrevista" })).toBeHidden();
     await tab("Referência").click();
     if (sector === "Copy") {
       await expect(page.getByText(/Há relatos divergentes/)).toBeVisible();
@@ -310,6 +317,7 @@ test("entrevistas fictícias da Memória preservam divergências e trechos após
   await page.emulateMedia({ colorScheme: "dark" });
   await tab("Etapas").click();
   await button("Avaliar").last().click();
+  await expect(field("Etapa")).toBeFocused();
   await expect(field("Responsável")).toHaveValue("");
   await expect(field("Hoje (min)")).toHaveValue("");
   await expect(field("Devoluções por mês")).toHaveValue("4");
@@ -422,6 +430,31 @@ test("editorial da demo gera individualmente e em lote sem duplicar, rejeita e p
     await button("Atualizar intervenções").click();
     await expect(links).toHaveCount(2);
     await expect(links.first()).toHaveAttribute("href", first!);
+    const reviewForm = (surface: typeof page) => surface.locator("article").filter({ hasText: proposals[0] });
+    const current = reviewForm(page);
+    const previous = reviewForm(stale);
+    await previous.getByLabel("Revisão (min)").fill("3");
+    await previous.getByLabel("Correções").fill("0");
+    await current.getByLabel("Revisão (min)").fill("8");
+    await current.getByLabel("Correções").fill("1");
+    await current.getByRole("button", { name: "Registrar revisão" }).click();
+    await expect(current).toContainText("Revisão 8 min · Correções 1");
+    await previous.getByRole("button", { name: "Registrar revisão" }).click();
+    const conflict = stale.getByText(/Atualize as intervenções/);
+    await expect(conflict).toBeVisible({ timeout: 5000 });
+    await expect(previous.getByLabel("Revisão (min)")).toHaveValue("3");
+    await stale.emulateMedia({ colorScheme: "dark" });
+    await stale.screenshot({ path: info.outputPath("editorial-conflito.png"), animations: "disabled" });
+    stale.once("dialog", dialog => dialog.accept());
+    await previous.getByRole("button", { name: "Rejeitar rascunho" }).click();
+    await expect(previous.getByRole("button", { name: "Registrar revisão" })).toBeEnabled();
+    await expect(conflict).toBeVisible();
+    await stale.getByRole("button", { name: "Atualizar intervenções" }).click();
+    await expect(previous).toContainText("Revisão 8 min · Correções 1");
+    await expect(previous.getByLabel("Revisão (min)")).toHaveValue("8");
+    await expect(previous.getByLabel("Correções")).toHaveValue("1");
+    await expect(previous.getByRole("link", { name: "Abrir no editor" })).toHaveAttribute("href", first!);
+    await stale.screenshot({ path: info.outputPath("editorial-atualizado.png"), animations: "disabled" });
   } finally { await stale.close(); }
   await page.getByText("Comparar conteúdo original e atual").first().click();
   await expect(page.locator("details[open]")).toContainText("Registre a conferência antes do envio.");

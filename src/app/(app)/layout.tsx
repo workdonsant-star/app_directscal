@@ -3,9 +3,11 @@ import { redirect } from "next/navigation";
 
 import { AppSidebar } from "@/components/app-sidebar";
 import { AppShell } from "@/components/app-shell";
+import { ProfileConfirmationProvider } from "@/components/profile/profile-confirmation";
 import { SymbachLogo } from "@/components/symbach-logo";
 import { getCurrentAppAccessContext } from "@/lib/auth/authorization";
 import { getClientOnboardingForUser } from "@/lib/data/client-onboarding-data-source";
+import { profileScope } from "@/lib/data/profile-scope";
 import { isFeatureAcquisitionEnabled } from "@/lib/env";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -66,16 +68,19 @@ async function AuthenticatedAppLayout({
   }
 
   const sidebarUser = accessContext.session.user;
+  const scope = profileScope(sidebarUser);
 
   return (
-    <AppShell sidebar={(
-      <AppSidebar
-        acquisitionEnabled={isFeatureAcquisitionEnabled()}
-        enabledModuleIds={accessContext.enabledModuleIds}
-        user={sidebarUser}
-      />
-    )}>
-      {children}
-    </AppShell>
+    <ProfileConfirmationProvider key={scope} scope={scope} name={sidebarUser.name} avatarUrl={sidebarUser.avatarUrl ?? null}>
+      <AppShell sidebar={(
+        <AppSidebar
+          acquisitionEnabled={isFeatureAcquisitionEnabled()}
+          enabledModuleIds={accessContext.enabledModuleIds}
+          user={sidebarUser}
+        />
+      )}>
+        {children}
+      </AppShell>
+    </ProfileConfirmationProvider>
   );
 }

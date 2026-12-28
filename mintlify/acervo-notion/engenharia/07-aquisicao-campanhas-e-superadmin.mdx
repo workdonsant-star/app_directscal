@@ -1,0 +1,280 @@
+---
+title: "07 - Aquisição, campanhas e superadmin"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/3d8026c1ddec83da9b9b01b291805f27)
+- Última edição informada na origem: 2026-11-05
+
+## Visão geral
+
+Aquisição por campanha conecta links públicos `/a/[slug]` com criação de usuário, organização, membership e lead no Supabase. O superadmin administra campanhas, módulos, leads, empresas e acessos por módulo.
+
+## Entidades principais
+
+- `AdminModule`: módulo disponível na plataforma.
+- `AcquisitionCampaign`: campanha por módulo, origem e slug público.
+- `AcquisitionFormField`: campo configurável de formulário.
+- `Lead`: pessoa capturada e vinculada a campanha.
+- `LeadCompany`: visão derivada de empresas a partir de organizações e leads.
+- `ClientModuleAccess`: acesso por módulo e organização.
+
+Contratos: `src/lib/contracts/admin.ts`.
+
+## Campos core de aquisição
+
+Arquivo: `src/lib/data/admin-data-source.ts`.
+
+O conjunto base agora contém `nome`, `email`, `whatsapp`, `cargo`, `nicho_atuacao`, `instagram_empresa`, `website`, `cnpj`, `tamanho_empresa`, `faturamento_ultimo_trimestre` e `objetivo`. O campo manual `empresa` foi removido.
+
+Rótulos visíveis principais:
+
+- `cargo`: Posição na empresa, com opções Gerente, Diretor, Fundador, CO-Fundador, Sócio e Líder.
+- `cnpj`: CNPJ obrigatório, usado para consultar o cadastro da empresa.
+- `objetivo`: Fale um pouco sobre seus desafios.
+- `faturamento_ultimo_trimestre`: oito faixas entre Até R\$ 250 mil e Acima de R\$ 25 milhões.
+
+Esses campos permanecem como base do onboarding em todas as campanhas. A razão social e os demais dados de registro retornados pela API Minha Receita são armazenados em `acquisition_leads.field_values`; não há uma coluna dedicada para cada resposta. A migration remota `20260826124329_extend_acquisition_onboarding_fields` atualizou `omdx-site` e `omdx-outbound` e removeu `empresa` das duas campanhas.
+
+## Campanha pública
+
+`getAcquisitionCampaignBySlug(slug)` busca em `acquisition_campaigns.token` e carrega campos ordenados em `acquisition_campaign_fields`.
+
+Uma campanha só permite cadastro quando `status = ativo`.
+
+### Interface progressiva
+
+Componente: `src/components/admin/acquisition-progressive-form.tsx`.
+
+Os fluxos por e-mail e Google distribuem os campos de campanha em blocos com até três campos. Com 11 campos no fluxo por e-mail, a distribuição é 3 + 3 + 3 + 2; com 9 campos após Google, é 3 + 3 + 3. Senha e confirmação ficam juntas em um último bloco técnico com dois campos. O próximo bloco aparece automaticamente somente quando todos os campos obrigatórios do bloco atual ficam válidos. Portanto, escolher `cargo` não avança enquanto nicho e Instagram ainda estiverem pendentes. Ao concluir o bloco que contém `cnpj`, a interface chama `POST /api/acquisition/company-by-cnpj`, aguarda a consulta e só avança quando recebe uma razão social registrada. Durante a consulta, os controles ficam bloqueados e o rodapé informa `Consultando CNPJ`. A interface organiza todos os campos em uma única coluna, um abaixo do outro, mantém progresso explícito, preserva respostas ao voltar e oferece somente um botão `Voltar`; na primeira etapa, ele retorna à escolha do método de acesso. O formulário permanece com altura fixa e não cria scroll da página em desktop ou mobile. Quando um bloco excede a altura disponível, somente a área dos campos recebe rolagem, enquanto progresso e rodapé permanecem visíveis. O clique em `Voltar` tem prioridade sobre o blur automático para evitar avanço e retorno simultâneos.
+
+## Validação dos valores da campanha
+
+Função: `validateCampaignValues()`.
+
+Regras:
+
+- Todos os campos required precisam ter valor.
+- E-mail precisa parecer válido.
+- CNPJ precisa ter 14 dígitos e dígitos verificadores válidos.
+- A criação da conta consulta a API Minha Receita novamente no servidor; razão social enviada pelo navegador não é confiável.
+- A razão social registrada é obrigatória e vira o nome canônico da organização e do lead.
+- Nome da pessoa cai para fallback derivado do e-mail quando ausente.
+- Campos derivados: razão social, tamanho, e-mail, nome, objetivo, telefone e cargo.
+- Valores do formulário e dados cadastrais normalizados são guardados em `field_values`.
+
+## Cadastro por senha
+
+Endpoint: `POST /api/acquisition/register`.
+
+Data source: `registerAcquisitionPasswordUser()`.
+
+Fluxo:
+
+1. Valida input com slug/token, password e values.
+2. Busca campanha ativa.
+3. Consulta o CNPJ na API Minha Receita e combina os dados cadastrais normalizados aos valores.
+4. Valida os campos da campanha e usa `razao_social` como empresa canônica.
+5. Busca usuário Auth.js por e-mail normalizado.
+6. Se o usuário já tem membership ou lead `account_created`, retorna conflito.
+7. Cria ou atualiza usuário em `next_auth.users`.
+8. Cria ou encontra organização por domínio do e-mail ou nome da empresa.
+9. Cria membership `cliente` em `organization_members`.
+10. Grava hash scrypt em `app_private.user_password_credentials`.
+11. Upsert em `acquisition_leads` com `account_provider = password` e `status = account_created`.
+
+## Cadastro por Google
+
+O fluxo Google tem duas etapas.
+
+### 1. Criar intent OAuth
+
+Endpoint: `POST /api/acquisition/oauth-intents`.
+
+Data source: `createAcquisitionOauthIntent(slug)`.
+
+Efeitos:
+
+- Gera token bruto aleatório.
+- Salva hash SHA-256 do token em `app_private.acquisition_oauth_intents`.
+- Expira em 15 minutos.
+- Incrementa `visits` da campanha.
+- Grava cookie `directscal_acquisition_oauth_intent` com token bruto.
+- Limpa cookies Auth.js e sessão mockada.
+
+### 2. Completar lead após Google
+
+Endpoint: `POST /api/acquisition/google-complete`.
+
+Pré-condições:
+
+- Sessão Auth.js existe.
+- `session.acquisition === true`.
+- Cookie de intent existe e bate com a campanha.
+
+Data source: `completeAcquisitionGoogleLead()`.
+
+Efeitos:
+
+- Garante que o `userId` da sessão Auth.js pertence ao e-mail Google.
+- Usa e-mail e nome do Google como fonte canônica.
+- Consulta o CNPJ novamente no servidor e combina os dados cadastrais aos valores da campanha.
+- Completa os valores com `email` e `nome` do Google.
+- Cria ou encontra organização usando a razão social registrada.
+- Cria membership `cliente`.
+- Upsert em `acquisition_leads` com `account_provider = google` e `status = account_created`.
+- Consome intent OAuth com `used_at`.
+- Limpa cookies de campanha.
+
+## Consulta cadastral por CNPJ
+
+Endpoint: `POST /api/acquisition/company-by-cnpj`.
+
+Data source: `company-registry-data-source.ts`.
+
+Fluxo:
+
+1. Remove a máscara e valida os dígitos verificadores do CNPJ.
+2. Consulta `GET https://minhareceita.org/<cnpj>` no servidor, sem cache e com timeout de 8 segundos.
+3. Normaliza razão social, nome fantasia, situação cadastral, início de atividade, CNAE, natureza jurídica, porte e endereço.
+4. Retorna mensagens curtas para CNPJ inválido, não encontrado, timeout ou indisponibilidade.
+
+A API pública Minha Receita não oferece garantia de nível de serviço. Por isso, falhas de consulta interrompem o avanço e permitem nova tentativa, sem aceitar nome manual como fallback.
+
+## Organização criada pela aquisição
+
+`findOrCreateOrganization()` tenta:
+
+1. Buscar organização pelo domínio do e-mail.
+2. Buscar organização pelo nome da empresa.
+3. Criar nova organização com:
+   - `domain` do e-mail;
+   - `employee_count` derivado do tamanho da empresa;
+   - `name` da empresa;
+   - `operational_onboarding_required = true` quando a migration existe.
+
+Se a migration do onboarding ainda não existir, há fallback criando organização sem o campo.
+
+Domínios de e-mail pessoal (`gmail.com`, `hotmail.com`, `icloud.com`, `live.com`, `outlook.com`, `proton.me`, `protonmail.com`, `yahoo.com` e `yahoo.com.br`) não são usados para localizar ou criar organizações. Isso evita que clientes distintos sejam agrupados apenas por compartilharem um provedor público. Quando a organização já existe por domínio corporativo, o cadastro sincroniza o nome oficial retornado pelo CNPJ e a quantidade estimada de funcionários.
+
+## Dados da aquisição no Perfil
+
+A rota autenticada `/perfil` usa `src/lib/data/profile-data-source.ts` para montar os dados do usuário e da empresa. A leitura ocorre somente no servidor, com o cliente administrativo do Supabase, sempre filtrada pelo `user_id` autenticado.
+
+Ordem de resolução:
+
+1. Busca o lead mais recente do usuário com `status = account_created`.
+2. Carrega a organização vinculada pelo `organization_id` do lead ou pela membership ativa.
+3. Se necessário, busca o lead mais recente da organização.
+4. Usa o mock apenas quando o Supabase não está disponível ou a sessão é explicitamente mockada.
+
+O card do Perfil começa diretamente pelo bloco da foto e não repete os cabeçalhos `Informações de perfil` e `Dados pessoais` nem suas descrições. A seção Empresa mantém em estado desabilitado os dados oficiais ou protegidos: nome oficial (razão social), CNPJ, situação cadastral, início de atividade, porte cadastral, CNAE principal, natureza jurídica, endereço cadastral, cidade/UF e desafios. Esses campos usam o mesmo tratamento visual cinza do e-mail bloqueado. Nome social (nome fantasia), nicho de atuação, Instagram, website, tamanho da empresa e faturamento do último trimestre podem ser ajustados na área da empresa. Posição na empresa também é editável e aparece junto de nome e e-mail, preservando sua persistência no lead de aquisição. A quantidade de funcionários não é exibida no Perfil.
+
+`PATCH /api/profile` valida `UpdateProfileCommercialInput`, deriva o `userId` exclusivamente da sessão e atualiza o lead `account_created` mais recente desse usuário. A escrita combina somente `nome_fantasia`, `cargo`, `nicho_atuacao`, `instagram_empresa`, `website`, `tamanho_empresa` e `faturamento_ultimo_trimestre` em `field_values`, sincronizando também `role` e `company_size`. CNPJ, razão social, demais dados oficiais e `objetivo` são preservados. A leitura e a atualização usam service role somente no servidor e filtram por `user_id`.
+
+A origem principal dos dados cadastrais é `acquisition_leads.field_values`, preenchido pela consulta server-side à Minha Receita. Não foi criado backfill amplo nem uma coluna dedicada por campo; a página resolve os valores atuais diretamente do lead e usa organização e sessão apenas como fallback. O layout autenticado também usa esse perfil resolvido para exibir o nome fantasia abaixo do nome da pessoa na sidebar; quando `nome_fantasia` está ausente, usa a razão social ou o nome oficial disponível. Quando a Minha Receita retorna o nome fantasia integralmente em caixa alta, `formatCompanyDisplayName()` aplica capitalização natural somente na apresentação do Perfil e da sidebar; o valor persistido em `field_values` não é alterado.
+
+## Empresas no admin
+
+`buildAdminDataSnapshot()` deriva empresas a partir de:
+
+- organizações reais;
+- leads com `organization_id`;
+- leads sem organização agrupados por nome de empresa.
+
+A visão `LeadCompany` inclui:
+
+- nome;
+- tamanho;
+- employee count;
+- total de leads;
+- módulos relacionados;
+- fontes;
+- acesso por módulo;
+- primeiro e último lead.
+
+## Snapshot do superadmin
+
+Endpoint: `GET /api/admin/acquisition`.
+
+Data source: `getAdminAcquisitionSnapshot()`.
+
+Carrega:
+
+- campanhas;
+- organizações;
+- acessos por módulo;
+- leads;
+- empresas derivadas;
+- módulos com contadores.
+
+Somente `superadmin` acessa.
+
+## Salvar campanha
+
+Endpoint: `POST` ou `PUT /api/admin/campaigns`.
+
+Data source: `saveAcquisitionCampaignToSupabase()`.
+
+Efeito:
+
+- Valida campanha com Zod.
+- Normaliza `publicPath` para `/a/<slug>`.
+- Atualiza `updatedAt`.
+- Reordena campos.
+- Upsert em `acquisition_campaigns`.
+- Deleta campos antigos da campanha.
+- Insere os campos atuais.
+
+## Acesso por módulo
+
+Endpoint: `PATCH /api/admin/module-access`.
+
+Data source: `saveOrganizationModuleAccess()`.
+
+Efeito:
+
+- Valida organização.
+- Upsert em `organization_module_access`.
+- Retorna registro com `organizationId`, `moduleId`, `enabled`, `updatedAt`.
+
+`userCanAccessModule()` usa essa tabela. Se a tabela não existir, o fallback atual permite acesso, preservando compatibilidade antes da migration.
+
+## Erros e conflitos importantes
+
+- `AcquisitionAccountConflictError`: e-mail já tem acesso ativo.
+- `AcquisitionSessionMismatchError`: usuário Auth.js não corresponde ao e-mail esperado no fluxo Google.
+- Campanha pausada ou inexistente: `Campanha indisponível.`
+- Campo obrigatório ausente: `Preencha o campo <label>.`
+- E-mail inválido: `Informe um e-mail profissional válido.`
+- CNPJ inválido: `Informe um CNPJ válido.`
+- CNPJ não encontrado: `CNPJ não encontrado.`
+- Consulta indisponível: `Não foi possível consultar o CNPJ agora. Tente novamente.`
+- Razão social ausente após consulta: `A consulta do CNPJ retornou dados incompletos. Tente novamente.`
+
+## Arquivos de referência
+
+- `src/app/api/acquisition/register/route.ts`
+- `src/app/api/acquisition/company-by-cnpj/route.ts`
+- `src/app/api/acquisition/oauth-intents/route.ts`
+- `src/app/api/acquisition/google-complete/route.ts`
+- `src/app/api/admin/acquisition/route.ts`
+- `src/app/api/admin/campaigns/route.ts`
+- `src/app/api/admin/module-access/route.ts`
+- `src/lib/data/acquisition-data-source.ts`
+- `src/lib/data/company-registry-data-source.ts`
+- `src/lib/data/admin-data-source.ts`
+- `src/lib/contracts/admin.ts`
+- `src/components/admin/acquisition-progressive-form.tsx`
+- `supabase/migrations/20260517000400_acquisition_campaign_auth.sql`
+- `supabase/migrations/20260525000100_organization_module_access.sql`
+- `supabase/migrations/20260826115336_extend_acquisition_onboarding_fields.sql`
+
+## Campanhas em Production — 5 de novembro de 2026
+
+A navegação e a rota `/admin/campanhas` dependem de `FEATURE_ACQUISITION === "true"`. A variável já existia em Production e Preview como Secret, mas o menu não aparecia para o superadmin. O código no `main` e o deploy de Production usavam o commit `c83eb84`; `app.directscal.com` apontava para esse deploy. A variável antiga foi removida somente do alvo Production e recriada como Config com valor `true`; o alvo Preview permaneceu separado como Secret. Depois, o mesmo commit recebeu novo redeploy em Production: `dpl_HZtfYtqWbLaZypeoGM6NNpb3uKJ7`, estado READY. A inspeção do alias confirmou que `app.directscal.com` aponta para esse deployment e que o build contém `admin/campanhas`.
+
+A correção é de configuração, sem mudança de código. Um GET de leitura para `/a/codex-verificacao-inexistente` no novo deployment retornou 200 com a tela de link inválido; com a flag desligada, essa rota retorna 404 antes de consultar a campanha. Isso confirma a flag ativa no runtime. A interface autenticada de superadmin ainda precisa de conferência humana após recarregar a página; não foi acessada uma sessão real. A flag também governa os links públicos de aquisição e a exclusão administrativa de empresas.
+

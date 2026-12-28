@@ -1,0 +1,179 @@
+---
+title: "17 - Atualização 2026-06-21 - estado atual"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/4fc026c1ddec832b8f3d01e7b77103f1)
+- Última edição informada na origem: 2026-10-05
+
+> **Snapshot histórico de implementação.** Não usar como estado atual do sistema sem conferir `03 — Engenharia e Implementação`.
+
+Atualizado em 2026-06-21.
+
+## Objetivo
+
+Registrar o estado consolidado do app no repositório `/Users/donsantos/Documents/GitHub/app_claude_directscal` depois das mudanças acumuladas até esta data. Esta página funciona como changelog técnico de alto nível e ponte entre as páginas detalhadas do hub.
+
+## Escopo verificado
+
+Fontes usadas nesta atualização:
+
+- `AGENTS.md`.
+- `README.md`.
+- `package.json`.
+- `src/app/CLAUDE.md`.
+- `src/components/CLAUDE.md`.
+- `src/lib/CLAUDE.md`.
+- `src/app/(app)/ativos-de-gestao/CLAUDE.md`.
+- `src/app/(app)/gantt/CLAUDE.md`.
+- `src/components/gantt/CLAUDE.md`.
+- `src/components/sops/CLAUDE.md`.
+- `src/components/role-matrix/CLAUDE.md`.
+- Rotas em `src/app/**/page.tsx` e `src/app/**/route.ts`.
+- Status Git local e diff stat do workspace.
+
+## Estado geral do produto
+
+O app deixou de ser apenas o módulo Maturidade isolado e passou a ter uma estrutura de produto mais ampla:
+
+- Maturidade / OMDx continua sendo o módulo principal, com overview, diagnósticos, compartilhamento, respostas públicas, relatórios, insights e onboarding operacional.
+- Ativos de gestão foi formalizado como módulo próprio, com SOPs e Matriz de papéis como subitens ativos nesta fase.
+- Cronograma foi adicionado como superfície autenticada de acompanhamento operacional em `/gantt`.
+- Administração ganhou controle de módulos, campanhas, leads e empresas.
+- Aquisição pública por campanha continua como fluxo público em `/a/[slug]` e conclusão em `/a/[slug]/completar`.
+- Directscal IA está documentada como direção de produto para geração de ativos, mas ainda sem motor implementado no app.
+
+## Mudanças de arquitetura e navegação
+
+### Shell autenticado
+
+- `src/app/(app)/layout.tsx` valida sessão e monta o shell autenticado.
+- `src/components/app-sidebar.tsx` agora organiza a navegação por módulos e troca para navegação administrativa em `/admin/*`.
+- `src/components/nav-modules.tsx` suporta módulos expansíveis com itens internos.
+- A sidebar cliente mostra:
+  - setup: `Membros` e `Cronograma`;
+  - módulo `Maturidade`: Overview, Diagnósticos e dimensões de Insights;
+  - módulo `Ativos de gestão`: SOPs e Matriz de papéis;
+  - recursos: Documentação.
+- A sidebar admin mostra `Módulos`, `Campanhas`, `Leads` e `Empresas` quando aquisição está habilitada.
+
+### Controle de acesso por módulo
+
+- O acesso de módulos passa por `getEnabledModuleIdsForUser()` e `userCanAccessModule()` em `src/lib/auth/authorization.ts`.
+- O módulo de Ativos de gestão usa o id `module_management_assets`.
+- O superadmin gerencia acesso de módulo em `/admin/modulos` via `PATCH /api/admin/module-access`.
+- A migration `supabase/migrations/20260525000100_organization_module_access.sql` versiona a base para acesso por módulo.
+
+## Maturidade / OMDx
+
+### Overview e diagnósticos
+
+- `/omdx` é a visão executiva do módulo.
+- `/omdx/diagnosticos` é a área operacional para lista, filtros, criação e configuração via drawer.
+- `/omdx/[id]/compartilhar` centraliza links de coleta, mensagens sugeridas, contadores e encerramento da coleta.
+- `/omdx/[id]/relatorio` entrega PDF por padrão e CSV consolidado via `?formato=csv`.
+- `/omdx/[id]/action-points` entrega PDF de plano de ação RACI.
+
+### Resposta pública
+
+- `/r/[token]` renderiza o formulário público sem autenticação.
+- `/r/[token]/obrigado` confirma resposta ou navegador já marcado.
+- `POST /api/omdx/responses` valida token, status da coleta, completude, cookie e rate limit em memória antes de gravar.
+
+### Onboarding operacional
+
+- `/omdx/membros-da-operacao` é a superfície autenticada de Membros da Operação.
+- `/o/[token]` é o formulário público de cadastro de membro.
+- APIs novas:
+  - `GET/POST /api/omdx/operational-members`.
+  - `DELETE /api/omdx/operational-members/[id]`.
+- A migration `supabase/migrations/20260607000100_operational_onboarding.sql` sustenta o fluxo.
+- A ativação de diagnóstico passa por `assertOperationalOnboardingAllowsAssessment()` quando a organização exige onboarding.
+
+## Ativos de gestão
+
+### SOPs
+
+- `/ativos-de-gestao` redireciona para `/ativos-de-gestao/sops`.
+- `/ativos-de-gestao/sops` renderiza `SopsWorkspace`.
+- `src/lib/contracts/sops.ts` define o contrato do documento SOP.
+- `src/lib/data/sops-data-source.ts` entrega seed escopado por organização.
+- A edição ainda é local no browser; persistência real futura deve sanitizar HTML server-side.
+- `/sops` permanece como redirect legado para `/ativos-de-gestao/sops`.
+
+### Matriz de papéis
+
+- `/ativos-de-gestao/matriz-de-papeis` renderiza a primeira interface de matriz de papéis.
+- `src/components/role-matrix/role-matrix-workspace.tsx` concentra a superfície.
+- A fase atual é somente interface, com dados estáticos próximos do componente.
+- A linguagem deve permanecer operacional: papéis, responsabilidades, autonomia, critérios e alçada, sem enquadramento de RH.
+- A Matriz de papéis é tratada como ativo de gestão e possível alvo futuro da Directscal IA.
+
+## Cronograma / Gantt
+
+- `/gantt` é uma superfície autenticada fora dos módulos principais.
+- `src/components/gantt/gantt-workspace.tsx` monta a grade interativa.
+- `src/lib/contracts/gantt.ts` define `GanttTask`, status e payload do workspace.
+- `src/lib/data/action-plan-gantt.ts` transforma `DiagnosticActionPlan` em uma frente raiz `Action points`, com cada action point como subitem.
+- A rota usa `getLatestActionPlanGanttWorkspace()` quando houver diagnóstico consolidável e usa mock local apenas como fallback de interface.
+- Interações atuais são locais: escala de tempo, filtro por status, expansão, status, criação de subitem, exclusão, modal de detalhe e resize de barras. Nada persiste em API ou banco.
+
+## Administração e aquisição
+
+- `/admin/modulos` controla catálogo e acesso por módulo.
+- `/admin/campanhas` controla campanhas de aquisição.
+- `/admin/leads` e `/admin/leads/[id]` acompanham leads capturados.
+- `/admin/empresas` consolida empresas derivadas dos leads.
+- `GET /api/admin/acquisition` entrega snapshot administrativo.
+- `POST/PUT /api/admin/campaigns` salvam campanhas.
+- `PATCH /api/admin/module-access` altera acesso de módulos por organização.
+- Aquisição pública segue por `/a/[slug]`, `/a/[slug]/completar`, `POST /api/acquisition/oauth-intents`, `POST /api/acquisition/google-complete` e `POST /api/acquisition/register`.
+
+## Design, autenticação e assets
+
+- O app usa Next.js `16.2.6`, React `19.2.4`, Tailwind CSS `4`, shadcn/base-ui, Auth.js beta, Supabase, Zod, React PDF, ECharts e Motion.
+- `package.json` agora inclui `motion` como dependência de UI.
+- A experiência pública de autenticação foi refinada com novos assets em `public/` e componentes em `src/components/auth/`.
+- `src/app/globals.css` foi expandido com tokens e regras visuais do shell.
+- O controle de tema fica no menu do usuário.
+
+## Estado do workspace
+
+O workspace local está sujo e contém muitas alterações modificadas e arquivos novos. Isso foi tratado como estado real do trabalho em andamento para esta documentação.
+
+Resumo do diff rastreado no momento da revisão:
+
+- 81 arquivos modificados no Git.
+- Aproximadamente 2595 inserções e 643 remoções nos arquivos rastreados.
+- Muitos arquivos novos ainda não rastreados, incluindo `DESIGN.md`, assets públicos, rotas de Ativos de gestão, Gantt, operacional onboarding, contracts e data sources novos.
+
+## Pendências e riscos registrados
+
+- Existem marcadores de merge em documentação local:
+  - `src/app/CLAUDE.md`.
+  - `src/lib/data/CLAUDE.md`.
+  - `src/components/omdx/CLAUDE.md`.
+  - `src/app/(app)/omdx/CLAUDE.md`.
+  - `src/app/(app)/omdx/[id]/compartilhar/CLAUDE.md`.
+- A rota `/omdx/[id]/respostas` aparece em alguns docs locais como planejada ou conflitante, mas não existe na árvore atual. O CSV implementado hoje é consolidado e sai por `/omdx/[id]/relatorio?formato=csv`.
+- SOPs e Matriz de papéis ainda não têm backend real de persistência.
+- Cronograma ainda não persiste mudanças locais de tarefas/status/datas.
+- Directscal IA segue como especificação de produto, sem provider, API, banco ou jobs implementados.
+- Rate limit de respostas públicas ainda usa memória local, não storage compartilhado.
+
+## Páginas relacionadas
+
+- `14 - Funcionalidades, frontend e backend` contém o mapa por funcionalidade.
+- `15 - Fluxos do sistema` contém os fluxos numerados.
+- `16 - Directscal IA - motor de geração de ativos` contém a direção de produto para geração de ativos.
+- `11 - Ambientes, comandos e pendências` mantém riscos operacionais e validações.
+
+## Próximas atualizações recomendadas
+
+- Resolver os marcadores de merge nos `CLAUDE.md` locais e refletir a decisão final no Notion.
+- Adicionar Gantt e Matriz de papéis como seções próprias na página `14 - Funcionalidades, frontend e backend` quando a documentação longa for revisada.
+- Criar fluxos específicos para `Cronograma` e `Matriz de papéis` na página `15 - Fluxos do sistema`, se essas superfícies continuarem como produto ativo.
+- Documentar o contrato futuro de persistência para SOPs, Matriz de papéis e Cronograma antes de implementar backend real.
+

@@ -353,3 +353,5 @@ Em DemoContactPreview, a simulação da primeira ocorrência usa nextProjectCont
 Em DemoCheckout, mantenha os pedidos na ordem de confirmação e reverta pelo registro original, inclusive sem referência. A aba Performance de demo-meta usa keepMounted para conservar os saldos entre abas. O exercício não registra pagamentos nem acessa o checkout do cliente.
 
 Na Performance simulada, publique offerId, mantenha ofertas separadas e mostre a última atualização do grupo em Brasília. Em demo-dr-board, use adResultKey na renderização e na ordenação. Deixe ROI sem valor na ausência dos custos totais.
+
+Arquivos da demo usam o IndexedDB directscal-demo-files. Grave os bytes em ArrayBuffer antes de publicar os metadados, pois o WebKit pode recusar File em uma sessão privada. Abra a transação depois de obter os bytes e confirme apenas em oncomplete. Uma transação abortada deve rejeitar a operação. Preserve a leitura de File da versão anterior. Nome e tipo continuam nos metadados da demo.

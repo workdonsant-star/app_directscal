@@ -1,0 +1,189 @@
+---
+title: "13 - Contratos de negócio"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/941026c1ddec83698a6581ae0d71158f)
+- Última edição informada na origem: 2026-10-05
+
+Atualizado em 2026-06-20.
+
+## Visão geral
+
+Esta página lista os contratos de negócio expostos pelo app OMDx no estado atual do repositório. A fonte canônica é `src/lib/contracts/`, com reexport público em `src/lib/types.ts`.
+
+Os contratos são definidos com Zod para validação em runtime e inferência de tipos TypeScript. Modelos `Db*` representam formato de banco/Supabase em `snake_case`; DTOs e modelos usados pela UI ficam em `camelCase`.
+
+## Fontes verificadas
+
+- `src/lib/contracts/index.ts`: barrel público dos contratos.
+- `src/lib/types.ts`: reexport dos tipos públicos consumidos fora da pasta de contratos.
+- `src/lib/contracts/admin.ts`: superadmin, aquisição, campanhas, leads e empresas.
+- `src/lib/contracts/auth.ts`: sessão, usuário autenticado e inputs de autenticação.
+- `src/lib/contracts/omdx.ts`: OMDx core, respostas, relatórios, insights, planos de ação e inputs de escrita.
+- `src/lib/contracts/operational-onboarding.ts`: onboarding operacional e Membros da Operação.
+- `src/lib/contracts/profile.ts`: perfil de usuário e organização.
+- `src/lib/contracts/sops.ts`: SOPs operacionais.
+- `src/lib/contracts/mappers.ts`: conversão de modelos `Db*` para modelos de UI.
+
+## Convenções de contrato
+
+- `Db*`: formato persistido ou preparado para Supabase, com campos em `snake_case`.
+- Demais tipos: formato de domínio/UI, com campos em `camelCase`.
+- Datas de evento usam datetime ISO com offset, como `createdAt`, `updatedAt`, `activatedAt` e `closedAt`.
+- Datas de prazo usam date ISO `YYYY-MM-DD`, como `deadline`.
+- IDs permanecem como `string` no contrato TypeScript; no OMDx core, os valores já podem vir como UUIDs do Supabase.
+- Conversões de `Db*` para UI devem passar por `src/lib/contracts/mappers.ts`.
+
+## Admin e aquisição
+
+Fonte: `src/lib/contracts/admin.ts`.
+
+- `AdminModuleStatus`: status de módulo administrativo, `ativo` ou `inativo`.
+- `AdminModule`: módulo disponível no superadmin, com slug, nome, descrição, rota de produto e contadores de campanhas, leads e empresas.
+- `ClientModuleAccess`: acesso de uma organização cliente a um módulo.
+- `AdminModuleAccessInput`: payload para habilitar ou desabilitar acesso de organização a módulo.
+- `AcquisitionCampaignStatus`: status de campanha, `ativo` ou `pausado`.
+- `AcquisitionCampaign`: campanha pública de aquisição associada a um módulo, com slug, origem, rota pública, visitas e campos do formulário.
+- `AcquisitionAccountProvider`: provedor usado para criação de conta, `google` ou `password`.
+- `AcquisitionFormFieldType`: tipo de campo configurável, como `text`, `email`, `phone`, `number`, `select` ou `textarea`.
+- `AcquisitionFormField`: campo de formulário de campanha, com label, tipo, obrigatoriedade, placeholder, opções e ordem.
+- `AcquisitionLeadStatus`: status do lead, `lead`, `pending_company` ou `account_created`.
+- `Lead`: lead capturado por campanha, com dados de contato, empresa, origem, valores de campos dinâmicos e vínculo opcional com usuário/organização.
+- `LeadCompany`: empresa consolidada a partir de leads, com módulos, fontes, volume de leads e acesso por módulo.
+- `AcquisitionSubmissionInput`: payload público de submissão de formulário por slug e valores dinâmicos.
+
+## Autenticação
+
+Fonte: `src/lib/contracts/auth.ts`.
+
+- `AuthRole`: papel do usuário, `superadmin`, `admin` ou `cliente`.
+- `AuthUser`: usuário autenticado exposto na sessão, com id, nome, e-mail, empresa e papel.
+- `AuthSession`: sessão da aplicação, com token, usuário, datas de criação/expiração, flag opcional de aquisição e token Supabase opcional.
+- `SignInInput`: payload de login por e-mail/senha no fallback de desenvolvimento.
+- `SignUpInput`: payload de cadastro mockado quando o fallback de desenvolvimento está habilitado.
+- `ResetPasswordInput`: payload de recuperação de senha mockada.
+
+## OMDx core
+
+Fonte: `src/lib/contracts/omdx.ts`.
+
+- `Id`: string não vazia usada como identificador base.
+- `DiagnosticStatus`: status do diagnóstico, `rascunho`, `ativo` ou `encerrado`.
+- `RespondentGroup`: grupo respondente, `fundador`, `lideranca` ou `operacao`.
+- `DimensionId`: dimensão OMDx, `cultura`, `visao`, `comunicacao`, `processos`, `lideranca` ou `performance`.
+- `DiagnosticTemplateId`: template de diagnóstico, hoje `omdx-v1`.
+- `Classification`: classificação executiva, `Crítico`, `Inconsistente`, `Atenção` ou `Consistente`.
+- `ResponsesByGroup`: contagem total e por grupo respondente.
+- `DbOrganization`: organização em formato de banco.
+- `Organization`: organização no formato de domínio/UI.
+- `RespondentGroupMeta`: metadados de grupo respondente usados na interface e no fluxo público.
+- `Dimension`: definição de dimensão OMDx, com número, nome, pergunta-guia e descrição.
+- `LikertScalePoint`: ponto da escala Likert de 1 a 5.
+- `DiagnosticTemplate`: template do diagnóstico, com dimensões e escala.
+- `DbDiagnostic`: diagnóstico em formato de banco.
+- `Diagnostic`: diagnóstico em formato de domínio/UI.
+- `DiagnosticListItem`: alias atual de `Diagnostic` para listagem.
+- `DiagnosticDetail`: alias atual de `Diagnostic` para detalhe.
+- `DiagnosticShareLink`: link público de compartilhamento por grupo respondente.
+- `DiagnosticShareWorkspace`: workspace de compartilhamento, com diagnóstico, links e contagem de respostas.
+- `DiagnosticResponseQuestion`: pergunta pública vinculada a uma dimensão.
+- `DiagnosticResponseDimension`: dimensão com perguntas para o fluxo de resposta.
+- `DiagnosticResponseWorkspace`: payload público do respondente, com token, diagnóstico, grupo, template e dimensões.
+- `DbRespondent`: respondente em formato de banco.
+- `Respondent`: respondente em formato de domínio/UI.
+- `LikertAnswer`: resposta Likert por pergunta.
+- `ResponseSession`: sessão de resposta pública, iniciada ou concluída.
+- `DashboardSummary`: resumo executivo do dashboard OMDx.
+
+## Insights, relatórios e plano de ação
+
+Fonte: `src/lib/contracts/omdx.ts`.
+
+- `DimensionInsightRecord`: scores consolidados e scores por camada para insights de dimensão.
+- `DimensionInsightTrendPoint`: ponto de tendência por diagnóstico em uma dimensão.
+- `DimensionInsightSummary`: resumo analítico de dimensão com score médio, variação, scores por camada e tendência.
+- `DimensionQuestionResult`: resultado de pergunta em uma dimensão, com score, gap, respostas, classificação e prioridade.
+- `DiagnosticReportMisalignment`: desalinhamento entre grupos respondentes.
+- `DiagnosticReportQuestion`: pergunta dentro do relatório consolidado.
+- `DiagnosticReportDimension`: dimensão consolidada no relatório, com score, classificação, variância, desalinhamento e perguntas.
+- `DiagnosticReportDimensionSummary`: resumo curto de dimensão para destaques executivos.
+- `DiagnosticReportTopMisalignment`: maior desalinhamento identificado, com dimensão e grupos extremos.
+- `DiagnosticReport`: relatório consolidado do diagnóstico.
+- `DiagnosticActionPointPriority`: prioridade do ponto de ação, `Alta`, `Média` ou `Baixa`.
+- `DiagnosticActionPointOwner`: responsável principal, `Fundador` ou `Liderança`.
+- `DiagnosticActionPlanDimension`: dimensão usada na montagem do plano de ação.
+- `DiagnosticActionPoint`: ponto de ação recomendado, com problema, ação, responsável, envolvidos, prazo sugerido, impacto, indicador e prioridade.
+- `DiagnosticActionPlan`: plano de ação consolidado do diagnóstico.
+
+## Inputs de escrita do OMDx
+
+Fonte: `src/lib/contracts/omdx.ts`.
+
+- `CreateDiagnosticInput`: payload de criação de diagnóstico em rascunho.
+- `UpdateDiagnosticDraftInput`: payload de atualização de diagnóstico em rascunho.
+- `ActivateDiagnosticInput`: payload de ativação do diagnóstico.
+- `CloseDiagnosticInput`: payload de encerramento do diagnóstico.
+- `DeleteDiagnosticInput`: payload de exclusão do diagnóstico.
+- `SubmitLikertResponseInput`: payload estrito de submissão pública de respostas Likert.
+
+## Onboarding operacional
+
+Fonte: `src/lib/contracts/operational-onboarding.ts`.
+
+- `OperationalMemberStatus`: status do Membro da Operação, `aprovado`, `pendente_aprovacao` ou `rejeitado`.
+- `OperationalMember`: membro operacional registrado para a organização.
+- `OperationalOnboardingWorkspace`: workspace interno do onboarding operacional, com organização, domínio autorizado, link público, estado de conclusão e membros.
+- `OperationalMemberRegistrationWorkspace`: payload público da tela de registro de Membro da Operação.
+- `OperationalMemberRegistrationInput`: payload público estrito para registro de Membro da Operação.
+
+## Perfil
+
+Fonte: `src/lib/contracts/profile.ts`.
+
+- `DbUserProfile`: perfil de usuário em formato de banco.
+- `UserProfile`: perfil de usuário em formato de domínio/UI.
+- `ProfileSettingsData`: alias atual de `UserProfile` para tela de configurações.
+- `UpdateProfileInput`: payload de atualização de nome/avatar do usuário.
+- `ChangePasswordInput`: payload de troca de senha mockada/local.
+- `UpdateOrganizationInput`: payload de atualização da organização, hoje focado em quantidade de colaboradores.
+
+## SOPs
+
+Fonte: `src/lib/contracts/sops.ts`.
+
+- `SopStatus`: status do SOP, `rascunho`, `publicado` ou `arquivado`.
+- `SopDocument`: documento SOP operacional, com organização, título, área, responsável, status, atualização e HTML de conteúdo.
+- `UpdateSopInput`: payload de edição de SOP.
+
+## Mappers
+
+Fonte: `src/lib/contracts/mappers.ts`.
+
+`mappers.ts` não define contrato de negócio novo. Ele centraliza conversões de persistência para domínio/UI:
+
+- `mapDbOrganizationToOrganization`: converte `DbOrganization` para `Organization`.
+- `mapDbDiagnosticToDiagnostic`: converte `DbDiagnostic` e `Organization` para `Diagnostic`.
+- `mapDbUserProfileToUserProfile`: converte `DbUserProfile` e `Organization` para `UserProfile`.
+
+## Schemas auxiliares
+
+Alguns schemas sustentam os contratos, mas não aparecem como tipos públicos em `src/lib/types.ts`:
+
+- `idSchema`.
+- `isoDateSchema`.
+- `isoDateTimeSchema`.
+- `scoresByGroupSchema`.
+- `nullableScoresByGroupSchema`.
+- `dimensionScoresSchema`.
+- `dimensionLayerScoresSchema`.
+
+## Observações de manutenção
+
+- Componentes e páginas devem preferir tipos e funções de `src/lib/data/`, não importar schemas diretamente sem necessidade de validação local.
+- Novos contratos de banco devem seguir o padrão `Db*` em `snake_case` e ter mapper centralizado quando expostos para UI.
+- Mudanças em score, classificação, relatório ou plano de ação devem ser refletidas em contratos, data source e mappers quando o shape público mudar.
+- `DiagnosticListItem`, `DiagnosticDetail` e `ProfileSettingsData` são aliases no estado atual; se ganharem shape próprio, a mudança deve ser feita nos schemas, não apenas nos componentes.
+

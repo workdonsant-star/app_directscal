@@ -246,6 +246,8 @@ Meta na demo também verifica a conta compartilhada única pelo teclado e a remo
 
 Use npm run test:sprint -- --pipelines --grep="Iniciativas|Projetos compartilhados" para testar cadastro local, importação, tarefas próprias e vínculos com duas sessões. Inclua a migração de projetos depois das esteiras e mantenha a RPC na lista permitida do simulador.
 
+Ao criar o projeto compartilhado, descarte a primeira resposta depois da gravação. Confira o rascunho, o mesmo requestId na repetição e o mesmo projeto nas duas respostas. Segure a navegação para verificar o fechamento do formulário e a presença de uma única linha nos dois temas.
+
 No teste Meta na demo, simule falha da primeira combinação, revise a única restante e simule resposta incerta. Confira quatro identificadores distintos e uma única falha de criação.
 
 Meta na demo enfileira duas confirmações sob o mesmo Web Lock em abas separadas. Verifique uma ativação no histórico, conciliação da pausa incerta e da mudança externa simulada e preservação das métricas.
@@ -287,6 +289,8 @@ Visão geral acompanha a filtragem por etapa, remoção por teclado, capacidade 
 O cenário “acesso por esteira” verifica na mesma sessão Admin o download do Playbook publicado antes e depois da remoção, nega a edição e confere a separação entre empresas. O documento de exemplo começa como SOP quando o cenário roda sozinho. O dono pode convertê-lo para Playbook na base descartável.
 
 Em --account, valide a escrita de perfil e cadastro com sessões independentes. Retarde a atualização do servidor para observar o nome e a foto após o PUT. Compare os controles e o botão de salvar com a demo. A publicação do relatório usa o endpoint administrativo. O teste confere seis campos no editor e na demo, grava uma revisão pelo formulário e reabre as duas sessões para distinguir rascunho e publicação.
+
+Perfil preserva e Perfil global persiste retêm a leitura RSC após o PUT. Confirme que a leitura está retida, verifique nome e foto no botão do menu e libere a resposta em finally. O seletor da foto usa o main acessível para evitar o formulário oculto durante a montagem. Em falha 500 ou confirmação inválida com status 200, preserve o rascunho e o nome anterior no menu.
 
 A entrada compara título, Google, campos, ação principal e link de recuperação em 375 e 1440, nos dois temas. Verifique a exibição de senha pelo teclado sem enviar credenciais e sem iniciar OAuth.
 
@@ -366,9 +370,11 @@ Use `npm run test:sprint -- --pipelines --grep="Inscrição fictícia no Beta"` 
 
 method-catalog.spec.ts percorre o painel e a apresentação. Na demo confira duas abas, reinício, bloqueio da URL após voltar ao cliente e ausência de requisições administrativas. No painel verifique a recusa da página e das operações GET e POST para a conta cliente.
 
-Em process-workspace.spec.ts, compare as transcrições da Memória e de Processos na demo. Verifique divergência, ausência de tempo, autoria declarada, revisão, reordenação, recarga, referência incompleta e ausência de chamadas HTTP à API.
+Em process-workspace.spec.ts, compare as transcrições da Memória e de Processos na demo. Aguarde o foco inicial do diálogo, confira nome e setor após selecionar a origem e exija que a entrevista feche ao enviar. Verifique divergência, ausência de tempo, autoria declarada, revisão, reordenação, recarga, referência incompleta e ausência de chamadas HTTP à API.
 
 O cenário editorial da demo em process-workspace.spec.ts abre a central antes de Modelos internos. Preserve o lote em outra aba, a consulta negativa, a leitura após recarga e a abertura direta do ID rejeitado.
+
+Em duas abas da demo, registre 8 minutos e uma correção, tente gravar 3 e zero e rejeitar pela aba antiga. Confira o conflito e os campos antes e depois de Atualizar intervenções. Preserve o link do rascunho até a rejeição pela aba atual.
 
 Em demo-evolution.spec.ts, mantenha a verificação da agenda de Resumos em meses de durações distintas. O instante fixo cai em dias diferentes em Brasília e UTC. Confira a resposta de recorrência com duas, uma e nenhuma fonte.
 
@@ -415,3 +421,9 @@ Para validar uma distribuição limpa já compilada defina SYMBACH_DEMO_DIR e ex
 `--review --headless` verifica acesso à VSL 1 no Kanban para a dona e o membro, 403 na outra empresa e quadro separado, depois encerra. Em modo interativo, feche as três páginas iniciais para descartar as mudanças. Aceita --access-fallback e --built com os pré-requisitos normais de cada modo. O adaptador cobre as operações do ensaio, sem simular o conjunto completo de serviços do painel.
 
 Na regressão nativa `--agents`, `sprint-fetch.cjs` encaminha as chamadas de token, conta, agenda e conferências para o provedor fictício do teste. Em `work-pipelines.spec.ts`, aguarde o foco inicial do diálogo antes de editar. Confira a navegação com Tab e o estado da chave depois de Espaço e após recarregar.
+
+Em --account, valide o formato do recorte conforme a capacidade do canvas e compare o avatar reaberto com o gravado. Recorte grande em PNG força a ausência do codificador WebP na aba da demo e exige redução, transparência e persistência. O PDF de teste usa Chromium somente para gerar a amostra quando o navegador do ensaio for outro. Verifique os bytes no download e a retirada em ambos os painéis. Em Especialistas, dê foco ao campo antes de simular consultas simultâneas. Confira o bloqueio após 403 antes e depois de liberar a leitura antiga.
+
+## Levas e Ads prontos na distribuição
+
+`demo-creative-review.spec.ts` usa uma demo limpa por cenário. Ative o modo individual pela interface antes de concluir duas peças e repetir o lote. Confira os pares por `editingSourceId`, a sequência na mesma oferta após recarregar e o reinício em outra oferta. No segundo cenário, mantenha o bloqueio das integrações Meta. Compare o estado das origens e das edições vizinhas após devolver a segunda para Vídeo. A seleção da terceira usa a área externa do checkbox. Verifique histórico, link fictício, comentário e status depois de concluir e restaurar. Para testar o painel separadamente, siga a seção Levas e revisão de criativos em `mintlify/producao-symbach.mdx`.

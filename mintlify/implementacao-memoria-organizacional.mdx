@@ -94,6 +94,8 @@ Erros retornam JSON como `{"error":"Gravação incompleta."}`.
 | 503 | Chave ausente |
 | 504 | Tempo limite de 120 segundos |
 
+Em 28/12/2026, os 16 casos de `tests/unit/transcription-route.test.ts` executaram o handler em Node com bytes sintéticos e transporte simulado. Conferiram as recusas antes do envio, a chamada única em WebM e MP4, a resposta sem cache, a filtragem de dados extras, o cancelamento e a ausência de repetição automática em caso de falha. O teste verifica o tipo declarado e o tamanho. Decodificação, duração, cota contratada, retenção no provedor e leitura em outra sessão permanecem fora dessa prova.
+
 MeetingRecorder encerra o microfone ao parar, descartar ou desmontar. O resultado local recebe UUID, data local, duração arredondada para cima em minutos e participantes vazios. O campo excerpt guarda o texto integral sem decisão. Falhas mantêm a prévia para nova tentativa. O teste Playwright usa áudio sintético e interceptação de rede.
 
 Em modo online, getDisplayMedia exige uma aba com áudio. Web Audio combina a faixa remota e o microfone antes do MediaRecorder. Vídeo fica desativado e fora do arquivo. O fim de uma fonte interrompe a gravação para revisão. Presencial usa apenas getUserMedia. A API de transcrição permanece igual.

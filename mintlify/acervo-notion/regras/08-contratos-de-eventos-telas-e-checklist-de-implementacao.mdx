@@ -1,0 +1,413 @@
+---
+title: "08 — Contratos de Eventos, Telas e Checklist de Implementação"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/38c026c1ddec81198d5fc0d0bd782d2b)
+- Última edição informada na origem: 2026-06-27
+
+# Objetivo
+
+Esta página funciona como ponte entre documentação e desenvolvimento. Ela define contratos conceituais de eventos, telas necessárias, checklist de implementação e pontos que precisam ser validados com payloads reais antes do desenvolvimento final.
+
+# Contrato conceitual de webhook customizado
+
+O webhook customizado DirectScal deve servir como padrão interno para eventos externos.
+
+Estrutura conceitual:
+
+- event\_id
+- event\_type
+- event\_timestamp
+- platform
+- order
+- buyer
+- items
+- payment
+- tracking
+- metadata
+
+# Tipos de evento internos
+
+Eventos comerciais:
+
+- order\_created
+- payment\_pending
+- payment\_approved
+- payment\_refused
+- order\_canceled
+- order\_refunded
+- order\_partially\_refunded
+- chargeback\_created
+- subscription\_created
+- subscription\_renewed
+- subscription\_canceled
+- checkout\_started
+- cart\_abandoned
+
+Eventos de tracking:
+
+- page\_view
+- landing
+- lead\_captured
+- checkout\_started
+- whatsapp\_clicked
+- custom\_event
+
+Eventos técnicos:
+
+- webhook\_received
+- webhook\_processed
+- webhook\_failed
+- attribution\_created
+- attribution\_failed
+- integration\_error
+
+# Payload interno normalizado de pedido
+
+Campos recomendados:
+
+- external\_order\_id
+- external\_transaction\_id
+- event\_type
+- event\_timestamp
+- status
+- currency
+- gross\_amount
+- discount\_amount
+- shipping\_amount
+- fee\_amount
+- net\_amount
+- payment\_method
+- installments
+- [buyer.name](http://buyer.name)
+- [buyer.email](http://buyer.email)
+- [buyer.phone](http://buyer.phone)
+- buyer.document
+- items\[\].external\_product\_id
+- items\[\].name
+- items\[\].sku
+- items\[\].quantity
+- items\[\].unit\_amount
+- tracking.utm\_source
+- tracking.utm\_medium
+- tracking.utm\_campaign
+- tracking.utm\_content
+- tracking.utm\_term
+- tracking.gclid
+- tracking.fbclid
+- tracking.ttclid
+- tracking.msclkid
+- tracking.ds\_anonymous\_id
+- tracking.ds\_session\_id
+- tracking.landing\_url
+- tracking.referrer\_url
+
+# Payload interno de tracking
+
+Campos recomendados:
+
+- event\_type
+- script\_key
+- company\_id
+- store\_id
+- anonymous\_id
+- session\_id
+- lead\_id
+- url
+- referrer\_url
+- utm\_source
+- utm\_medium
+- utm\_campaign
+- utm\_content
+- utm\_term
+- gclid
+- fbclid
+- ttclid
+- msclkid
+- user\_agent
+- device\_type
+- occurred\_at
+
+# Telas do módulo
+
+## Tela: Visão Geral
+
+Objetivo:
+
+Mostrar saúde comercial e rastreabilidade.
+
+Componentes:
+
+- Receita aprovada.
+- Vendas aprovadas.
+- Ticket médio.
+- Vendas sem atribuição.
+- Taxa de atribuição.
+- Receita por canal.
+- Vendas por status.
+- Performance por campanha.
+- Alertas de integração.
+
+Filtros:
+
+- Período.
+- Empresa.
+- Loja.
+- Plataforma.
+- Canal.
+- Produto.
+- Status.
+
+## Tela: Vendas
+
+Objetivo:
+
+Listar pedidos normalizados.
+
+Colunas:
+
+- Data.
+- Plataforma.
+- Pedido externo.
+- Comprador mascarado.
+- Produto.
+- Valor.
+- Status.
+- Canal atribuído.
+- Campanha atribuída.
+- Confiança da atribuição.
+
+Ações:
+
+- Ver detalhe.
+- Ver evento bruto, se permitido.
+- Reprocessar eventos.
+- Ajustar atribuição, se permitido.
+
+## Tela: Detalhe da Venda
+
+Objetivo:
+
+Explicar a venda e sua atribuição.
+
+Blocos:
+
+- Dados do pedido.
+- Dados do comprador, conforme permissão.
+- Itens.
+- Status e histórico.
+- Payloads relacionados.
+- Atribuição atual.
+- Evidência da atribuição.
+- Logs.
+- Ajustes manuais.
+
+## Tela: Vendas sem Atribuição
+
+Objetivo:
+
+Mostrar perdas de rastreabilidade.
+
+Colunas:
+
+- Data.
+- Plataforma.
+- Pedido.
+- Produto.
+- Valor.
+- Motivo provável.
+- Campos ausentes.
+- Ação recomendada.
+
+Motivos possíveis:
+
+- Sem UTM.
+- Sem click ID.
+- Sem lead associado.
+- Sem metadata no checkout.
+- Cookie expirado.
+- Plataforma não preservou parâmetros.
+
+## Tela: Integrações
+
+Objetivo:
+
+Configurar e monitorar integrações.
+
+Componentes:
+
+- Lista de integrações.
+- Status.
+- Último evento.
+- Último sucesso.
+- Último erro.
+- Taxa de sucesso.
+- Botão para copiar webhook URL.
+- Botão para rotacionar segredo.
+- Botão para enviar evento de teste.
+
+## Tela: Logs de Webhook
+
+Objetivo:
+
+Apoiar suporte técnico.
+
+Colunas:
+
+- Data de recebimento.
+- Plataforma.
+- Evento externo.
+- Status de processamento.
+- Pedido externo.
+- Código de erro.
+- Tentativas.
+
+Ações:
+
+- Ver payload.
+- Ver headers.
+- Reprocessar.
+- Marcar como ignorado.
+
+## Tela: Regras de Atribuição
+
+Objetivo:
+
+Permitir configuração controlada.
+
+Campos:
+
+- Modelo padrão.
+- Janela por canal.
+- Prioridade entre click ID, UTM, sessão e lead.
+- Regra para tráfego direto.
+- Permitir ou não ajuste manual.
+
+# Checklist técnico do MVP
+
+Banco de dados:
+
+- Criar tabelas de company, store, platform, integration.
+- Criar webhook\_events.
+- Criar orders, buyers, products, order\_items.
+- Criar visitors, sessions, clicks, leads.
+- Criar attributions e attribution\_audit\_logs.
+- Criar integration\_logs e audit\_logs.
+
+Backend:
+
+- Endpoint público de webhook.
+- Validação de integração.
+- Persistência de payload bruto.
+- Enfileiramento de evento.
+- Worker de processamento.
+- Adapter inicial.
+- Serviço de pedido idempotente.
+- Serviço de atribuição.
+- Endpoints administrativos.
+
+Frontend:
+
+- Tela de integrações.
+- Tela de vendas.
+- Detalhe da venda.
+- Logs de webhook.
+- Dashboard básico.
+- Vendas sem atribuição.
+
+Tracking:
+
+- Script para captura de UTMs.
+- Cookie/local storage.
+- Endpoint de tracking events.
+- Associação de lead.
+- Persistência de click e session.
+
+Segurança:
+
+- Token por integração.
+- Rate limit.
+- Controle de permissão.
+- Mascaramento de dados.
+- Audit log.
+- Restrição de payload bruto.
+
+Qualidade:
+
+- Teste de payload válido.
+- Teste de payload inválido.
+- Teste de webhook duplicado.
+- Teste de atualização de status.
+- Teste de atribuição por UTM.
+- Teste de venda sem atribuição.
+- Teste de reprocessamento.
+
+# Perguntas abertas para validação
+
+Antes do desenvolvimento detalhado, validar:
+
+- Quais plataformas os clientes atuais mais usam?
+- Shipping Care e Eagle Labs possuem webhook documentado?
+- Quais payloads reais essas plataformas enviam?
+- O checkout permite enviar metadata customizada?
+- Os clientes usam domínio próprio antes do checkout?
+- Os clientes conseguem instalar script de tracking nas páginas?
+- O principal objetivo inicial é relatório de campanha, conciliação ou diagnóstico de operação comercial?
+- O módulo será usado apenas internamente pela DirectScal ou também pelo cliente final?
+- O cliente poderá alterar regras de atribuição ou apenas visualizar?
+- A DirectScal quer importar custos de mídia já no MVP ou em fase posterior?
+
+# Riscos de implementação
+
+Risco 1: plataforma não envia dados suficientes.
+
+Mitigação: criar adapter customizado, solicitar metadata e usar fallback por lead.
+
+Risco 2: cliente não instala script corretamente.
+
+Mitigação: tela de validação de instalação e evento de teste.
+
+Risco 3: venda chega sem origem.
+
+Mitigação: classificar como sem atribuição e mostrar motivo provável.
+
+Risco 4: eventos duplicados distorcem receita.
+
+Mitigação: idempotência forte por plataforma e pedido externo.
+
+Risco 5: usuário interpreta atribuição como verdade absoluta.
+
+Mitigação: exibir modelo, janela, evidência e confiança da atribuição.
+
+# Convenções de nomenclatura
+
+Usar nomes internos em inglês no banco e no código.
+
+Usar nomes em português na interface.
+
+Exemplos:
+
+- order: Venda ou Pedido.
+- attribution: Atribuição.
+- webhook\_event: Evento recebido.
+- integration: Integração.
+- traffic\_source: Origem de tráfego.
+- buyer: Comprador.
+- session: Sessão.
+- lead: Lead.
+
+# Definição de pronto para desenvolvimento
+
+A documentação estará pronta para virar especificação técnica quando forem adicionados:
+
+- Payloads reais das plataformas prioritárias.
+- Decisão sobre stack do sistema.
+- Decisão sobre primeira plataforma integrada.
+- Definição de permissões reais por tipo de usuário.
+- Definição da política de retenção de dados.
+- Wireframe das principais telas.
+- Priorização final do MVP.
+

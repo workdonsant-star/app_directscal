@@ -1,0 +1,78 @@
+---
+title: "Fluxo 11 - Insights por dimensão"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/834026c1ddec837aba7101da20492820)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Permitir análise por dimensão do OMDx, consolidada em todos os diagnósticos ou filtrada por diagnóstico individual.
+
+## Sequência principal
+
+1. Usuário abre `/insights`.
+2. Sistema redireciona para `/insights/cultura`.
+3. Usuário escolhe uma dimensão na sidebar.
+4. Sistema valida se a dimensão existe.
+5. Usuário escolhe filtro de diagnóstico.
+6. Se filtro for `todos`, sistema agrega diagnósticos.
+7. Se filtro for específico, sistema filtra diagnóstico.
+8. Sistema carrega perguntas da dimensão.
+9. Sistema verifica se há base de dados.
+10. Se houver base, calcula score e gap.
+11. UI mostra KPIs.
+12. UI mostra tabela de perguntas.
+13. Se não houver base, mostra estado sem dados.
+
+## Decisões e desvios
+
+- Dimensão escolhida é válida?
+  - Sim: segue.
+  - Não: mostra dimensão não encontrada.
+- Filtro de diagnóstico?
+  - Todos: agrega por dimensão/pergunta.
+  - Específico: limita ao diagnóstico selecionado.
+- Tem base?
+  - Sim: calcula métricas.
+  - Não: mostra sem dados.
+
+## Frontend
+
+- `/insights`: redirect para Cultura.
+- `/insights/[dimensao]`.
+- `DimensionInsightWorkspace`.
+- `DimensionInsightDashboard`.
+- `DimensionDiagnosticFilter`.
+- `DimensionQuestionResultsTable`.
+
+## Backend
+
+- `isDimensionId(value)`: valida dimensão.
+- `getDimensionById(id)`.
+- `getDimensionInsightPageData(dimensionId, requestedDiagnostic)`.
+- `getDimensionInsightSummary()`.
+- `getDimensionQuestionResults()`.
+
+## Dados e contratos
+
+- `DimensionId`.
+- `Dimension`.
+- `DimensionInsightSummary`.
+- `DimensionQuestionResult`.
+- `DimensionInsightTrendPoint`.
+
+## Estados e erros
+
+- Dimensão inválida.
+- Diagnóstico filtrado sem base.
+- Todos os diagnósticos sem dados para a dimensão.
+- Gap indisponível quando há apenas uma camada com base.
+
+## Status
+
+Implementado como dashboard compacto por dimensão.
+

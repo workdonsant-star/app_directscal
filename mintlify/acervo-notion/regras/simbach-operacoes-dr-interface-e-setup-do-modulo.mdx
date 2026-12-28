@@ -1,0 +1,44 @@
+---
+title: "Simbach | Operações DR — Interface e setup do módulo"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/438026c1ddec81d9b452c317aef024a7)
+- Última edição informada na origem: 2026-12-16
+
+## Objetivo
+
+Construir interface navegável do módulo nativo de Operações, começando pelo perfil Direct Response. Validar experiência conversacional e execução direta antes de backend, agentes e integrações reais.
+
+Referência: [Operações — setup do perfil Direct Response e gestão nativa do trabalho](/acervo-notion/regras/operacoes-setup-do-perfil-direct-response-e-gestao-nativa-do-trabalho).
+
+## Entrega
+
+Fluxo demonstrável com dados simulados: configurar perfil DR, criar produto e oferta, lançar dez anúncios com hooks, editar e comentar tarefa, revisar ou avançar com autonomia, mover Copywriting → Vídeo, concluir edição e registrar Ads Prontos, consultar tempo por esteira e conversar com agente contextual. Incluir navegação para demais ativos operacionais e configuração de status e permissões.
+
+## Diretrizes
+
+- Reutilizar design system e navegação existentes após inspeção do código. Conversation-first, sem tornar o chat obrigatório.
+- Dados mockados coerentes e compartilhados entre telas; ações locais demonstráveis, não apenas screenshots.
+- Estados vazio, carregamento, erro, permissão, confirmação e sucesso.
+- Não conectar gerenciadores externos, Slack real, mídia paga, backend produtivo ou agentes reais.
+- Não decidir regras de negócio em aberto durante implementação; documentar hipóteses e apresentar a Don.
+- Executar tarefas sequencialmente, com testes e revisão antes de avançar.
+
+## Critérios de aceite
+
+Interface navegável, consistente e capaz de demonstrar o fluxo ponta a ponta; edição direta de tarefas e configurações simuladas; dez anúncios preservados com hooks; histórico por esteira; registros não confundidos com tarefas; aceite visual e funcional de Don.
+
+## Planejamento
+
+Sprint futura sem datas ou estimativa de capacidade confirmadas. Prioridade proposta: anteceder integração e orquestração real do agente. As sete sprints anteriores permanecem registradas; precisam de revisão posterior por mudança de arquitetura. Não duplicar sua implementação: reutilizar componentes conversacionais já existentes ou previstos.
+
+## Atualização da interface de Operações DR
+
+- A demo usa uma sidebar única com a seção fixa Esteiras operacionais. Todas as esteiras aparece primeiro, seguida de Copywriting, Vídeo, DevOps, Contingência e Tráfego. O grupo Gestão de operações foi removido do menu.
+- Maturidade operacional reúne Coletas, Resultados e Relatórios. A Base de conhecimento mostra as categorias diretamente, com um controle Mais para revelar as demais.
+- As esteiras usam o mesmo Kanban, Lista e painel de tarefa de Copywriting. Capa, descrição, filtros e campos visíveis são configurados por quadro. Status e propriedades de tarefa são compartilhados. O quadro Todas as esteiras reúne as tarefas e indica a esteira de origem.
+- As alterações ficam na demo com dados simulados e persistência local.
+

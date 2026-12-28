@@ -1,0 +1,117 @@
+---
+title: "Fluxo 14 - Ativos de gestão"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/536026c1ddec82a7820201fa7e728ca7)
+- Última edição informada na origem: 2026-10-17
+
+## Objetivo
+
+Organizar os ativos de gestão da organização em um módulo próprio. SOP passa a ser um subitem dentro de Ativos de gestão, não um módulo independente na navegação principal.
+
+Nesta fase, o único subitem implementado é SOPs. A arquitetura deve permitir novos tipos de ativo depois, como playbooks, rituais, políticas, templates, checklists ou modelos de processo, sem recriar a navegação do produto.
+
+## Sequência principal
+
+1. Usuário abre `/ativos-de-gestao`.
+2. Sistema valida sessão.
+3. Sistema verifica acesso ao módulo `module_management_assets`.
+4. Sistema resolve organização do usuário.
+5. Sistema redireciona para o subitem padrão `/ativos-de-gestao/sops`.
+6. Usuário vê o shell do módulo Ativos de gestão.
+7. Usuário seleciona o subitem `SOPs`.
+8. Sistema carrega documentos iniciais da organização.
+9. UI verifica se existe documento.
+10. Se não existir, mostra estado vazio.
+11. Usuário cria documento.
+12. Se existir, usuário seleciona SOP.
+13. Usuário edita metadados e conteúdo.
+14. Usuário aplica formatação básica.
+15. Sistema valida campos mínimos.
+16. Sistema persiste localmente nesta fase.
+17. UI atualiza lista.
+
+## Decisões e desvios
+
+- Usuário tem acesso ao módulo?
+  - Sim: carrega Ativos de gestão.
+  - Não: redireciona para `/docs`.
+- Subitem informado é suportado?
+  - Sim: renderiza a área correspondente.
+  - Não: redireciona para `/ativos-de-gestao/sops`.
+- Documento existe?
+  - Sim: seleciona e edita.
+  - Não: estado vazio com CTA de criação.
+- Campos válidos?
+  - Sim: salva.
+  - Não: deve manter edição pendente.
+
+## Frontend
+
+- `/ativos-de-gestao`: entrada do módulo e redirect para o subitem padrão.
+- `/ativos-de-gestao/sops`: subitem SOPs dentro de Ativos de gestão.
+- `ManagementAssetsLayout` ou equivalente local para agrupar navegação de subitens.
+- `SopsWorkspace` permanece como workspace do subitem SOPs.
+- Toolbar: negrito, itálico, heading, lista e lista numerada.
+- Lista lateral de SOPs.
+- Editor de conteúdo HTML.
+
+## Backend
+
+- `getCurrentAuthSession()`.
+- `userCanAccessModule(userId, "module_management_assets")`.
+- `getSopDocumentsByOrganization(organizationId)`.
+- Persistência de edição atual fica em `localStorage`, não em API real.
+
+## Dados e contratos
+
+- Módulo principal: `module_management_assets`.
+- Subitem atual: `sops`.
+- `SopDocument`.
+- `SopStatus`.
+- `UpdateSopInput`.
+- Status: `rascunho`, `publicado`, `arquivado`.
+
+## Estados e erros
+
+- Sem sessão.
+- Sem acesso ao módulo Ativos de gestão.
+- Subitem inválido.
+- Nenhum SOP cadastrado.
+- Conteúdo salvo localmente.
+
+## Status
+
+Parcial. A experiência de SOPs já foi reposicionada para dentro de Ativos de gestão. A persistência de edição ainda é local/mockada. Uma futura persistência real deve sanitizar HTML server-side e tratar cada tipo de ativo como subitem do módulo, não como novo módulo raiz por padrão.
+
+## Evolução da leitura documental — 2026-10-17
+
+A barra dos ativos publicados reúne líder responsável, versão, revisão, atualizado em e Editado por. A última pessoa que salva o rascunho é registrada no servidor em `management_asset_versions.last_edited_by_user_id`; o cliente resolve o nome pelo perfil da conta e lê somente a versão publicada. Documentos históricos sem registro mostram Não registrado, sem inferir o editor pelo criador, publicador ou especialista. Migração aditiva aplicada ao OMDx; código validado localmente, sem confirmação de deploy da aplicação.
+
+A leitura documental também oferece sumário alinhado ao topo, hovers neutros e rolagem restrita ao conteúdo interno para preservar topbar e cantos do shell. Relatórios de maturidade, incluindo Acme, oferecem Baixar PDF abaixo do sumário e em larguras compactas, via attachment autenticado e geração server-side com OmdxReportDocument. Ativos de gestão preservam Baixar MD. O exemplo possui endpoint próprio com DTO fictício, sem consultar diagnósticos reais.
+
+## Personalização da navegação de ativos — 2026-10-17
+
+Cada categoria de Ativos de gestão na sidebar oferece menu de três pontos: Alterar ícone (catálogo completo da versão instalada do Lucide, 1952 entradas, em grade sem nomes visíveis, com busca e carregamento incremental), Mover para cima, Mover para baixo e Restaurar ícone padrão. Os atalhos preservam os documentos, URLs, categorias e permissões existentes. Os comandos respeitam início/fim da lista e são acessíveis por teclado e touch.
+
+Por decisão do usuário, ícones e ordem valem para toda a empresa. Preferências persistem em organization\_asset\_navigation no Supabase; layout lê a organização da sessão, sem localStorage. Somente o dono cliente altera pelo PUT /api/settings/asset-navigation; admin lê a mesma organização sem controles de edição. Payload estrito, catálogo fechado, ordem sem duplicatas, organização e ator resolvidos no servidor. RLS ativo e grants exclusivos da service role. Novas categorias entram no final, falhas mantêm o estado anterior e mostram erro. Edição das categorias permanece para uma etapa posterior.
+
+Validação local: troca de ícone, movimento, recarga e restauração conferidos no Chrome. Nenhum deploy de aplicação confirmado.
+
+## Ordenação por arraste
+
+A posição das categorias na sidebar passa a ser alterada arrastando o handle de seis pontos. A prévia acompanha o ponteiro e a ordem é salva para toda a empresa ao soltar. Mouse e touch usam Pointer Events; Escape e cancelamento não persistem, e falhas restauram a ordem anterior. Pelo teclado, o handle permite mover com as setas. As ações Mover para cima/baixo saem do menu de três pontos, que permanece para trocar/restaurar ícones.
+
+## Seletor de ícones junto à categoria
+
+O catálogo Lucide abre em painel compacto de 320px ancorado nos três pontos do item da sidebar, substituindo a modal central. Popover Base UI não modal, sem fundo escurecido/blur, com busca, grade de oito colunas e scroll interno. Escape ou clique fora fecham. Persistência compartilhada e permissões permanecem as mesmas.
+
+Arraste direto nas categorias: a alça visual foi removida. A pessoa arrasta pelo próprio item; clique sem movimento navega normalmente. Os três pontos permanecem para opções de ícone. Alt + setas oferece reordenação pelo teclado. A ordem continua compartilhada pela empresa.
+
+Seletor de ícones: o campo de busca usa foco neutro visível. A grade carrega automaticamente mais 120 ícones quando a rolagem se aproxima do fim; o botão Carregar mais foi removido. Verificado no navegador: grade passou de 120 para 240 itens ao rolar.
+
+Reordenação das categorias passa a atualizar as preferências locais imediatamente ao soltar, antes da resposta do servidor. A liberação posterior da captura do ponteiro não faz o item retornar à posição anterior. Em falha de gravação, restaura a ordem anterior e exibe erro. Verificado no navegador com a nova ordem já visível durante o salvamento.
+

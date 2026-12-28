@@ -1,0 +1,179 @@
+---
+title: "08 - Onboarding operacional e Membros da Operação"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/a27026c1ddec83d29d77019de1f3f1b1)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+O onboarding operacional V2 cria uma camada antes da coleta OMDx para mapear Membros da Operação da empresa. Ele usa linguagem operacional neutra e evita framing de RH.
+
+O fluxo existe para garantir uma base mínima de operação antes da ativação do diagnóstico.
+
+## Entidades
+
+### Organização
+
+Campos adicionados em `organizations`:
+
+- `operational_onboarding_required`: define se o onboarding é obrigatório.
+- `operational_onboarding_completed_at`: marca conclusão.
+
+Novas organizações criadas pela aquisição tendem a nascer com `operational_onboarding_required = true` quando a migration existe.
+
+### Link de onboarding
+
+Tabela: `operational_onboarding_links`.
+
+- Um link ativo por organização.
+- Token público usado em `/o/[token]`.
+- Pode ser desativado por `disabled_at`.
+- Criado por usuário autenticado da organização.
+
+### Membro da Operação
+
+Tabela: `operational_members`.
+
+Campos principais:
+
+- nome;
+- e-mail;
+- área;
+- papel operacional;
+- responsabilidades percebidas;
+- participação em decisões da área;
+- status.
+
+O status atual no cadastro público é gravado como `aprovado`.
+
+## Workspace autenticado
+
+Função: `getCurrentOperationalOnboardingWorkspace()`.
+
+Fluxo:
+
+1. Valida sessão com `getCurrentAuthSession()`.
+2. Ignora `superadmin`.
+3. Resolve organização primária do usuário.
+4. Define domínio autorizado a partir de `organizations.domain` ou domínio do e-mail da sessão.
+5. Se a organização ainda não tem domínio e foi possível derivar, tenta atualizar `organizations.domain`.
+6. Lista membros operacionais.
+7. Garante link ativo com `ensureActiveLink()`.
+8. Retorna `OperationalOnboardingWorkspace` com URL pública, preview path, members, required, completedAt e canComplete.
+
+## Critério de conclusão
+
+Função: `canCompleteOperationalOnboarding()`.
+
+A conclusão exige:
+
+- domínio autorizado definido;
+- pelo menos 1 Membro da Operação aprovado;
+- campos essenciais do membro preenchidos.
+
+Endpoint de conclusão: `POST /api/omdx/operational-onboarding/complete`.
+
+A data source grava `operational_onboarding_completed_at` na organização.
+
+## Gate antes da ativação do diagnóstico
+
+Função: `assertOperationalOnboardingAllowsAssessment(organizationId)`.
+
+Usada em `POST /api/omdx/diagnostics/[id]/activate`.
+
+Se a organização tiver `operational_onboarding_required = true` e `operational_onboarding_completed_at` nulo, a função lança `OperationalOnboardingRequiredError`.
+
+O handler traduz isso para:
+
+- status `409`;
+- mensagem de erro;
+- `redirectTo: "/omdx/membros-da-operacao"`.
+
+Se a migration do onboarding não existe, a função retorna sem bloquear. Esse fallback evita quebrar ambientes ainda não migrados.
+
+## Cadastro público de membro
+
+Endpoint: `POST /api/omdx/operational-members`.
+
+Data source: `submitOperationalMemberRegistration(input)`.
+
+Fluxo:
+
+1. Valida payload com `operationalMemberRegistrationInputSchema`.
+2. Resolve workspace público pelo token.
+3. Bloqueia se o e-mail não pertence ao domínio autorizado.
+4. Rebusca link ativo.
+5. Upsert em `operational_members` com conflito por `(organization_id, normalized_email)`.
+6. Retorna `memberId`, `ok` e `status`.
+
+Erros:
+
+- `403`: domínio não autorizado.
+- `404`: link inválido ou desativado.
+- `400`: demais problemas de validação ou persistência.
+
+## Cadastro público por token
+
+A página pública `/o/[token]` usa `getOperationalMemberRegistrationWorkspace(token)`.
+
+A função busca:
+
+- link ativo por token;
+- organização associada;
+- domínio autorizado.
+
+Sem organização ou domínio, retorna `null`.
+
+## Domínio autorizado
+
+Funções:
+
+- `normalizeEmail()`.
+- `getEmailDomain()`.
+- `normalizeDomain()`.
+
+O domínio é central no MVP. Membros da Operação só entram quando o e-mail pertence ao domínio autorizado da organização.
+
+## Fallbacks de migration
+
+O código detecta ausência de schema por mensagens como:
+
+- `operational_onboarding_links`.
+- `operational_members`.
+- `operational_onboarding_required`.
+- schema cache.
+
+Quando detectado, evita quebra do app e retorna `null`, lista vazia ou libera ativação conforme o ponto do fluxo.
+
+## Arquivos de referência
+
+- `src/lib/data/operational-onboarding-data-source.ts`
+- `src/lib/contracts/operational-onboarding.ts`
+- `src/app/api/omdx/operational-onboarding/complete/route.ts`
+- `src/app/api/omdx/operational-members/route.ts`
+- `src/app/o/[token]/page.tsx`
+- `src/app/(app)/omdx/membros-da-operacao/page.tsx`
+- `supabase/migrations/20260607000100_operational_onboarding.sql`
+
+## Atualizacao 2026-06-21
+
+A listagem autenticada em `/omdx/membros-da-operacao` agora permite abrir os detalhes de cada Membro e excluir cadastros da propria organizacao.
+
+Detalhes implementados:
+
+- Botao de detalhes na tabela para exibir nome, e-mail, area, papel operacional, participacao em decisoes, data de envio e responsabilidades percebidas.
+- Confirmacao antes de excluir um Membro.
+- Novo endpoint autenticado `DELETE /api/omdx/operational-members/[id]`.
+- A exclusao passa por `deleteCurrentOperationalMember()` e valida a organizacao acessivel pelo usuario atual antes de remover a linha em `operational_members`.
+
+Arquivos adicionados ou alterados:
+
+- `src/components/omdx/operational-onboarding-workspace.tsx`
+- `src/lib/data/operational-onboarding-data-source.ts`
+- `src/app/api/omdx/operational-members/[id]/route.ts`
+- `src/app/api/omdx/operational-members/[id]/CLAUDE.md`
+

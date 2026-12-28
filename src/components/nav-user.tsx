@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAppRuntime } from "@/components/app-runtime";
+import { useProfileConfirmation } from "@/components/profile/profile-confirmation";
 import { nextTheme } from "@/components/theme-cycle";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -61,8 +62,9 @@ export function NavUser({
   );
   const selectedTheme = mounted ? theme : undefined;
   const themeChoice = selectedTheme === "light" || selectedTheme === "dark" ? selectedTheme : "system";
-  const displayName = user.name;
-  const displayAvatar = user.avatar;
+  const confirmed = useProfileConfirmation()?.profile;
+  const displayName = confirmed?.name ?? user.name;
+  const displayAvatar = confirmed ? confirmed.avatarUrl ?? undefined : user.avatar;
   const displayInitials = getInitials(displayName) || user.initials;
 
   async function handleSignOut() {

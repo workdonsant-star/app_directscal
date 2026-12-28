@@ -1,0 +1,43 @@
+---
+title: "CloudScal 2027 · Estudo da home da demo"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/438026c1ddec8196971cdfcfb7a09dc9)
+- Última edição informada na origem: 2026-12-16
+- Categoria na origem: Estratégico
+
+## Adoção do design Symbach no sistema
+
+O shell aprovado na demo passou a ser o shell compartilhado do produto autenticado. O logo fornecido é usado completo na sidebar expandida e como glifo na faixa recolhida. Ambos ficam na mesma linha de 56 px do botão de navegação. O perfil permanece no rodapé. Cliente, admin de empresa e superadmin global mantêm os respectivos escopos e controles.
+
+A entrada autenticada do cliente passa a ser `/inicio`, com a mesma apresentação de rotinas, uso do acervo e acompanhamento da demo. Os dados reais vêm das fontes já autorizadas de rotinas e consultas da organização. A rota `/omdx` conserva resultados de Maturidade. O menu mantém Biblioteca e Pastas, incluindo as operações de gerenciamento autorizadas, e as rotas públicas exibem a marca Symbach em seus próprios layouts. O pacote isolado continua servindo os vetores em `/demo-static/symbach/`.
+
+## Revisão do protótipo · Symbach
+
+O estudo da home da demonstração passa a usar o nome **Symbach**. A entrada em `/demo` adota uma sidebar preta com o nome do sistema no topo e o perfil no rodapé. O menu organiza destinos existentes em Trabalho, Conhecimento e Análises. A biblioteca fica acessível diretamente, com as pastas em um grupo expansível.
+
+A home prioriza execução de rotinas e uso dos documentos. Os gráficos de ativos mais consultados e perguntas ao longo do tempo mantêm dados e interações. A consulta simulada, os cartões de insights e a tabela de acervo da primeira proposta foram retirados da entrada. A home e os gráficos usam os tokens de cor do sistema. A sidebar aplica o tema escuro original e o nome Symbach usa o token de títulos (`font-heading`, Plus Jakarta Sans). Quando recolhida no desktop, a sidebar mantém os ícones de navegação e o avatar. No celular, abre em painel lateral.
+
+O registro da primeira proposta abaixo fica como histórico de exploração.
+
+## Proposta de interface · 16/12/2026
+
+A home de demonstração do CloudScal aplica o posicionamento de gestão com IA à rotina da Vertex Logistics. A experiência permite localizar o documento, consultar o que está publicado e verificar a evidência de um insight na mesma página.
+
+## O que foi prototipado
+
+- **Pergunte à operação.** A seleção de pasta delimita a lista e a consulta. As perguntas de exemplo recuperam responsáveis e etapas, com link para o documento e indicação da versão. A simulação também reconhece o objetivo e informa quando falta uma correspondência.
+- **Insights da operação.** O documento mais citado aponta para o leitor. A menor nota na pesquisa de maturidade aponta para a dimensão da coleta que fundamenta o dado.
+- **Acervo de gestão.** Pastas com contagem e tabela operacional com título, tipo, pasta, responsável e versão. A biblioteca existente dá acesso aos arquivos enviados. O acompanhamento de rotinas e de consultas segue abaixo na página.
+
+## Escopo do estudo
+
+Implementado na raiz `/demo`, com a tipografia do CloudScal e dados fictícios. A consulta é determinística e extrai trechos de documentos publicados no estado local. O protótipo não conecta modelos, serviços operacionais ou dados de produção.
+
+## Referências
+
+[Harvey Spaces](https://www.harvey.ai/platform/spaces) · [Vault](https://www.harvey.ai/platform/vault) · [Review Tables](https://www.harvey.ai/platform/review-tables)
+

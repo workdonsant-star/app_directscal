@@ -1,0 +1,87 @@
+---
+title: "A03 — Modelo de aderência"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/3fe026c1ddec81baa880cb65713a3708)
+- Última edição informada na origem: 2026-10-20
+- Status na origem: Concluída
+- Prioridade na origem: Alta
+
+## Resumo para você
+
+Foi criada a base para acompanhar o que era esperado de cada rotina e o que aconteceu. Leitura do documento, execução relatada, comprovação revisada e exceção aprovada ficam separados. Sem dados suficientes, o sistema não inventa um percentual.
+
+### O que ainda falta
+
+A base e os cálculos desta tarefa foram concluídos e testados. As telas e conversas que usam essa base têm suas próprias revisões nas demais tarefas.
+
+### Seu checklist de revisão
+
+- [ ] Opcional, durante a demonstração: conferir se fica claro que ler um documento é diferente de executar a rotina.
+- [ ] Opcional: conferir se é fácil distinguir o que a pessoa informou do que a DirectScal já revisou.
+
+Marque os itens após conferir. Se precisar de ajuste, escreva em uma frase o que esperava e o que viu.
+
+### O que fica comigo
+
+Verificar os cálculos e sua integração com as demais telas. Não há decisão técnica pendente para você nesta tarefa.
+
+**Sua lista de revisão é a desta seção. As listas técnicas no histórico abaixo ficam sob minha responsabilidade. Os testes com o sistema serão feitos quando eu preparar o ambiente e o caminho de acesso; você não precisa iniciar servidores ou fazer configurações.**
+
+## Histórico técnico e evidências
+
+Plano de fechamento da operação integral DirectScal. Origem: [Auditoria de operação integral — cliente e DirectScal — 18/10/2026](/acervo-notion/planejamento/auditoria-de-operacao-integral-cliente-e-directscal-18-10-2026).
+
+Prioridade de fechamento: **P0**. P0 bloqueia o objetivo confirmado; P1 é necessário para operar e sustentar a entrega.
+
+## Objetivo
+
+Persistir ativo ↔ ação ↔ pergunta, responsável, regra periódica/por evento, ciclos, evidências e exceções.
+
+## Dependências
+
+Dependências para conclusão: [A01 — Fonte única de Action Points](/acervo-notion/planejamento/a01-fonte-unica-de-action-points), [A02 — Persistência de execução](/acervo-notion/planejamento/a02-persistencia-de-execucao).
+
+As dependências organizam o aceite; investigação e desenho podem avançar em paralelo quando não dependem da implementação anterior.
+
+## Lista de execução
+
+- [x] Persistir ativo ↔ ação ↔ pergunta, responsável, regra periódica/por evento, ciclos, evidências e exceções.
+- [x] Definir periodicidade, ciclo previsto, oportunidade de execução e exceção.
+- [x] Separar confirmação de leitura, execução relatada, evidência validada e resultado.
+- [x] Definir agregação por pessoa, ativo e setor sem inventar valor quando não há base.
+
+## Critério de conclusão
+
+- [x] Dados controlados reproduzem numerador/denominador e agregados; sem base não há percentual.
+- [x] Registrar evidência de teste e atualizar a documentação relevante antes de concluir.
+
+## Rastreabilidade
+
+Requisitos da auditoria: C28, C31, C32, C38; D21, D23, D35.
+
+Frentes anteriores relacionadas: [F05 — Fechar Action Points como entrega de recomendações](https://app.notion.com/p/3f2026c1ddec813e8979f0db0c819a9d), [Referência no Notion](https://app.notion.com/p/3f2026c1ddec819d982ada567facf806).
+
+As tarefas anteriores preservam seu histórico e status. Esta tarefa detalha o trabalho pendente ou de correção identificado na auditoria mais recente.
+
+## Evidência esperada
+
+Reprodução do cenário anterior, resultado corrigido, leitura persistida e teste de falha/reentrada aplicável. Guardar evidência da tela, API e dados sem credenciais ou dados pessoais.
+
+Prazo não definido. A execução e as evidências estão registradas nas atualizações abaixo.
+
+## Base implementada e validada — 2026-10-20
+
+Acordos imutáveis versionados vinculam empresa, ação publicada, pergunta do questionário, versão vigente do ativo, setor, pessoa atribuída do Slack, periodicidade/evento e expectativa. Oportunidade única por rotina/chave, inclusive após nova revisão. Fatos separados de leitura, relato, evidência revisada, exceção solicitada/aprovada e resultado. Sem oportunidades elegíveis, percentuais null; agregação soma numerador/denominador por pessoa, ativo e setor.
+
+Migração `20261020110237_asset_adherence_model.sql` aplicada. SQL transacional com ROLLBACK confirmou origem/ator/empresa, responsável, fuso, duplicação entre revisões, reentrada, conflito, ausência de evidência, revisão antiga e privilégios service\_role. 13 testes unitários novos cobrem modelo/fonte/ciclo de vida; suíte geral: 380 testes aprovados, TypeScript e lint aprovados.
+
+**Teste integrado com as funções reais e banco conectado:** acordo + duas oportunidades; duas tentativas simultâneas gravaram um fato, com mesma sequência. Relato sem evidência: 409 em 220 ms. Leitura real: 1 validada / 2 elegíveis = 50% nos três agrupamentos. Solicitação de exceção manteve a base; aprovação mudou para 1 / 1 e uma exclusão identificada. Fixtures removidas; leitura final confirmou zero regras, ciclos, fatos, eventos e documentos de teste residuais.
+
+Documentação em `docs/modelo-de-aderencia.md` e `docs/fechamento-operacional-2026-10-19.md`.
+
+**Limites:** base de dados e cálculo concluídos; configuração na interface e transferência operacional seguem em A04; calendário/automação em A05; autoria/ingresso Slack em A06; estimativa de resultado em A10. Registros internos são atestações da conta do painel, sem personificar a pessoa do Slack. Nenhum deploy realizado.
+

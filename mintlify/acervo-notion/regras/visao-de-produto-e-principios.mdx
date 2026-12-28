@@ -1,0 +1,120 @@
+---
+title: "Visão de Produto e Princípios"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/5ed026c1ddec83c38e450168f0a5eee2)
+- Última edição informada na origem: 2026-10-05
+
+## Papel desta área
+
+Esta página define a arquitetura funcional do produto e a hierarquia das regras. Ela é fonte canônica para decisões de comportamento do OMDx, acima de documentos históricos e descrições de implementação.
+
+## Princípios
+
+- O OMDx transforma diagnóstico em acompanhamento contínuo da gestão.
+- Regras de produto devem ser independentes da stack técnica.
+- O sistema não deve inferir dado inexistente como se fosse evidência.
+- A automação apoia consulta, análise e execução, mas mudanças sensíveis devem respeitar permissões e níveis de autonomia definidos pelo produto.
+- Uma entidade deve ter identidade consistente entre módulos e integrações.
+
+## Jornada funcional
+
+Diagnóstico → leitura de maturidade → achados → relatório → Action Points → acompanhamento → ativos de gestão → evolução longitudinal.
+
+## Fonte de verdade
+
+Quando implementação e regra de produto divergirem, a divergência deve ser registrada. A documentação de Engenharia descreve o estado implementado; esta área define o comportamento desejado e vigente do produto.
+
+## Diferencial estratégico
+
+O principal diferencial da DirectScal não deve ser possuir agentes de IA. Essa capacidade tende a se tornar comum entre plataformas de gestão de trabalho.
+
+O diferencial central é que a DirectScal pode combinar **contexto de execução** com **contexto de gestão** e **histórico de evolução da empresa**.
+
+### O que plataformas tradicionais normalmente conhecem
+
+- tarefas;
+- responsáveis;
+- prazos;
+- projetos;
+- status;
+- bloqueios;
+- mensagens relacionadas ao trabalho.
+
+### O que a DirectScal deve conhecer adicionalmente
+
+- como a empresa deveria operar;
+- quais papéis e responsabilidades foram definidos;
+- quais processos e SOPs deveriam ser seguidos;
+- quais rituais de gestão deveriam acontecer;
+- quais vulnerabilidades foram identificadas pelo OMDx;
+- quais Action Points nasceram dessas vulnerabilidades;
+- quais Ativos de Gestão foram implantados;
+- como a maturidade evoluiu ao longo do tempo;
+- futuramente, qual resultado financeiro cada oferta está produzindo.
+
+## Três camadas de inteligência
+
+### 1. Conhecer o trabalho
+
+A camada operacional lê tarefas, projetos, entregas, responsáveis, prazos e mensagens por meio das ferramentas já usadas pelo cliente, como ClickUp e Slack.
+
+### 2. Conhecer o sistema de gestão
+
+A plataforma relaciona a execução com OMDx, processos, SOPs, papéis, responsabilidades, rituais, Action Points e demais Ativos de Gestão.
+
+### 3. Conhecer a evolução da empresa
+
+A DirectScal mantém contexto longitudinal sobre problemas identificados, intervenções implementadas, adesão aos ativos, recorrência de falhas e evolução da maturidade.
+
+Esse contexto permite que um agente vá além de informar que uma tarefa está atrasada. Ele pode relacionar o atraso a um processo vulnerável, a uma responsabilidade mal aplicada, a um Action Point anterior ou a uma queda de aderência a um ativo já implantado.
+
+## Exemplo de profundidade esperada
+
+Uma ferramenta de gestão de projetos pode responder:
+
+> Esta entrega está atrasada.
+
+A DirectScal deve ser capaz de evoluir para respostas como:
+
+> Esta é a terceira ocorrência de atraso neste fluxo. O mesmo gargalo apareceu no diagnóstico inicial e gerou um Action Point de revisão do handoff. A recorrência voltou a crescer nas últimas semanas e está concentrada entre as mesmas etapas do processo.
+
+Esse tipo de leitura depende da combinação entre execução atual, modelo de gestão e histórico longitudinal.
+
+## Posição arquitetural
+
+A DirectScal não precisa substituir a ferramenta operacional do cliente. Ela deve funcionar como uma **camada de inteligência sobre o ecossistema existente**.
+
+Isso permite conectar, ao longo do tempo:
+
+- ClickUp;
+- Slack;
+- Notion;
+- Google Drive;
+- plataformas de mídia;
+- RedTrack;
+- CRM;
+- ERP;
+- dados financeiros;
+- reuniões e transcrições;
+- indicadores e dashboards.
+
+O princípio é: **a operação continua nas ferramentas especializadas; a DirectScal conecta contexto, método e inteligência de gestão sobre elas.**
+
+## Flywheel do produto
+
+Diagnóstico OMDx → identificação de vulnerabilidades → criação de Ativos de Gestão → acompanhamento da execução real → detecção de desvios → geração de novas evidências → medição de evolução → melhoria do sistema de gestão.
+
+Plataformas tradicionais normalmente começam em tarefas e execução. A DirectScal deve começar antes, no diagnóstico e desenho da gestão, e continuar depois, no acompanhamento e aprendizado longitudinal.
+
+## Tese de posicionamento
+
+A DirectScal deve ser entendida como **uma camada de inteligência de gestão conectada à execução**, e não como mais uma ferramenta de gerenciamento de tarefas.
+
+Formulação de referência:
+
+> **A DirectScal conecta diagnóstico, estrutura de gestão e operação em uma única camada de inteligência.**
+

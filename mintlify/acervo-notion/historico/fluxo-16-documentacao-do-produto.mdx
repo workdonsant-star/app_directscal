@@ -1,0 +1,63 @@
+---
+title: "Fluxo 16 - Documentação do produto"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/938026c1ddec830897e0819637b0e6fb)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Oferecer documentação prática de uso do OMDx dentro do produto para orientar o cliente administrador.
+
+## Sequência principal
+
+1. Usuário abre `/docs`.
+2. Sistema valida sessão via shell autenticado.
+3. Página única é carregada.
+4. UI mostra sumário lateral.
+5. Usuário escolhe tópico.
+6. Pode ler conceito.
+7. Pode ler operação prática.
+8. Usuário segue links internos.
+9. Sistema leva ao destino escolhido: overview, diagnósticos ou insights.
+
+## Decisões e desvios
+
+- Tópico escolhido?
+  - Conceito: leitura explicativa.
+  - Operação: instruções práticas.
+- Destino?
+  - Overview.
+  - Diagnósticos.
+  - Insights.
+
+## Frontend
+
+- `/docs`.
+- `DocumentTableOfContents`.
+- Conteúdo estático no server component da página.
+- Links internos para `/omdx`, `/omdx/diagnosticos` e `/insights/cultura`.
+
+## Backend
+
+- Não há API dedicada.
+- A proteção vem do layout autenticado de `(app)`.
+- A página funciona como conteúdo server-rendered estático.
+
+## Dados e contratos
+
+- Não depende de contrato de negócio próprio.
+- Usa apenas rotas internas do app como referência.
+
+## Estados e erros
+
+- Sem sessão: layout autenticado redireciona para `/entrar`.
+- Link interno segue o roteamento normal do app.
+
+## Status
+
+Implementado como página documental de uso do produto.
+

@@ -1,0 +1,84 @@
+---
+title: "A02 — Persistência de execução"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/3fe026c1ddec8138b669dc8a6308de82)
+- Última edição informada na origem: 2026-10-20
+- Status na origem: Concluída
+- Prioridade na origem: Alta
+
+## Resumo para você
+
+As mudanças de responsável, etapa e prazo agora são salvas junto com o histórico. Os testes confirmaram que uma falha não deixa uma alteração salva pela metade e que a mesma tentativa não duplica o registro.
+
+### O que ainda falta
+
+Tarefa concluída no escopo já testado. Você não precisa fazer uma revisão técnica; a experiência completa será conferida no teste geral do produto.
+
+### Seu checklist de revisão
+
+- [ ] Opcional, durante o teste geral: mudar uma ação e conferir se o histórico explica a mudança uma única vez.
+
+Marque os itens após conferir. Se precisar de ajuste, escreva em uma frase o que esperava e o que viu.
+
+### O que fica comigo
+
+Manter as verificações técnicas e conferir esse comportamento novamente no teste geral. Esta revisão opcional não reabre a tarefa.
+
+**Sua lista de revisão é a desta seção. As listas técnicas no histórico abaixo ficam sob minha responsabilidade. Os testes com o sistema serão feitos quando eu preparar o ambiente e o caminho de acesso; você não precisa iniciar servidores ou fazer configurações.**
+
+## Histórico técnico e evidências
+
+Plano de fechamento da operação integral DirectScal. Origem: [Auditoria de operação integral — cliente e DirectScal — 18/10/2026](/acervo-notion/planejamento/auditoria-de-operacao-integral-cliente-e-directscal-18-10-2026).
+
+Prioridade de fechamento: **P0**. P0 bloqueia o objetivo confirmado; P1 é necessário para operar e sustentar a entrega.
+
+## Objetivo
+
+Conciliar/aplicar migração de execução no ambiente; estado e histórico na mesma transação; tratar concorrência.
+
+## Dependências
+
+Dependências para conclusão: [A01 — Fonte única de Action Points](/acervo-notion/planejamento/a01-fonte-unica-de-action-points).
+
+As dependências organizam o aceite; investigação e desenho podem avançar em paralelo quando não dependem da implementação anterior.
+
+## Lista de execução
+
+- [x] Conciliar/aplicar migração de execução no ambiente.
+- [x] estado e histórico na mesma transação.
+- [x] tratar concorrência.
+- [x] Conferir o esquema e o histórico de migrações antes de aplicar mudanças.
+- [x] Gravar atribuição, etapa, prazo, progresso e eventos atomicamente.
+- [x] Testar recarregamento, duas sessões e concorrência.
+
+## Critério de conclusão
+
+- [x] Atribuir pessoa real, mudar etapa/prazo, recarregar em outra sessão e conferir eventos sem perda ou duplicação.
+- [x] Registrar evidência de teste e atualizar a documentação relevante antes de concluir.
+
+## Rastreabilidade
+
+Requisitos da auditoria: C29, C30; D22, D32.
+
+Frentes anteriores relacionadas: [F05 — Fechar Action Points como entrega de recomendações](https://app.notion.com/p/3f2026c1ddec813e8979f0db0c819a9d).
+
+As tarefas anteriores preservam seu histórico e status. Esta tarefa detalha o trabalho pendente ou de correção identificado na auditoria mais recente.
+
+## Evidência esperada
+
+Reprodução do cenário anterior, resultado corrigido, leitura persistida e teste de falha/reentrada aplicável. Guardar evidência da tela, API e dados sem credenciais ou dados pessoais.
+
+Prazo não definido; planejar após dimensionar o trabalho. Nenhuma implementação foi iniciada por esta criação de tarefa.
+
+## Execução — 2026-10-19
+
+Implementado e validado no código local mais recente. Migração action\_point\_atomic\_update aplicada ao OMDx; RPC privada com dono/empresa/publicação revalidados, lock do diagnóstico, controle otimista por updated\_at e histórico na mesma transação. Conflito retorna 409. Arquivos: src/lib/data/action-point-execution-data-source.ts; src/app/api/action-points/route.ts; supabase/tests/action-point-atomic-update.sql.
+
+Teste SQL com fixtures e ROLLBACK: falha de evento reverte estado, versão antiga é recusada, isolamento de empresa/papel/publicação e histórico sem duplicação. Teste integrado local: atribuição real do diretório Slack em ação fictícia = 200; outra sessão leu responsável e atualizou progresso/histórico = 200; ação não publicada = 404; atribuição temporária removida = 200. Nenhuma mensagem Slack enviada. Não representa deploy nem homologação de produção.
+
+Validação complementar: prazo alterado na segunda sessão = 200; leitura direta confirmou due\_on atualizado; atribuição temporária removida = 200. O PDF final também contém o título da ação selecionada. Lote validado com 340 testes em 52 arquivos, TypeScript, lint e build aprovados.
+

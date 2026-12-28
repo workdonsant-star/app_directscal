@@ -18,14 +18,23 @@ async function operate<T>(mode: IDBTransactionMode, action: (store: IDBObjectSto
     return await new Promise<T>((resolve, reject) => {
       const transaction = database.transaction(storeName, mode);
       const request = action(transaction.objectStore(storeName));
-      request.onsuccess = () => resolve(request.result);
+      transaction.oncomplete = () => resolve(request.result);
+      transaction.onabort = () => reject(transaction.error);
       request.onerror = () => reject(request.error);
       transaction.onerror = () => reject(transaction.error);
     });
   } finally { database.close(); }
 }
 
-export function saveDemoFile(id: string, file: File) { return operate("readwrite", store => store.put(file, id)); }
-export function getDemoFile(id: string) { return operate<File | undefined>("readonly", store => store.get(id)); }
+export async function saveDemoFile(id: string, file: File) {
+  // Em sessões privadas o WebKit pode recusar File no IndexedDB.
+  const bytes = await file.arrayBuffer();
+  return operate("readwrite", store => store.put(bytes, id));
+}
+
+export function getDemoFile(id: string) {
+  return operate<ArrayBuffer | File | undefined>("readonly", store => store.get(id));
+}
+
 export function removeDemoFile(id: string) { return operate("readwrite", store => store.delete(id)); }
 export function clearDemoFiles() { return operate("readwrite", store => store.clear()); }

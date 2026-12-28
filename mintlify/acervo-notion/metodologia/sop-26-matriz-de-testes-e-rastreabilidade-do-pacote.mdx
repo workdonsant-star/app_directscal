@@ -1,0 +1,108 @@
+---
+title: "SOP 26 — Matriz de testes e rastreabilidade do pacote"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/40d026c1ddec8111b0a2c802870dff33)
+- Última edição informada na origem: 2026-11-03
+- Categoria na origem: Estruturação
+
+**Padrão DirectScal para produzir SOP 26 — Matriz de testes e rastreabilidade do pacote com fontes, revisão e decisão de liberação registradas.**
+
+Versão 1.1 • 03/11/2026
+
+## Objetivo e aplicação
+
+Provar que documentos e cálculos atendem às exigências da metodologia e são coerentes entre si. Mantenha desde a Fase I e feche a cada gate de entrega.
+
+## Papéis envolvidos
+
+| Papel | Responsabilidade |
+| --- | --- |
+| Fonte do cliente | Entregar dados de origem e confirmar contexto, período e integridade. |
+| Responsável DirectScal | Executar o procedimento, preservar fontes e redigir a versão rastreável. |
+| Revisor técnico DirectScal | Conferir números, fontes, coerência e limites antes da liberação. |
+| Aprovador do cliente | Decidir sobre a circulação e registrar ressalvas. |
+
+## Visão rápida do fluxo
+
+Enumerar requisitos → Vincular entregas → Desenhar testes → Executar → Corrigir e retestar. A versão de trabalho permanece em revisão até que os dados essenciais tenham fonte e a aprovação aplicável esteja registrada.
+
+## Fontes e preparação
+
+Reúna antes de redigir:
+
+- Lista de entregáveis e requisitos da Metodologia v2
+- Versões e links dos documentos
+- Dados de origem, fórmulas e decisões aprovadas
+
+Classifique cada entrada como documento recebido, documento auditado, relato, percepção, hipótese ou dado ausente. Preserve o original e registre data, responsável, período, versão e link.
+
+## Procedimento de elaboração
+
+### Passo 1 — Enumerar requisitos
+
+Dê ID a cada requisito, fase, fonte normativa e critério de aceite.
+
+**Saída da etapa:** Catálogo de requisitos.
+
+### Passo 2 — Vincular entregas
+
+Associe requisito a documento, seção, versão, responsável e evidência; destaque órfãos.
+
+**Saída da etapa:** Matriz de rastreabilidade.
+
+### Passo 3 — Desenhar testes
+
+Para cada linha, defina entrada, procedimento, resultado esperado, tolerância e responsável.
+
+**Saída da etapa:** Casos de teste.
+
+### Passo 4 — Executar
+
+Registre resultado obtido, data, evidência e status passou/falhou/bloqueado; não marque aprovado sem execução.
+
+**Saída da etapa:** Log de testes.
+
+### Passo 5 — Corrigir e retestar
+
+Abra defeito para divergência, acompanhe correção e repita casos afetados; archive versões.
+
+**Saída da etapa:** Gate verificável.
+
+## Estrutura do documento gerado
+
+- Requisitos por fase e fonte
+- Documento/versão/seção e evidência
+- Procedimento, esperado e obtido
+- Status, defeito, reteste e decisão
+
+Use campo “A validar” quando a informação for necessária mas não estiver disponível.
+
+## Referência aplicada
+
+Teste de coerência: receita do ano móvel de R\$ 48 milhões com crescimento de 32% implica base anterior de cerca de R\$ 36,364 milhões; não some trimestre novamente.
+
+## Checklist de revisão
+
+- [ ] Nenhum requisito crítico sem evidência
+- [ ] Esperado definido antes de executar
+- [ ] Falhas têm correção e reteste
+- [ ] Fontes, versões, limitações e responsável constam na versão final.
+- [ ] Há revisão técnica e decisão de liberação registradas.
+
+## Critério de conclusão e manutenção
+
+Concluir quando críticos passam, bloqueios são resolvidos e ressalvas aprovadas ficam visíveis. Guarde a versão anterior, a data, o revisor e o motivo de cada revisão material. Documento produzido, documento aprovado e documento em uso são estados distintos.
+
+## Matriz de responsabilidade
+
+| Atividade | Fonte do cliente | DirectScal | Revisor DSC | Aprovador do cliente |
+| --- | --- | --- | --- | --- |
+| Fornecer e confirmar dados de origem | A/R | C | I | I |
+| Elaborar primeira versão | C | A/R | C | I |
+| Conferir cálculo e coerência | C | R | A | I |
+| Aprovar circulação | C | R | C | A |
+

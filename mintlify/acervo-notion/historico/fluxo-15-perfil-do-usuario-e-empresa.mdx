@@ -1,0 +1,75 @@
+---
+title: "Fluxo 15 - Perfil do usuário e empresa"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/751026c1ddec83509c02012f314e8ace)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Permitir que o usuário revise dados de perfil, edite informações locais e simule alterações básicas enquanto backend real de perfil não está no escopo.
+
+## Sequência principal
+
+1. Usuário abre menu do usuário.
+2. Usuário acessa `/perfil`.
+3. Sistema lê sessão atual.
+4. UI mostra campos bloqueados: e-mail e empresa.
+5. Usuário escolhe o que editar.
+6. Pode editar nome.
+7. Pode editar quantidade de funcionários.
+8. Pode simular troca de senha.
+9. Pode alterar avatar local.
+10. Sistema valida dados.
+11. Sistema salva localmente.
+12. Shell reflete alterações locais quando aplicável.
+
+## Decisões e desvios
+
+- O que editar?
+  - Nome.
+  - Funcionários.
+  - Senha simulada.
+  - Avatar.
+  - Cancelar edição.
+- Dados válidos?
+  - Sim: salva overrides locais.
+  - Não: mostra erro no campo.
+
+## Frontend
+
+- `/perfil`.
+- `ProfileSettings`.
+- `Avatar`, `Input`, `Button` e cards de configuração.
+- Acesso principal pelo menu do usuário na sidebar.
+
+## Backend
+
+- `getCurrentAuthSession()` alimenta dados iniciais.
+- `getProfileSettingsData(user)` monta DTO de perfil a partir da sessão.
+- `profile-storage.ts` salva overrides locais por `user.id`.
+- Não há API real de perfil nesta etapa.
+
+## Dados e contratos
+
+- `UserProfile`.
+- `ProfileSettingsData`.
+- `UpdateProfileInput`.
+- `ChangePasswordInput`.
+- `UpdateOrganizationInput`.
+
+## Estados e erros
+
+- Nome vazio.
+- Quantidade de funcionários inválida.
+- Senha nova com menos de 8 caracteres.
+- Confirmação de senha divergente.
+- E-mail e empresa bloqueados.
+
+## Status
+
+Parcial/local-only. A página existe, mas persistência de perfil ainda não é backend real.
+

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
-import { request } from "@playwright/test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { chromium, expect, request } from "@playwright/test";
 import { checkProjectContacts } from "./project-journey.mjs";
 
 const team = "TLOCAL";
@@ -152,8 +155,22 @@ export async function prepareRoutines(db, baseline, issue) {
       values('${team}','${org}','${slack.token}','UBOT','users:read,im:write,im:history,chat:write');
     insert into public.diagnostics(id,organization_id,template_id,name,status)
       select '${diag}','${org}',template_id,'Rotinas de teste','encerrado' from public.questions limit 1;
-    insert into public.admin_deliveries(diagnostic_id,organization_id,status,published_at,selected_action_point_ids)
-      values('${diag}','${org}','publicada',now(),array['action_processos_ritual']);
+    with link as (
+      insert into public.diagnostic_share_links(diagnostic_id,group_id,token)
+        values('${diag}','lideranca',gen_random_uuid()::text) returning id
+    ), answer as (
+      insert into public.response_sessions(diagnostic_id,share_link_id,group_id,status,submitted_at)
+        select '${diag}',id,'lideranca','concluido',now() from link returning id
+    )
+    insert into public.likert_answers(response_session_id,question_id,value)
+      select answer.id,q.id,3 from answer cross join public.questions q
+        join public.diagnostics d on d.template_id=q.template_id where d.id='${diag}';
+    select app_private.save_admin_delivery_revision('${diag}','${admin}',jsonb_build_object(
+      'intent','publish','specialistId','fixture','selectedActionPointIds',jsonb_build_array('action_processos_ritual'),
+      'dimensionReadings','{}'::jsonb, 'report',jsonb_build_object(
+        'executiveSummary','Conferência de roteiros da empresa de teste','generalReading','Rotinas publicadas pela operação',
+        'vulnerabilities','Atraso na revisão dos roteiros','structuralCauses','Ausência de registros da conferência',
+        'recommendations','Revisar cada roteiro recebido','conclusion','Monitorar os registros de execução')));
     with point as (
       insert into app_private.admin_company_action_points
         (organization_id,asset_id,asset_version_id,slack_team_id,slack_user_id,title,reason,action,continuity,created_by,updated_by)
@@ -182,6 +199,12 @@ export async function prepareRoutines(db, baseline, issue) {
         const ops = await client(admin, "operacao@example.invalid");
         const worker = await client();
         await checkRoutines({ db, app, second, ops, worker, slack, org, other, sector, rule, diag, asset, version });
+        const sent = slack.messages.length;
+        await checkCustomerRoutines({ baseURL, app, second, ops, worker, diag });
+        assert.equal(slack.messages.length, sent);
+        assert.ok(calls.has("diagnostics RLS 200"));
+        assert.ok(calls.has("/rpc/get_customer_adherence_agreements 200"));
+        assert.ok(calls.has("/rpc/get_customer_routine_records 200"));
         const coowner = await client(peer, "dono@example.invalid");
         await checkSquads(db, slack, app, coowner, second);
         await checkProjectContacts({ db, org, sector, owner, app, coowner, second, worker, slack, team, user, json, baseURL });
@@ -430,5 +453,103 @@ async function checkRoutines({ db, app, second, ops, worker, slack, org, other, 
     console.log("✓ Cinco ciclos, quatro reservas e dois relatos. Silêncio sem fato, envio incerto sem repetição e cota respeitada");
   } finally {
     restore();
+  }
+}
+
+async function checkCustomerRoutines({ baseURL, app, second, ops, worker, diag }) {
+  const output = mkdtempSync(join(tmpdir(), "symbach-rotinas-cliente-"));
+  console.log("Evidências de Rotinas em", output);
+  const path = "/action-points?diagnostico=" + diag;
+  const pdf = "/omdx/" + diag + "/action-points";
+  const browser = await chromium.launch();
+  try {
+    const open = async client => {
+      const page = await browser.newPage({ baseURL, storageState: await client.storageState(),
+        viewport: { width: 1440, height: 1280 }, colorScheme: "light", reducedMotion: "reduce" });
+      page.setDefaultTimeout(10000);
+      await page.route("**/*", route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
+      return page;
+    };
+    const page = await open(app);
+    const outside = await open(second);
+    const navigate = async (target, url) => {
+      const response = await target.goto(url, { waitUntil: "networkidle" });
+      assert.equal(response.status(), 200);
+      assert.equal(target.url(), baseURL + url);
+      return response;
+    };
+    await navigate(page, "/action-points");
+    const manual = page.getByRole("table", { name: "Rotinas por liderança" });
+    const published = page.getByRole("table", { name: "Aderência por liderança" });
+    await expect(manual).toBeVisible();
+    await expect(published).toContainText("Pessoa fictícia");
+    for (const table of [manual, published]) {
+      const trigger = table.locator("button[aria-expanded]");
+      await trigger.press("Enter");
+      await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    }
+    await expect(manual).toContainText("Outra rotina");
+    await expect(published).toContainText("Mapear os processos críticos da operação");
+    const ids = [];
+    for (const table of [manual, published]) {
+      const id = await table.locator("button[aria-expanded]").getAttribute("aria-controls");
+      assert.ok(id);
+      await expect(table.locator("tbody[data-person-actions]")).toHaveAttribute("id", id);
+      ids.push(id);
+    }
+    assert.notEqual(ids[0], ids[1]);
+    const latest = await published.getByRole("row").filter({ hasText: "Pessoa fictícia" }).getByRole("cell").last().innerText();
+    assert.match(latest, /\d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}/);
+    await expect(published.getByRole("row").filter({ hasText: "Mapear os processos" }).getByRole("cell").last()).toHaveText(latest);
+    const capture = async name => {
+      for (const colorScheme of ["light", "dark"]) {
+        await page.emulateMedia({ colorScheme });
+        await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
+        await page.screenshot({ path: join(output, name + "-" + colorScheme + ".png"), animations: "disabled" });
+      }
+    };
+    await capture("rotinas");
+    await manual.locator("button[aria-expanded]").press("Space");
+    await expect(manual.locator("tbody[data-person-actions]")).toHaveCount(0);
+    await expect(published.locator("tbody[data-person-actions]")).toBeVisible();
+    await navigate(page, path);
+    await expect(manual).toHaveCount(0);
+    const agreement = page.getByRole("region", { name: "Acordos de execução" });
+    await agreement.locator("summary").filter({ hasText: "Revisão de roteiro" }).press("Enter");
+    await expect(agreement).toContainText("Link para a ata");
+    const history = page.getByRole("region", { name: "Registros de execução da rotina" });
+    await expect(history).toContainText("5 com prazo em aberto");
+    const cycles = history.locator("summary").filter({ hasText: "Ciclo de" });
+    await expect(cycles).toHaveCount(5);
+    await expect(cycles.filter({ hasText: "Sem execução relatada" })).toHaveCount(4);
+    await cycles.filter({ hasText: "Evidência validada" }).press("Enter");
+    await expect(history.getByText("Ata conferida na simulação", { exact: true })).toBeVisible();
+    await expect(history.getByRole("link", { name: "https://example.invalid/ata" })).toHaveCount(1);
+    await expect(history.getByText(/Evidência aceita$/)).toBeVisible();
+    await expect(history.getByText(/Proposta cancelada$/)).toBeVisible();
+    await history.getByText("Ata conferida na simulação", { exact: true }).evaluate(node => node.scrollIntoView({ block: "center" }));
+    await capture("evidencia");
+    const button = page.getByRole("button", { name: "Baixar rotinas" });
+    await expect(button).toHaveAttribute("href", pdf);
+    const [file] = await Promise.all([page.waitForEvent("download"), button.click()]);
+    assert.equal(await file.failure(), null);
+    assert.ok(file.suggestedFilename().endsWith(diag + ".pdf"));
+    const download = await app.get(pdf);
+    assert.equal(download.status(), 200);
+    assert.match(download.headers()["content-type"], /application\/pdf/);
+    assert.equal(download.headers()["cache-control"], "no-store");
+    assert.equal((await download.body()).subarray(0, 5).toString(), "%PDF-");
+    for (const [client, status] of [[second, 404], [ops, 403], [worker, 401]]) {
+      const response = await client.get(pdf);
+      assert.equal(response.status(), status);
+    }
+    for (const url of [path, "/action-points"]) {
+      const response = await navigate(outside, url);
+      await expect(outside.getByText("Nenhuma rotina disponível para esta empresa.")).toBeVisible();
+      assert.doesNotMatch(await response.text(), /Revisão de roteiro|Outra rotina|example[.]invalid\/ata|Ata conferida na simulação/);
+    }
+    console.log("✓ Rotina manual, acordo publicado, confirmação, evidência e PDF conferidos no painel e isolados da outra empresa");
+  } finally {
+    await browser.close();
   }
 }

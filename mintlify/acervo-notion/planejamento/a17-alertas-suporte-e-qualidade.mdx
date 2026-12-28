@@ -1,0 +1,127 @@
+---
+title: "A17 — Alertas, suporte e qualidade"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/3fe026c1ddec8101b436c13c690f8b38)
+- Última edição informada na origem: 2026-10-20
+- Status na origem: Concluída
+- Prioridade na origem: Média
+
+## Resumo para você
+
+Foram preparados o acompanhamento de perguntas sem resposta, a indicação de responsável e prazo para resolvê-las, o histórico das próprias consultas e uma visão de problemas de atendimento. O agente também foi ajustado para pedir esclarecimento e evitar inventar responsáveis quando o documento não informa quem faz a tarefa.
+
+### O que ainda falta
+
+Os testes ainda encontraram respostas e falhas que precisam de correção. A visão de problemas já foi implementada, mas o aviso automático fora do sistema ainda depende de escolher destinatário/canal e concluir o desenvolvimento.
+
+### Seu checklist de revisão
+
+- [x] Definir quem da DirectScal acompanha dúvidas sem resposta e qual prazo de retorno pode ser prometido. 
+- [x] Revisar comigo uma pequena seleção de perguntas e respostas: a orientação deve estar correta, clara e apoiada no documento.
+- [x] Conferir especialmente os exemplos de aprovação final de campanha e de problema encontrado na revisão, que ainda precisam de atenção.
+- [x] Confirmar se é adequado o agente dizer que falta uma regra ou um responsável, em vez de inventar uma resposta.
+- [x] Definir quem deve receber alertas de falha, por qual canal e quais casos precisam de aviso imediato.
+
+Marque os itens após conferir. Se precisar de ajuste, escreva em uma frase o que esperava e o que viu.
+
+### O que fica comigo
+
+Investigar e corrigir os erros restantes, testar a qualidade das respostas, preparar o acompanhamento contínuo e implementar o aviso externo após a definição. Você não precisa analisar registros técnicos ou configurar o agente.
+
+**Sua lista de revisão é a desta seção. As listas técnicas no histórico abaixo ficam sob minha responsabilidade. Os testes com o sistema serão feitos quando eu preparar o ambiente e o caminho de acesso; você não precisa iniciar servidores ou fazer configurações.**
+
+## Histórico técnico e evidências
+
+Plano de fechamento da operação integral DirectScal. Origem: [Auditoria de operação integral — cliente e DirectScal — 18/10/2026](/acervo-notion/planejamento/auditoria-de-operacao-integral-cliente-e-directscal-18-10-2026).
+
+Prioridade de fechamento: **P1**. P0 bloqueia o objetivo confirmado; P1 é necessário para operar e sustentar a entrega.
+
+## Objetivo
+
+Alertas reais, fila de lacunas com encerramento, saúde por cliente e runbooks; avaliação do agente em fixtures controladas.
+
+## Dependências
+
+Dependências para conclusão: [Referência no Notion](https://app.notion.com/p/3fe026c1ddec815baa85c79f30ac0075), [Referência no Notion](https://app.notion.com/p/3fe026c1ddec8118a143e4ac64a929c2), [Referência no Notion](https://app.notion.com/p/3fe026c1ddec81de8442fe48e87eba72), [Referência no Notion](https://app.notion.com/p/3fe026c1ddec8138b687ea6cffa9f3d5).
+
+As dependências organizam o aceite; investigação e desenho podem avançar em paralelo quando não dependem da implementação anterior.
+
+## Lista de execução
+
+- [ ] Alertas reais, fila de lacunas com encerramento, saúde por cliente e runbooks.
+- [ ] avaliação do agente em fixtures controladas.
+- [ ] Criar alertas acionáveis e fila de lacunas com responsável e encerramento.
+- [ ] Conservar histórico de consultas acessível e rastreável conforme a oferta.
+- [ ] Executar avaliação do agente com fontes/recusas e atingir a meta documentada de 85%.
+- [ ] Documentar suporte e recuperação e testar o procedimento.
+
+## Critério de conclusão
+
+- [ ] Falha tem responsável e recuperação; avaliação atinge meta com fontes/recusas verificadas; operador vê exceções.
+- [ ] Registrar evidência de teste e atualizar a documentação relevante antes de concluir.
+
+## Rastreabilidade
+
+Requisitos da auditoria: C41, C42, C43, C44, C45, C48; D29, D36, D37, D38, D41, D42, D44.
+
+Frentes anteriores relacionadas: [Referência no Notion](https://app.notion.com/p/3f2026c1ddec81c890a7eea8160b24bc), [Referência no Notion](https://app.notion.com/p/3f2026c1ddec81f5bed8e2a56f43a280).
+
+As tarefas anteriores preservam seu histórico e status. Esta tarefa detalha o trabalho pendente ou de correção identificado na auditoria mais recente.
+
+## Evidência esperada
+
+Reprodução do cenário anterior, resultado corrigido, leitura persistida e teste de falha/reentrada aplicável. Guardar evidência da tela, API e dados sem credenciais ou dados pessoais.
+
+Prazo não definido; planejar após dimensionar o trabalho. Nenhuma implementação foi iniciada por esta criação de tarefa.
+
+## Implementação local — 2026-10-20
+
+Fila privada de lacunas com responsável global, prazo, justificativa, evidência HTTPS obrigatória para resolver e reabertura sem apagar histórico. Controle de concorrência e reentrada; consulta/resposta/avaliação originais preservadas. Histórico administrativo consulta todas as páginas da empresa, eliminando o teto silencioso de 200. Saúde por cliente mostra consultas/erros em trinta dias e falhas/envios incertos/fila vencida do Slack, com link para supervisão/recuperação existente.
+
+Histórico próprio no app: páginas de 25, conta/canal/empresa atuais e fontes/versionamento usados. Não mistura Slack nem registros de outra pessoa. URLs de fonte são derivadas no servidor.
+
+SQL fictício/ROLLBACK e HTTP local passaram, incluindo negações de papel e escopo forjado. Runbook em docs/[operacao-e-qualidade-do-agente.md](http://operacao-e-qualidade-do-agente.md). Sem alerta externo/scheduler criado; saúde é snapshot ao abrir/recarregar, sem promessa de monitoramento contínuo.
+
+Primeira avaliação Gemini parou em 43/50 pelo limite de vinte minutos; houve timeout/503 e problemas com perguntas ambíguas. Não é aprovação. Fixtures foram removidas e ausência conferida. Correção: perguntas genéricas sem histórico pedem contexto antes de buscar/modelar; prompt não permite inferir tarefa específica pela coordenação geral. Conjunto v2 mantém cinquenta perguntas e corrige amb-04 para recusa: SOP não atribui explicitamente kickoff/ata. Repetição em andamento com progresso salvo e duas consultas simultâneas; resultado final será registrado abaixo.
+
+## Checklist para sua revisão e aceite
+
+- [ ] Nomear operador global e SLA para consultas sem evidência, erro, resposta não útil e falha de entrega; conferir lista de responsáveis disponíveis.
+- [ ] Aceitar fluxo abrir → atribuir → acompanhar → resolver com evidência → reabrir, preservando resposta original e texto em conflito.
+- [ ] Aceitar histórico próprio em duas contas/empresas e confirmar que a fonte registra a versão usada enquanto o link abre a publicação vigente.
+- [ ] Aceitar visual administrativo/cliente em claro e escuro; conexão Chrome indisponível nesta sessão.
+- [ ] Revisar o resultado final da avaliação v2 e as falhas/exemplos, sem contar indisponibilidade como recusa correta ou triagem automática como revisão semântica completa.
+- [ ] Configurar consulta periódica/monitoramento e recuperação operacional; decidir canal de notificação antes de implementar aviso externo. A fila atual não envia alerta para uma pessoa automaticamente.
+- [ ] Concluir decisões de público/retencão da A16 para histórico/conversas/evidências.
+- [ ] Implantar e testar procedimento com falha real controlada, incluindo envio incerto sem reenvio cego.
+
+Dependências restantes de aceite/implantação serão mantidas como bloqueio após fechar a rodada técnica.
+
+## Ajustes de robustez — 2026-10-20
+
+Histórico administrativo agora avança por cursor de data/ID com precisão original; novas consultas não deslocam páginas e ocultam lacunas antigas. Regressão confirma lacuna na posição 501. Função HTTP de consulta declara até 180 s para comportar os limites já existentes de embedding/modelo/retry; confirmar limite aceito pela hospedagem e SLA antes do deploy. Isso não acelera o provedor: timeouts/503 continuam falhas e estão sendo contados na avaliação, sem reclassificação como recusa correta.
+
+Validação local após estes ajustes: 88 arquivos/504 testes e build aprovados; checagem final de tipos/lint em fechamento. Testes SQL de agenda, conversa, supervisão e lembrete reexecutados e aprovados com ROLLBACK.
+
+## Verificação encerrada; revisão pendente — 2026-10-20
+
+Rodada real v3: Gemini gemini-3.5-flash-lite com embeddings gemini:gemini-embedding-001, 50 perguntas fictícias, **43/50 (86%)** na triagem automática, acima da meta de 85%. Permaneceram quatro erros técnicos (fin-02, fin-08, pap-01, sem-06), duas recusas em perguntas que o conjunto esperava responder (registro da aprovação final e problema encontrado na revisão da campanha) e uma resposta parcial de responsabilidade marcada como completa.
+
+A regra final reconhece a admissão de ausência de responsável inclusive com variações de linguagem. Reprocessamento determinístico das mesmas 50 respostas: **44/50 (88%)**, alterando somente amb-04 para recusa. **Não é nova rodada do modelo, busca/banco ou E2E.** Brutos v2/v3 e manifestos preservados em docs/evidencias/. O avaliador v3 também corrige falso negativo lexical de pap-09; não atribuir toda comparação de percentuais ao prompt.
+
+508 testes locais, TypeScript/lint/build e SQLs de regressão aprovados. Duas empresas e operador fictícios de cada rodada foram removidos e ausência confirmada por leitura independente. Sem deploy, mensagens Slack, e-mails reais ou política de contato ativada.
+
+## Complemento do checklist de liberação
+
+- [ ] Reproduzir e investigar os quatro erros técnicos; confirmar capacidade/latência e prazo suportado pela hospedagem no ambiente de implantação.
+- [ ] Conferir documento/busca para como registrar aprovação final e o que fazer quando a revisão encontra problema na campanha; corrigir cobertura ou justificar o critério de avaliação com versão explícita.
+- [ ] Aceitar a recusa quando falta atribuição explícita, distinguindo coordenação geral de responsabilidade por uma tarefa.
+- [ ] Repetir o aceite após implantação; o reprocessamento local não é uma rodada de IA no ambiente implantado.
+- [ ] Escolher público/canal do aviso externo e concluir a implementação desse aviso, se exigido na oferta. A saúde atual é snapshot e não notifica automaticamente uma pessoa.
+
+Mantidos também os itens do checklist anterior: responsável/SLA, visual em dois temas, histórico próprio, retenção A16, monitoramento e piloto de recuperação. Bloqueio: revisão operacional, infraestrutura/implantação e aceite real; meta automática atingida não encerra essas fronteiras.
+

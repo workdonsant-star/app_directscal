@@ -1,0 +1,195 @@
+---
+title: "05 - Metas, incentivos e bonificações"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/7f4026c1ddec832da4668184a7307b71)
+- Última edição informada na origem: 2026-10-05
+
+Atualizado em 2026-06-22.
+
+## Objetivo da página
+
+Definir como o módulo Pessoas deve tratar metas, incentivos, bonificações, comissões e remuneração variável.
+
+## Princípio
+
+Meta não deve ser apenas um campo dentro do perfil. Meta deve ser uma entidade do sistema, porque pode impactar várias pessoas, áreas, squads, ofertas e ciclos de pagamento.
+
+No perfil da pessoa, o usuário vê as metas vinculadas àquela pessoa. Na camada agregada, a empresa acompanha metas, regras e bônus em escala.
+
+## Níveis de meta
+
+Uma meta pode existir nos seguintes níveis:
+
+- empresa;
+- área;
+- squad;
+- oferta;
+- canal;
+- campanha;
+- papel;
+- pessoa individual.
+
+## Tipos de meta
+
+- Financeira: receita, lucro, margem, caixa, faturamento.
+- Performance de marketing: ROAS, CPA, ROI, CAC, taxa de conversão.
+- Operacional: entregas, SLA, volume, produtividade.
+- Qualidade: aprovação, retrabalho, NPS, churn, reclamações.
+- Crescimento: leads, vendas, ativações, expansão.
+- Governança: documentação, cadência, rotinas cumpridas.
+
+## Campos da meta
+
+Campos recomendados:
+
+- nome;
+- descrição;
+- tipo;
+- nível;
+- período;
+- métrica-base;
+- valor alvo;
+- valor mínimo;
+- valor realizado;
+- unidade;
+- fonte de dados;
+- responsável pela apuração;
+- pessoas vinculadas;
+- pesos por pessoa ou papel;
+- status;
+- regra de bonificação vinculada;
+- data de fechamento;
+- histórico de alterações.
+
+## Status da meta
+
+- Rascunho.
+- Ativa.
+- Em apuração.
+- Batida.
+- Parcialmente batida.
+- Não batida.
+- Cancelada.
+- Arquivada.
+
+## Regra de incentivo
+
+A regra de incentivo define como uma meta ou resultado vira pagamento variável.
+
+Campos recomendados:
+
+- nome da regra;
+- descrição;
+- público elegível;
+- tipo de vínculo elegível;
+- base de cálculo;
+- escopo;
+- frequência;
+- condição mínima;
+- fórmula;
+- teto por pessoa;
+- teto por ciclo;
+- peso por papel;
+- exceções;
+- aprovador;
+- status;
+- versão;
+- data de início;
+- data de término.
+
+## Tipos de regra
+
+- Valor fixo por meta batida.
+- Percentual sobre receita.
+- Percentual sobre lucro.
+- Comissão por venda.
+- Comissão recorrente.
+- Tier progressivo.
+- Multiplicador por atingimento.
+- Pontos convertidos em valor.
+- Bônus manual aprovado.
+- Bônus por entrega operacional.
+- Bônus por oferta validada.
+- Bônus por performance do squad.
+
+## Exemplos de fórmula
+
+Exemplo simples:
+
+Se a meta de receita for batida, pagar R\$ 1.000,00 de bônus fixo ao responsável.
+
+Exemplo proporcional:
+
+Bônus = valor alvo do bônus x percentual de atingimento, limitado a 100%.
+
+Exemplo com acelerador:
+
+- abaixo de 80%: sem bônus;
+- 80% a 99%: 50% do bônus;
+- 100% a 119%: 100% do bônus;
+- 120% ou mais: 130% do bônus, respeitando teto.
+
+Exemplo por lucro:
+
+Bônus = lucro líquido elegível x percentual da regra x peso da pessoa.
+
+## Rastreabilidade obrigatória
+
+Todo incentivo calculado deve preservar:
+
+- pessoa beneficiada;
+- meta vinculada;
+- regra usada;
+- versão da regra;
+- período;
+- fonte do dado;
+- valor base;
+- fórmula aplicada;
+- resultado intermediário;
+- valor final;
+- aprovador;
+- data de aprovação;
+- status do pagamento.
+
+## Relação com o perfil da pessoa
+
+No perfil da pessoa, devem aparecer:
+
+- metas ativas vinculadas;
+- atingimento atual;
+- bônus estimado;
+- bônus aprovado;
+- bônus pago;
+- regras às quais a pessoa é elegível;
+- histórico de incentivos.
+
+## Relação com pagamentos
+
+O incentivo só vira pagamento quando:
+
+1. A meta foi apurada.
+2. A regra foi aplicada.
+3. O valor foi gerado.
+4. A liderança ou financeiro aprovou.
+5. O valor entrou no ciclo de fechamento.
+
+## Alertas de produto
+
+O sistema deve apontar regras perigosas para margem, como:
+
+- bônus sem teto;
+- bônus calculado sobre receita quando o lucro é negativo;
+- múltiplas regras gerando pagamento sobre a mesma base;
+- pessoa elegível sem vínculo ativo;
+- meta sem fonte de dados;
+- bônus aprovado sem ciclo de pagamento;
+- regra ativa sem aprovador.
+
+## Decisão de produto
+
+Metas e incentivos devem começar dentro do perfil e do fechamento mensal. Uma página própria de Metas e incentivos deve ser criada quando o produto precisar operar metas em escala, comparar atingimentos ou aprovar bônus em lote.
+

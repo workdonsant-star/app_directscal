@@ -1,0 +1,144 @@
+---
+title: "03 - Autenticação, sessão e autorização"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/282026c1ddec8336b76e01f44dc0416a)
+- Última edição informada na origem: 2026-10-05
+
+## Visão geral
+
+A autenticação principal usa Auth.js/NextAuth 5 beta em `auth.ts`. A sessão usa estratégia JWT, pode receber um JWT Supabase para RLS e suporta Google OAuth, Credentials de superadmin e Credentials de aquisição.
+
+O fallback mockado por e-mail/senha existe só para desenvolvimento e só é aceito quando `AUTH_ENABLE_DEV_PASSWORD_LOGIN=true` fora de produção.
+
+## Providers Auth.js
+
+### Google
+
+Configurado em `auth.ts` com `Google({ allowDangerousEmailAccountLinking: true })`.
+
+O callback `signIn` só permite Google quando:
+
+- `email_verified` é `true`.
+- O e-mail existe e é normalizado.
+- Há intent ativo de campanha, ou o usuário tem acesso ativo no Supabase, ou o e-mail é permitido pela allowlist corporativa.
+
+Para campanha, o Google precisa vir de um intent OAuth ativo criado em `/api/acquisition/oauth-intents`. Se já houver cookie Auth.js ativo, o fluxo retorna para a campanha com erro `sessao-google`, evitando vínculo de conta errado.
+
+### Credentials
+
+O provider Credentials aceita `email`, `password` e `flow`.
+
+- `flow: "app"`: tenta superadmin por senha real e depois aquisição por senha.
+- `flow: "acquisition"`: tenta apenas aquisição por senha.
+- Qualquer outro flow retorna `null`.
+
+## Regras corporativas
+
+Arquivo: `src/lib/auth/access-control.ts`.
+
+- `AUTH_ALLOWED_DOMAINS`: domínios permitidos.
+- `AUTH_ALLOWED_EMAILS`: lista opcional de e-mails permitidos. Se preenchida, restringe ainda mais o domínio.
+- `AUTH_ADMIN_EMAILS`: define role `admin` após permissão.
+- `AUTH_SUPERADMIN_EMAILS`: define role `superadmin` após permissão.
+- `AUTH_ORG_BY_DOMAIN`: mapeia domínio para empresa exibida na sessão.
+
+`isCorporateEmailAllowed()` exige domínio permitido. Se `AUTH_ALLOWED_EMAILS` tiver valores, o e-mail normalizado precisa estar na lista.
+
+## Sessão atual
+
+Arquivo: `src/lib/auth/session.ts`.
+
+`getCurrentAuthSession()` primeiro chama `auth()` do Auth.js. Se houver sessão válida, valida `session.user` com `authUserSchema` e retorna `AuthSession` com:
+
+- `token`: `authjs:<user.id>`.
+- `user`: `AuthUser`.
+- `supabaseAccessToken`, quando assinado.
+- `acquisition`, quando a sessão veio do fluxo de campanha.
+- `createdAt` e `expiresAt`.
+
+Se Auth.js falhar ou estiver sem configuração em dev, a função só aceita o cookie mockado quando `AUTH_ENABLE_DEV_PASSWORD_LOGIN=true`.
+
+## Escrita do usuário no JWT e na sessão
+
+Arquivo: `auth.ts`.
+
+- `writeTokenUser()` grava `userId`, `name`, `email`, `company`, `role` e `acquisition` no token.
+- `writeSessionUser()` grava os dados em `session.user`. Para `admin` e `cliente`, chama `attachSupabaseAccessTokenToSession()`; para `superadmin`, remove `session.supabaseAccessToken`.
+- `attachSupabaseAccessTokenToSession()` assina JWT com `SUPABASE_JWT_SECRET`, `aud: authenticated`, `role: authenticated`, `sub: userId`, `email` e `exp`.
+
+## Supabase Auth bridge
+
+Arquivo: `src/lib/auth/supabase-auth.ts`.
+
+Funções principais:
+
+- `getSupabaseAdapterConfig()`: liga Auth.js ao Supabase Adapter quando `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` e demais envs existem.
+- `checkUserHasActiveAccess(email)`: verifica usuário em `next_auth.users`, membership em `organization_members` ou lead `account_created`.
+- `ensureSupabaseAuthUserProvisioned(user)`: cria ou atualiza organização por domínio e upsert em `organization_members`.
+- `resolveSupabaseAuthUser(userId, email)`: resolve usuário real com organização e role.
+- `authenticateSuperadminPasswordUser()`: valida e-mail superadmin, senha configurada, cria hash scrypt em `app_private.user_password_credentials` e retorna AuthUser.
+
+## Login mockado de desenvolvimento
+
+Arquivo: `src/lib/auth/mock-auth.ts`.
+
+- Cookie: `directscal_session`.
+- `httpOnly`, `sameSite: "lax"`, `path: "/"`, `secure` em produção.
+- Duração padrão: 12h.
+- Duração com lembrar: 30 dias.
+- Usuários seedados: superadmin, admin e cliente fictício.
+- `createLocalAuthSession()` cria sessão local de demonstração para cadastro mockado.
+
+Esse cookie não deve ser usado como fallback silencioso de sessão real.
+
+## Autorização de organização, diagnóstico e módulo
+
+Arquivo: `src/lib/auth/authorization.ts`.
+
+- `getAccessibleOrganizationIdsForUser(userId)`: retorna organizações acessíveis; quando detecta qualquer membership `superadmin`, devolve escopo organizacional vazio.
+- `userCanAccessOrganization(userId, organizationId)`: nega `superadmin` e exige membership `admin` ou `cliente` na organização.
+- `userCanAccessDiagnostic(userId, diagnosticId)`: resolve a organização do diagnóstico e aplica a mesma barreira.
+- `getDiagnosticOrganizationId(diagnosticId)`: usado antes do gate operacional.
+- `userCanAccessModule(userId, moduleId)`: nega `superadmin` e checa `organization_module_access`; se a tabela não existir, o fallback permissivo só se aplica a usuários da área do cliente.
+- `getEnabledModuleIdsForUser(userId)`: resolve módulos habilitados.
+- `getCurrentAppAccessContext()`: sessão, organizações e módulos habilitados para o shell.
+
+## Rotas de auth
+
+- `GET/POST /api/auth/[...nextauth]`: delega para `handlers` do Auth.js.
+- `POST /api/auth/login`: login mockado de desenvolvimento.
+- `POST /api/auth/register`: cadastro mockado local de desenvolvimento.
+- `POST /api/auth/logout`: limpa `directscal_session`.
+- `POST /api/auth/reset-password`: resposta simulada e segura.
+
+## Fronteira superadmin
+
+- `superadmin` acessa somente `/admin/*` e `/api/admin/*` entre as superfícies autenticadas.
+- Páginas da área do cliente redirecionam `superadmin` para `/admin/modulos`; handlers internos OMDx retornam `403`.
+- Quando um usuário possui memberships `superadmin` e `cliente`, `resolveSupabaseAuthUser()` prioriza `superadmin`, independentemente da ordem de criação dos vínculos.
+- Fluxos públicos por campanha ou token em `/a`, `/r` e `/o` permanecem públicos e não fazem parte da área autenticada do cliente.
+
+## Pontos de atenção
+
+- `AUTH_SECRET` ou `NEXTAUTH_SECRET` é obrigatório em produção.
+- `SUPABASE_JWT_SECRET` deve existir para sessão com token RLS.
+- Google corporativo não deve liberar apenas por linha órfã em `next_auth.users`; precisa ter acesso ativo quando Supabase está configurado.
+- O fluxo de campanha precisa começar sem sessão Auth.js ativa para evitar mistura de usuários.
+- Senhas reais são hash scrypt e ficam em `app_private.user_password_credentials`.
+
+## Arquivos de referência
+
+- `auth.ts`
+- `src/lib/auth/access-control.ts`
+- `src/lib/auth/session.ts`
+- `src/lib/auth/supabase-auth.ts`
+- `src/lib/auth/authorization.ts`
+- `src/lib/auth/acquisition-session.ts`
+- `src/lib/auth/mock-auth.ts`
+- `src/lib/auth/password-credentials.ts`
+- `src/app/api/auth/*/route.ts`
+

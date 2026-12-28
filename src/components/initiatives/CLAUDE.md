@@ -44,6 +44,8 @@ Na edição, capture a iniciativa inicial junto do escopo e compare com o regist
 
 ## Projetos compartilhados
 
+Após a confirmação de criação em InitiativesWorkspace, feche o diálogo, limpe a busca e informe o sucesso antes de navegar ao detalhe. Uma navegação lenta não pode manter o formulário confirmado disponível para reenvio. Sem confirmação, preserve o rascunho e a identidade da tentativa.
+
 Use useSharedProjects para consulta por sessão, foco, retorno à aba e a cada 30 segundos visíveis. Mantenha a mesma requestId ao repetir uma tentativa sem confirmação. SharedProjectPage usa UUID com prefixo compartilhado- na URL. O painel só oculta a cópia importada quando o serviço devolve o localId correspondente. Preserve a chave original. Use a etapa atual da esteira para vínculos e restrinja critérios, bloqueio e aprovação às tarefas próprias.
 
 Entregas da semana usa a data civil local e aritmética UTC de segunda a sexta, inclusive na virada do ano. Considere tarefas próprias e itens vinculados autorizados após a busca. Deduplicar por origem e ID. O resumo do projeto prioriza o primeiro bloqueio aberto. Exiba dependência e duração somente quando fornecidas.

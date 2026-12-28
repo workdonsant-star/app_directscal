@@ -1,0 +1,31 @@
+---
+title: "Registro de mudanças de produto — 2026"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/601026c1ddec822fbed801e9f2aee240)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Preservar decisões e alterações que antes estavam misturadas ao índice principal de Produto e Regras de Negócio.
+
+## Mudanças preservadas
+
+- A landing pública `/aula-executiva` foi criada em setembro de 2026 como experiência de aquisição separada do shell autenticado.
+- Ativos de Gestão foram removidos da navegação ativa em junho de 2026; rotas antigas passaram a redirecionar para o OMDx. A direção atual de produto volta a tratar Ativos como parte relevante da evolução agêntica, mas isso não significa que as rotas antigas tenham sido reativadas.
+- O dashboard de Camadas foi promovido para a raiz `/omdx` em agosto de 2026 e passou a funcionar como visão de Maturidade, com comparação entre Fundador, Liderança e Operação, scores de dimensões e matrizes de vulnerabilidade/alavancagem.
+- Configurações foi consolidado como área única do sistema, com conta, empresa, Maturidade, Pessoas e recursos de documentação.
+- Branding de empresa, foto de perfil, regime tributário e opções de contratação tiveram fases mockadas ou persistidas localmente durante 2026.
+- A documentação antiga de Pessoas & Incentivos foi incorporada à especificação atual de Pessoas e mantida apenas como referência histórica.
+- Fluxos numerados antigos continuam preservados em Histórico e Decisões porque registram estados de implementação e decisões de produto de fases anteriores.
+- Em 28 de setembro de 2026, a navegação do app cliente ganhou `WorkFlow` logo abaixo de `Action Points`, apontando para `/assistente`. A interface evoluída segue o node `226:7` do DirectScal App no Figma, remove o cabeçalho interno e o avatar do assistente, mantém respostas em texto livre e usa a foto do perfil autenticado nas mensagens da pessoa, com iniciais como fallback. A entrega permanece frontend-only: conversa demonstrativa, compositor local, sem chamada de modelo, API, Supabase ou persistência.
+- Em 28 de setembro de 2026, `/configuracoes` foi alinhada ao frame `190:2995` do DirectScal App no Figma: ações globais passaram à topbar, o título virou o `h1` da página, a tabela foi simplificada e os dados empresariais passaram a usar a superfície semântica de sidebar. A mesma entrega conectou os tokens `surface/*`, `content/*`, `brand/*` e `border/default` aos aliases shadcn em light e dark e corrigiu a montagem limpa do portal de ações.
+- Em 28 de setembro de 2026, a hierarquia de breadcrumb foi simplificada em toda a aplicação autenticada: páginas raiz abertas pela sidebar ou pelo menu do usuário não exibem breadcrumb nem separador; a trilha aparece somente nos detalhes e começa pela raiz imediata, como `Coletas / Compartilhar`, `SOPs / Nome do SOP`, `Relatórios / Nome do relatório`, `Leads / Detalhe` e `Operação / Empresa`.
+
+## Regra
+
+Este registro explica como o produto chegou ao estado atual. Não deve ser usado como fonte de verdade quando houver uma regra vigente em Produto e Regras de Negócio ou um estado atual documentado em Engenharia e Implementação.
+

@@ -1,0 +1,47 @@
+---
+title: "Camada Agêntica — regras de negócio"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/9a8026c1ddec823bb5608199019d7e03)
+- Última edição informada na origem: 2026-10-05
+
+## Direção de produto
+
+A camada agêntica transforma o OMDx de um sistema consultivo em uma camada operacional de gestão. O uso cotidiano deve acontecer principalmente via Slack, sem impedir uma interface própria dentro do aplicativo DirectScal.
+
+## Agente orquestrador
+
+O agente orquestrador é a porta de entrada. Ele interpreta a intenção do usuário, resolve contexto, consulta permissões e aciona a capacidade ou agente especializado adequado.
+
+## Capacidades iniciais
+
+- consulta administrativa e operacional;
+- consulta de evolução e acompanhamento;
+- consulta e uso dos Ativos de Gestão;
+- agente conectado ao ClickUp para leitura do trabalho em execução;
+- atualização de informações no ClickUp a partir de linguagem natural;
+- comentários e cobranças operacionais, respeitando regras de autonomia e canais permitidos.
+
+## Slack
+
+Slack é a principal interface operacional planejada. O agente deve conseguir interagir em canais, threads ou mensagens autorizadas, identificar pessoas e relacionar conversas com entidades do sistema.
+
+## Identidade entre sistemas
+
+A arquitetura deve mapear, quando aplicável:
+
+- pessoa DirectScal ↔ usuário Slack ↔ usuário ClickUp;
+- oferta DirectScal ↔ estrutura correspondente no ClickUp;
+- ativo de gestão ↔ contexto operacional relacionado.
+
+## Autonomia
+
+Leitura pode ser ampla conforme permissões. Escrita, alteração de datas, mudança de status, comentários e cobranças devem ter políticas explícitas de autonomia, confirmação e auditoria.
+
+## Agente financeiro
+
+O agente financeiro é uma fase posterior. A direção inicial é integrar dados de performance de ofertas via RedTrack e/ou APIs de mídia, com Data Viewer e análise por agente. Sua especificação detalhada deve permanecer separada até que o módulo seja refinado.
+

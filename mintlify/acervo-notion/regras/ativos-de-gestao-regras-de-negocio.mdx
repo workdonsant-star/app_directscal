@@ -1,0 +1,58 @@
+---
+title: "Ativos de Gestão — regras de negócio"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/e2a026c1ddec82c6a0ba012a3a4cc456)
+- Última edição informada na origem: 2026-11-05
+
+## Definição
+
+Ativos de Gestão são estruturas operacionais controladas pelo sistema, como SOPs, playbooks, papéis e responsabilidades, checklists, rituais e outros artefatos de gestão.
+
+## Regra estrutural
+
+A IA pode gerar ou transformar conteúdo, mas o sistema define o schema, estados, campos obrigatórios e relações do ativo.
+
+## Ciclo de vida
+
+Rascunho → publicado → arquivado. Um novo rascunho mantém a versão publicada vigente até a próxima publicação. Não há etapa editorial de revisão/aprovação nem ciclo periódico de revisão dos ativos.
+
+## Organização da produção — 2 de outubro de 2026
+
+Todo o fluxo de produção dos ativos pertence à instância da empresa em Operação. Na interface `/admin/entregas/[id]`, **Criação dos ativos é uma aba do menu da empresa**, junto de Dados, Relatório, Action points e Publicação.
+
+Listagem, criação, editor, publicação direta, histórico e perguntas ao agente ficam dentro dessa mesma interface, preservando o título da empresa, o menu e a topbar. O editor e as perguntas usam `?aba=ativos&ativo=<id>` e `?aba=ativos&perguntas=1`. As ações da topbar acompanham a aba aberta.
+
+A organização é definida pelo diagnóstico da instância. A empresa fica fixa no formulário; ativos e auditorias são filtrados no servidor. Um ativo de outra empresa não pode ser aberto nessa instância. Os ativos pertencem à organização, não exclusivamente ao diagnóstico.
+
+As bibliotecas publicadas do cliente e os contratos editoriais existentes são preservados. Ativos de gestão não possui item independente na sidebar administrativa.
+
+## Evolução agêntica
+
+Um ativo publicado deve poder ser consultado pela camada agêntica. A direção de produto é permitir que agentes respondam dúvidas sobre o ativo, usem seu conteúdo como contexto e, quando autorizado, proponham ou executem atualizações com rastreabilidade.
+
+## Fonte metodológica
+
+O catálogo de Ativos de Gestão da DirectScal permanece como referência de escopo e metodologia. A modelagem dentro do software pertence a esta documentação.
+
+[Motor de geração de ativos — base conceitual](/acervo-notion/regras/motor-de-geracao-de-ativos-base-conceitual)
+
+## Foto do autor na biblioteca do cliente
+
+A autoria dos cards inclui a foto do especialista associado ao ativo, junto de nome e cargo. Sem imagem ou em falha de carregamento, permanecem as iniciais. A camada de leitura repassa `avatarUrl` do cadastro estático de especialistas; Don Santos reutiliza a foto local existente nos relatórios. O contrato aceita URL absoluta ou caminho local. Uploads de foto na prévia administrativa continuam temporários e não são compartilhados com clientes. Correção local, sem publicação em produção.
+
+## Publicação direta — 29 de outubro de 2026
+
+A operação edita o rascunho e usa Publicar ativo. Título, resumo, líder responsável e conteúdo são exigidos antes da publicação. A versão anterior continua disponível ao cliente até a nova publicação; versões publicadas seguem imutáveis. A lista mantém Rascunho, Publicado e Arquivado. Foram retirados a etapa Em revisão, a aprovação, o campo de periodicidade e o filtro Revisão vencida. O editor do cliente continua publicando uma nova versão ao salvar.
+
+A mudança está implementada no código local. A migração do banco `20261029210000_direct_management_asset_publishing.sql` foi aplicada no OMDx em 29 de outubro de 2026. O teste conectado com fixtures fictícias passou em transação com rollback; uma leitura posterior confirmou as funções novas e a ausência de fixtures. A interface autenticada ainda requer conferência visual nos temas claro e escuro.
+
+## Exclusão de categorias na biblioteca do cliente — 5 de novembro de 2026
+
+O dono da empresa pode abrir o menu de três pontos de uma pasta em Ativos de gestão e escolher Excluir categoria. A interface consulta a contagem de documentos; pastas vazias podem ser excluídas diretamente, e pastas com documentos exigem outra categoria ou uma nova categoria como destino. A operação existente transfere os documentos e exclui a categoria de forma atômica, sem apagar ativos. Os controles da sidebar ficam ocultos para outros papéis e sessões temporárias de aquisição; a API revalida a autorização.
+
+A opção já existia no componente e na API, mas a sidebar passava `canManage=false` para todos os usuários, deixando a ação inacessível. O código local agora habilita os controles para o papel `cliente`. Verificação: lint do componente, TypeScript e 52 testes direcionados passaram; o menu e o popover foram conferidos na demo em desktop, nos temas claro e escuro. Não há deploy nesta entrega.
+

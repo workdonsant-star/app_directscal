@@ -1,6 +1,6 @@
 import { SupabaseAdapter } from "@auth/supabase-adapter";
 import { cookies } from "next/headers";
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import type { Session } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 import Credentials from "next-auth/providers/credentials";
@@ -187,6 +187,20 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
       }
     : {}),
   secret: authSecret,
+  logger: {
+    error(error) {
+      if (error instanceof CredentialsSignin) {
+        console.warn("Credenciais recusadas.");
+        return;
+      }
+      console.error("Falha na autenticação.");
+    },
+    warn() {
+      console.warn("Aviso na autenticação.");
+    },
+    // O Auth.js pode passar o formulário completo ao depurar o callback.
+    debug: () => undefined,
+  },
   pages: {
     error: "/entrar",
     signIn: "/entrar",

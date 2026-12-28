@@ -1,0 +1,715 @@
+---
+title: "Pessoas — Documentação de produto"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/718026c1ddec8232bc9681a06bdcfc4d)
+- Última edição informada na origem: 2026-10-05
+
+Atualizado em 2026-06-22.
+
+## Status e uso
+
+Esta é a fonte canônica de produto para o módulo Pessoas.
+
+Use esta página para decisões de escopo, MVP, navegação, entidades, regras de negócio e interpretação das tarefas no [Projeto OMDx](https://app.notion.com/p/387026c1ddec80ee861bc05840f81d14).
+
+As páginas numeradas abaixo foram preservadas porque já podem estar sendo usadas como referência em tarefas. Elas funcionam como detalhamento e apêndice. Em caso de conflito, prevalece esta página consolidada.
+
+## Tese do módulo
+
+Pessoas é o módulo da DirectScal para estruturar quem trabalha na operação, qual vínculo cada pessoa tem, quanto custa, por quais entregas responde, quais pendências impedem pagamento ou governança e como isso afeta o custo operacional da empresa.
+
+O módulo não deve ser tratado como RH genérico. A linguagem e a modelagem devem preservar o contexto de empresas digitais com prestadores PJ, afiliados, parceiros, liderança interna e operação distribuída.
+
+## Problema que resolve
+
+Empresas digitais em crescimento normalmente sabem quem trabalha com elas, mas não possuem uma fonte confiável para responder com precisão:
+
+- quem está ativo na operação;
+- qual vínculo cada pessoa possui;
+- quanto cada pessoa custa por mês;
+- quais responsabilidades, escopos e entregáveis estão associados a ela;
+- quais documentos, dados e aprovações estão pendentes;
+- quanto será pago no fechamento do mês;
+- quais custos de pessoas impactam margem e caixa.
+
+## Escopo do MVP
+
+O MVP deve resolver o núcleo operacional e financeiro de Pessoas sem tentar virar folha de pagamento completa.
+
+Entram no MVP:
+
+- Overview de Pessoas com custo total, pessoas ativas, pendências e alertas principais.
+- Diretório de pessoas com busca, filtros e estados básicos.
+- Perfil da pessoa como fonte primária individual.
+- Vínculo, remuneração fixa, centro de custo e forma de pagamento.
+- Documentos, dados obrigatórios e pendências de cadastro.
+- Fechamento mensal simples com fixos, ajustes, pendências, aprovação e exportação.
+- Exportação financeira em CSV ou Excel.
+- Configurações mínimas de vínculo, status, centros de custo e tipos de documento.
+
+Ficam para fase posterior:
+
+- metas, incentivos e bonificações avançadas;
+- matriz de papéis alimentada por pessoas reais;
+- matriz de competências;
+- integração com fluxo de caixa;
+- integrações bancárias;
+- regras legais completas de CLT;
+- obrigações oficiais, encargos e folha em sentido jurídico;
+- automações com IA para geração de ativos a partir de Pessoas.
+
+## Navegação prevista
+
+A navegação inicial deve ser simples e operacional:
+
+1. Overview: leitura executiva de custo, composição e pendências.
+2. Pessoas: diretório principal.
+3. Perfil da pessoa: identidade, vínculo, remuneração, documentos, histórico e pagamentos.
+4. Fechamento mensal: rotina de conferência, aprovação e exportação.
+5. Configurações: vínculos, centros de custo, documentos e parâmetros básicos.
+
+Contratações e onboarding podem existir como fluxo complementar, mas não devem virar um módulo paralelo antes do núcleo de Pessoas estar claro.
+
+## Entidades de produto
+
+Entidades centrais do MVP:
+
+- Pessoa: indivíduo ou prestador acompanhado pelo módulo.
+- Vínculo: relação operacional ou comercial da pessoa com a empresa.
+- Remuneração: valor fixo, periodicidade, moeda, centro de custo e regra de vencimento.
+- Documento: contrato, termo, anexo, política ou comprovante associado à pessoa.
+- Pendência: dado, documento, aprovação ou inconsistência que bloqueia operação ou pagamento.
+- Fechamento mensal: competência usada para consolidar valores a pagar.
+- Pagamento: linha de pagamento por pessoa, com status, valor e origem.
+- Ajuste: crédito, desconto, reembolso ou correção manual aprovada.
+
+Entidades de fase posterior:
+
+- Meta;
+- regra de incentivo;
+- bonificação;
+- matriz de papel;
+- matriz de competência;
+- integração financeira.
+
+## Regras de produto
+
+- O perfil da pessoa é a fonte primária de verdade individual.
+- Páginas agregadas existem para análise, operação em lote e configuração.
+- PJ, CLT e outros vínculos não podem compartilhar o mesmo modelo de cálculo sem distinção explícita.
+- Cálculos financeiros precisam ser rastreáveis por competência, origem e responsável pela aprovação.
+- Nenhum cálculo legal deve ser hardcoded sem versionamento, fonte e validação contábil.
+- A interface deve evitar linguagem de controle trabalhista quando o cliente opera majoritariamente com prestadores PJ.
+- Exportação financeira é saída do MVP; integração bancária é fase posterior.
+
+## Relação com OMDx
+
+Pessoas evolui a camada de Membros da Operação já usada pelo OMDx, mas amplia o escopo para custo, vínculo, fechamento e governança operacional.
+
+A relação recomendada é:
+
+Diagnóstico OMDx -> Membros da Operação -> Pessoas -> Matriz de papéis -> Fechamento mensal -> Ativos de gestão
+
+## Backlog de implementação
+
+As tarefas iniciais já foram criadas no [Projeto OMDx](https://app.notion.com/p/387026c1ddec80ee861bc05840f81d14).
+
+Interpretação das tarefas:
+
+- Pessoas 01 a 12: transformar a documentação de produto em escopo executável do MVP.
+- Pessoas 13 a 15: preparar fase posterior de metas, incentivos, matriz de papéis e competências.
+- Pessoas 16 a 17: criar wireframes textuais e documentação técnica inicial.
+- Pessoas 18 a 24: implementar rotas, data source mockado, Overview, diretório, perfil, fechamento mensal e validação do fluxo.
+
+Como a base de tarefas já existe, esta organização não remove nem renomeia URLs usadas por elas.
+
+## Referências preservadas
+
+A página [Pessoas & Incentivos — Especificação funcional](/acervo-notion/historico/pessoas-incentivos-especificacao-historica) foi incorporada a esta documentação. Ela permanece disponível como referência histórica, não como fonte principal.
+
+As páginas abaixo continuam úteis quando uma tarefa precisar de granularidade específica:
+
+[01 - Visão, escopo e posicionamento](/acervo-notion/regras/01-visao-escopo-e-posicionamento)
+
+[02 - Navegação e arquitetura de produto](/acervo-notion/regras/02-navegacao-e-arquitetura-de-produto)
+
+[03 - Perfil da pessoa](/acervo-notion/regras/03-perfil-da-pessoa)
+
+[04 - Vínculos, remuneração e custo](/acervo-notion/regras/04-vinculos-remuneracao-e-custo)
+
+[05 - Metas, incentivos e bonificações](/acervo-notion/regras/05-metas-incentivos-e-bonificacoes)
+
+[06 - Benefícios](/acervo-notion/regras/06-beneficios)
+
+[07 - Pagamentos e fechamento mensal](/acervo-notion/regras/07-pagamentos-e-fechamento-mensal)
+
+[08 - Contratações e onboarding](/acervo-notion/regras/08-contratacoes-e-onboarding)
+
+[09 - Matrizes, documentos e governança](/acervo-notion/regras/09-matrizes-documentos-e-governanca)
+
+[10 - Dashboard e indicadores](/acervo-notion/regras/10-dashboard-e-indicadores)
+
+[11 - MVP, roadmap e decisões pendentes](/acervo-notion/regras/11-mvp-roadmap-e-decisoes-pendentes)
+
+## Registro de implementação - 2026-06-24
+
+Primeiro corte navegável do módulo Pessoas implementado no app a partir desta documentação de produto.
+
+- Módulo `Pessoas` incluído no catálogo/sidebar autenticado.
+- Rotas adicionadas: `/pessoas`, `/pessoas/diretorio`, `/pessoas/[id]`, `/pessoas/fechamento`, `/pessoas/pagamentos` e `/pessoas/configuracoes`.
+- Contratos criados em `src/lib/contracts/pessoas.ts`, com dados server-side mockados em `src/lib/data/pessoas-data-source.ts`.
+- Componentes de produto criados em `src/components/pessoas/`, cobrindo visão geral, diretório, perfil, fechamento mensal e configurações.
+- Documentação local `CLAUDE.md` atualizada para as novas pastas e convenções.
+
+Fora deste corte: persistência em Supabase, edição real de pessoas, cálculo legal completo de CLT, integração bancária, eSocial, importação/exportação operacional completa e regras versionadas de folha. O corte atual é uma base de interface, contrato de domínio e navegação para desenvolvimento incremental.
+
+## Registro de ajuste - 2026-06-25
+
+Integração do cadastro operacional ao módulo Pessoas, com escopo simplificado.
+
+- A rota/tela autenticada `/pessoas/cadastro` saiu do escopo.
+- A sidebar de `Pessoas` mantém Overview, Diretório, Fechamento e Configurações; `Cadastro` não é item de navegação.
+- O diretório `/pessoas/diretorio` é a superfície autenticada para copiar o link público de cadastro e listar as pessoas já cadastradas.
+- A rota legada `/omdx/membros-da-operacao` permanece apenas como redirect para `/pessoas/diretorio`.
+- O bloqueio de ativação do diagnóstico Maturidade quando falta cadastro aprovado agora aponta para `/pessoas/diretorio`.
+- Cadastros públicos enviados por `/o/[token]` continuam usando a base `operational_members`, mas agora são tratados como pessoas e entram no diretório de Pessoas quando pertencem à organização.
+- Pessoas vindas do cadastro público entram com vínculo `outro`, status derivado do cadastro, custo mensal zero e perfil financeiro pendente até configuração posterior.
+- O perfil individual suporta pessoas recém-cadastradas sem pagamentos ou documentos configurados.
+
+Fora deste corte: edição completa do cadastro financeiro, criação de tabelas próprias de Pessoas, cálculo legal de folha e migração definitiva dos nomes técnicos `operational_members` no banco.
+
+## Registro de ajuste - 2026-06-27
+
+A superfície autenticada do antigo diretório de Pessoas foi renomeada para Membros da Operação no app.
+
+- Rota canônica: `/pessoas/membros-da-operacao`.
+- Título visível e breadcrumb: `Membros da Operação`.
+- Sidebar de Pessoas: Overview, Membros da Operação, Fechamento e Configurações.
+- `/pessoas/diretorio` permanece como redirect legado para preservar links antigos.
+- `/omdx/membros-da-operacao` permanece como redirect legado para a nova rota canônica.
+- O bloqueio de ativação do diagnóstico Maturidade agora retorna `redirectTo: /pessoas/membros-da-operacao` quando falta membro aprovado.
+- O link público de cadastro operacional continua sendo copiado nessa superfície e pessoas vindas de `/o/[token]` continuam aparecendo no módulo Pessoas.
+
+## Registro de ajuste - 2026-06-27
+
+O perfil individual de Pessoas agora exibe um avatar do colaborador.
+
+- Quando não há foto, o avatar mostra a primeira letra do nome com cor de fundo variada e determinística por pessoa.
+- O usuário pode subir uma imagem local pelo botão `Subir foto` no cabeçalho do perfil.
+- Neste ciclo, a foto é client-only e fica salva no navegador via `localStorage`, sem persistência em backend ou Supabase.
+- A mudança foi implementada em `src/components/pessoas/pessoas-profile-avatar.tsx` e integrada ao perfil individual.
+
+## Registro de ajuste - 2026-06-27
+
+O CTA `Contratar` em Membros da Operação foi reposicionado para a extremidade direita da linha de filtros e passou a abrir um modal de proposta de trabalho.
+
+- O modal coleta dados essenciais do colaborador: nome, e-mail, vínculo, início previsto, área, papel operacional, remuneração fixa, forma de pagamento e escopo da proposta.
+- A ação `Gerar proposta` cria um link copiável no formato `/propostas/trabalho/{token}`.
+- O link representa o fluxo futuro em que o colaborador recebe a proposta, aceita e entra no sistema da empresa.
+- Neste corte, o link é mockado/client-side e ainda não cria persistência, aceite real, rota pública de proposta ou cadastro definitivo no backend.
+
+## Registro de ajuste - 2026-06-27
+
+Correção do CTA `Contratar` e do link público de proposta de trabalho.
+
+- O CTA `Contratar` em Membros da Operação agora usa ícone de `Plus`, alinhado à ação de adicionar/iniciar contratação.
+- A geração do link de proposta passou a usar token opaco no formato `proposta-{id}`, sem incluir nome ou e-mail no caminho da URL.
+- A rota pública `/propostas/trabalho/[token]` foi criada fora do shell autenticado, sem sidebar/topbar.
+- A página pública exibe a proposta como recebida, mostra referência/token e orienta revisão das condições antes de aceite formal.
+- O fluxo continua sem persistência própria, aceite legal ou criação definitiva de cadastro neste ciclo.
+
+## Registro de ajuste - 2026-06-27
+
+A ação `Contratar` em Membros da Operação passou de modal central para drawer lateral.
+
+- O formulário usa o primitive `Sheet` do design system, abrindo pela lateral direita para manter contexto da lista operacional.
+- O campo de e-mail agora coleta apenas o identificador antes do arroba e fixa o domínio corporativo derivado da sessão autenticada.
+- Quando não houver domínio válido na sessão, o fallback visual é `@empresa.com`.
+- O fluxo continua client-side e sem persistência própria neste ciclo.
+
+## Registro de ajuste - 2026-06-28
+
+Campos de upload de imagem que representam foto/avatar agora passam por recorte local antes de salvar a prévia.
+
+- Foi criado o componente compartilhado `ImageCropDialog` para ajustar enquadramento e zoom no navegador antes de gerar o data URL final.
+- A foto da conta em `/configuracoes` abre a modal `Ajustar foto de perfil` antes de atualizar o draft local.
+- Os logos da empresa em `/configuracoes/empresa` abrem a modal `Ajustar logo`, respeitando o aspecto quadrado ou horizontal do slot.
+- O avatar do perfil individual de Pessoas abre a modal `Ajustar foto` antes de salvar a imagem no `localStorage` do colaborador.
+- O fluxo continua client-only neste ciclo, sem upload para backend, Supabase ou storage externo.
+
+## Registro de ajuste - 2026-06-28
+
+O cadastro do perfil individual de Pessoas passou a trocar os campos conforme o vínculo selecionado.
+
+- O campo `Vínculo` permanece na seção `Cadastro` e usa apenas as opções ativas em Configurações da empresa.
+- Quando o vínculo é `PJ`, o cadastro mantém CNPJ, papel, dados legais puxados por consulta de CNPJ e dados bancários.
+- Quando o vínculo é `CLT`, o cadastro troca para grupos de dados pessoais, contato, endereço, documentação, dados do vínculo, dados trabalhistas, benefícios, situação e desligamento.
+- A implementação atual é client-only no perfil e ainda não cria persistência definitiva, cálculo legal de folha, eSocial ou regras oficiais de encargos.
+
+## Registro de ajuste - 2026-06-29
+
+O perfil individual de Pessoas passou a organizar o detalhe em um seletor de três abas logo abaixo do cabeçalho.
+
+- `Dados bancários e cadastrais` agrupa vínculo, CNPJ ou CPF, dados bancários e dados pessoais de contato.
+- `Papel operacional` agrupa papel, cargo formal, área, gestor, centro de custo, responsabilidades e competências.
+- `Pagamentos e documentos` agrupa remuneração, pendências de pagamento, documentos e histórico de pagamentos.
+- A mudança reorganiza a leitura do perfil, mas continua client-only e sem persistência nova neste ciclo.
+
+## Registro de ajuste - 2026-06-29
+
+Configurações de Pessoas passou a concentrar parâmetros operacionais do módulo.
+
+- A seleção de modelos de contratação permitidos saiu de `/configuracoes/empresa` e foi movida para `/configuracoes/pessoas`.
+- A escolha agora usa um seletor com `PJ e CLT`, `Apenas PJ` e `Apenas CLT`.
+- A mesma seção passou a incluir edição local de setores da empresa, como Copywriting e RH.
+- A tela também passou a incluir edição local de papéis e cargos usados no perfil de Pessoas.
+- O perfil individual continua consumindo os modelos de contratação salvos para limitar o campo `Vínculo`.
+- Neste ciclo, a edição é client-only via overrides locais por usuário; não cria tabelas próprias, Server Actions, Supabase ou motor legal de folha.
+
+## Registro de ajuste - 2026-06-29
+
+Configurações de Pessoas foi reduzida aos parâmetros editáveis do módulo.
+
+- As seções `Status de pagamento`, `Vínculos reconhecidos` e `Governança operacional` foram removidas da tela `/configuracoes/pessoas`.
+- O cabeçalho deixou de exibir contadores de status de pagamento e tipos de documento.
+- A tela agora mantém apenas o seletor de modelos de contratação permitidos e os editores locais de setores e papéis/cargos.
+- Os dados base de status, vínculos reconhecidos, centros de custo e documentos continuam no contrato/data-source para outras superfícies, mas não aparecem mais nessa página.
+
+## Registro de ajuste - 2026-06-29
+
+A aba `Papel operacional` do perfil individual de Pessoas foi conectada às configurações do módulo.
+
+- Os campos `Papel operacional` e `Cargo formal` agora usam as opções de papéis/cargos salvas em `/configuracoes/pessoas`.
+- Os campos `Área` e `Centro de custo` agora usam os setores salvos em `/configuracoes/pessoas`.
+- O valor atual da pessoa permanece disponível como opção quando ainda não estiver cadastrado nas configurações.
+- A edição continua client-only no perfil neste ciclo, sem persistência definitiva em backend ou Supabase.
+
+## Registro de ajuste - 2026-06-29
+
+A aba `Papel operacional` do perfil individual de Pessoas passou a seguir o mesmo padrão de edição explícita das demais seções do perfil.
+
+- O perfil exibe papel operacional, área, gestor e centro de custo em modo leitura por padrão.
+- A edição abre por ação explícita e oferece salvar ou cancelar.
+- Ao salvar, a escolha de papel, área e centro de custo fica persistida localmente por pessoa no navegador.
+- Os seletores continuam usando todos os papéis/cargos e setores configurados em `/configuracoes/pessoas`, com overrides locais da configuração quando existirem.
+- Este ciclo ainda não introduz persistência definitiva em backend ou Supabase para o cadastro operacional individual.
+
+## Registro de ajuste - 2026-06-29
+
+O cabeçalho do perfil individual de Pessoas passou a refletir o papel operacional e a área salvos na aba `Papel operacional`.
+
+- O subtítulo abaixo do nome agora usa o mesmo storage local por pessoa da aba de edição.
+- Ao salvar papel operacional ou área, o cabeçalho atualiza na mesma tela, sem recarregar.
+- A lógica de storage foi isolada em `pessoas-operational-profile-storage.ts` para evitar duplicação entre cabeçalho e seção.
+- Este ajuste continua no escopo client-only/mockado do módulo Pessoas, sem persistência definitiva em backend ou Supabase.
+
+## Registro de ajuste - 2026-06-29
+
+A faixa `Remuneração e custo` do perfil individual de Pessoas foi simplificada.
+
+- Os campos `Variável previsto`, `Bônus previsto` e `Encargos` foram removidos da visualização do perfil.
+- A faixa mantém `Valor fixo mensal`, `Valor fixo anual` e `Benefícios`.
+- A edição client-only do valor fixo mensal continua recalculando o valor fixo anual na tela.
+
+## Registro de ajuste - 2026-06-29
+
+A página `/configuracoes/pessoas` passou a incluir o catálogo inicial de benefícios do módulo Pessoas.
+
+- A configuração agora permite cadastrar benefícios internos e benefícios externos.
+- Benefícios internos representam itens remuneratórios, como bônus, adicionais ou incentivos pagos pela empresa.
+- Benefícios externos representam academia, cursos, plataformas e benefícios oferecidos por parceiros.
+- Cada benefício cadastrado possui nome, valor e recorrência de pagamento: mensal, trimestral ou anual.
+- Os benefícios ficam persistidos localmente por usuário no `profile-storage.ts`, junto com os demais parâmetros mockados do módulo.
+- O contrato `PeopleConfigurationWorkspace` agora inclui `benefits`, preparando o dado para futura persistência real em backend ou Supabase.
+
+## Registro de ajuste - 2026-06-29
+
+A aba `Pagamentos e documentos` do perfil individual de Pessoas passou a conectar benefícios do catálogo da empresa ao membro.
+
+- A seção `Benefícios` agora possui seletor com os benefícios disponíveis em `/configuracoes/pessoas`.
+- A ação `Conectar` adiciona o benefício selecionado à tabela do perfil e atualiza o custo empresa exibido na seção.
+- Benefícios já conectados deixam de aparecer como opção disponível para evitar duplicidade por ID ou por nome.
+- A relação entre pessoa e benefício fica persistida localmente por pessoa no navegador via `pessoas-benefits-storage.ts`.
+- O catálogo inicial server-side inclui ajuda de custo operacional, plano de saúde, vale alimentação, academia e cursos/certificações.
+- Este ciclo continua client-only/mockado e não cria persistência definitiva em backend, Supabase ou motor oficial de folha.
+
+## Registro de ajuste - 2026-06-29
+
+A seção `Cadastro` do perfil individual de Pessoas passou a incluir um bloco mockado de acesso da empresa.
+
+- O bloco `Acesso da empresa` aparece para qualquer vínculo e contém `E-mail do usuário` e `Senha temporária`.
+- O e-mail inicia com o e-mail corporativo da pessoa e pode ser editado no cadastro.
+- A senha temporária é editável apenas como dado mockado e aparece mascarada na leitura como `Senha temporária definida`.
+- Este corte não cria autenticação real, usuário Google, integração com Google Workspace, armazenamento seguro de segredo ou fluxo de reset.
+- A intenção de produto é preparar a superfície para futura integração com API do Google Workspace para criação, gestão e desativação de contas da empresa.
+
+## Registro de ajuste - 2026-06-29
+
+O campo `Benefícios` na faixa `Remuneração e custo` do perfil individual passou a refletir os benefícios conectados à pessoa.
+
+- A seção `PessoasRemunerationSection` agora assina o mesmo storage local usado pela conexão de benefícios.
+- Ao conectar ou remover benefício no perfil, o total exibido em `Remuneração e custo > Benefícios` atualiza na mesma tela.
+- O valor continua derivado de dados mockados/client-only neste ciclo e não representa persistência financeira oficial.
+
+## Registro de ajuste - 2026-06-29
+
+A faixa `Remuneração e custo` do perfil individual de Pessoas foi reposicionada para ficar logo abaixo do cabeçalho da pessoa, antes do seletor de abas.
+
+Impacto funcional:
+
+- O resumo financeiro principal da pessoa fica sempre visível no topo do perfil, independente da aba selecionada.
+- As abas passam a organizar apenas os detalhes editáveis e históricos: dados bancários/cadastrais, papel operacional, benefícios, pendências, documentos e histórico de pagamentos.
+- O campo `Benefícios` da faixa continua lendo os benefícios conectados à pessoa via armazenamento local do protótipo.
+
+Implementação relacionada:
+
+- `src/components/pessoas/pessoas-profile.tsx`
+- `src/components/pessoas/pessoas-remuneration-section.tsx`
+- `src/components/pessoas/CLAUDE.md`
+
+## Registro de ajuste - 2026-06-29
+
+A página `/configuracoes/pessoas` passou a incluir uma matriz local de acessos e permissões para membros da operação.
+
+- Foram definidos quatro níveis iniciais: `Colaborador`, `Líder`, `Admin` e `Superadmin`.
+- O colaborador nasce com permissão de visualização.
+- O líder nasce com atualização parcial de dados operacionais.
+- O admin nasce com ajuste amplo, mas sem controle total sobre permissões críticas.
+- O superadmin representa o primeiro usuário registrado do cliente, aparece com selo azul e mantém acesso total fixo.
+- A matriz organiza permissões por recurso e ação: visualizar, atualizar, criar e remover.
+- Os recursos iniciais são perfis de pessoas, remuneração e custo, benefícios e incentivos, documentos e pendências, fechamento mensal, configurações de Pessoas e acessos e permissões.
+- A edição continua client-only via `profile-storage.ts`, sem persistência definitiva em backend, Supabase ou aplicação real de autorização neste ciclo.
+
+Implementação relacionada:
+
+- `src/components/pessoas/pessoas-configuration-workspace.tsx`
+- `src/lib/contracts/pessoas.ts`
+- `src/lib/data/pessoas-data-source.ts`
+- `src/lib/profile-storage.ts`
+
+## Registro de ajuste - 2026-06-29
+
+O perfil individual de Pessoas foi redesenhado para o padrão de perfil com capa, avatar e painéis de leitura.
+
+- O topo do perfil agora usa capa compacta com grid sutil, avatar do colaborador, nome, papel operacional, área, data de entrada e status.
+- A navegação interna passou a usar abas curtas: `Perfil`, `Cadastro`, `Papel` e `Pagamentos`.
+- A aba `Perfil` reúne um painel `Sobre` com dados operacionais e de contato, e um painel `Atividade` com linha do tempo de pagamento, documentos e entrada da pessoa.
+- As abas `Cadastro`, `Papel` e `Pagamentos` preservam os componentes editáveis existentes, apenas reorganizados dentro do novo padrão visual.
+- A mudança continua client-only/mockada neste ciclo e não cria persistência definitiva em backend, Supabase ou motor oficial de folha.
+
+Implementação relacionada:
+
+- `src/components/pessoas/pessoas-profile.tsx`
+- `src/components/pessoas/pessoas-profile-header.tsx`
+- `src/components/CLAUDE.md`
+- `src/components/pessoas/CLAUDE.md`
+
+## Registro de ajuste - 2026-06-29
+
+A listagem `Membros da Operação` foi ajustada para leitura operacional em lote.
+
+- A coluna de `Acesso` foi removida da listagem; alterações de acesso permanecem concentradas em `/configuracoes/pessoas`.
+- A listagem passou a permitir seleção múltipla de pessoas por checkbox, incluindo seleção por seção.
+- As colunas da tabela agora separam `Status` e `Remuneração`.
+- Foram adicionadas colunas para benefícios conectados (somente nomes), tempo de casa, cargo e time.
+- A coluna financeira deixou de usar a linguagem de custo na listagem e passou a aparecer como `Remuneração`.
+- O ajuste continua client-only neste ciclo, sem persistência definitiva de seleção em backend, Supabase ou aplicação real de ações em lote.
+
+Implementação relacionada:
+
+- `src/components/pessoas/pessoas-directory-workspace.tsx`
+
+## Registro de ajuste - 2026-06-29
+
+A seleção múltipla em `Membros da Operação` passou a exibir ações em lote.
+
+- Ao selecionar pessoas na listagem de membros, a interface mostra o contador de selecionadas junto das opções `Desativar` e `Excluir`.
+- As ações ficam na superfície da listagem, acima da tabela, e não alteram a coluna individual de ações.
+- Neste ciclo, a mudança é client-only e prepara a interface para a futura operação persistida.
+
+Implementação relacionada:
+
+- `src/components/pessoas/pessoas-directory-workspace.tsx`
+
+## Registro de ajuste - 2026-06-29
+
+O fluxo `Contratar` em `Membros da Operação` foi alinhado ao fluxo de proposta de trabalho.
+
+- O drawer de contratação coleta nome, vínculo, início previsto, área, papel, remuneração fixa e escopo da proposta.
+- O campo `Vínculo` usa as opções ativas configuradas em `/configuracoes/pessoas`, com fallback para os vínculos marcados como contratação no workspace.
+- Os campos `Área` e `Papel` usam os setores e papéis configurados em `/configuracoes/pessoas`.
+- A ação `Gerar proposta` cria o link público mockado `/propostas/trabalho/{token}` e adiciona a pessoa localmente em `Propostas pendentes`.
+- A seção antes chamada `Cadastros pendentes` passa a representar pessoas aguardando aceite ou recusa da proposta.
+- O fluxo continua client-only neste ciclo, sem persistência definitiva, aceite legal, recusa persistida ou criação automática de cadastro em backend.
+
+Implementação relacionada:
+
+- `src/components/pessoas/hiring-proposal-dialog.tsx`
+- `src/components/pessoas/pessoas-directory-workspace.tsx`
+- `src/lib/contracts/pessoas.ts`
+- `src/lib/data/pessoas-data-source.ts`
+
+## Registro de ajuste - 2026-06-29
+
+O drawer `Contratar` em `Membros da Operação` foi reorganizado para um formulário de contratação mais claro e completo.
+
+- O formulário passou a usar seções numeradas: `Dados do colaborador` e `Proposta`.
+- O campo de e-mail corporativo voltou para o fluxo, com domínio fixado a partir da sessão autenticada.
+- O seletor de benefícios foi incluído usando o catálogo configurado em `/configuracoes/pessoas`.
+- Vínculo, área e papel continuam sincronizados com as configurações de Pessoas.
+- A proposta pendente agora exibe o e-mail informado na lista.
+- O ajuste segue client-only neste ciclo, sem persistência definitiva de benefícios, aceite, recusa ou cadastro em backend.
+
+Implementação relacionada:
+
+- `src/components/pessoas/hiring-proposal-dialog.tsx`
+- `src/components/pessoas/pessoas-directory-workspace.tsx`
+- `src/app/(app)/pessoas/membros-da-operacao/page.tsx`
+
+## Registro de ajuste - 2026-06-29
+
+A listagem `Membros da Operação` passou a tratar desligamento como estado operacional separado.
+
+- A ação em lote foi renomeada de `Desativar` para `Desligar`.
+- Pessoas selecionadas e desligadas saem das listas de membros/propostas disponíveis e aparecem em `Pessoas desligadas`, abaixo de `Propostas pendentes`.
+- O status técnico usado no contrato continua `inativo`, mas o rótulo de interface em Pessoas passa a ser `Desligada`.
+- A mudança permanece client-only neste ciclo, sem persistência definitiva em backend.
+
+Implementação relacionada:
+
+- `src/components/pessoas/pessoas-directory-workspace.tsx`
+- `src/components/pessoas/pessoas-formatters.ts`
+
+## Registro de ajuste - 2026-06-29
+
+O drawer `Contratar` passou a incluir data de validade da proposta.
+
+- O campo `Validade` fica na seção `Proposta`, depois de remuneração fixa.
+- A geração do link exige a validade preenchida junto dos demais campos principais.
+- A validade entra no payload local da proposta criada e é preservada na pendência local, ainda sem persistência definitiva ou expiração real no backend.
+
+Implementação relacionada:
+
+- `src/components/pessoas/hiring-proposal-dialog.tsx`
+- `src/components/pessoas/pessoas-directory-workspace.tsx`
+- `src/components/pessoas/CLAUDE.md`
+
+## Registro de ajuste - 2026-06-29
+
+A lista `Pessoas desligadas` passou a ter ações próprias por pessoa.
+
+- `Recontratar` remove a pessoa da lista de desligadas e devolve para a lista operacional conforme o vínculo e dados originais.
+- `Excluir` remove a pessoa da listagem local.
+- As ações continuam client-only neste ciclo, sem persistência definitiva em backend.
+
+Implementação relacionada: `src/components/pessoas/pessoas-directory-workspace.tsx`.
+
+Complemento do ajuste - 2026-06-29
+
+A ação em massa `Excluir` também foi conectada ao estado local da listagem. Ao selecionar pessoas na lista operacional e clicar em `Excluir`, elas são removidas da listagem e a seleção é limpa.
+
+## Registro de ajuste - 2026-06-29
+
+A página pública `/propostas/trabalho/[token]` passou a exibir os dados da proposta gerada pelo CTA `Contratar`.
+
+- O link privado agora carrega um payload mockado da proposta no fragmento `#proposal=...` e também salva os dados localmente por token.
+- A página mostra candidato, vínculo, área, papel, início previsto, remuneração fixa, benefícios, escopo, validade e referência.
+- A página inclui botões `Aceitar` e `Recusar`; neste ciclo, a decisão fica salva localmente no navegador e não representa aceite oficial, assinatura, auditoria ou notificação real.
+- A visualização continua pública, fora do shell autenticado, e sem backend definitivo de propostas.
+
+Implementação relacionada:
+
+- `src/app/propostas/trabalho/[token]/page.tsx`
+- `src/app/propostas/trabalho/[token]/work-proposal-content.tsx`
+- `src/app/propostas/trabalho/[token]/work-proposal-brand-logo.tsx`
+- `src/lib/proposal-storage.ts`
+- `src/components/pessoas/hiring-proposal-dialog.tsx`
+
+## Registro de ajuste - 2026-06-29
+
+A página pública de proposta foi simplificada conforme revisão visual.
+
+- Removido o bloco lateral de `Referência` e `Status` do topo da proposta.
+- Removido o bloco `Prazos da proposta`, incluindo `Validade` e `Gerada em`.
+- A página mantém vínculo, área, papel, início previsto, remuneração, benefícios, escopo e ações `Aceitar`/`Recusar`.
+
+Implementação relacionada:
+
+- `src/app/propostas/trabalho/[token]/work-proposal-content.tsx`
+
+## Registro de ajuste - 2026-06-29
+
+A lista `Propostas pendentes` em `Membros da Operação` passou a expor a ação `Copiar link da proposta` no menu de três pontos da linha.
+
+- Propostas criadas pelo drawer `Contratar` reutilizam a URL completa gerada no fluxo.
+- Pendências mockadas já existentes montam uma URL pública de proposta a partir dos dados disponíveis da pessoa, mantendo o padrão `/propostas/trabalho/[token]` com dados no fragmento da URL.
+- A ação continua client-only neste ciclo, sem persistência definitiva em backend.
+
+Implementação relacionada: `src/components/pessoas/pessoas-directory-workspace.tsx`.
+
+## Registro de ajuste - 2026-06-29
+
+O fluxo `Contratar` em `Membros da Operação` passou a exibir o URL da proposta em uma modal pequena após a geração.
+
+- Ao clicar em `Gerar proposta`, o drawer de preenchimento é fechado.
+- A modal `Link da proposta gerado` exibe o campo `URL da proposta` com o link completo.
+- A modal permite copiar o URL e abrir a proposta pública em nova aba.
+- O comportamento continua client-only neste ciclo, sem persistência definitiva em backend.
+
+Implementação relacionada: `src/components/pessoas/hiring-proposal-dialog.tsx`.
+
+## Registro de ajuste - 2026-06-29
+
+A recusa da proposta pública passou a exigir justificativa.
+
+- Ao clicar em `Recusar`, a página abre um modal com o campo `Motivo da recusa`.
+- A confirmação da recusa fica bloqueada até o motivo ser preenchido.
+- O motivo é salvo localmente por token junto da decisão mockada, ainda sem backend, notificação, assinatura ou auditoria real.
+
+Implementação relacionada:
+
+- `src/app/propostas/trabalho/[token]/work-proposal-content.tsx`
+- `src/lib/proposal-storage.ts`
+- `src/app/propostas/trabalho/[token]/CLAUDE.md`
+
+## Registro de ajuste - 2026-06-29
+
+A listagem `Propostas pendentes` passou a marcar ofertas vencidas.
+
+- Se a validade da proposta (`validUntil`) for anterior à data atual e não houver aceite local registrado, o status exibido passa para `Vencida`.
+- O status `Vencida` foi incluído no contrato de Pessoas e no badge visual do módulo.
+- A regra usa a data de calendário local e continua client-only neste ciclo, sem persistência definitiva em backend.
+
+Implementação relacionada: `src/components/pessoas/pessoas-directory-workspace.tsx`, `src/lib/contracts/pessoas.ts`, `src/components/pessoas/pessoas-status-badge.tsx`, `src/components/pessoas/pessoas-formatters.ts`.
+
+## Registro de ajuste - 2026-06-30
+
+A experiência do colaborador em Pessoas passou a ser restrita por sessão e governança real de acesso.
+
+- O usuário `luiza@directscal.com.br` é tratado como colaborador real vinculado à pessoa `pessoa_luiza_prado`, não como persona visual dentro da tela de gestão.
+- Ao autenticar ou tentar abrir superfícies gerenciais, o colaborador é redirecionado para `/pessoas/pessoa_luiza_prado` antes de carregar dados administrativos.
+- Rotas bloqueadas para colaborador: `/dashboard`, `/pessoas`, `/pessoas/membros-da-operacao`, `/pessoas/fechamento`, `/configuracoes/empresa`, `/configuracoes/pessoas` e perfis de outras pessoas.
+- A sidebar do colaborador exibe apenas `Meu perfil` e o breadcrumb do perfil próprio não expõe links para Dashboard ou Membros da Operação.
+- O perfil próprio do colaborador usa modo restrito com abas `Perfil` e `Documentos`, sem payload de configuração administrativa, catálogo de governança ou matriz de acessos.
+- A matriz seedada de Pessoas deixou de conceder `pessoas_fechamento`, `pessoas_configuracoes` e `pessoas_acessos` ao papel `colaborador`.
+- Admin e superadmin demo continuam acessando dashboard de folha, Membros da Operação, Fechamento, Configurações e perfis de outras pessoas.
+
+Implementação relacionada:
+
+- `src/app/(app)/pessoas/access.ts`
+- `src/app/(app)/pessoas/[id]/page.tsx`
+- `src/app/(app)/dashboard/page.tsx`
+- `src/app/(app)/configuracoes/empresa/page.tsx`
+- `src/app/(app)/configuracoes/pessoas/page.tsx`
+- `src/components/app-sidebar.tsx`
+- `src/components/pessoas/pessoas-profile.tsx`
+- `src/lib/data/pessoas-data-source.ts`
+- `tests/unit/pessoas-demo-users.test.ts`
+
+## Complemento do ajuste - 2026-06-30
+
+Revisão da DIR-17 após feedback do Don: a experiência do colaborador continua restrita ao próprio ambiente, mas não é uma visão reduzida.
+
+- `luiza@directscal.com.br` continua vinculada a `pessoa_luiza_prado` e sem acesso a dashboard gerencial, Membros da Operação, Fechamento, configurações de empresa/Pessoas, matriz global de governança ou perfis de outras pessoas.
+- O perfil próprio da Luiza passa a expor dados próprios completos em abas: `Perfil`, `Cadastro`, `Papel/vínculo`, `Remuneração`, `Benefícios`, `Documentos` e `Pagamentos`.
+- Remuneração, benefícios, documentos e pagamentos exibidos no modo colaborador são derivados apenas de `workspace.person`; a rota do perfil próprio não carrega `PeopleConfigurationWorkspace` nem catálogo global de governança.
+- A matriz seedada de Pessoas agora diferencia recursos pessoais do colaborador (`pessoas_perfil_proprio`, `pessoas_remuneracao_propria`, `pessoas_beneficios_proprios`, `pessoas_documentos_proprios`, `pessoas_pagamentos_proprios`) dos recursos globais de gestão.
+- O papel `colaborador` recebe apenas visualização desses recursos próprios; recursos globais como `pessoas_perfis`, `pessoas_remuneracao`, `pessoas_beneficios`, `pessoas_documentos`, `pessoas_fechamento`, `pessoas_configuracoes` e `pessoas_acessos` permanecem fora do grant do colaborador.
+- Testes unitários validam que o payload do perfil da Luiza contém remuneração, benefícios e pagamento próprios e não contém IDs, benefícios, e-mails ou pagamentos de terceiros.
+
+Implementação relacionada:
+
+- `src/components/pessoas/pessoas-profile.tsx`
+- `src/components/pessoas/pessoas-remuneration-section.tsx`
+- `src/components/pessoas/pessoas-benefits-section.tsx`
+- `src/lib/data/pessoas-data-source.ts`
+- `tests/unit/pessoas-demo-users.test.ts`
+
+## Registro de ajuste - 2026-07-01
+
+O envio de nota fiscal no perfil próprio de Pessoas foi simplificado para o colaborador.
+
+- A data de emissão passa a ser assumida automaticamente como o dia do envio, usando a data local do navegador.
+- Razão social e CNPJ emissor passam a vir do cadastro da pessoa, sem campos manuais no formulário de pagamento.
+- O formulário fica concentrado em `Valor da NF`, upload do arquivo e observação opcional.
+- A etapa intermediária de revisão foi removida: o envio validado entra direto em análise financeira local.
+- O contrato `PeoplePerson` passou a incluir `companyDocument` para apoiar fluxos PJ como nota fiscal.
+- O ajuste continua client-only/mockado neste ciclo, sem persistência definitiva em backend, Supabase ou armazenamento real de arquivos.
+
+Implementação relacionada:
+
+- `src/components/pessoas/pessoas-invoice-submission.tsx`
+- `src/lib/contracts/pessoas.ts`
+- `src/lib/data/pessoas-data-source.ts`
+
+## Registro de ajuste - 2026-07-01
+
+O perfil próprio do colaborador em Pessoas foi reorganizado para uma experiência de conta.
+
+- O layout passou a usar uma coluna lateral com identidade, vínculo, líquido do mês, pendências e edição de dados pessoais de contato.
+- Os cards de tarefas/projetos do layout de referência não foram incorporados.
+- As abas do perfil próprio agora se concentram em `Conta`, `Cadastro` e `Segurança`.
+- A aba `Conta` mostra envio de nota fiscal, benefícios, histórico de pagamentos com emissão da nota e data de pagamento, atividade do usuário e papel operacional.
+- A aba `Cadastro` concentra o cadastro jurídico/operacional da pessoa.
+- A aba `Segurança` concentra alteração de senha, sem dispositivos recentes ou verificação em duas etapas neste corte.
+- O papel operacional fica somente leitura no modo colaborador.
+- `PeoplePayment` passou a carregar `invoiceIssuedAt` e `paidAt` para apoiar a tabela financeira.
+
+Implementação relacionada:
+
+- `src/components/pessoas/pessoas-profile.tsx`
+- `src/components/pessoas/pessoas-payments-section.tsx`
+- `src/components/pessoas/pessoas-security-section.tsx`
+- `src/components/pessoas/pessoas-responsibilities-section.tsx`
+- `src/lib/contracts/pessoas.ts`
+- `src/lib/data/pessoas-data-source.ts`
+
+## Registro de ajuste - 2026-07-01
+
+A seção `Conta` do perfil próprio de Pessoas foi ajustada para separar pagamentos de benefícios.
+
+- `Pagamentos` passa a aparecer acima de `Benefícios`.
+- `Benefícios` fica por último na área e não mostra mais o subtotal `custo empresa` no cabeçalho.
+- Ao registrar uma nota fiscal, a linha da competência entra no histórico de pagamentos com status `Pendente`, emissão preenchida pela data do registro e pagamento ainda `Pendente`.
+- O comportamento continua client-only/mockado neste ciclo, sem persistência definitiva em backend, Supabase ou armazenamento real de arquivos.
+
+Implementação relacionada:
+
+- `src/components/pessoas/pessoas-profile.tsx`
+- `src/components/pessoas/pessoas-payments-section.tsx`
+- `src/components/pessoas/pessoas-benefits-section.tsx`
+- `src/components/pessoas/pessoas-invoice-submission.tsx`
+- `src/lib/contracts/pessoas.ts`
+
+## Registro de implementação - 2026-07-01
+
+Execução das issues Linear `DIR-7`, `DIR-9`, `DIR-10`, `DIR-11`, `DIR-12`, `DIR-13`, `DIR-14` e `DIR-15` para fechar a sprint de ambientes reais de Pessoas.
+
+- A rota `/pessoas/aprovacoes` foi criada como fila administrativa de notas fiscais, bloqueada para colaborador e com ações visuais de aprovar nota, solicitar correção e rejeitar com motivo obrigatório.
+- O dashboard de `Folha de pagamento` passou a funcionar como painel executivo de gestão com próximas ações, responsáveis, filtros de status e links para aprovações, fechamento e perfis gerenciados.
+- O fechamento mensal ganhou ações visuais por competência e por linha: aprovar fechamento, exportar pagamentos, reabrir fechamento, aprovar pagamento, marcar como pago, solicitar revisão e reabrir linha.
+- O perfil individual passou a reforçar documentos, vínculo, pagamentos e histórico em uma experiência separada entre colaborador próprio e gestão.
+- A proposta pública aceita passou a exibir próximos passos e CTA para acessar o perfil do colaborador depois do cadastro.
+- Status de pessoa, documento, nota fiscal e pagamento foram consolidados em um dicionário reutilizável por audiência (`colaborador` e `gestao`).
+- O seletor manual de persona foi removido das telas finais de gestão; a autorização real continua vindo do contexto server-side de Pessoas.
+
+Validação executada no app: `npx tsc --noEmit --tsBuildInfoFile /private/tmp/app-directscal-linear-pessoas.tsbuildinfo`, `npm run lint`, `npm run test`, `npm run build`, browser check com colaborador bloqueado em rota administrativa, browser check admin em aprovações/fechamento/dashboard de folha e check mobile da proposta pública.
+
+## Registro de remoção - 2026-07-02
+
+O módulo Pessoas foi removido do app `app_directscal`.
+
+- As rotas autenticadas `/pessoas`, `/pessoas/[id]`, `/pessoas/diretorio`, `/pessoas/fechamento`, `/pessoas/pagamentos` e `/pessoas/configuracoes` foram removidas.
+- A sidebar e o catálogo mockado de módulos deixaram de expor `module_people`.
+- Componentes, contrato e data-source específicos foram removidos: `src/components/pessoas/`, `src/lib/contracts/pessoas.ts` e `src/lib/data/pessoas-data-source.ts`.
+- O Overview de Maturidade não redireciona mais para `/pessoas` quando há pendência de cadastro operacional.
+- A ativação de diagnóstico não retorna mais `redirectTo: /pessoas/diretorio`.
+- A rota legada `/omdx/membros-da-operacao` agora redireciona para `/omdx/diagnosticos`.
+- O cadastro operacional público `/o/[token]` e os endpoints de `operational_members` foram preservados como suporte ao fluxo de Maturidade, sem depender do módulo Pessoas.
+
+Validação local executada: `npm run lint`, `npx tsc --noEmit` e `npm run build`.
+

@@ -1,0 +1,352 @@
+---
+title: "Motor de geração de ativos — base conceitual"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/8fc026c1ddec83beba43819e172452aa)
+- Última edição informada na origem: 2026-10-05
+
+Atualizado em 2026-06-21.
+
+## Objetivo
+
+Documentar a primeira versão conceitual da Directscal IA, o motor de inteligência artificial do sistema para cruzar dados quantitativos, dados qualitativos e contexto operacional do cliente com o objetivo de gerar ativos de gestão automaticamente.
+
+Esta página registra a direção de produto antes da implementação. O objetivo agora é estruturar a funcionalidade para que ela possa ser refinada aos poucos, sem prender a solução a um fornecedor específico de IA ou a uma única categoria de ativo.
+
+## Resumo da funcionalidade
+
+A Directscal IA será um motor conectado por API a fornecedores externos de IA. O sistema deve permitir trocar ou combinar fornecedores no futuro, sem acoplar a experiência de produto a um único provedor.
+
+O motor vai cruzar:
+
+- dados quantitativos da pesquisa de maturidade;
+- dados qualitativos extraídos de transcrições de reuniões;
+- dados cadastrais e operacionais registrados no sistema;
+- orientações, templates e critérios definidos pela Directscal;
+- estrutura interna dos ativos de gestão suportados pelo produto.
+
+A IA gera o conteúdo. O sistema gera e controla a estrutura do ativo.
+
+Isso significa que a Directscal IA não deve simplesmente devolver texto livre. Ela deve preencher uma estrutura conhecida do sistema, com campos, seções, critérios e vínculos operacionais claros.
+
+## Decisões iniciais
+
+- O nome da funcionalidade será Directscal IA.
+- O motor será fornecedor-agnóstico: qualquer fornecedor compatível poderá ser conectado via API.
+- A primeira função central será gerar ativos de gestão a partir do cruzamento de dados do cliente.
+- A pesquisa de maturidade fornece a base quantitativa.
+- As transcrições de reuniões fornecem a base qualitativa.
+- A funcionalidade de transcrições será liberada para clientes de estruturação.
+- Regras finas de distribuição, acesso e pacotes serão definidas depois.
+- A prioridade agora é desenhar a funcionalidade e suas superfícies principais.
+
+## Princípio de arquitetura
+
+A arquitetura deve separar três camadas:
+
+1. Orquestração do sistema
+
+O app decide qual ativo será gerado, quais dados entram no contexto, qual estrutura deve ser preenchida, quais permissões se aplicam e onde o resultado será salvo.
+
+1. Provedor de IA
+
+O provedor recebe um payload estruturado, gera ou transforma conteúdo e devolve uma resposta em formato esperado. O provedor não deve ser dono da regra de produto.
+
+1. Modelo de ativo
+
+Cada ativo de gestão tem uma estrutura própria dentro do sistema. A IA preenche conteúdo dentro dessa estrutura; ela não decide livremente o formato final.
+
+## Fluxo conceitual
+
+1. O cliente responde ou possui uma pesquisa de maturidade.
+2. O sistema consolida os dados quantitativos: scores, gaps, desalinhamentos, dimensão crítica e padrões por grupo respondente.
+3. Um cliente de estruturação sobe transcrições de reuniões.
+4. O sistema extrai ou organiza sinais qualitativos dessas transcrições: dores, decisões, gargalos, papéis, responsabilidades, recorrências e riscos.
+5. O usuário escolhe ou acessa um tipo de ativo de gestão.
+6. O sistema monta um contexto estruturado para a Directscal IA.
+7. A IA gera o conteúdo seguindo orientações da Directscal e o schema do ativo.
+8. O sistema renderiza o ativo no formato correto.
+9. O usuário revisa, ajusta, aprova e salva a versão final.
+10. O ativo passa a fazer parte da biblioteca operacional do cliente.
+
+## Dados quantitativos
+
+A base quantitativa vem da pesquisa de maturidade. Ela deve alimentar a IA com dados consolidados, não com respostas brutas sem interpretação.
+
+Exemplos de sinais quantitativos:
+
+- score geral de maturidade;
+- score por dimensão;
+- gap entre Fundador, Liderança e Operação;
+- dimensões críticas;
+- perguntas com maior dispersão;
+- perguntas com pior avaliação;
+- evolução histórica, quando existir;
+- criticidade por área ou tema.
+
+Esses dados ajudam o motor a entender onde há maior necessidade de estruturação.
+
+## Dados qualitativos
+
+A base qualitativa vem principalmente das transcrições de reuniões. Essa funcionalidade deve estar disponível para clientes de estruturação.
+
+Exemplos de sinais qualitativos:
+
+- responsabilidades mencionadas;
+- nomes, cargos e funções práticas;
+- problemas recorrentes;
+- decisões pendentes;
+- rituais existentes;
+- processos informais;
+- desalinhamentos entre discurso e execução;
+- dependências entre pessoas ou áreas;
+- critérios de sucesso mencionados pelo cliente.
+
+A transcrição não deve ser tratada como documento final. Ela é matéria-prima para extração de contexto.
+
+## Controle de acesso inicial
+
+A regra inicial é simples:
+
+- clientes de estruturação podem usar o upload e processamento de transcrições;
+- outros clientes podem continuar usando ativos gerados a partir dos dados já existentes no sistema, se a regra comercial permitir;
+- regras de pacotes, limites, créditos, permissões por módulo e distribuição serão definidas depois.
+
+Essa decisão mantém a construção da funcionalidade separada da política comercial final.
+
+## Geração de ativos de gestão
+
+Ativos de gestão são documentos, matrizes, mapas, playbooks ou estruturas operacionais que ajudam o cliente a executar melhor.
+
+A Directscal IA deve gerar ativos a partir de templates controlados pelo sistema.
+
+Exemplos de ativos possíveis:
+
+- SOPs;
+- mapa de responsabilidades;
+- matriz de cargos e atribuições, com nomenclatura de produto mais consultiva;
+- organograma em formato de sketch;
+- playbooks operacionais;
+- checklists de execução;
+- rituais de gestão;
+- critérios de pronto;
+- planos de ação;
+- mapas de decisão;
+- documentos de transferência de conhecimento.
+
+## Exemplo: mapa de responsabilidades
+
+Um exemplo prioritário é o mapa de responsabilidades.
+
+Entradas possíveis:
+
+- membros registrados no sistema;
+- cargos;
+- nomes;
+- descrição prática do que cada pessoa faz;
+- dados do diagnóstico de maturidade;
+- transcrições de reuniões com menções a responsabilidades reais;
+- orientações da Directscal sobre como estruturar papéis e responsabilidades.
+
+Processamento esperado:
+
+- identificar responsabilidades declaradas;
+- comparar cargo formal com função real;
+- encontrar sobreposição, lacuna ou concentração excessiva;
+- organizar responsabilidades em uma matriz clara;
+- sugerir critérios de responsabilidade e autonomia;
+- destacar pontos que precisam de validação humana.
+
+Saída esperada:
+
+- mapa de responsabilidades do cliente;
+- responsabilidades por pessoa ou papel;
+- critérios de decisão;
+- lacunas encontradas;
+- recomendações de ajuste;
+- pontos que exigem confirmação.
+
+## Exemplo: SOPs
+
+Ao acessar SOPs dentro de Ativos de gestão, o sistema poderá sugerir SOPs com base nos dados cruzados.
+
+Entradas possíveis:
+
+- baixa maturidade em Processos;
+- desalinhamento entre Liderança e Operação;
+- transcrições indicando execução informal;
+- procedimentos recorrentes ainda não documentados;
+- tarefas ou rotinas mencionadas em reuniões.
+
+Saída esperada:
+
+- título do SOP;
+- objetivo;
+- escopo;
+- responsáveis;
+- gatilhos de uso;
+- passo a passo;
+- critérios de pronto;
+- exceções;
+- versão inicial para revisão.
+
+## Regra estrutural importante
+
+O conteúdo será gerado pela IA, mas a estrutura será controlada pelo sistema.
+
+Exemplo:
+
+- a IA pode redigir o passo a passo de um SOP;
+- o sistema define que um SOP precisa ter objetivo, escopo, responsáveis, passos e critérios de pronto;
+- a IA pode sugerir responsabilidades;
+- o sistema define o formato do mapa de responsabilidades;
+- a IA pode identificar lacunas;
+- o sistema decide como essas lacunas aparecem na interface.
+
+Essa separação reduz risco de saída solta, melhora consistência e permite evoluir templates sem reescrever o motor inteiro.
+
+## Papel da validação humana
+
+A Directscal IA deve gerar versões iniciais, não verdades finais.
+
+Todo ativo gerado deve ter estado de revisão, por exemplo:
+
+- rascunho gerado;
+- em revisão;
+- aprovado;
+- publicado;
+- arquivado.
+
+A interface deve deixar claro quando um ativo foi gerado automaticamente e quando foi validado por uma pessoa.
+
+## Requisitos técnicos iniciais
+
+- Criar uma camada de adapter para fornecedores de IA.
+- Evitar acoplamento direto entre UI e fornecedor de IA.
+- Definir schemas por tipo de ativo.
+- Salvar prompt, contexto, resposta estruturada, fornecedor usado, versão do template e status de revisão.
+- Permitir reprocessamento com nova versão de contexto.
+- Registrar origem dos dados usados para gerar o ativo.
+- Proteger transcrições e dados sensíveis do cliente.
+- Manter processamento server-side.
+- Não expor chaves de fornecedores de IA no client.
+
+## Entidades conceituais
+
+Possíveis entidades futuras:
+
+- `AiProvider`: fornecedor conectado ao motor.
+- `AiGenerationJob`: execução de geração ou reprocessamento.
+- `AiContextBundle`: pacote de contexto enviado à IA.
+- `MeetingTranscript`: transcrição enviada pelo cliente.
+- `TranscriptInsight`: sinais extraídos de uma transcrição.
+- `ManagementAsset`: ativo de gestão gerado ou criado manualmente.
+- `ManagementAssetTemplate`: estrutura de um tipo de ativo.
+- `ManagementAssetRevision`: histórico de versões do ativo.
+
+Os nomes finais podem mudar na implementação, mas a separação conceitual deve ser preservada.
+
+## Cuidados de privacidade e segurança
+
+- Transcrições podem conter dados sensíveis e devem ser tratadas como dado protegido do cliente.
+- O sistema deve registrar qual fornecedor recebeu dados e em qual momento.
+- Deve existir controle de escopo por organização.
+- A geração deve respeitar permissões do usuário e do módulo.
+- Dados enviados para IA devem ser minimizados ao necessário para a tarefa.
+- Futuramente será necessário definir política de retenção, logs e exclusão de transcrições.
+
+## Pendências abertas
+
+- Definir quais fornecedores de IA serão suportados primeiro.
+- Definir se haverá roteamento por tipo de tarefa, custo, qualidade ou disponibilidade.
+- Definir o primeiro ativo a ser implementado em produção.
+- Definir a interface de upload e consulta de transcrições.
+- Definir limites por cliente, plano ou contrato.
+- Definir como a Directscal revisa e aprova templates de ativos.
+- Definir se os ativos gerados alimentam tarefas, Kanban, Gantt ou projeto de estruturação.
+- Definir trilha de auditoria mínima para conteúdo gerado por IA.
+
+## Próximo refinamento recomendado
+
+A próxima etapa recomendada é transformar esta página em uma especificação de produto mais operacional, escolhendo um primeiro caso de uso para implementação.
+
+Sugestão de primeiro caso:
+
+Mapa de responsabilidades gerado a partir de membros da operação, cargos, descrição prática da função, diagnóstico de maturidade e transcrições de reuniões.
+
+Esse caso é bom para validar o motor porque combina dados estruturados, dados qualitativos e uma saída com formato controlado pelo sistema.
+
+## Refinamento em 2026-06-21: matriz de papéis
+
+Foi criada a primeira versão de interface da matriz de papéis como subitem de Ativos de gestão.
+
+Escopo implementado no app:
+
+- nova rota autenticada `/ativos-de-gestao/matriz-de-papeis`;
+- novo item `Matriz de papéis` dentro do módulo Ativos de gestão na sidebar;
+- workspace de interface em `src/components/role-matrix/role-matrix-workspace.tsx`;
+- dados estáticos de teste para integrantes PJ, papéis, alçada, responsabilidades e pontos de validação;
+- layout inspirado no cronograma, com cabeçalho compacto, painel esquerdo fixo, grade horizontal rolável e rodapé de validação;
+- documentação local criada em `src/components/role-matrix/CLAUDE.md` e `src/app/(app)/ativos-de-gestao/matriz-de-papeis/CLAUDE.md`.
+
+Decisão de produto:
+
+A matriz de papéis deve ser tratada como ativo de gestão e componente de entrega. Ela não é, nesta fase, uma tela administrativa de cadastro. O objetivo é validar a forma final do artefato que poderá ser gerado pela Directscal IA a partir de membros PJ, dados quantitativos da maturidade, transcrições qualitativas e orientações de estruturação.
+
+Estado atual:
+
+- interface apenas;
+- sem persistência;
+- sem chamada real ao motor de IA;
+- sem upload de transcrições;
+- pronta para refinamento visual e modelagem de contrato.
+
+## Refinamento em 2026-06-21: subcategoria Arquitetura operacional
+
+A navegação de Ativos de gestão foi refinada para incluir a subcategoria `Arquitetura operacional` dentro do módulo.
+
+Itens agrupados na subcategoria:
+
+- Matriz de papéis: define quem responde pelo quê dentro da operação.
+- Matriz de escopos por prestador: documenta o escopo de cada prestador, sem linguagem de cargo CLT.
+- Matriz de interfaces operacionais: define com quem cada prestador se comunica para viabilizar suas entregas.
+- Matriz de responsabilidades: arquitetura de responsabilidade inspirada na lógica de matriz de responsabilidades, adaptada ao contexto de prestadores.
+- Matriz de SLAs: define prazos padrão por tipo de demanda, entrega, solicitação ou dependência.
+- Critérios de aceite por entregável: define o que torna uma entrega aprovada, revisável ou recusada.
+- Mapa de dependências entre áreas ou prestadores: mostra quais entregas dependem de quais pessoas, áreas ou etapas anteriores.
+- Fluxos de handoff: define como uma entrega passa de uma pessoa ou frente para outra.
+- Arquitetura de responsabilidade operacional: conjunto de papéis, escopos, prazos, interfaces, aprovações e critérios que organiza a operação.
+
+Implementação atual:
+
+- `Matriz de papéis` mantém workspace próprio em `/ativos-de-gestao/matriz-de-papeis`.
+- Os demais ativos usam a rota genérica `/ativos-de-gestao/arquitetura-operacional/[ativo]` enquanto ainda não têm workspace específico.
+- O componente `NavModules` passou a suportar grupos dentro de um módulo.
+- A subcategoria fica dentro de Ativos de gestão, não como módulo raiz paralelo.
+
+Estado atual:
+
+- navegação e páginas de detalhe em nível de interface;
+- sem persistência;
+- sem geração real por IA;
+- pronto para evoluir cada ativo para um workspace próprio conforme prioridade.
+
+## Ajuste em 2026-06-21: simplificação dos itens de Ativos de gestão
+
+A navegação de Ativos de gestão foi simplificada após revisão de produto.
+
+Estado decidido para esta fase:
+
+- manter `SOPs` como subitem direto de Ativos de gestão;
+- manter `Matriz de papéis` como subitem direto de Ativos de gestão;
+- remover a subcategoria `Arquitetura operacional` da sidebar;
+- remover os demais ativos planejados da navegação por enquanto;
+- remover a rota genérica `/ativos-de-gestao/arquitetura-operacional/[ativo]` e seus componentes de apresentação.
+
+Motivo:
+
+A fase atual deve focar apenas nos ativos que já têm superfície de interface relevante para teste: SOPs e Matriz de papéis. Os demais ativos podem voltar depois, quando houver prioridade clara e workspace próprio para cada entrega.
+

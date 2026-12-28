@@ -1,0 +1,150 @@
+---
+title: "11 - MVP, roadmap e decisões pendentes"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/94e026c1ddec83b2aba7816f739604ca)
+- Última edição informada na origem: 2026-10-05
+
+Atualizado em 2026-06-22.
+
+## Objetivo da página
+
+Definir uma sequência pragmática de entrega para o módulo Pessoas, separando MVP, evoluções e decisões que ainda precisam ser tomadas.
+
+## Direção de MVP
+
+O MVP deve resolver o problema central: saber quem está na operação, qual vínculo tem, quanto custa, o que deve receber e quais pendências impedem pagamento ou governança.
+
+## MVP recomendado
+
+1. Módulo Pessoas na navegação.
+2. Diretório de pessoas.
+3. Perfil da pessoa com abas principais.
+4. Tipo de vínculo: PJ, CLT e outro.
+5. Cadastro de remuneração fixa.
+6. Cadastro básico de variável ou bônus manual.
+7. Benefícios no perfil.
+8. Documentos no perfil.
+9. Dados bancários ou chave Pix.
+10. Fechamento mensal simples.
+11. Exportação CSV ou Excel.
+12. Overview com custo total e pendências.
+13. Histórico mínimo de alterações.
+
+## MVP não deve incluir ainda
+
+- Integração bancária real.
+- Pix automático.
+- eSocial automático.
+- Motor completo de folha CLT.
+- Cálculo rescisório completo.
+- Assinatura eletrônica nativa.
+- Controle de ponto.
+- Integração contábil profunda.
+- Benefícios com fornecedores externos.
+
+## Fase 2
+
+Fase 2 deve expandir operação e cálculo:
+
+- regras de bonificação configuráveis;
+- metas como entidade própria;
+- cálculo de bônus por meta;
+- aprovações em lote;
+- matriz de papéis conectada a pessoas reais;
+- matriz de competências;
+- documentos agregados;
+- configuração de rubricas;
+- ciclos de fechamento versionados;
+- dashboard com evolução de custo.
+
+## Fase 3
+
+Fase 3 deve fortalecer CLT, pagamentos e integrações:
+
+- motor de cálculo CLT versionado;
+- tabelas oficiais por competência;
+- férias e 13º;
+- encargos e provisões;
+- integração bancária;
+- Pix em lote;
+- comprovantes;
+- conciliação;
+- exportação para contabilidade;
+- integração com fluxo de caixa.
+
+## Fase 4
+
+Fase 4 pode incluir automação avançada:
+
+- conexão com bancos via API;
+- integração com folha externa;
+- integração com eSocial, se aplicável;
+- benefícios via fornecedores;
+- assinatura eletrônica;
+- IA para auditoria de regras;
+- simulações de custo futuro;
+- cenários de contratação;
+- alertas de margem e caixa.
+
+## Decisões pendentes
+
+Antes da documentação técnica, decidir:
+
+1. O módulo será habilitado para todos os clientes ou por feature flag.
+2. O termo final será Pessoas, mantendo Membros apenas como origem operacional.
+3. Quais vínculos entram no MVP.
+4. Se CLT no MVP será apenas cadastro/simulação ou cálculo com regras reais.
+5. Se benefícios entram como cadastro livre ou catálogo configurável.
+6. Se metas entram no MVP ou ficam para Fase 2.
+7. Qual é o primeiro formato de exportação financeira.
+8. Quem aprova fechamento: liderança, financeiro, fundador ou fluxo customizável.
+9. Se documentos bloqueiam pagamento no MVP.
+10. Como dados sensíveis serão exibidos e protegidos.
+11. Como a DirectScal IA deve aparecer nesta fase.
+
+## Riscos de produto
+
+- Escopo crescer rápido demais e virar ERP antes de resolver o perfil e pagamento básico.
+- Misturar PJ e CLT sem diferenciação suficiente.
+- Criar cálculo legal sem validação contábil.
+- Transformar bônus em fórmula pouco auditável.
+- Criar dashboard bonito sem rastreabilidade de dados.
+- Tratar benefícios como texto livre e perder impacto financeiro.
+- Não preservar histórico de alterações.
+
+## Sequência recomendada de especificação técnica posterior
+
+Quando a documentação técnica começar, seguir esta ordem:
+
+1. Entidades e contratos de domínio.
+2. Permissões e dados sensíveis.
+3. Modelo de vínculo.
+4. Modelo de remuneração.
+5. Modelo de pagamento por competência.
+6. Modelo de documento.
+7. Modelo de benefício.
+8. Modelo de metas e incentivos.
+9. APIs e ações server-side.
+10. Telas e componentes.
+11. Migrações Supabase.
+12. Testes e validação.
+
+## Critério de pronto do produto
+
+A primeira versão do módulo estará pronta em produto quando um cliente conseguir:
+
+- cadastrar pessoas;
+- definir vínculo;
+- registrar remuneração;
+- ver custo mensal estimado;
+- registrar benefícios;
+- anexar documentos;
+- fechar pagamentos simples;
+- exportar lista de pagamento;
+- ver custo total no dashboard;
+- identificar pendências por pessoa.
+

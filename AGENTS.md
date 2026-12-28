@@ -82,7 +82,7 @@ A pasta `Directscal Design System/` é **fonte canônica de marca** (cores, tipo
 - **Não adicione dependências sem necessidade clara.** Se adicionar, justifique no commit ou no `CLAUDE.md` local.
 - **Não copie padrões antigos sem validar.** Esta é uma stack nova (Next 16, React 19, Tailwind 4, shadcn base-ui) — boa parte da memória de treinamento é obsoleta.
 - **Não exponha segredos**, tokens, dados pessoais reais ou valores de produção.
-- **Logs da aplicação** usam uma mensagem literal fixa por operação. Não inclua a exceção, seu nome, corpo da requisição ou dados da sessão. A regra de lint em `eslint.config.mjs` cobre as chamadas diretas de console em TypeScript.
+- **Logs da aplicação** usam uma mensagem literal fixa por operação. Não inclua a exceção, seu nome, corpo da requisição ou dados da sessão. A regra de lint em `eslint.config.mjs` cobre chamadas diretas em `auth.ts` e no TypeScript de `src`. Preserve o logger do Auth.js com mensagens fixas e sem saída de depuração, mesmo em desenvolvimento.
 - **Se alterar comportamento, ajuste a documentação local** (`CLAUDE.md` da pasta) na mesma mudança.
 - **Registre mudanças estruturais no Mintlify.** Toda mudança que altere como o app funciona, introduza nova funcionalidade, crie novo fluxo, mude arquitetura, dados, permissões ou integração deve ser documentada em `mintlify/` (Markdown/MDX versionado) na mesma entrega, seguindo `mintlify/CLAUDE.md`. O Mintlify é a interface oficial de documentação do projeto. O Notion fica descontinuado para documentação.
 - **Antes de "consertar" algo, entenda a causa raiz.** Não mascare sintomas.
@@ -269,6 +269,7 @@ npm run lint              # ESLint
 npm run test              # testes unitários Vitest
 npm run test:e2e          # testes E2E Playwright
 SYMBACH_DEMO_DIR=/caminho/da/demo npx playwright test --config=tests/e2e/demo-distribution.config.ts  # distribuição limpa compilada
+node supabase/tests/migration-state.mjs  # gera consulta de leitura para comparar 17 funções do Beta, sem conectar ao banco
 node supabase/tests/regression.mjs  # base vazia, restauração e testes SQL em memória
 node supabase/tests/regression.mjs --native  # PostgreSQL local descartável, pg_dump, pg_restore e concorrência
 node supabase/tests/regression.mjs --native --journey  # após build limpo sem .env, com PostgREST e Chromium

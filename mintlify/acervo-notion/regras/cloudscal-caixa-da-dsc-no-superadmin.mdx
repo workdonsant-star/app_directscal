@@ -1,0 +1,28 @@
+---
+title: "CloudScal — Caixa da DSC no superadmin"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/427026c1ddec8127ab60f88dd7a9df70)
+- Última edição informada na origem: 2026-11-29
+
+## Escopo
+
+O Caixa da DSC fica em **Financeiro → Caixa da DSC**, na rota `/admin/financeiro` do CloudScal. A página exige uma sessão definitiva de superadmin global. O fluxo atende uma conta bancária em reais da DSC e começa com o upload manual do extrato.
+
+## Operação
+
+1. Importe o CSV do banco. O caixa detecta o separador e sugere o mapeamento dos campos. Ele aceita valores com sinal, uma coluna de tipo ou débito e crédito em colunas próprias. Use **Ajustar leitura** para corrigir o intervalo, as colunas, as datas ou os valores quando necessário. Confira a amostra, os totais e o período coberto antes de confirmar.
+2. Em **Ajustes**, registre o saldo de fechamento já conferido no banco, com a data correspondente. O cálculo respeita lacunas entre extratos e mostra quando o saldo fica indisponível.
+3. Em **Extratos**, revise categorias e importações. Extratos sobrepostos são deduplicados. Uma categoria pode ser reaproveitada em novas movimentações com a mesma descrição e direção.
+4. Em **Planejamento**, cadastre compromissos avulsos, recorrentes ou parcelados. A projeção começa após a data de referência. A simulação de despesa usa a reserva mínima definida em Ajustes.
+5. Em **Ajustes**, exporte o backup JSON para guardar uma cópia ou restaurar em outro dispositivo.
+
+## Dados e execução
+
+O navegador processa os arquivos e persiste os registros no IndexedDB, separados por conta de superadmin. A primeira versão tem importação CSV manual e armazenamento local, sem integração bancária. O arquivo de backup contém os dados do caixa e deve ser guardado como um extrato.
+
+A implementação usa a shell administrativa, as abas e as tabelas operacionais do CloudScal. A documentação técnica está em `src/lib/finance/CLAUDE.md`. A entrega está no código local do repositório e ainda não foi implantada.
+

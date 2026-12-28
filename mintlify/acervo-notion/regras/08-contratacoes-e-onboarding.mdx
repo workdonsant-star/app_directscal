@@ -1,0 +1,128 @@
+---
+title: "08 - Contratações e onboarding"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/ca0026c1ddec83a1809f81d4856e2ec6)
+- Última edição informada na origem: 2026-10-05
+
+Atualizado em 2026-06-22.
+
+## Objetivo da página
+
+Definir como o módulo Pessoas deve tratar entrada, alteração e saída de pessoas.
+
+## Princípio
+
+Contratações deve ser uma área de fluxo, não apenas cadastro. Ela organiza a transição de uma pessoa candidata, convidada ou prestadora para um perfil ativo no módulo Pessoas.
+
+## Escopo inicial
+
+A área de Contratações deve cobrir:
+
+- convite;
+- pré-cadastro;
+- escolha do vínculo;
+- coleta de dados;
+- documentos obrigatórios;
+- definição de papel;
+- definição de remuneração;
+- definição de benefícios;
+- aprovação;
+- ativação do perfil.
+
+## Tipos de fluxo
+
+- Entrada de PJ.
+- Entrada de CLT.
+- Entrada de sócio.
+- Entrada de afiliado.
+- Entrada de freelancer.
+- Alteração de vínculo.
+- Encerramento ou desligamento.
+
+## Fluxo de entrada PJ
+
+1. Criar convite.
+2. Pessoa preenche dados básicos.
+3. Informa CNPJ ou dados comerciais.
+4. Envia documentos obrigatórios.
+5. Define-se escopo e papel operacional.
+6. Define-se remuneração fixa e variável.
+7. Define-se necessidade de nota fiscal.
+8. Financeiro valida dados bancários.
+9. Liderança aprova ativação.
+10. Perfil fica ativo.
+
+## Fluxo de entrada CLT
+
+1. Criar pré-cadastro.
+2. Registrar dados pessoais e profissionais.
+3. Definir cargo, salário, centro de custo e início.
+4. Coletar documentos obrigatórios.
+5. Configurar benefícios.
+6. Configurar dependentes e dados para cálculo.
+7. Gerar pendências de admissão.
+8. Validar com financeiro/contabilidade.
+9. Ativar perfil.
+10. Incluir pessoa no ciclo de pagamentos.
+
+## Alteração de vínculo
+
+O sistema deve suportar mudanças como:
+
+- PJ para CLT;
+- CLT para PJ, quando aplicável e validado;
+- freelancer para PJ recorrente;
+- pessoa ativa para sócio;
+- alteração de empresa PJ;
+- alteração de centro de custo;
+- alteração de escopo.
+
+Toda alteração precisa manter histórico e data de vigência.
+
+## Encerramento
+
+O encerramento deve permitir:
+
+- data de término;
+- motivo;
+- documentos pendentes;
+- pagamentos finais;
+- benefícios a encerrar;
+- acessos a remover;
+- responsabilidades a transferir;
+- substituto ou backup;
+- impacto em matriz de papéis;
+- impacto em metas e bônus.
+
+## Relação com onboarding operacional existente
+
+O app atual já possui cadastro público de Membros da Operação para o OMDx. O módulo Pessoas deve evoluir essa base para um perfil mais completo.
+
+Decisão recomendada:
+
+- Membros da Operação continua existindo como origem ou etapa de cadastro.
+- Pessoas vira a entidade mais completa e persistente.
+- O cadastro inicial pode alimentar o perfil.
+- O perfil passa a alimentar matriz, pagamentos, documentos e governança.
+
+## Estados de contratação
+
+- Rascunho.
+- Convite enviado.
+- Cadastro iniciado.
+- Aguardando documentos.
+- Aguardando validação.
+- Aguardando aprovação.
+- Aprovado.
+- Ativo.
+- Reprovado.
+- Cancelado.
+
+## Decisão de produto
+
+Contratações deve entrar como página própria porque envolve fluxo, status, pendências e aprovação. No MVP, pode começar simples, conectado ao cadastro de pessoa e ao perfil.
+

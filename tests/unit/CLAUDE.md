@@ -46,6 +46,8 @@ Os testes de decisões de projeto verificam preparação sem mutação, confirma
 
 `auth-session-promotion.test.ts` executa o callback JWT real com provedores e banco substituídos: promove sessões de aquisição/convite quando membership existe, limpa os intents e mantém aquisição pendente sem membership. Regressão do loop de redirects do onboarding.
 
+Em auth-session-promotion.test.ts, o núcleo instalado do Auth.js recebe os provedores e o logger de auth.ts. Use o cookie e o código CSRF emitidos no teste. Simule recusa e falha do provedor com dados fictícios. Confira destino, status e todos os argumentos do console com depuração ligada e desligada. Não grave cookies, formulários ou erros em arquivos de evidência.
+
 `superadmin-password-login.test.ts` cobre também clientes/admins com hash real de teste, sem campanha, senha inválida, conta sem credencial/membership e rejeição de superadmin no caminho de cliente. O callback JWT de Credentials é exercitado em `auth-session-promotion.test.ts` para os três papéis. Nenhuma conta real é alterada.
 
 `slack-leadership.test.ts` verifica cargo opcional, rejeição de campos de acesso/empresa, leitura transitória, revalidação da pessoa, gravação apenas de referências/overrides, troca de workspace, desconexão e falhas sem vazamento. Onboarding inclui referência Slack sem e-mail/cargo/convite; SQL transacional complementar em `supabase/tests/` cobre isolamento, atomicidade e seleção mista de pesquisas, sem efeitos após ROLLBACK.
@@ -308,6 +310,8 @@ As fixtures de PDF incluem o registro de fontes. A página Diagnósticos lê os 
 
 google-meet-render verifica o título e o estado da transcrição. A leitura dentro do painel aberto é verificada no navegador.
 
+transcription-route.test.ts chama o POST local com bytes fictícios e fetch substituído. Verifique a ausência de envio nas recusas, um único envio por tentativa, o cancelamento do transporte e a filtragem da resposta. Nunca use uma chave ou gravação reais.
+
 work-pipelines.test.ts cobre isolamento de checklist, conflito de versão, retirada de acesso e reação idempotente em PostgreSQL descartável.
 
 O cenário de Squads em work-pipelines.test.ts simula o diretório Slack e testa revisão, escopo de sessão, alocação e papel no banco descartável.
@@ -381,6 +385,8 @@ demo.test.ts verifica a imutabilidade do histórico de modelos, a rejeição de 
 demo.test.ts cobre as duas fontes de entrevista, o responsável em branco, a distinção entre devolução zero e tempo ausente, a referência inicial e a revisão após correção do mapa.
 
 demo.test.ts cobre a intervenção autorizada, a versão publicada do modelo, a repetição, o isolamento por empresa e a rejeição com controle de revisão.
+
+Em demo.test.ts, reabra a revisão salva na demo, confira o documento intacto, recuse gravação e rejeição antigas e repita os valores atuais sem avançar a versão. Uma edição no documento também deve invalidar a leitura anterior da fila.
 
 Em project-contacts, mantenha as duas conversas da série na mesma transação de isolatedSeries. Reenvie o mesmo evento com o payload original e confira a associação da thread com o comentário, o evento de criação e a quantidade de avanços. Use transporte simulado.
 

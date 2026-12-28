@@ -1,0 +1,145 @@
+---
+title: "07 - Pagamentos e fechamento mensal"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/d91026c1ddec83f3979f81318bd4263b)
+- Última edição informada na origem: 2026-10-05
+
+Atualizado em 2026-06-22.
+
+## Objetivo da página
+
+Definir a experiência de pagamentos e fechamento mensal dentro do módulo Pessoas.
+
+## Princípio
+
+Pagamentos é a camada operacional que transforma vínculos, remuneração, metas, bônus, benefícios, reembolsos, descontos e pendências em valores aprovados por competência.
+
+A pergunta principal é: quanto deve ser pago neste ciclo, para quem, por qual motivo, com qual status e com qual impacto no custo de pessoas.
+
+## Conceitos principais
+
+- Competência: período de referência do cálculo.
+- Ciclo de fechamento: processo de consolidação, revisão e aprovação dos pagamentos.
+- Item de pagamento: linha de valor que compõe o total de uma pessoa.
+- Pagamento individual: consolidação de itens por pessoa.
+- Fechamento mensal: consolidação de pagamentos de todas as pessoas elegíveis.
+- Exportação financeira: saída para banco, planilha, contabilidade ou fluxo de caixa.
+
+## Componentes do pagamento individual
+
+- Fixo.
+- Salário ou contrato base.
+- Variável.
+- Comissão.
+- Bonificação.
+- Benefício.
+- Reembolso.
+- Ajuda de custo.
+- Desconto.
+- Retenção.
+- Encargo.
+- Ajuste manual.
+- Total bruto.
+- Total líquido.
+- Custo total.
+
+## Status do pagamento
+
+- Não calculado.
+- Calculado.
+- Com pendência.
+- Em revisão.
+- Aprovado.
+- Exportado.
+- Pago.
+- Cancelado.
+- Reaberto.
+
+## Fluxo mensal recomendado
+
+1. Abrir competência.
+2. Selecionar pessoas ativas.
+3. Validar dados obrigatórios.
+4. Calcular valores fixos.
+5. Apurar metas.
+6. Calcular incentivos e bonificações.
+7. Aplicar benefícios, reembolsos, descontos e ajustes.
+8. Apontar pendências.
+9. Revisar individualmente ou em lote.
+10. Aprovar fechamento.
+11. Exportar relatório ou arquivo financeiro.
+12. Registrar pagamento.
+13. Enviar impacto ao custo de pessoas e fluxo de caixa.
+14. Bloquear alterações sem reabertura controlada.
+
+## Pendências que podem bloquear pagamento
+
+- Pessoa sem vínculo ativo.
+- Pessoa sem dados bancários.
+- PJ sem nota fiscal obrigatória.
+- Documento obrigatório pendente.
+- Meta sem apuração.
+- Bônus sem aprovação.
+- Valor manual sem justificativa.
+- Benefício sem política definida.
+- Regra de cálculo incompleta.
+- Pagamento já aprovado em ciclo fechado.
+
+## Revisão e aprovação
+
+O produto deve permitir diferentes níveis de aprovação:
+
+- liderança operacional revisa bônus e variáveis;
+- financeiro revisa valores, dados bancários e exportação;
+- fundador ou sócio aprova fechamento final, quando configurado;
+- DirectScal pode atuar como consultor ou administrador, dependendo do pacote.
+
+## Exportações do MVP
+
+No MVP, a saída pode ser simples:
+
+- CSV;
+- Excel;
+- PDF de fechamento;
+- relatório por pessoa;
+- relatório consolidado;
+- lista de pagamentos com dados bancários.
+
+## Integrações futuras
+
+Evoluções previstas:
+
+- API bancária;
+- Pix em lote;
+- remessa bancária;
+- conciliação por extrato;
+- comprovantes automáticos;
+- integração com contabilidade;
+- integração com fluxo de caixa;
+- integração com eSocial/folha, quando tecnicamente e juridicamente validado.
+
+## Reabertura de fechamento
+
+Fechamentos aprovados não devem ser editados livremente.
+
+Se houver erro, o sistema deve permitir:
+
+- reabrir ciclo com permissão específica;
+- registrar motivo;
+- manter versão anterior;
+- recalcular valores impactados;
+- exigir nova aprovação;
+- registrar histórico.
+
+## Relação com perfil da pessoa
+
+Cada perfil deve mostrar o histórico de pagamentos por competência, mas a aprovação e operação mensal acontecem na página Pagamentos.
+
+## Decisão de produto
+
+A primeira versão de Pagamentos deve priorizar clareza, rastreabilidade e exportação. Integração bancária só deve entrar quando o motor de cálculo e aprovação estiver estável.
+

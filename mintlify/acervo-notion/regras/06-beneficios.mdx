@@ -1,0 +1,154 @@
+---
+title: "06 - Benefícios"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/ebd026c1ddec828bb229813bc7becfeb)
+- Última edição informada na origem: 2026-10-05
+
+Atualizado em 2026-06-22.
+
+## Objetivo da página
+
+Definir como o módulo Pessoas deve tratar benefícios para CLT, PJ e outros vínculos.
+
+## Princípio
+
+Benefício deve ser uma entidade própria. Ele aparece no perfil da pessoa, mas precisa de configuração central para política, elegibilidade, custo e desconto.
+
+Clientes podem oferecer benefícios para CLT e também para PJ. O produto deve suportar ambos, diferenciando obrigação, política interna e custo operacional.
+
+## Tipos de benefício
+
+- Vale alimentação.
+- Vale refeição.
+- Plano de saúde.
+- Plano odontológico.
+- Seguro de vida.
+- Auxílio home office.
+- Ajuda de custo.
+- Auxílio educação.
+- Academia ou bem-estar.
+- Equipamentos.
+- Software ou ferramenta paga pela empresa.
+- Benefício customizado.
+
+## Campos da entidade Benefício
+
+Campos recomendados:
+
+- nome;
+- descrição;
+- categoria;
+- fornecedor;
+- tipo de vínculo elegível;
+- política de elegibilidade;
+- custo para a empresa;
+- desconto da pessoa;
+- recorrência;
+- data de início;
+- data de término;
+- status;
+- centro de custo;
+- incidência em cálculo, quando aplicável;
+- documentos associados;
+- observações.
+
+## Benefício no perfil da pessoa
+
+No perfil, cada benefício deve mostrar:
+
+- benefício ativo;
+- valor mensal;
+- custo empresa;
+- desconto da pessoa;
+- início;
+- término;
+- status;
+- regra de elegibilidade;
+- origem da concessão;
+- histórico de alteração.
+
+## Status do benefício
+
+- Elegível.
+- Ativo.
+- Pendente de aceite.
+- Pendente de documento.
+- Suspenso.
+- Encerrado.
+- Arquivado.
+
+## Benefícios para PJ
+
+Para PJ, o produto deve tratar benefício como política interna ou acordo comercial, não como obrigação trabalhista automática.
+
+Exemplos:
+
+- ajuda de custo fixa no contrato;
+- reembolso de ferramenta;
+- auxílio educação;
+- bônus de permanência;
+- plano de saúde por liberalidade;
+- verba de equipamento.
+
+O sistema deve permitir configurar se o benefício entra como:
+
+- valor adicional ao pagamento;
+- reembolso;
+- custo pago diretamente pela empresa;
+- desconto;
+- item apenas informativo.
+
+## Benefícios para CLT
+
+Para CLT, os benefícios podem ter impacto em descontos, eventos de folha, documentos e políticas obrigatórias.
+
+A modelagem técnica futura deve diferenciar:
+
+- benefício indenizatório;
+- benefício salarial;
+- desconto autorizado;
+- coparticipação;
+- benefício obrigatório por contrato, política ou convenção;
+- benefício opcional.
+
+## Página agregada de Benefícios
+
+Não precisa existir no primeiro MVP se o volume for baixo. Deve ser criada quando houver necessidade de:
+
+- administrar políticas por grupo;
+- visualizar custo total de benefícios;
+- comparar adesão;
+- controlar vencimentos;
+- controlar fornecedores;
+- aprovar ou remover benefícios em lote.
+
+## Relação com pagamentos
+
+Benefícios podem afetar o fechamento mensal como:
+
+- custo empresa;
+- desconto da pessoa;
+- reembolso;
+- valor adicional;
+- pendência bloqueante;
+- item informativo para custo total.
+
+## Relação com dashboard
+
+O Overview de Pessoas deve mostrar:
+
+- custo total de benefícios;
+- benefício por vínculo;
+- benefício por área;
+- pessoas com benefício pendente;
+- benefícios com vencimento ou revisão;
+- crescimento do custo de benefícios.
+
+## Decisão de produto
+
+Benefícios devem estar dentro do perfil da pessoa desde o início. A gestão agregada de benefícios pode entrar como evolução, junto de configurações e relatórios de custo.
+

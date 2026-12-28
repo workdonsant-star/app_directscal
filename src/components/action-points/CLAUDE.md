@@ -9,13 +9,11 @@ Categoria (ativo de gestão) → Action point. Cada action point é um comportam
 recorrente (ritual, feedback, alinhamento) que mantém a prática viva, não uma tarefa
 que se conclui uma vez.
 
-Estado atual: **demonstração frontend com dados fictícios**. O backend do modelo
-(vínculo ativo↔action point, aderência vinda do agente no Slack, frequências do
-catálogo) ainda não existe — ver seção 18 de
-`docs/experiencia-agentica-projetos-e-action-points.md`. O caminho de dados reais
-anterior (`getPublishedActionPointsWorkspace`, `getActionPointExecution` e
-`src/components/gantt/ActionPointsWorkspace`) continua preservado no repositório para
-religar quando esse backend existir; não foi apagado.
+Estado atual de `/action-points` e `/action-points/v2` em 28/12/2026. O painel recebe rotinas manuais e a seleção publicada da coleta visível. Com `?diagnostico=`, mantém apenas a entrega selecionada. A demo usa exemplos independentes. As seções de desenho anteriores registram a evolução do componente.
+
+Cada instância de `ActionPointsPeopleView` usa `useId` para ligar o botão de expansão apenas ao corpo aberto da própria tabela. Preserve a data de `lastCheckInAt` formatada em `lastCheckIn` nas linhas publicadas. O cálculo de idade relativa fica reservado aos exemplos sem timestamp.
+
+Em `RoutineExecutionRecords`, a decisão de evidência ou exceção e o fato correspondente têm o mesmo UUID, conforme `save_routine_supervision`. Exiba a decisão com autor e motivo uma única vez. Preserve fatos sem representação em proposta ou decisão e use todos os fatos no cálculo de execução.
 
 ## Arquivos
 
@@ -186,7 +184,7 @@ A04: routine-agreements.tsx é componente servidor adicional abaixo da lista exi
 A05: acordo diário é rotulado Diária, de segunda a sexta, refletindo o calendário concreto. Isso não acrescenta relato, cumprimento ou aderência ao painel sem evidência.
 
 
-A06: dados operacionais agora incluem contagens reais por oportunidade e conversa registrada. Resumo usa Execução relatada em janela de trinta dias; exemplo conserva sua média e meta. Alvo de 80% não é aplicado à operação. Painel existente não usa fotos demonstrativas para pessoas reais e distingue mensagem recebida de mensagem entregue do agente. routine-execution-records, servidor dentro do acordo, preserva histórico completo, proposta pendente/cancelada/confirmada, evidências HTTPS, revisões e total histórico do acordo. Não apresenta leitura/progresso como execução validada. Revisão visual desta mudança permanece pendente por falha na conexão do navegador.
+A06: dados operacionais agora incluem contagens reais por oportunidade e conversa registrada. Resumo usa Execução relatada em janela de trinta dias; exemplo conserva sua média e meta. Alvo de 80% não é aplicado à operação. Painel existente não usa fotos demonstrativas para pessoas reais e distingue mensagem recebida de mensagem entregue do agente. routine-execution-records, servidor dentro do acordo, preserva histórico completo, proposta pendente/cancelada/confirmada, evidências HTTPS, revisões e total histórico do acordo. Não apresenta leitura/progresso como execução validada. O ensaio local de 28/12 conferiu a revisão de evidência no Chromium, em claro e escuro.
 
 
 A07: detalhe do ciclo inclui decisões humanas autorizadas, com ator/motivo/data e prazo de retorno separado do prazo original. Validação/exceção continuam nos fatos de origem. Não apresentar orientação gravada no app como mensagem entregue no Slack.

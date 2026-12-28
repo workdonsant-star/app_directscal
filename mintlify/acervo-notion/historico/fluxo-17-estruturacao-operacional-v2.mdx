@@ -1,0 +1,87 @@
+---
+title: "Fluxo 17 - Estruturação operacional V2"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/ffd026c1ddec8233874401b72a348ed5)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Registrar a direção V2 do produto: sair do diagnóstico como fim e evoluir para execução assistida, conectando diagnóstico, action points, projeto de estruturação, RACI, tarefas e modos de gestão.
+
+## Sequência conceitual
+
+1. Início pelo diagnóstico OMDx.
+2. Sistema gera resultado executivo.
+3. Sistema deriva action points.
+4. Action points alimentam Projeto de Estruturação.
+5. Projeto se organiza em frentes de trabalho.
+6. Frentes recebem RACI operacional.
+7. RACI se desdobra em tarefas estruturadas.
+8. Usuário escolhe modo de gestão.
+9. Pode operar em Kanban.
+10. Pode operar em Gantt.
+11. Execução passa a ser assistida.
+12. Saídas críticas passam por validação humana.
+13. Contexto operacional é atualizado.
+14. Sistema decide se há novo ciclo.
+15. Se houver novo ciclo, volta ao diagnóstico/action points com contexto enriquecido.
+16. Se não houver, fluxo encerra.
+
+## Decisões e desvios
+
+- Modo de gestão?
+  - Kanban: gestão por fluxo/status.
+  - Gantt: gestão por cronograma/dependência.
+- Novo ciclo?
+  - Sim: retroalimenta diagnóstico, contexto e plano.
+  - Não: encerra ciclo.
+- Saída validada?
+  - Sim: atualiza contexto.
+  - Não: exige revisão humana.
+
+## Frontend esperado
+
+- Ainda não há módulo completo implementado para Projeto de Estruturação.
+- Futuras superfícies prováveis:
+  - Resultado executivo.
+  - Action points detalhados.
+  - Projeto de Estruturação.
+  - Frentes de trabalho.
+  - Matriz RACI.
+  - Tarefas.
+  - Kanban.
+  - Gantt.
+
+## Backend esperado
+
+- Entidade central futura: `StructuringProject` ou `Projeto de Estruturação`.
+- O backend deve conectar diagnóstico, action points, workstreams, tarefas, dependências, responsáveis e artefatos operacionais.
+- IA deve usar diagnóstico e contexto operacional, mas decisões críticas exigem validação humana.
+
+## Dados e contratos esperados
+
+- Diagnóstico OMDx.
+- Relatório executivo.
+- Action points.
+- Projeto de Estruturação.
+- Frentes de trabalho.
+- RACI operacional.
+- Tarefas e dependências.
+- Ativos operacionais.
+
+## Estados e erros
+
+- Action points insuficientes.
+- Projeto sem responsável.
+- Tarefa sem RACI.
+- Dependências conflitantes.
+- Saída pendente de validação humana.
+
+## Status
+
+Planejado/direção V2. O código atual implementa diagnóstico, relatórios e action points; ainda não implementa o motor completo de Projeto de Estruturação, Kanban, Gantt e execução assistida.
+

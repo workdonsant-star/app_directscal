@@ -1,0 +1,38 @@
+---
+title: "Perfil — restauração do menu e saída"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/3f4026c1ddec813dba9bd34692726520)
+- Última edição informada na origem: 2026-11-05
+
+## Comportamento
+
+O seletor do usuário na sidebar volta a abrir o dropdown existente. Cliente e admin da empresa têm Meu perfil, alternância de tema e Sair. Superadmin global conserva tema e Sair, sem acesso ao perfil do cliente.
+
+O botão preserva nome, foto, iniciais e empresa do usuário, com indicador de abertura. Reutiliza DropdownMenu Base UI e o posicionamento responsivo existente.
+
+## Sessão
+
+Sair reutiliza o fluxo existente: POST para /api/auth/logout, signOut do Auth.js e redirecionamento para /entrar. Overrides locais de nome e foto permanecem preservados. Sem alteração de backend, permissões, dependências ou banco.
+
+Implementação local no checkout app\_directscal, branch main; sem deploy.
+
+## Validação
+
+TypeScript e lint completo passaram. Chromium com usuário fictício verificou abertura e fechamento por Escape, Meu perfil apontando para /perfil, Sair e popup em claro/escuro no desktop. Logout e signOut foram interceptados: ambos acionados e redirecionamento para /entrar confirmado, sem desconectar uma sessão real. Não houve erro JavaScript. Prévia temporária removida.
+
+## Tema do dispositivo — 31/10/2026
+
+O tema padrão é Sistema e acompanha a preferência de aparência do dispositivo, inclusive quando ela muda com o app aberto. O menu do usuário agora oferece Sistema, Claro e Escuro; após uma escolha manual, Sistema volta ao acompanhamento automático. O controle de tema do onboarding oferece as mesmas opções.
+
+Implementação local, sem deploy. TypeScript, ESLint e teste E2E no Chromium passaram: a demo alternou com o dispositivo, preservou Escuro manual e voltou a acompanhar Sistema.
+
+## Controle único de tema — 05/11/2026
+
+O menu do perfil apresenta um único item com ícone e estado atual. Cada clique avança Sistema → Claro → Escuro → Sistema; o menu permanece aberto para cliques seguidos. O botão de tema do onboarding usa o mesmo ciclo. Sistema continua como padrão e acompanha a preferência do dispositivo. Implementação local no checkout app\_directscal, sem deploy.
+
+Validação: TypeScript passou; ESLint completo passou com um aviso preexistente em admin-specialists-workspace.tsx. No Chromium local, o item mostrou Sistema, Claro, Escuro e voltou a Sistema após três cliques, permanecendo aberto.
+

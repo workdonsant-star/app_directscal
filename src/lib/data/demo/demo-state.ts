@@ -174,7 +174,10 @@ const demoStateV1Schema = z.object({
     id: z.uuid(),
     generation: editorialRows.element.shape.asset.unwrap().omit({
       updatedAt: true, status: true, owner: true, current: true,
-    }).extend({ generatedAt: z.iso.datetime().optional() }).optional(),
+    }).extend({
+      generatedAt: z.iso.datetime().optional(),
+      reviewRevision: z.int().nonnegative().max(2147483647).optional(),
+    }).optional(),
   }).array().optional(),
   namingRules: rulesSchema.optional(),
   drCreatedTasks: demoDrCreatedTasksSchema.optional(),

@@ -1,0 +1,654 @@
+---
+title: "03 — Modelo de Dados"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/38c026c1ddec81699131c24f095096b6)
+- Última edição informada na origem: 2026-06-27
+
+# Objetivo do modelo de dados
+
+O modelo de dados deve permitir que o sistema receba eventos externos heterogêneos e transforme esses eventos em uma base interna consistente. O desenho precisa separar entidades comerciais, entidades de tracking, entidades de integração e entidades de auditoria.
+
+Essa separação é importante porque a venda, o clique, o lead, a sessão e o webhook não são a mesma coisa. Eles se relacionam, mas têm ciclos de vida diferentes.
+
+# Entidades principais
+
+## Company
+
+Representa a empresa cliente dentro da DirectScal.
+
+Campos recomendados:
+
+- id
+- name
+- legal\_name
+- document\_number
+- timezone
+- default\_currency
+- status
+- created\_at
+- updated\_at
+
+Relacionamentos:
+
+- Uma empresa possui várias lojas.
+- Uma empresa possui várias integrações.
+- Uma empresa possui vários usuários.
+- Uma empresa possui várias regras de atribuição.
+
+## Store
+
+Representa uma loja, operação, checkout ou unidade de venda vinculada a uma empresa.
+
+Campos recomendados:
+
+- id
+- company\_id
+- name
+- domain
+- platform\_type
+- default\_currency
+- status
+- created\_at
+- updated\_at
+
+Relacionamentos:
+
+- Uma loja pertence a uma empresa.
+- Uma loja possui várias integrações.
+- Uma loja recebe vários pedidos.
+- Uma loja possui scripts de tracking.
+
+## SalesPlatform
+
+Representa o tipo de plataforma externa.
+
+Campos recomendados:
+
+- id
+- name
+- slug
+- integration\_type
+- supports\_webhook
+- supports\_api
+- documentation\_url
+- status
+
+Exemplos:
+
+- cartpanda
+- shopify
+- hotmart
+- kiwify
+- shipping\_care
+- eagle\_labs
+- custom\_checkout
+
+## Integration
+
+Representa uma conexão configurada entre uma loja e uma plataforma externa.
+
+Campos recomendados:
+
+- id
+- company\_id
+- store\_id
+- platform\_id
+- name
+- webhook\_url
+- secret\_token\_hash
+- authentication\_type
+- status
+- last\_event\_at
+- last\_success\_at
+- last\_error\_at
+- created\_at
+- updated\_at
+
+Relacionamentos:
+
+- Uma integração pertence a uma loja.
+- Uma integração recebe vários eventos de webhook.
+- Uma integração pode ter credenciais e configurações específicas.
+
+## WebhookEvent
+
+Representa cada evento bruto recebido de uma plataforma externa.
+
+Campos recomendados:
+
+- id
+- integration\_id
+- platform\_id
+- event\_type\_external
+- event\_type\_internal
+- external\_order\_id
+- external\_transaction\_id
+- idempotency\_key
+- payload\_raw
+- headers\_raw
+- signature\_valid
+- received\_at
+- processed\_at
+- processing\_status
+- error\_code
+- error\_message
+- retry\_count
+
+Status possíveis:
+
+- received
+- processing
+- processed
+- failed
+- ignored\_duplicate
+- invalid\_signature
+- invalid\_payload
+
+Regra crítica:
+
+O payload\_raw deve ser preservado antes de qualquer normalização.
+
+## Order
+
+Representa o pedido ou venda normalizada.
+
+Campos recomendados:
+
+- id
+- company\_id
+- store\_id
+- integration\_id
+- platform\_id
+- external\_order\_id
+- external\_transaction\_id
+- buyer\_id
+- order\_number
+- status
+- status\_reason
+- currency
+- gross\_amount
+- discount\_amount
+- shipping\_amount
+- tax\_amount
+- fee\_amount
+- net\_amount\_estimated
+- refunded\_amount
+- final\_net\_amount
+- payment\_method
+- installments
+- created\_at\_external
+- approved\_at
+- refunded\_at
+- canceled\_at
+- chargeback\_at
+- first\_received\_at
+- last\_event\_at
+- created\_at
+- updated\_at
+
+Status internos:
+
+- created
+- waiting\_payment
+- approved
+- refused
+- canceled
+- refunded
+- partially\_refunded
+- chargeback
+- unknown
+
+## Buyer
+
+Representa o comprador identificado.
+
+Campos recomendados:
+
+- id
+- company\_id
+- name
+- email\_hash
+- email\_encrypted
+- phone\_hash
+- phone\_encrypted
+- document\_hash
+- document\_encrypted
+- country
+- state
+- city
+- created\_at
+- updated\_at
+
+Observação:
+
+Dados pessoais devem ser tratados com cuidado. Para busca e cruzamento, recomenda-se armazenar hashes normalizados. Para exibição autorizada, usar dados criptografados.
+
+## Product
+
+Representa o produto vendido.
+
+Campos recomendados:
+
+- id
+- company\_id
+- platform\_id
+- external\_product\_id
+- name
+- sku
+- category
+- status
+- created\_at
+- updated\_at
+
+## OrderItem
+
+Representa os itens de um pedido.
+
+Campos recomendados:
+
+- id
+- order\_id
+- product\_id
+- external\_product\_id
+- product\_name\_snapshot
+- sku\_snapshot
+- quantity
+- unit\_amount
+- total\_amount
+- created\_at
+
+## Offer
+
+Representa uma oferta comercial, funil ou página de venda.
+
+Campos recomendados:
+
+- id
+- company\_id
+- name
+- slug
+- product\_id
+- funnel\_id
+- url
+- status
+- created\_at
+- updated\_at
+
+## TrackingScript
+
+Representa o script de tracking instalado em páginas da empresa.
+
+Campos recomendados:
+
+- id
+- company\_id
+- store\_id
+- script\_key
+- domain
+- status
+- cookie\_duration\_days
+- created\_at
+- updated\_at
+
+## Visitor
+
+Representa um visitante anônimo identificado por cookie ou identificador interno.
+
+Campos recomendados:
+
+- id
+- company\_id
+- anonymous\_id
+- first\_seen\_at
+- last\_seen\_at
+- user\_agent\_hash
+- device\_type
+- browser
+- os
+- created\_at
+- updated\_at
+
+## Session
+
+Representa uma sessão de navegação.
+
+Campos recomendados:
+
+- id
+- company\_id
+- visitor\_id
+- landing\_url
+- referrer\_url
+- ip\_hash
+- user\_agent\_hash
+- started\_at
+- ended\_at
+- duration\_seconds
+- device\_type
+- browser
+- os
+- country
+- state
+- city
+
+## TrafficSource
+
+Representa a origem normalizada.
+
+Campos recomendados:
+
+- id
+- company\_id
+- source
+- medium
+- channel
+- platform
+- campaign\_name
+- campaign\_id
+- adset\_name
+- adset\_id
+- ad\_name
+- ad\_id
+- keyword
+- placement
+- creative\_id
+- content
+- term
+- click\_id\_type
+- click\_id\_value\_hash
+- raw\_params
+- created\_at
+
+## Click
+
+Representa um clique ou entrada rastreável.
+
+Campos recomendados:
+
+- id
+- company\_id
+- visitor\_id
+- session\_id
+- traffic\_source\_id
+- landing\_url
+- click\_id\_type
+- click\_id\_value\_hash
+- utm\_source
+- utm\_medium
+- utm\_campaign
+- utm\_content
+- utm\_term
+- occurred\_at
+- expires\_at
+- created\_at
+
+## Lead
+
+Representa uma identidade capturada antes da venda.
+
+Campos recomendados:
+
+- id
+- company\_id
+- visitor\_id
+- session\_id
+- email\_hash
+- email\_encrypted
+- phone\_hash
+- phone\_encrypted
+- source
+- capture\_type
+- captured\_at
+- created\_at
+- updated\_at
+
+Tipos de captura:
+
+- form\_submit
+- checkout\_started
+- lead\_magnet
+- whatsapp\_click
+- crm\_import
+- manual\_import
+
+## Attribution
+
+Representa a decisão de atribuição de uma venda.
+
+Campos recomendados:
+
+- id
+- order\_id
+- company\_id
+- attribution\_model
+- attribution\_source\_type
+- attribution\_confidence
+- traffic\_source\_id
+- click\_id
+- session\_id
+- lead\_id
+- channel
+- source
+- medium
+- campaign\_id
+- campaign\_name
+- adset\_id
+- adset\_name
+- ad\_id
+- ad\_name
+- attribution\_window\_days
+- attributed\_at
+- is\_manual
+- manual\_reason
+- created\_by\_user\_id
+- created\_at
+
+Modelos iniciais:
+
+- last\_click
+- first\_click
+- manual
+- unknown
+
+Confiança:
+
+- high
+- medium
+- low
+- unknown
+
+## AttributionAuditLog
+
+Registra alterações na atribuição.
+
+Campos recomendados:
+
+- id
+- attribution\_id
+- order\_id
+- changed\_by\_user\_id
+- previous\_value
+- new\_value
+- reason
+- changed\_at
+
+## IntegrationLog
+
+Registra eventos técnicos de integração.
+
+Campos recomendados:
+
+- id
+- integration\_id
+- severity
+- event\_name
+- message
+- context
+- created\_at
+
+Níveis:
+
+- info
+- warning
+- error
+- critical
+
+## CostImport
+
+Entidade futura para importação de custos das plataformas de mídia.
+
+Campos recomendados:
+
+- id
+- company\_id
+- platform
+- account\_id
+- campaign\_id
+- adset\_id
+- ad\_id
+- date
+- impressions
+- clicks
+- spend
+- currency
+- imported\_at
+
+## FinancialReconciliation
+
+Entidade futura para conciliação financeira.
+
+Campos recomendados:
+
+- id
+- company\_id
+- order\_id
+- payment\_provider
+- expected\_amount
+- received\_amount
+- fee\_amount
+- settlement\_date
+- reconciliation\_status
+- difference\_amount
+- created\_at
+- updated\_at
+
+Status:
+
+- pending
+- matched
+- divergent
+- missing\_payment
+- overpaid
+- manually\_resolved
+
+# Relações críticas
+
+Uma empresa possui várias lojas.
+
+Uma loja possui várias integrações.
+
+Uma integração recebe vários webhooks.
+
+Um webhook pode criar ou atualizar um pedido.
+
+Um pedido pertence a um comprador.
+
+Um pedido pode ter vários itens.
+
+Um pedido pode ter uma atribuição ativa.
+
+Uma atribuição pode se relacionar com uma sessão, clique, lead e fonte de tráfego.
+
+Uma sessão pertence a um visitante.
+
+Um lead pode estar associado a uma sessão e a um visitante.
+
+# Chaves de idempotência
+
+O sistema deve gerar uma idempotency\_key para cada evento recebido.
+
+Regra preferencial:
+
+platform\_id + integration\_id + external\_event\_id
+
+Fallback:
+
+platform\_id + integration\_id + external\_order\_id + event\_type\_external + event\_timestamp
+
+Fallback fraco:
+
+hash do payload bruto normalizado
+
+# Estratégia para dados pessoais
+
+Para cruzamento de dados, usar campos hash normalizados.
+
+Exemplo de normalização antes do hash:
+
+- E-mail em lowercase e sem espaços.
+- Telefone apenas com números e DDI quando possível.
+- Documento apenas com números.
+
+Para exibição, usar campos criptografados e controle de permissão.
+
+# Observação sobre banco relacional
+
+O modelo se encaixa bem em PostgreSQL. Eventos brutos e parâmetros flexíveis podem usar JSONB. Entidades centrais como pedidos, compradores, sessões, cliques e atribuições devem ter colunas estruturadas para permitir filtros, índices e relatórios.
+
+# Índices recomendados
+
+Índices básicos:
+
+- orders(company\_id, created\_at\_external)
+- orders(company\_id, status)
+- orders(platform\_id, external\_order\_id)
+- webhook\_events(integration\_id, idempotency\_key)
+- buyers(company\_id, email\_hash)
+- buyers(company\_id, phone\_hash)
+- sessions(company\_id, visitor\_id, started\_at)
+- clicks(company\_id, visitor\_id, occurred\_at)
+- leads(company\_id, email\_hash, captured\_at)
+- attributions(company\_id, order\_id)
+- attributions(company\_id, channel, campaign\_id)
+
+# Métricas derivadas
+
+As métricas não precisam ser todas armazenadas. Parte delas pode ser calculada por consulta ou materializada em tabelas agregadas.
+
+Métricas por período, canal, campanha, anúncio e produto:
+
+- total\_orders
+- approved\_orders
+- refused\_orders
+- refunded\_orders
+- chargeback\_orders
+- gross\_revenue
+- approved\_revenue
+- refunded\_amount
+- net\_revenue\_estimated
+- attributed\_revenue
+- unattributed\_revenue
+- attribution\_rate
+- average\_ticket
+- approval\_rate
+- refund\_rate
+- chargeback\_rate
+
+# Data marts futuros
+
+Para dashboards rápidos, criar tabelas materializadas ou rotinas de agregação:
+
+- daily\_sales\_summary
+- campaign\_performance\_daily
+- product\_performance\_daily
+- attribution\_quality\_daily
+- integration\_health\_daily
+
+# Decisão de design
+
+O banco operacional deve preservar detalhes. O dashboard deve consumir agregados. Isso evita que consultas analíticas pesadas prejudiquem o processamento de webhooks e a operação do sistema.
+

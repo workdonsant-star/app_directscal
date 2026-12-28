@@ -1,0 +1,220 @@
+---
+title: "Política de Nomenclatura"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/f28026c1ddec8281869d014d8c428fdf)
+- Última edição informada na origem: 2026-10-05
+- Status na origem: Não iniciada
+
+## Levas, Criativos e Organização no Drive
+
+A nomenclatura de criativos da DirectScal segue uma estrutura única de rastreabilidade. O objetivo é permitir que oferta, leva e criativo individual sejam identificados pelo próprio nome e mantenham o mesmo padrão entre ClickUp, Google Drive e plataformas de anúncio. A regra central é a consistência: **o mesmo ativo deve manter o mesmo código em todos os pontos do fluxo.**
+
+## Oferta
+
+Cada oferta ou ângulo principal recebe uma sigla curta de identificação. A sigla deve ter, preferencialmente, três letras e ser formada a partir do nome da oferta.
+
+**Formato:**
+
+`[Sigla da Oferta]`
+
+**Exemplo:**
+
+`FVG`
+
+**Leitura do exemplo:**
+
+- FVG = Fundador Virou Gargalo
+
+A sigla permanece a mesma durante toda a produção relacionada àquela oferta.
+
+## Leva de Criativos
+
+Cada grupo de criativos produzido dentro de uma oferta é organizado em uma leva sequencial.
+
+**Formato:**
+
+`[Sigla da Oferta] [Leva]`
+
+**Exemplo:**
+
+`[FVG] [Leva 01]`
+
+**Leitura do exemplo:**
+
+- FVG = Fundador Virou Gargalo
+- Leva 01 = primeira leva de criativos produzida para essa oferta
+
+Novas produções para a mesma oferta recebem numeração sequencial:
+
+`[FVG] [Leva 01]`
+
+`[FVG] [Leva 02]`
+
+`[FVG] [Leva 03]`
+
+A numeração da leva não é reiniciada enquanto a oferta permanecer a mesma.
+
+## 3. Criativos Individuais
+
+Cada criativo recebe um código individual vinculado à sigla da oferta.
+
+Quando um mesmo conceito de anúncio possui diferentes hooks, o hook também entra na nomenclatura.
+
+**Formato:**
+
+`[Sigla da Oferta]AD[Numeração do AD]H[Numeração do Hook]`
+
+**Exemplo:**
+
+`FVGAD01H01`
+
+**Leitura do exemplo:**
+
+- FVG = Fundador Virou Gargalo
+- AD01 = primeiro anúncio da oferta
+- H01 = primeiro hook daquele anúncio
+
+Outros exemplos:
+
+`FVGAD01H02`
+
+`FVGAD01H03`
+
+`FVGAD02H01`
+
+O código do criativo deve permanecer igual na tarefa do ClickUp, no arquivo armazenado no Drive e no anúncio publicado na plataforma.
+
+## 4. Organização no Google Drive
+
+A estrutura do Drive deve seguir a mesma hierarquia utilizada para organizar a produção: **Oferta → Leva → materiais da leva**.
+
+Cada oferta possui sua própria pasta principal. Dentro dela, são criadas as pastas correspondentes às levas produzidas para aquela oferta.
+
+**Estrutura:**
+
+```txt
+CRIATIVOS
+└── [Oferta]
+    ├── [Leva 01]
+    │   ├── COPY
+    │   └── EDIÇÃO
+    ├── [Leva 02]
+    │   ├── COPY
+    │   └── EDIÇÃO
+    └── [Leva 03]
+        ├── COPY
+        └── EDIÇÃO
+```
+
+**Exemplo:**
+
+```txt
+CRIATIVOS
+└── FVG - Fundador Virou Gargalo
+    ├── FVG - Leva 01
+    │   ├── COPY
+    │   └── EDIÇÃO
+    ├── FVG - Leva 02
+    │   ├── COPY
+    │   └── EDIÇÃO
+    └── FVG - Leva 03
+        ├── COPY
+        └── EDIÇÃO
+```
+
+### Pasta da oferta
+
+A pasta principal identifica a oferta e utiliza a sigla acompanhada do nome completo.
+
+**Formato:**
+
+`[Sigla da Oferta] - [Nome da Oferta]`
+
+**Exemplo:**
+
+`FVG - Fundador Virou Gargalo`
+
+Essa pasta concentra todo o histórico de produção relacionado à oferta.
+
+### Pasta da leva
+
+Cada nova leva recebe uma pasta própria dentro da oferta.
+
+**Formato:**
+
+`[Sigla da Oferta] - Leva [Numeração]`
+
+**Exemplos:**
+
+`FVG - Leva 01`
+
+`FVG - Leva 02`
+
+`FVG - Leva 03`
+
+A pasta da leva deve corresponder à mesma leva registrada no ClickUp.
+
+### Pasta de Copy
+
+A pasta `COPY` concentra os documentos utilizados na criação dos anúncios daquela leva, incluindo copies, hooks, roteiros, referências textuais e demais materiais relacionados à construção do criativo.
+
+Exemplo:
+
+```txt
+FVG - Leva 01
+└── COPY
+```
+
+### Pasta de Edição
+
+A pasta `EDIÇÃO` concentra os materiais utilizados e gerados durante a produção dos anúncios, como arquivos brutos, referências visuais, projetos de edição, versões intermediárias e criativos finalizados.
+
+Exemplo:
+
+```txt
+FVG - Leva 01
+└── EDIÇÃO
+```
+
+Os arquivos finais devem utilizar o mesmo código definido para o criativo individual.
+
+**Exemplo:**
+
+```txt
+EDIÇÃO
+├── FVGAD01H01.mp4
+├── FVGAD01H02.mp4
+├── FVGAD01H03.mp4
+└── FVGAD02H01.mp4
+```
+
+Dessa forma, ao encontrar o arquivo `FVGAD01H02.mp4`, é possível identificar imediatamente:
+
+- a oferta: `FVG`;
+- o anúncio: `AD01`;
+- o hook: `H02`.
+
+O mesmo código deve aparecer na tarefa correspondente no ClickUp e no anúncio publicado na plataforma.
+
+## 5. Regra de Rastreabilidade
+
+A estrutura deve permitir que qualquer pessoa do time parta de um ativo e encontre os demais elementos relacionados a ele sem reconstruir contexto manualmente.
+
+Por exemplo, ao visualizar:
+
+`FVGAD01H02`
+
+o time deve conseguir identificar:
+
+1. a oferta `FVG - Fundador Virou Gargalo`;
+2. a leva em que o criativo foi produzido;
+3. a tarefa correspondente no ClickUp;
+4. o arquivo correspondente no Drive;
+5. o anúncio correspondente na plataforma de mídia.
+
+A oferta define a família do ativo, a leva organiza o ciclo de produção e o código do anúncio identifica o criativo individual.
+

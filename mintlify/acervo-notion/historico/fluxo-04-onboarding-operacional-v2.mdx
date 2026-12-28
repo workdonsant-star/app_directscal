@@ -1,0 +1,82 @@
+---
+title: "Fluxo 04 - Onboarding operacional V2"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/bd0026c1ddec83bfab30810c12809a1d)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Mapear Membros da Operação de uma organização antes da ativação do diagnóstico quando o onboarding operacional é obrigatório.
+
+## Sequência principal
+
+1. Admin abre `/omdx/membros-da-operacao`.
+2. Sistema carrega o workspace de onboarding operacional.
+3. Sistema verifica se o onboarding é obrigatório.
+4. Se obrigatório e pendente, mostra modal guiado.
+5. Admin copia link público.
+6. Membro da Operação abre `/o/[token]`.
+7. Sistema valida se o token está ativo.
+8. Membro preenche cadastro com área, papel operacional, responsabilidades e participação em decisões.
+9. Sistema valida domínio autorizado.
+10. Se domínio for válido, registra membro.
+11. Admin vê lista de membros.
+12. Sistema verifica se o mínimo foi atendido.
+13. Admin conclui mapeamento.
+14. Sistema grava conclusão do onboarding.
+
+## Decisões e desvios
+
+- Onboarding obrigatório?
+  - Sim: mostra orientação/modal guiado quando pendente.
+  - Não: tela pode ser usada opcionalmente.
+- Token ativo?
+  - Sim: mostra cadastro público.
+  - Não: mostra link inválido.
+- Domínio autorizado?
+  - Sim: registra membro.
+  - Não: bloqueia cadastro.
+- Mínimo atendido?
+  - Sim: permite concluir mapeamento.
+  - Não: mantém onboarding pendente.
+
+## Frontend
+
+- `/omdx/membros-da-operacao`: tela autenticada.
+- `OperationalOnboardingWorkspace`: lista membros, copia link e conclui onboarding.
+- `/o/[token]`: tela pública de cadastro de Membro da Operação.
+- `OperationalMemberRegistrationForm`: formulário público curto.
+
+## Backend
+
+- `getCurrentOperationalOnboardingWorkspace()`: carrega organização, domínio, membros e link.
+- `getOperationalOnboardingGateForCurrentUser()`: decide se o usuário precisa passar pelo onboarding.
+- `getOperationalMemberRegistrationWorkspace(token)`: resolve token público.
+- `POST /api/omdx/operational-members`: registra membro.
+- `POST /api/omdx/operational-onboarding/complete`: conclui onboarding.
+- `completeCurrentOperationalOnboarding()`: grava `operational_onboarding_completed_at`.
+
+## Dados e contratos
+
+- `OperationalOnboardingWorkspace`.
+- `OperationalMember`.
+- `OperationalMemberStatus`.
+- `OperationalMemberRegistrationInput`.
+- Organização, domínio autorizado e membros operacionais no Supabase.
+
+## Estados e erros
+
+- Link inválido ou desativado.
+- Domínio de e-mail não autorizado.
+- Nenhum membro registrado.
+- Critério mínimo não atendido.
+- Schema/migration ausente em ambiente incompleto.
+
+## Status
+
+Implementado como onboarding V2 para Membros da Operação. O vocabulário deve permanecer operacional, não RH.
+

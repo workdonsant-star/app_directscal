@@ -1,0 +1,162 @@
+---
+title: "11 - Ambientes, comandos e pendências"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/8c9026c1ddec83c583de8121d6fb0a8c)
+- Última edição informada na origem: 2026-10-05
+
+## Variáveis de ambiente
+
+Fonte: `.env.example`.
+
+### Auth
+
+- `AUTH_SECRET`: segredo Auth.js. Obrigatório em produção.
+- `NEXTAUTH_SECRET`: fallback compatível para segredo Auth.js.
+- `AUTH_URL`: URL pública usada pelo Auth.js.
+- `AUTH_GOOGLE_ID`: client id Google OAuth.
+- `AUTH_GOOGLE_SECRET`: secret Google OAuth.
+- `AUTH_ALLOWED_DOMAINS`: domínios permitidos para login corporativo.
+- `AUTH_ALLOWED_EMAILS`: allowlist opcional de e-mails.
+- `AUTH_ORG_BY_DOMAIN`: mapa JSON domínio para nome da empresa.
+- `AUTH_ADMIN_EMAILS`: e-mails que viram role `admin`.
+- `AUTH_SUPERADMIN_EMAILS`: e-mails que viram role `superadmin`.
+- `AUTH_ENABLE_SUPERADMIN_PASSWORD_LOGIN`: habilita login real de superadmin por senha.
+- `AUTH_SUPERADMIN_PASSWORD`: senha fonte para login de superadmin, nunca versionar valor real.
+- `AUTH_ENABLE_DEV_PASSWORD_LOGIN`: habilita fallback mockado fora de produção.
+
+### Supabase
+
+- `SUPABASE_URL`: URL do projeto Supabase.
+- `SUPABASE_ANON_KEY`: chave anon para cliente RLS.
+- `SUPABASE_SERVICE_ROLE_KEY`: chave service role server-side.
+- `SUPABASE_JWT_SECRET`: segredo para assinar JWT RLS.
+
+### Produto
+
+- `PUBLIC_APP_URL`: base pública para links `/r`, `/a` e `/o`.
+- `FEATURE_ACQUISITION`: habilita aquisição por campanha quando `true`.
+
+## Comandos de validação
+
+Fonte: `AGENTS.md` e `package.json`.
+
+- `npm run dev`: dev server Next/Turbopack.
+- `npm run build`: build de produção.
+- `npm run lint`: ESLint.
+- `npm run test`: Vitest.
+- `npm run test:e2e`: Playwright.
+- `npx tsc --noEmit`: type-check.
+
+Para mudança localizada, usar lint direcionado quando fizer sentido:
+
+- `npm run lint -- src/caminho/do/arquivo.tsx`
+
+## Critério de pronto técnico
+
+Para mudanças backend, considerar pronto quando:
+
+- causa raiz entendida;
+- contrato Zod atualizado quando o shape muda;
+- data source, API e UI continuam consistentes;
+- documentação local `CLAUDE.md` atualizada quando comportamento muda;
+- `npx tsc --noEmit` passa;
+- `npm run lint` passa;
+- testes unitários relevantes passam;
+- nenhuma mudança alheia é revertida.
+
+## Pendências e drift encontrados nesta primeira documentação
+
+### Merge markers em documentação local
+
+`src/app/CLAUDE.md` e `src/lib/data/CLAUDE.md` têm marcadores de conflito:
+
+- `<<<<<<< Updated upstream`
+- `=======`
+- `>>>>>>> Stashed changes`
+
+Isso não foi alterado nesta tarefa porque a solicitação foi documentar no Notion, não modificar o repositório. A documentação no Notion priorizou o código real.
+
+### Rota `/omdx/[id]/respostas`
+
+A documentação local menciona exportação bruta anônima em `/omdx/[id]/respostas`, mas `rg --files` não mostrou arquivo correspondente no tree atual.
+
+Estado real confirmado:
+
+- PDF consolidado: `/omdx/[id]/relatorio`.
+- CSV consolidado: `/omdx/[id]/relatorio?formato=csv`.
+- Action points PDF: `/omdx/[id]/action-points`.
+
+A exportação bruta anônima precisa ser implementada ou removida da documentação local.
+
+### Perfil ainda local/mockado
+
+`profile-storage.ts` persiste overrides no `localStorage` por usuário. Isso deve ser substituído por backend real em fase futura.
+
+### SOPs ainda protótipo
+
+`sops-data-source.ts` usa seed e ainda não tem persistência real Supabase. Se evoluir, precisa sanitização server-side do HTML.
+
+### Rate limit em memória
+
+`/api/omdx/responses` usa `Map` em memória. Não é distribuído entre instâncias. Para produção com escala, migrar para storage compartilhado ou proteção de edge.
+
+### Tipos Supabase
+
+`src/lib/supabase/database.types.ts` existe como tipo local. A documentação local aponta que pode ser substituído por tipos gerados pelo Supabase CLI.
+
+### Fallbacks de migration
+
+Alguns fluxos têm fallback quando migrations ainda não existem:
+
+- `organization_module_access` ausente: acesso de módulo tende a ser permissivo.
+- onboarding operacional ausente: não bloqueia ativação e retorna `null`/lista vazia em algumas leituras.
+- RPC `omdx_question_aggregates` ausente: cálculo cai para fallback TypeScript.
+
+Esses fallbacks são úteis para migração gradual, mas podem mascarar ambientes parcialmente aplicados.
+
+## Próximas páginas recomendadas
+
+Depois do backend, documentar:
+
+1. Frontend e shell autenticado.
+2. Design system e tokens.
+3. Fluxo público do respondente.
+4. Fluxo de aquisição página a página.
+5. Mapa de testes unitários e E2E.
+6. Roadmap de backend real para perfil e SOPs.
+7. Operação Supabase: aplicação de migrations, seed, backup e observabilidade.
+
+## Atualização em 2026-06-21
+
+A revisão do workspace em 2026-06-21 confirmou que a documentação precisa considerar o estado sujo atual do repositório como trabalho em andamento.
+
+### Novas superfícies documentadas no hub
+
+- Ativos de gestão agora tem dois subitens ativos: SOPs e Matriz de papéis.
+- Cronograma/Gantt existe em `/gantt`, fora dos módulos principais, com dados derivados de action points quando houver diagnóstico consolidável e fallback local quando não houver.
+- Directscal IA segue como especificação de produto para geração de ativos, sem implementação de provider, jobs, banco ou API própria.
+- A página `17 - Atualização 2026-06-21 - estado atual` consolida o snapshot atual.
+
+### Merge markers ainda presentes
+
+A busca atual por marcadores de conflito encontrou ocorrências em:
+
+- `src/app/CLAUDE.md`.
+- `src/lib/data/CLAUDE.md`.
+- `src/components/omdx/CLAUDE.md`.
+- `src/app/(app)/omdx/CLAUDE.md`.
+- `src/app/(app)/omdx/[id]/compartilhar/CLAUDE.md`.
+
+Enquanto isso não for resolvido no repositório, esta documentação do Notion deve priorizar código real, contratos e data sources sobre trechos conflitantes desses documentos locais.
+
+### Persistência ainda parcial
+
+- SOPs: seed por organização e edição local no browser.
+- Matriz de papéis: interface estática, sem contrato ou persistência dedicada.
+- Cronograma: interação local, sem persistência de tarefas, status ou datas.
+- Perfil: ainda preserva overrides locais via `profile-storage.ts`.
+

@@ -150,6 +150,8 @@ Na biblioteca metodológica, mantenha “Novo modelo” desabilitado até a hidr
 
 EditorialGeneration recebe o mesmo sinal de hidratação da biblioteca. Atualizar intervenções só aceita o primeiro clique quando pode executar a consulta.
 
+Somente na demo, o formulário de cada revisão usa a versão da fila como chave. Preserve os valores digitados após conflito e recarregue os valores salvos quando a versão mudar. Bloqueie a digitação durante o processamento local.
+
 Campanhas mantém o mesmo drawer no painel e na demo. Durante o envio, bloqueie alterações e fechamento. Em conflito, atualize a lista por notifyAdminDataChanged, mantenha o rascunho e anuncie o erro no rodapé visível. Reabrir parte do registro mais recente carregado.
 
 AdminCompanyDetail adota a atribuição restaurada quando não há edição em andamento. Uma seleção local pendente mantém a versão de origem para que a gravação obsoleta resulte em conflito. Só confirme a gravação após validar o especialista e a nova versão com companySpecialistAssignmentSchema.

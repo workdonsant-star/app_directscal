@@ -1,0 +1,158 @@
+---
+title: "A14 — Acesso e implantação"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/3fe026c1ddec8162afeccbb85a5f905b)
+- Última edição informada na origem: 2026-10-26
+- Status na origem: Concluída
+- Prioridade na origem: Alta
+
+## Entrega para revisão — 2026-10-24
+
+**Bloqueada para revisão da interface e preparação do piloto. Implantação e homologação real continuam pendentes.**
+
+### O que fiz
+
+- [x] Corrigi a leitura do código de recuperação no navegador: o fragmento sai da URL e o formulário mantém o token em memória, inclusive no ciclo de efeitos do desenvolvimento.
+- [x] Link malformado/vazio agora informa a falha; link expirado e indisponibilidade preservam os campos e permitem solicitar novamente.
+- [x] Verifiquei recuperação em claro/escuro, desktop e 375px, sem envio real. As telas mantêm orientação para contas Google.
+- [x] Executei regressões de recuperação durável e aquisição isolada no banco com dados fictícios e ROLLBACK: uso único, expiração, revogação, sessão antiga e separação de empresas por nome/domínio.
+
+### Sua revisão
+
+- [x] Conferir clareza de erro, confirmação e retorno para entrada nas capturas preparadas em V01.
+- [x] Indicar uma conta de teste autorizada para o piloto real; a pessoa digita a própria senha na tela.
+
+### O que ainda fica comigo
+
+- [ ] Implantação compatível, remetente/URL/consumidor, entrega real do e-mail, OAuth e convite em dois navegadores.
+- [ ] Ativar a proteção de versão no RLS somente depois do deploy compatível e verificar novamente.<br />**Evidência:** 7 cenários de navegador de recuperação; regressões SQL `customer_password_recovery_ok` e `isolated_atomic_acquisition_ok`. O enforcement do RLS permanece desativado, como exige a migração gradual. Nenhum e-mail, senha real ou organização real foi alterado. Não há link publicado novo nesta rodada.
+
+## Recorte de produção — 24/10/2026
+
+**C1 — Entrega confiável · ordem 1.** Sem acesso confiável, o cliente não recebe nenhuma entrega.<br />Plano e regras de passagem: [P00 — Plano de produção e validação por ciclos](https://app.notion.com/p/403026c1ddec8183a16de9d626ddd9cb).<br />Este é o recorte atual de execução. A ordem anterior no histórico é substituída pelos ciclos; requisitos não atendidos continuam explícitos e não são considerados concluídos.
+
+### O que Codex vai fazer
+
+- [ ] Concluir as telas Entrar, Recuperar senha e troca de senha: mostrar confirmação, link vencido e erro sem sucesso falso; preservar entrada Google.
+- [ ] Verificar sair e entrar novamente, sessão antiga e isolamento entre duas empresas no ambiente de validação.
+- [ ] Preparar implantação compatível e recuperação de acesso; dados, segredos e configurações ficam sob responsabilidade do Codex.
+
+### Como Don valida
+
+- [ ] Entrar, sair e voltar; abrir uma conta autorizada e conferir a empresa correta. Recuperação real será demonstrada com conta de teste autorizada.
+
+### Dependências e fechamento
+
+Pode iniciar a preparação sem dependências novas.
+
+Aceite do ciclo: [V01 — Validar entrada, Analytics, relatório e Action Points](https://app.notion.com/p/403026c1ddec811a912cfe9422cfca67). Codex prepara ambiente, testes e link. Don valida a experiência; não configura infraestrutura. Não encerrar só por build ou tela demonstrativa.
+
+### Situação desta reorganização
+
+Status anterior: Bloqueada. Status atual: Em produção. Sem prazo novo comprometido. Esta atualização organiza/reativa a fila e não comprova código novo, implantação ou teste realizado. Implementação, demonstração, aceite e produção serão registrados separadamente.
+
+### Evidência a preencher na execução
+
+- Link de teste e versão/ambiente: pendentes.
+- Testes de persistência, permissões, erro e interface: pendentes neste recorte.
+- Aceite de Don ou ajustes solicitados: pendentes.
+
+---
+
+## Resumo para você
+
+Foi implementada a recuperação de acesso para contas que usam senha, mantendo o acesso pelo Google para quem usa Google. Também foi corrigido o cadastro para que uma nova empresa não ganhe acesso a outra apenas por ter nome ou domínio parecido.
+
+### O que ainda falta
+
+As mudanças estão no código local. Ainda faltam a publicação, a preparação do envio de e-mail e o teste real de recuperação; nenhum e-mail real ou senha real foi alterado nesta etapa.
+
+### Seu checklist de revisão
+
+- [ ] Confirmar se você e o cliente vão entrar pelo Google, por senha ou pelos dois meios disponíveis para cada conta.
+- [ ] Indicar sua própria conta autorizada para o teste de recuperação.
+- [ ] Quando eu disponibilizar o fluxo, solicitar a recuperação e conferir se o e-mail chega e se as instruções são claras.
+- [ ] Se a conta usar senha, definir a nova senha diretamente na tela e conferir a entrada com ela. Não registrar senha ou link de recuperação nesta tarefa.
+- [ ] Conferir se, ao entrar, aparecem a empresa e as opções corretas para cada pessoa.
+
+Marque os itens após conferir. Se precisar de ajuste, escreva em uma frase o que esperava e o que viu.
+
+### O que fica comigo
+
+Preparar envio e recuperação, publicar as correções e testar links vencidos, sessões antigas e separação entre empresas. Nenhuma configuração técnica é sua responsabilidade.
+
+**Sua lista de revisão é a desta seção. As listas técnicas no histórico abaixo ficam sob minha responsabilidade. Os testes com o sistema serão feitos quando eu preparar o ambiente e o caminho de acesso; você não precisa iniciar servidores ou fazer configurações.**
+
+## Histórico técnico e evidências
+
+Plano de fechamento da operação integral DirectScal. Origem: [Auditoria de operação integral — cliente e DirectScal — 18/10/2026](/acervo-notion/planejamento/auditoria-de-operacao-integral-cliente-e-directscal-18-10-2026).
+
+Prioridade de fechamento: **P1**. P0 bloqueia o objetivo confirmado; P1 é necessário para operar e sustentar a entrega.
+
+## Objetivo
+
+Homologar OAuth/convite; acesso/remover pessoa; gate consistente com preparação; recuperação real conforme método.
+
+## Dependências
+
+Sem dependência técnica obrigatória entre as outras tarefas deste plano. Pode iniciar.
+
+As dependências organizam o aceite; investigação e desenho podem avançar em paralelo quando não dependem da implementação anterior.
+
+## Lista de execução
+
+- [ ] Homologar OAuth/convite.
+- [ ] acesso/remover pessoa.
+- [ ] gate consistente com preparação.
+- [ ] recuperação real conforme método.
+- [ ] Homologar Google OAuth, aquisição, convites e reentrada por papel.
+- [ ] Conferir preparação obrigatória, setores/lideranças e revogação.
+- [ ] Implementar recuperação coerente com o método real de autenticação.
+
+## Critério de conclusão
+
+- [ ] Conta sem preparação recebe pendências corretas; token/convite expirado/revogado tem saída; recuperação não simula envio.
+- [ ] Registrar evidência de teste e atualizar a documentação relevante antes de concluir.
+
+## Rastreabilidade
+
+Requisitos da auditoria: C01 a C09; D01, D02, D03, D04, D06, D08, D09.
+
+Frentes anteriores relacionadas: [Referência no Notion](https://app.notion.com/p/3f2026c1ddec81c487b1f59887b8a98d).
+
+As tarefas anteriores preservam seu histórico e status. Esta tarefa detalha o trabalho pendente ou de correção identificado na auditoria mais recente.
+
+## Evidência esperada
+
+Reprodução do cenário anterior, resultado corrigido, leitura persistida e teste de falha/reentrada aplicável. Guardar evidência da tela, API e dados sem credenciais ou dados pessoais.
+
+Prazo não definido; planejar após dimensionar o trabalho. Nenhuma implementação foi iniciada por esta criação de tarefa.
+
+## Implementação e verificação — 2026-10-20
+
+Recuperação real para cliente/admin com senha existente: emissão durável, token de uso único com hash e envelope criptografado, entrega idempotente com reserva/retry, troca autenticada com senha atual e revogação de sessões. Conta somente Google continua no Google. JWT revalida membership/versão e token RLS dura até cinco minutos.
+
+Também corrigido o cadastro público que podia reutilizar organização por nome/domínio: criação isolada e atômica, sem sobrescrever credencial de conta existente; reentrada Google exige recibo e acesso vigente. **Correção no código local; aplicativo publicado ainda exige deploy.**
+
+Validação: 82 arquivos/488 testes; TypeScript, lint e build aprovados. SQL de recuperação e aquisição com fixtures fictícias/ROLLBACK aprovados. HTTP local: recuperação/perfil 200, sem senha simulada, payload forjado e e-mail inválido 400, JWT curto/versionado. Sem e-mail, alteração de senha ou conta real. Proteção direta de versão no RLS está preparada, porém desativada até deploy compatível.
+
+Documentação: docs/[acesso-e-recuperacao-de-conta.md](http://acesso-e-recuperacao-de-conta.md).
+
+## Checklist para liberar o bloqueio
+
+- [ ] Implantar o código local, incluindo o isolamento do cadastro público; comprovar que nome/domínio iguais não concedem acesso à empresa existente.
+- [ ] Configurar URL pública canônica, remetente verificado, provedor e segredo do app adequado; desativar rastreamento de abertura/clique no domínio transacional.
+- [ ] Configurar consumidor periódico com PASSWORD\_RESET\_WORKER\_SECRET e monitorar fila/falhas, sem duplicar emissão.
+- [ ] Escolher destinatário piloto e verificar entrega real, caixa de spam, link expirado/usado/substituído e login com nova senha.
+- [ ] Verificar Google-only sem criação de senha; perfil com senha atual correta/incorreta e encerramento das sessões antigas.
+- [ ] Após deploy compatível, ativar session\_security\_enforcement e provar rejeição do JWT RLS antigo. Não ativar antes do deploy.
+- [ ] Validar OAuth, convite expirado/revogado, remoção/troca de papel e reentrada em dois navegadores.
+- [ ] Aceitar tela clara/escura e recuperação pública em 375px; validar retomada do onboarding incompleto.
+- [ ] Decidir retenção/limpeza dos registros privados em A16.
+
+Bloqueio: implantação, configuração e aceite real acima; não houve deploy nem teste de e-mail externo.
+

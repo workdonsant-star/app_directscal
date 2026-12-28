@@ -90,6 +90,7 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
   const secret = randomUUID() + randomUUID();
   const key = randomUUID() + randomUUID();
   const service = jwt.sign({ role: "service_role" }, key, { expiresIn: "10m" });
+  const readerKey = routines ? randomUUID() : null;
   const issue = token => issueSession(dir, secret, token);
   const account = accounts
     ? await (await import("./account-journey.mjs")).prepareAccounts(db, baseline, issue)
@@ -106,6 +107,7 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
   let documents;
   const socketPath = join(dir, "rest.sock");
   const calls = new Set();
+  const postgrestErrors = new Map();
   // Só remove o prefixo do gateway. PostgREST recebe corpo, JWT e cabeçalhos originais.
   const proxy = createServer((req, res) => {
     if (provider && !req.url.startsWith("/rest/v1/")) {
@@ -113,14 +115,21 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
       return;
     }
     const object = documents && req.url.startsWith("/storage/v1/");
-    if ((!object && !req.url.startsWith("/rest/v1/")) || req.headers.apikey !== service) {
+    const customerRead = readerKey && req.headers.apikey === readerKey &&
+      req.method === "GET" && req.url.split("?")[0] === "/rest/v1/diagnostics";
+    if ((!object && !req.url.startsWith("/rest/v1/")) || (req.headers.apikey !== service && !customerRead)) {
       res.writeHead(403).end();
       return;
     }
     const path = req.url.slice(object ? "/storage/v1".length : "/rest/v1".length);
     const target = object ? { host: "127.0.0.1", port: documents.port } : { socketPath };
     const upstream = request({ ...target, path, method: req.method, headers: req.headers }, response => {
+      if (customerRead) calls.add("diagnostics RLS " + response.statusCode);
       if (object) documents.record(req.method, response.statusCode);
+      else if (response.statusCode >= 400) {
+        const status = response.statusCode;
+        postgrestErrors.set(status, (postgrestErrors.get(status) ?? 0) + 1);
+      }
       calls.add(path.split("?")[0] + " " + response.statusCode);
       if (phase?.legacy && path.startsWith("/acquisition_campaigns?") && req.method === "POST") {
         let body = "";
@@ -160,7 +169,9 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
       PGRST_DB_URI: "postgresql://authenticator@/copia?host=" + encodeURIComponent(dir),
       PGRST_DB_SCHEMAS: "public, next_auth, app_private", PGRST_DB_EXTRA_SEARCH_PATH: "public, extensions",
       PGRST_SERVER_UNIX_SOCKET: socketPath, PGRST_SERVER_UNIX_SOCKET_MODE: "600",
-      PGRST_SERVER_HOST: "127.0.0.1", PGRST_LOG_LEVEL: "warn", PGRST_JWT_SECRET: key,
+      PGRST_SERVER_HOST: "127.0.0.1", PGRST_JWT_SECRET: key,
+      // O log HTTP inclui filtros com IDs. A ponte contabiliza as respostas sem registrar URLs.
+      PGRST_LOG_LEVEL: "crit",
       ...(phase?.legacy && { PGRST_DB_CHANNEL_ENABLED: "false" }),
     });
     for (let n=0; n<100 && !existsSync(socketPath); n++) {
@@ -170,7 +181,7 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
     assert.ok(existsSync(socketPath));
     const serverEnv = {
       AUTH_URL: url, AUTH_SECRET: secret, AUTH_TRUST_HOST: "true", SUPABASE_URL: api,
-      SUPABASE_SERVICE_ROLE_KEY: service, SUPABASE_ANON_KEY: "local", ...provider?.serverEnv,
+      SUPABASE_SERVICE_ROLE_KEY: service, SUPABASE_ANON_KEY: readerKey ?? "local", ...provider?.serverEnv,
       ...((routines || evolution) && { SUPABASE_JWT_SECRET: key }),
       ...(phase && { FEATURE_ACQUISITION: "true" }),
     };
@@ -247,5 +258,6 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
       await once(child, "exit");
     }
     proxy.close();
+    if (postgrestErrors.size) console.log("PostgREST local, respostas por status", Object.fromEntries(postgrestErrors));
   }
 }

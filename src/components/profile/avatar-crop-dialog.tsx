@@ -8,6 +8,7 @@ import {
 } from "react";
 import { ZoomIn } from "lucide-react";
 
+import { companyLogoSchema } from "@/lib/contracts/profile";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -38,6 +39,7 @@ type Position = {
 
 const cropViewportSize = 320;
 const avatarOutputSize = 512;
+const reducedOutputSize = 416;
 const avatarOutputQuality = 0.82;
 const maximumZoom = 3;
 
@@ -206,7 +208,19 @@ export function AvatarCropDialog({
 
     if (!canvas || !imageSize) return;
 
-    onApply(canvas.toDataURL("image/webp", avatarOutputQuality));
+    // Sem codificador WebP, o navegador pode devolver um PNG maior que o limite do perfil.
+    let image = canvas.toDataURL("image/webp", avatarOutputQuality);
+    if (!companyLogoSchema.safeParse(image).success) {
+      const reduced = document.createElement("canvas");
+      reduced.width = reduced.height = reducedOutputSize;
+      const context = reduced.getContext("2d");
+      if (!context) return onError();
+      context.imageSmoothingQuality = "high";
+      context.drawImage(canvas, 0, 0, reducedOutputSize, reducedOutputSize);
+      image = reduced.toDataURL("image/png");
+      if (!companyLogoSchema.safeParse(image).success) return onError();
+    }
+    onApply(image);
   }
 
   return (

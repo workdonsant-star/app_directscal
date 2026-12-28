@@ -6,7 +6,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: ["auth.ts", "src/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-syntax": ["error", {
         selector: "CallExpression[callee.object.name='console'][callee.property.name=/^(error|warn|info|debug|log|trace|dir|table)$/]:not([arguments.length=1][arguments.0.type='Literal'])",

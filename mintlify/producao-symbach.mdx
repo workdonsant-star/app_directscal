@@ -3,7 +3,7 @@ title: "Preparação para produção"
 description: "Implementação atual, dependências e testes de liberação por capacidade do Symbach."
 ---
 
-**Revisão de 26 de dezembro de 2026.** Cruzamento do código local com a [visão de Produto](/evolucao-symbach). O esquema de operações foi verificado no OMDx. O aplicativo foi executado localmente. Os passos futuros abaixo são recomendações de engenharia. Os links de API descrevem as operações existentes.
+**Revisão de 28 de dezembro de 2026.** Cruzamento do código local com a [visão de Produto](/evolucao-symbach). O esquema de operações foi verificado no OMDx. O aplicativo foi executado localmente. Os passos futuros abaixo são recomendações de engenharia. Os links de API descrevem as operações existentes.
 
 ## Esteiras compartilhadas no servidor
 
@@ -42,6 +42,23 @@ O Playwright exercita o aplicativo Next.js e os handlers HTTP. O PostgreSQL emba
 No OMDx, a versão `20261223210614` corresponde a `google_meet_memory`, necessária para Processos. A versão `20261223213502` reúne as onze migrações de operações em um lote. Reconcilie o histórico antes de usar `db push` nesse ambiente para evitar reaplicação. Um ensaio transacional criou esteira, tarefa e comentário, verificou histórico e consultou Processos, Projetos, Relatório e Custos. O rollback descartou os dados de teste. Nenhum envio ou agenda foi ativado.
 
 Em bases novas, confira as dependências e aplique em ordem as 11 migrações de `20261223190000_shared_pipelines.sql` a `20261223204000_monthly_costs.sql` sobre as dependências existentes. Confira permissões e funções privadas com sessões do ambiente. Repita aquisição, Google, Meet e Slack com contas de teste autorizadas antes de ativar campanhas ou agendas. Não importe registros da apresentação.
+
+### Levas e revisão de criativos
+
+Em 28/12/2026, os cenários de S03.01, S03.04X e S03.05X usaram dados fictícios e execuções separadas. O painel compilado em `5994deb` passou em sete casos no Chromium com banco descartável e sessões sintéticas. A distribuição limpa da demo em `058fe79` passou nos dois casos de `demo-creative-review.spec.ts`. A apresentação conserva os dados no navegador.
+
+Para repetir, compile o painel em uma cópia limpa sem arquivos de ambiente. Defina `SYMBACH_DEMO_DIR` com o caminho da distribuição isolada da demo já compilada. Execute os dois comandos do painel em bancos independentes para testar a criação com e sem regras aplicadas.
+
+```bash
+npm run test:sprint -- --built --pipelines --grep="uma edição por peça|Leva de dez peças|Copywriting envia uma leva agrupada|VSL usa os campos|subtarefas na tabela aplicam nomenclatura"
+npm run test:sprint -- --built --pipelines --grep="aplica as regras da empresa e gera dez criativos|tarefa mãe cria a oferta atomicamente"
+npx playwright test --config=tests/e2e/demo-distribution.config.ts demo-creative-review.spec.ts
+```
+
+- **Leva.** Compare os dez vínculos de origem com as edições depois de dois envios individuais, oito adicionais e uma repetição. No painel, confira também a recusa de um destino inacessível, o reenvio com versão atual e a preservação do período da edição. Na demo, confira a [sequência por oferta](/nomenclaturas#como-conferir-a-sequencia-por-oferta).
+- **Ads prontos.** Devolva a segunda de três edições. Verifique que as outras duas permanecem na fila e que a Copy continua concluída. Confira o mesmo ID, a conversa e o status de tráfego depois da nova conclusão. Arquive e restaure a terceira. O teste da demo bloqueia chamadas de integração com a Meta.
+
+A validação em dois aparelhos, a homologação externa e a decisão sobre a regra de nomenclatura continuam pendentes. Os ensaios não publicam anúncios. Nenhuma operação HTTP mudou.
 
 ## Onde está o trabalho
 
@@ -111,6 +128,14 @@ Antes de migrar dados locais, decidir o que é pessoal e o que a empresa pode im
 [Rotinas](/implementacao-agentes-operacionais) já têm acompanhamento, eventos e registros no servidor. Conferir instalação, vínculo de pessoa, permissões e entrega de eventos. Para rotinas manuais recorrentes, validar a migração do cron, `CRON_SECRET` e Vault. Conferir uma ocorrência por horário de Brasília, inclusive após repetição. A agenda e o consumidor dos acordos versionados têm configuração própria. Validar público, janela e cotas antes de ativar contatos.
 
 O [agente de projetos](/agente-gestao-projetos) trabalha com uma versão da tarefa por contato autorizado. Antes da ativação, homologar identidade, escopos, janela, cotas, concorrência e entrega incerta em workspace isolado.
+
+### Rotinas no painel do cliente
+
+Em 28/12/2026, o percurso de [Rotinas](/rotinas) em S03.03 e S04.07 passou no Chromium com duas empresas fictícias. Para repetir, compile o projeto sem arquivos de ambiente ativos e execute `node supabase/tests/regression.mjs --native --routines`. Repita com `--access-fallback`. As duas execuções usam PostgreSQL restaurado, PostgREST, sessão sintética e um simulador local do Slack.
+
+O teste publica uma coleta com respostas, atribui a rotina e registra cinco ciclos. Em `/action-points`, confere o teclado nas duas tabelas, o horário do último relato e a separação entre o cadastro manual e a seleção publicada. Em `?diagnostico=`, as consultas de acordos e registros passam pela leitura do diagnóstico com o JWT da pessoa. Os contratos em `admin-adherence.ts` e `routine-replies.ts` validam os dados. O componente apresenta uma única justificativa quando a revisão e seu fato têm o mesmo ID. O cálculo mantém todo o histórico.
+
+A empresa autorizada baixou o PDF da coleta pelo botão. O teste também conferiu o formato PDF e a diretiva `no-store` em `GET /omdx/[id]/action-points`. A segunda empresa recebeu a página vazia e HTTP 404 no download pelo ID da primeira. O acesso global recebeu 403 e a requisição anônima recebeu 401. A leitura preservou a contagem de envios. Permanecem pendentes a homologação no destino e a execução com Slack autorizado. Nenhuma operação HTTP foi alterada.
 
 ### Google Drive
 
@@ -215,6 +240,33 @@ Execute `npm run test:sprint -- --review` na raiz com Node 24 e Chromium do Play
 Use `--review --headless` para executar e encerrar automaticamente. A verificação passou no build local e, com `--access-fallback`, em desenvolvimento sem a função de sessão consolidada. A navegação manual usa os serviços simulados do roteiro. Páginas fora desse percurso podem não ter todas as operações disponíveis. Nenhuma API do produto mudou.
 
 ## Verificação de versão do Beta
+
+### Versão observada em 28/12/2026
+
+Às 10h40 de Brasília, uma consulta pública a `GET /entrar` no domínio da aplicação retornou HTML com status 200. A inspeção do domínio na Vercel e a lista de implantações de produção apontaram para a mesma implantação pronta de 06/11/2026, associada a `12da188`. Na janela de cinco segundos, o único registro com aquele domínio, método, caminho e status correspondia à mesma implantação. A verificação terminou antes do login e não comprova o funcionamento das integrações ou a distribuição de todo o tráfego.
+
+A candidata local `058fe79` está 18 commits à frente dessa referência. O redirecionamento de `/` no código passou de `/omdx` para `/inicio`. A comparação usou o código e os manifestos locais dos dois builds. A página de entrada foi a única verificada diretamente no domínio nesta rodada.
+
+| Inventário no App Router | 12da188 | 058fe79 |
+| --- | ---: | ---: |
+| Padrões de página | 83 | 93 |
+| Caminhos com manipulador de requisição | 76 | 100 |
+| Combinações explícitas de método e caminho | 100 | 149 |
+
+Para reproduzir, confronte os arquivos `page.tsx` e `route.ts` em `src/app` com `.next/server/app-paths-manifest.json` de cada compilação limpa. Desconsidere as duas páginas internas de erro e remova grupos entre parênteses, preservando parâmetros dinâmicos. Conte os métodos exportados, inclusive por alias e desestruturação, sem inferir métodos automáticos. Das 49 combinações adicionais, 48 usam caminhos novos. A outra é `PATCH /api/admin/ai-providers`. Nenhum padrão anterior desapareceu. Uma rota pode redirecionar, depender de configuração ou mudar de comportamento. Consulte a [conferência por fluxo](/conferencia-beta).
+
+**Decisão em S04.05 e S12.05.** Manter o Beta suspenso. A revisão observada é a mesma usada como referência no [ensaio de retorno](/producao-symbach#retorno-com-replica-local). A confirmação da versão resolve uma parte da verificação. Ainda faltam validar o esquema e a restauração no destino, inspecionar a privacidade dos registros, confirmar suporte, receber os aceites e autorizar cada liberação. Depois de uma implantação autorizada, repetir a conferência contra a revisão esperada e testar os percursos autenticados do grupo.
+
+### Versão das funções em 28/12/2026
+
+A leitura do catálogo do OMDx encontrou as **cinco funções anteriores** de Ofertas e Projetos e confirmou a ausência das **doze funções novas** do lote. Nenhum dos 17 corpos estava na versão candidata. A conferência separada de estrutura e permissões apontou 18 ausências em 51 verificações. Há itens em comum entre as consultas. A agenda manual já estava ativa e o índice único de e-mail normalizado ainda requer conferência. O histórico observado terminou em `20261224210209`.
+
+1. Rode `node supabase/tests/migration-state.mjs` na candidata para gerar uma consulta de leitura. O comando não se conecta ao banco. Em um destino autorizado, execute a consulta e registre versão, assinatura e resultado. A comparação usa o conteúdo exato de `pg_proc.prosrc` em UTF-8. O resultado omite o código das funções.
+2. Confira os estados `anterior`, `ausente`, `candidata` e `divergente` por função. Uma divergência pode ser só um comentário ou espaço alterado. Investigue antes de prosseguir. Um lote parcialmente presente exige conferir os efeitos de cada arquivo, inclusive índices e gatilhos.
+3. Use também `supabase/tests/beta-release-readiness.sql` para conferir privilégios, estrutura e agenda. A igualdade de um corpo não comprova a aplicação integral da migração.
+4. Repita `node supabase/tests/regression.mjs --native` em ambiente local descartável. No ensaio com PostgreSQL 17.12, a verificação detectou uma alteração de corpo que conservou a assinatura. A reversão restaurou o estado anterior. Cada etapa do lote foi conferida na base de ensaio e na cópia restaurada. As duas empresas fictícias preservaram vínculos e conteúdo publicado.
+
+As 17 funções chegaram à versão candidata nas duas bases locais. A aplicação em homologação e a conferência posterior continuam pendentes. Nenhuma operação HTTP mudou.
 
 ### Atualização local de Projetos em 27/12/2026
 
@@ -359,6 +411,9 @@ node supabase/tests/regression.mjs --native --processes --access-fallback
 1. O Chromium abre o catálogo interno, importa uma entrevista do Google simulado, testa o cancelamento e preserva o [histórico do processo](/implementacao-mapa-de-processos#entrevista-e-impacto). Outra dona e outra empresa não leem a transcrição nem compartilham a medição da primeira.
 2. A equipe editorial recebe a proposta e a referência autorizadas. O teste rejeita um rascunho, publica duas versões de outro e depois o arquiva. Consulta o Assistente em cada situação.
 3. Em um segundo lote, uma falha no PostgreSQL descartável interrompe a gravação intermediária. A [retomada editorial](/api-metodologia#validacao-local) preserva as duas saídas válidas. Não instale o gatilho do teste em um projeto hospedado.
+4. Na repetição de 28/12/2026, os dois modos de sessão passaram também no teste de clique duplo em **Publicar versão 1**. O editor enviou uma transição com resposta 200. O PostgreSQL registrou uma única versão para o ativo. Na outra sessão, o dono abriu o único link na intervenção de origem e conferiu a data da publicação na Biblioteca. O conteúdo visível não expôs os trechos privados da entrevista usados no teste.
+
+O teste comparou a nota persistida de uma coleta encerrada antes do ciclo editorial, depois do arquivamento e após a publicação do segundo lote. O valor permaneceu em 3,75. O ensaio não recalcula a nota a partir de respostas individuais. A cobertura adicional usa o build local `835384e` e preserva os contratos HTTP.
 
 O ensaio não verifica o consentimento Google real, a aprovação vinculada em Evolução ou a qualidade de geração por IA. Não habilita mensagens ou publicação externa.
 
@@ -381,7 +436,7 @@ O Chromium passou nas duas empresas fictícias com `npm run test:sprint -- --jou
 
 ### Decisão de liberação
 
-Manter em ajuste até identificar a versão candidata, obter aceite e autorização, confirmar responsável e canal de suporte e ensaiar reversão numa cópia isolada. Validar login, revogação, leitura e gravação de tarefa e download com dois escopos. Acompanhar contagens de falhas por operação e versão, recusas inesperadas, duplicatas e fila de entregas incertas. Conferir a remoção de dados pessoais nos logs do destino antes do piloto. Essa inspeção permanece pendente.
+Manter em ajuste até obter aceite e autorização para a versão escolhida, confirmar responsável e canal de suporte e ensaiar reversão numa cópia isolada. Validar login, revogação, leitura e gravação de tarefa e download com dois escopos. Acompanhar contagens de falhas por operação e versão, recusas inesperadas, duplicatas e fila de entregas incertas. Conferir a remoção de dados pessoais nos logs do destino antes do piloto. Essa inspeção permanece pendente.
 
 Em vazamento entre empresas, perda de gravação ou contato duplicado, interromper a expansão e suspender o fluxo afetado com o responsável. Preservar registros, anexos e reservas. Só redirecionar para uma implantação verificada contra o esquema vigente. Repetir os testes e reconciliar entregas incertas antes de retomar, sem reenvio automático ou reversão destrutiva de dados.
 
@@ -426,6 +481,12 @@ No ensaio local com opções fictícias habilitadas, o Chromium abriu Configura�
 ## Registros de falhas do Beta
 
 Em 25/12/2026, a revisão local de S04.05 e S12.05 encontrou exceções encaminhadas diretamente ao console. O código agora registra mensagens fixas para distinguir a etapa de consulta, envio, indexação ou atualização. A regra de ESLint em `src` verifica chamadas diretas de `console.error`, `warn`, `info`, `debug`, `log`, `trace`, `dir` e `table` em TypeScript. Os testes `omdx-response-deadline` e `manual-action-point-followups` simulam falhas com detalhes privados e conferem a chamada completa. Sem mudança em contratos HTTP, auditorias de domínio ou persistência.
+
+Em 28/12/2026, a verificação passou a incluir `auth.ts` na regra de ESLint. O logger do Auth.js classifica `CredentialsSignin` como “Credenciais recusadas.”, os demais erros como “Falha na autenticação.” e os avisos como “Aviso na autenticação.” A depuração da biblioteca não escreve no console, mesmo se habilitada na configuração. O suporte pode separar recusas de falhas internas ao analisar uma [dificuldade de entrada](/acesso-e-permissoes#falhas-de-entrada-e-suporte).
+
+Para reproduzir, execute `npm test -- tests/unit/auth-session-promotion.test.ts`. O teste usa o núcleo do Auth.js, a configuração da aplicação e uma falha simulada no provedor de senha. Antes da correção, um endereço de retorno inválido aparecia no erro. Com depuração, o formulário fictício aparecia na saída da biblioteca. Na comparação entre builds locais, o endereço deixou de aparecer, a recusa continuou a redirecionar para a entrada e a sessão permaneceu vazia. Sem alteração de rotas, contratos HTTP, permissões ou persistência.
+
+O PostgREST do laboratório também registrava os filtros com os identificadores fictícios da empresa e da pessoa em uma resposta 406 do Meet. Em `supabase/tests/postgrest-journey.mjs`, a instância descartável usa `PGRST_LOG_LEVEL=crit` e a ponte HTTP contabiliza respostas do PostgREST a partir de 400 por código. Os testes continuam a conferir cada recusa. Em Processos e Agentes, com as duas formas de ler a sessão, os quatro ensaios preservaram a contagem de 406 sem expor a URL. Esse ajuste do laboratório mantém o aplicativo, as APIs e a configuração remota inalterados.
 
 Na homologação, use dados fictícios e confira os registros da aplicação, do framework e da hospedagem separadamente. Confira também URLs com parâmetros, exceções não tratadas e mensagens de bibliotecas. Interrompa a liberação se qualquer registro contiver credenciais, conteúdo de respostas ou dados pessoais. A validação local não cobre esses canais externos.
 

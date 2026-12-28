@@ -1,0 +1,92 @@
+---
+title: "Fluxo 06 - Gestão de diagnósticos OMDx"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/9e9026c1ddec82afba77819ff6e01424)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Operar diagnósticos OMDx: listar, filtrar, criar, continuar configuração, salvar rascunho, ativar, excluir e exibir links.
+
+## Sequência principal
+
+1. Usuário abre `/omdx/diagnosticos`.
+2. Sistema carrega template padrão, diagnósticos e links existentes.
+3. UI lista e filtra diagnósticos.
+4. Usuário escolhe uma ação.
+5. Para criar diagnóstico, abre drawer vazio.
+6. Para continuar configuração, abre drawer preenchido com rascunho.
+7. Usuário preenche dados mínimos.
+8. Se dados mínimos forem inválidos, mostra erro.
+9. Usuário pode salvar rascunho.
+10. Usuário pode ativar diagnóstico.
+11. Na ativação, sistema valida gate operacional.
+12. Se permitido, status vira ativo.
+13. UI exibe links por grupo.
+14. Usuário pode solicitar exclusão.
+15. Sistema pede confirmação.
+16. Se confirmado, exclui diagnóstico.
+
+## Decisões e desvios
+
+- Ação escolhida?
+  - Criar diagnóstico.
+  - Continuar configuração.
+  - Ativar diagnóstico.
+  - Excluir diagnóstico.
+- Dados mínimos?
+  - Sim: salva ou ativa.
+  - Não: mantém drawer aberto e mostra erro.
+- Confirma exclusão?
+  - Sim: chama DELETE.
+  - Não: mantém diagnóstico.
+- Gate operacional válido?
+  - Sim: ativa.
+  - Não: redireciona para onboarding.
+
+## Frontend
+
+- `/omdx/diagnosticos`.
+- `DiagnosticsWorkspace`: orquestra drawer, mutações e refresh.
+- `DiagnosticsTable`: lista diagnósticos e ações.
+- `DiagnosticForm`: dados do diagnóstico.
+- `DeleteDiagnosticDialog`: confirmação de exclusão.
+- `StatusBadge`: status `rascunho`, `ativo`, `encerrado`.
+
+## Backend
+
+- `getDiagnostics()`.
+- `getDefaultDiagnosticTemplate()`.
+- `getDiagnosticShareLinksByDiagnosticIds()`.
+- `POST /api/omdx/diagnostics`.
+- `PATCH /api/omdx/diagnostics/[id]`.
+- `POST /api/omdx/diagnostics/[id]/activate`.
+- `DELETE /api/omdx/diagnostics/[id]`.
+
+## Dados e contratos
+
+- `Diagnostic`.
+- `DiagnosticTemplate`.
+- `DiagnosticShareLink`.
+- `CreateDiagnosticInput`.
+- `UpdateDiagnosticDraftInput`.
+- `DeleteDiagnosticInput`.
+
+## Estados e erros
+
+- Lista vazia.
+- Diagnóstico em rascunho.
+- Diagnóstico ativo.
+- Diagnóstico encerrado.
+- Falha ao salvar.
+- Falha ao excluir.
+- Onboarding operacional pendente.
+
+## Status
+
+Implementado. Rotas antigas `/omdx/novo` e `/omdx/[id]/configurar` existem como temporárias/deprecated; o fluxo correto é pelo drawer em `/omdx/diagnosticos`.
+

@@ -1,0 +1,397 @@
+---
+title: "04 - Supabase e modelo de dados"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/c19026c1ddec821998bd011bfd1347f3)
+- Última edição informada na origem: 2026-10-05
+
+## Visão geral
+
+Supabase é a base persistente do OMDx core, Auth.js, aquisição, superadmin e onboarding operacional. O app usa service role apenas no servidor e mantém RLS habilitado nas tabelas públicas.
+
+A pasta `supabase/migrations` é a fonte versionada do schema.
+
+## Schemas
+
+### `next_auth`
+
+Usado pelo Auth.js Supabase Adapter.
+
+- `users`: usuário Auth.js, e-mail, nome, imagem e e-mail verificado.
+- `sessions`: sessões quando aplicável ao adapter.
+- `accounts`: contas OAuth por provider.
+- `verification_tokens`: tokens Auth.js.
+
+A migration `20260517000700_unique_normalized_next_auth_user_email.sql` tenta criar índice único por `lower(trim(email))`, mas só faz isso se não houver duplicados.
+
+### `app_private`
+
+Schema privado para dados sensíveis e funções internas.
+
+- `user_password_credentials`: hash de senha scrypt por usuário.
+- `acquisition_oauth_intents`: hashes de intents OAuth de campanha, expiração e uso.
+- Funções `security definer` e helpers, como `touch_updated_at`, `is_superadmin`, `is_org_member`, `can_access_diagnostic`.
+
+Migrations expõem `app_private` ao PostgREST para service API, mas grants restringem uso ao `service_role` ou `authenticated` quando necessário.
+
+### `public`
+
+Contém entidades de produto e dados operacionais.
+
+## Enums principais
+
+- `auth_role`: `superadmin`, `admin`, `cliente`.
+- `diagnostic_status`: `rascunho`, `ativo`, `encerrado`.
+- `respondent_group`: `fundador`, `lideranca`, `operacao`.
+- `response_session_status`: `iniciado`, `concluido`.
+- `acquisition_campaign_status`: `ativo`, `pausado`.
+- `acquisition_form_field_type`: `text`, `email`, `phone`, `number`, `select`, `textarea`.
+- `acquisition_lead_status`: `lead`, `pending_company`, `account_created`.
+- `acquisition_account_provider`: `google`, `password`.
+- `operational_member_status`: `aprovado`, `pendente_aprovacao`, `rejeitado`.
+
+## Tabelas de organização e acesso
+
+### `organizations`
+
+Campos centrais:
+
+- `id`
+- `name`
+- `employee_count`
+- `domain`
+- `operational_onboarding_required`
+- `operational_onboarding_completed_at`
+- `created_at`
+- `updated_at`
+
+`domain` é usado para criar/identificar organização por e-mail corporativo e para validar membros da operação.
+
+### `organization_members`
+
+Relaciona `next_auth.users` com organizações.
+
+- `organization_id`
+- `user_id`
+- `role`
+- único por `(organization_id, user_id)`.
+
+### `organization_module_access`
+
+Controla módulos disponíveis por organização.
+
+- `organization_id`
+- `module_id`
+- `enabled`
+- chave primária `(organization_id, module_id)`.
+
+Superadmin tem CRUD; membros podem ler registros da própria organização.
+
+## Tabelas OMDx core
+
+### `diagnostic_templates`
+
+Template versionado do OMDx. O seed atual cria `omdx-v1`, versão `1`, bloqueado.
+
+### `dimensions`
+
+Seis dimensões:
+
+1. Cultura e Segurança Psicológica.
+2. Visão e Alinhamento Estratégico.
+3. Comunicação e Gestão do Trabalho.
+4. Processos e Execução Operacional.
+5. Liderança, Delegação e Autonomia.
+6. Performance, Prioridade e Foco.
+
+### `questions`
+
+Perguntas do template por dimensão e ordem. O seed cria cinco perguntas por dimensão, total de 30 perguntas.
+
+### `likert_scale_points`
+
+Escala de 1 a 5:
+
+- 1: Discordo totalmente.
+- 2: Discordo parcialmente.
+- 3: Nem concordo nem discordo.
+- 4: Concordo parcialmente.
+- 5: Concordo totalmente.
+
+### `diagnostics`
+
+Diagnóstico por organização.
+
+- `organization_id`
+- `template_id`
+- `name`
+- `description`
+- `status`
+- `activated_at`
+- `closed_at`
+- `deadline`
+- `general_score`
+
+### `diagnostic_share_links`
+
+Um link por grupo respondente e diagnóstico.
+
+- `diagnostic_id`
+- `group_id`
+- `token`
+- `expires_at`
+- único por `(diagnostic_id, group_id)`.
+
+### `response_sessions`
+
+Sessão de resposta pública.
+
+- `diagnostic_id`
+- `respondent_id`: opcional desde `20260517000600_anonymous_omdx_responses.sql`.
+- `share_link_id`
+- `group_id`
+- `status`
+- `submitted_at`
+
+A resposta pública atual é anônima e pode deixar `respondent_id` nulo.
+
+### `likert_answers`
+
+Resposta Likert por pergunta dentro de uma sessão.
+
+- `response_session_id`
+- `question_id`
+- `value`
+- único por `(response_session_id, question_id)`.
+
+## Tabelas de aquisição
+
+### `acquisition_campaigns`
+
+Campanhas públicas por módulo.
+
+- `id`
+- `module_id`
+- `name`
+- `source`
+- `status`
+- `token`
+- `public_path`
+- `visits`
+
+`token` é usado como slug em `/a/[slug]`.
+
+### `acquisition_campaign_fields`
+
+Campos configuráveis de formulário por campanha.
+
+- `campaign_id`
+- `id`
+- `label`
+- `type`
+- `required`
+- `placeholder`
+- `options`
+- `order_index`
+
+### `acquisition_leads`
+
+Lead capturado por campanha.
+
+- `module_id`
+- `campaign_id`
+- `user_id`
+- `organization_id`
+- `name`
+- `email`
+- `normalized_email`
+- `company_name`
+- `field_values`
+- `status`
+- `account_provider`
+
+Único por `(campaign_id, normalized_email)`.
+
+## Tabelas de onboarding operacional
+
+### `operational_onboarding_links`
+
+Link público por organização.
+
+- `organization_id`
+- `token`
+- `created_by`
+- `disabled_at`
+
+Há índice único para um link ativo por organização.
+
+### `operational_members`
+
+Membros cadastrados pela operação.
+
+- `organization_id`
+- `onboarding_link_id`
+- `name`
+- `email`
+- `normalized_email`
+- `area`
+- `operational_role`
+- `perceived_responsibilities`
+- `participates_in_area_decisions`
+- `status`
+
+Único por `(organization_id, normalized_email)`.
+
+## RLS e funções de segurança
+
+Funções principais:
+
+- `next_auth.uid()`: lê `request.jwt.claim.sub`.
+- `app_private.is_superadmin()`: membership com role `superadmin`.
+- `app_private.is_org_member(organization_id)`: superadmin ou membro da organização.
+- `app_private.can_access_diagnostic(diagnostic_id)`: superadmin ou membro da organização do diagnóstico.
+
+Policies principais:
+
+- Organizações: membros podem ler e atualizar a própria organização.
+- Organization members: membros leem; superadmin escreve.
+- Templates, dimensões, perguntas e escala: leitura liberada para autenticados.
+- Diagnósticos: membros da organização podem CRUD.
+- Links, respondents, sessions e answers: acesso por diagnóstico.
+- Aquisição: superadmin CRUD em campanhas, campos e leads.
+- Module access: superadmin CRUD; membro lê da própria organização.
+- Onboarding operacional: membro da organização lê/escreve link e lê/atualiza membros.
+
+## RPC de agregação
+
+`public.omdx_question_aggregates(diagnostic_ids uuid[])` consolida respostas por diagnóstico, dimensão e pergunta:
+
+- contagem total;
+- contagem por grupo;
+- score médio;
+- variância;
+- média por grupo.
+
+A execução é revogada de `public`, `anon` e `authenticated`; apenas `service_role` executa. A data source tem fallback TypeScript caso a RPC esteja ausente.
+
+## Migrations relevantes
+
+- `20260517000100_production_base_auth.sql`: schemas, Auth.js, OMDx core, RLS, seeds do template.
+- `20260517000200_expose_next_auth_data_api.sql`: expõe `next_auth` no PostgREST.
+- `20260517000300_omdx_core_database_hardening.sql`: índices, hardening e policies separadas.
+- `20260517000400_acquisition_campaign_auth.sql`: campanhas, campos, leads, credenciais e OAuth intents.
+- `20260517000500_expose_app_private_service_api.sql`: expõe `app_private` para service API.
+- `20260517000600_anonymous_omdx_responses.sql`: torna `response_sessions.respondent_id` opcional.
+- `20260517000700_unique_normalized_next_auth_user_email.sql`: unicidade normalizada de e-mail Auth.js.
+- `20260525000100_organization_module_access.sql`: acesso de módulos por organização.
+- `20260606000100_omdx_question_aggregates_rpc.sql`: RPC de agregação de perguntas.
+- `20260607000100_operational_onboarding.sql`: onboarding operacional e membros da operação.
+
+## Setores, lideranças e convites
+
+Atualizado em 2026-08-26.
+
+A estrutura organizacional usada pelo diagnóstico passa a separar setor, pessoa, vínculo e convite.
+
+### Tabelas públicas
+
+- `organization_sectors`: setores únicos por organização e nome normalizado.
+- `organization_people`: identidade organizacional por e-mail, com nome, foto e vínculo Auth.js opcionais até a confirmação Google.
+- `organization_sector_memberships`: vínculo entre pessoa e setor com papel `lideranca` ou `membro`; nesta fase existe uma liderança principal por setor.
+
+As tabelas públicas têm RLS, leitura restrita aos membros da organização e escrita somente via `service_role` no servidor.
+
+### Convites privados
+
+- `app_private.leadership_invitations` guarda organização, setor, pessoa, criador, nível de acesso (`cliente | admin`), expiração, estado e entrega do e-mail.
+- O token bruto existe apenas durante a geração da URL; o banco persiste SHA-256.
+- Reenvio revoga o convite pendente anterior e cria um novo registro.
+- Falha no Resend não apaga setor ou liderança: o convite fica com `delivery_status = falhou` para reenvio.
+
+### Função transacional
+
+`app_private.create_leadership_invitation(...)` cria setor, pessoa, vínculo de liderança e convite na mesma transação. A execução é permitida apenas a `service_role`, exige que `created_by` seja `cliente` da organização e rejeita o papel global `superadmin`.
+
+### Migração
+
+`20260826141703_organization_structure_invites.sql` contém enums, tabelas, índices, triggers, RLS, grants e a função transacional inicial. Ela e as migrations posteriores de autenticação, índices e hierarquia foram aplicadas ao projeto Supabase OMDx em 2026-08-26.
+
+## Arquivos de referência
+
+- `supabase/CLAUDE.md`
+- `supabase/migrations/*`
+- `src/lib/supabase/server.ts`
+- `src/lib/supabase/database.types.ts`
+- `src/lib/contracts/organization-structure.ts`
+- `src/lib/data/organization-structure-data-source.ts`
+
+## Atualização em 2026-08-26: autenticação real e hierarquia dos convites
+
+A confirmação Google, as migrations remotas, o envio Resend e a criação de acesso ao painel foram concluídos.
+
+### Fluxo
+
+- `POST /api/auth/leadership-invitations` valida o token e grava uma intenção OAuth em cookie `httpOnly` por 15 minutos.
+- O callback Auth.js exige `email_verified=true` e igualdade exata, após normalização, entre o e-mail Google e o e-mail convidado.
+- Antes do aceite, a sessão JWT recebe `leadershipInvitation=true`, não recebe JWT Supabase e é recusada pelo shell autenticado.
+- `GET /api/auth/leadership-invitations/complete` chama o aceite transacional, preserva a nova sessão Google e redireciona para `/omdx`.
+- Na requisição seguinte, o callback JWT resolve `organization_members`, remove a marca temporária e entrega a sessão regular.
+- Nome e foto são copiados exclusivamente de `next_auth.users`, preenchido pelo perfil Google.
+
+### Dados e migrations
+
+- `leadership_invitations.access_role` usa `public.auth_role`, é obrigatório, começa como `admin` e aceita somente `cliente | admin`.
+- `20260826144449_leadership_invitation_google_auth.sql` introduziu o aceite Google.
+- `20260826145044_organization_structure_foreign_key_indexes.sql` cobriu as novas chaves estrangeiras.
+- `20260826150000_organization_invitation_access_roles.sql` adiciona a hierarquia e cria membership no aceite.
+- As quatro migrations da estrutura/convites foram aplicadas ao projeto Supabase OMDx em 2026-08-26.
+
+### Mapeamento de papéis
+
+- `cliente`: exibido como **Superadmin da empresa**, com acesso completo ao app cliente, Configurações e Contratos.
+- `admin`: exibido como **Admin**, com acesso ao app cliente, exceto Configurações e Contratos.
+- `superadmin`: administração global Directscal; nunca é concedido por convite da empresa.
+
+### Segurança e autorização
+
+- Somente um `organization_member.role = cliente` pode criar convites.
+- O e-mail divergente é recusado no callback Auth.js e novamente dentro da transação PostgreSQL.
+- O aceite cria ou promove o membership sem rebaixar `cliente` ou `superadmin` existentes.
+- As RPCs são `security invoker`; `anon` e `authenticated` não possuem execute, e somente `service_role` executa criação e aceite.
+- Tokens brutos existem somente no link e no cookie curto; o banco armazena SHA-256.
+
+### Resend
+
+- O domínio `directscal.com` está verificado.
+- A chave criada possui somente `sending_access` e está limitada ao domínio.
+- O desenvolvimento local usa `Directscal <convites@directscal.com>`.
+- O ambiente hospedado ainda precisa receber `RESEND_API_KEY`, `RESEND_FROM_EMAIL` e, opcionalmente, `RESEND_REPLY_TO_EMAIL` no provedor de deploy.
+
+## Atualização em 2026-08-26: diagnóstico por criador, liderança e setor
+
+A implementação local adiciona autoria e escopo organizacional ao diagnóstico.
+
+- `diagnostics.created_by_user_id` identifica quem criou o diagnóstico.
+- `diagnostic_sector_scopes` relaciona diagnóstico e setor.
+- `diagnostic_leader_assignments` relaciona cada escopo às lideranças responsáveis.
+- `diagnostic_share_links.sector_id` permite um link de Time por setor; Fundador e Liderança continuam com um link geral cada.
+- `app_private.sync_diagnostic_leaders` sincroniza responsáveis enquanto o diagnóstico está em rascunho.
+- `app_private.activate_diagnostic_with_links` valida os responsáveis, cria os links e ativa o diagnóstico na mesma transação.
+- RLS separa leitura e gestão: `cliente` vê todos os diagnósticos da empresa; `admin` vê os que criou ou recebeu por atribuição. Somente `cliente` lê o link de Fundador.
+
+A migration versionada é `20260826190422_diagnostic_leadership_assignment.sql`. **Estado:** código, migration e tipos estão prontos localmente; a aplicação no projeto Supabase ativo ficou pendente de aprovação explícita por alterar schema, dados e policies RLS.
+
+## Atualização em 2026-08-26: migração de diagnósticos aplicada
+
+A migração de autoria, escopo setorial e atribuição de lideranças foi aplicada ao projeto Supabase OMDx após snapshot de segurança do domínio.
+
+- Migration principal: `20260826190422_diagnostic_leadership_assignment.sql`.
+- Otimizações aplicadas: `20260826201357_optimize_diagnostic_leadership_rls_indexes.sql`, `20260826201528_optimize_auth_identity_helpers.sql` e `20260826201641_optimize_diagnostic_policy_initplans.sql`.
+- Novas estruturas: `diagnostic_sector_scopes`, `diagnostic_leader_assignments`, `diagnostics.created_by_user_id` e escopo opcional em `diagnostic_share_links.sector_id`.
+- Registros históricos não foram associados artificialmente a um criador; os sete diagnósticos existentes permanecem com autoria nula.
+- Contagens após a aplicação permaneceram intactas: 7 diagnósticos, 21 links, 37 sessões e 1.110 respostas Likert.
+- Snapshot pré-migração: `/Users/donsantos/Documents/Backups/OMDx/2026-08-26-pre-diagnostic-leadership`.
+

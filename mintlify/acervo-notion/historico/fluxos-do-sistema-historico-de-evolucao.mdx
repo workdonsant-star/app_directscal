@@ -1,0 +1,103 @@
+---
+title: "Fluxos do sistema — histórico de evolução"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/d82026c1ddec823fb7878152d2dc80ab)
+- Última edição informada na origem: 2026-10-05
+
+> **Documento histórico.** Use as contexto de evolução. Para regras atuais, consulte `02 — Produto e Regras de Negócio`; para estado técnico, consulte `03 — Engenharia e Implementação`.
+
+Atualizado em 2026-06-21.
+
+## Objetivo
+
+Esta página organiza os fluxos do projeto em texto, seguindo a lógica visual do board FigJam fornecido como referência: [Fluxo 01 - Autenticacao e sessao](https://www.figma.com/board/aiecdRzFlvYFobn9fEhsSt/Fluxo-01---Autenticacao-e-sessao?node-id=0-1&p=f&t=42KA66dBGpiSG8Zt-0).
+
+Cada fluxo fica em uma página individual, em ordem de sequência. A leitura deve servir para entender como o usuário percorre o sistema, quais decisões existem no caminho, quais telas compõem o frontend e quais APIs, data sources, contratos e dados sustentam o backend.
+
+## Ordem dos fluxos
+
+1. [Fluxo 01 - Autenticação e sessão](/acervo-notion/historico/fluxo-01-autenticacao-e-sessao).
+2. [Fluxo 02 - Aquisição por campanha](/acervo-notion/historico/fluxo-02-aquisicao-por-campanha).
+3. [Fluxo 03 - Gestão administrativa](/acervo-notion/historico/fluxo-03-gestao-administrativa).
+4. [Fluxo 04 - Onboarding operacional V2](/acervo-notion/historico/fluxo-04-onboarding-operacional-v2).
+5. [Fluxo 05 - Gate antes do diagnóstico](/acervo-notion/historico/fluxo-05-gate-antes-do-diagnostico).
+6. [Fluxo 06 - Gestão de diagnósticos OMDx](/acervo-notion/historico/fluxo-06-gestao-de-diagnosticos-omdx).
+7. [Fluxo 07 - Compartilhamento da coleta](/acervo-notion/historico/fluxo-07-compartilhamento-da-coleta).
+8. [Fluxo 08 - Resposta pública anônima](/acervo-notion/historico/fluxo-08-resposta-publica-anonima).
+9. [Fluxo 09 - Encerramento da coleta](/acervo-notion/historico/fluxo-09-encerramento-da-coleta).
+10. [Fluxo 10 - Overview executivo](/acervo-notion/historico/fluxo-10-overview-executivo).
+11. [Fluxo 11 - Insights por dimensão](/acervo-notion/historico/fluxo-11-insights-por-dimensao).
+12. [Fluxo 12 - Relatórios e action points](/acervo-notion/historico/fluxo-12-relatorios-e-action-points).
+13. [Fluxo 13 - Exportação bruta de respostas](/acervo-notion/historico/fluxo-13-exportacao-bruta-de-respostas).
+14. [Fluxo 14 - Ativos de gestão](/acervo-notion/historico/fluxo-14-ativos-de-gestao).
+15. [Fluxo 15 - Perfil do usuário e empresa](/acervo-notion/historico/fluxo-15-perfil-do-usuario-e-empresa).
+16. [Fluxo 16 - Documentação do produto](/acervo-notion/historico/fluxo-16-documentacao-do-produto).
+17. [Fluxo 17 - Estruturação operacional V2](/acervo-notion/historico/fluxo-17-estruturacao-operacional-v2).
+
+## Convenções
+
+- Sequência: descreve a ordem principal do fluxo.
+- Decisões: descreve ramificações e caminhos alternativos.
+- Frontend: lista rotas, páginas e componentes envolvidos.
+- Backend: lista APIs, data sources e regras server-side.
+- Dados e contratos: lista contratos Zod, DTOs, tabelas ou entidades relevantes.
+- Status: indica se o fluxo está implementado, parcial, local/mockado ou planejado.
+
+## Observações
+
+- O board do Figma inclui fluxos implementados e fluxos de direção/produto. Quando o código atual diverge, a página do fluxo registra a diferença.
+- A rota `/omdx/[id]/respostas` para exportação bruta aparece como planejada no board e em alguns docs locais, mas não existe na árvore atual. O CSV consolidado implementado fica em `/omdx/[id]/relatorio?formato=csv`.
+- Perfil e Ativos de gestão/SOPs ainda preservam persistência local/mockada em partes da experiência.
+- O fluxo 17 descreve a direção V2 de execução assistida; ele não está implementado como módulo completo na árvore atual.
+
+[Fluxo 01 - Autenticação e sessão](/acervo-notion/historico/fluxo-01-autenticacao-e-sessao)
+
+[Fluxo 02 - Aquisição por campanha](/acervo-notion/historico/fluxo-02-aquisicao-por-campanha)
+
+[Fluxo 03 - Gestão administrativa](/acervo-notion/historico/fluxo-03-gestao-administrativa)
+
+[Fluxo 04 - Onboarding operacional V2](/acervo-notion/historico/fluxo-04-onboarding-operacional-v2)
+
+[Fluxo 05 - Gate antes do diagnóstico](/acervo-notion/historico/fluxo-05-gate-antes-do-diagnostico)
+
+[Fluxo 06 - Gestão de diagnósticos OMDx](/acervo-notion/historico/fluxo-06-gestao-de-diagnosticos-omdx)
+
+[Fluxo 07 - Compartilhamento da coleta](/acervo-notion/historico/fluxo-07-compartilhamento-da-coleta)
+
+[Fluxo 08 - Resposta pública anônima](/acervo-notion/historico/fluxo-08-resposta-publica-anonima)
+
+[Fluxo 09 - Encerramento da coleta](/acervo-notion/historico/fluxo-09-encerramento-da-coleta)
+
+[Fluxo 10 - Overview executivo](/acervo-notion/historico/fluxo-10-overview-executivo)
+
+[Fluxo 11 - Insights por dimensão](/acervo-notion/historico/fluxo-11-insights-por-dimensao)
+
+[Fluxo 12 - Relatórios e action points](/acervo-notion/historico/fluxo-12-relatorios-e-action-points)
+
+[Fluxo 13 - Exportação bruta de respostas](/acervo-notion/historico/fluxo-13-exportacao-bruta-de-respostas)
+
+[Fluxo 14 - Ativos de gestão](/acervo-notion/historico/fluxo-14-ativos-de-gestao)
+
+[Fluxo 15 - Perfil do usuário e empresa](/acervo-notion/historico/fluxo-15-perfil-do-usuario-e-empresa)
+
+[Fluxo 16 - Documentação do produto](/acervo-notion/historico/fluxo-16-documentacao-do-produto)
+
+[Fluxo 17 - Estruturação operacional V2](/acervo-notion/historico/fluxo-17-estruturacao-operacional-v2)
+
+## Atualização em 2026-06-21
+
+O snapshot atual do repositório inclui duas superfícies que ainda não têm fluxo numerado próprio nesta página:
+
+- Cronograma / Gantt em `/gantt`.
+- Matriz de papéis em `/ativos-de-gestao/matriz-de-papeis`.
+
+Enquanto não forem criadas páginas de fluxo dedicadas, o comportamento consolidado dessas superfícies está registrado em:
+
+- `14 - Funcionalidades, frontend e backend`, no complemento de 2026-06-21.
+- `Directscal IA — motor de geração de ativos`, para a relação da Matriz de papéis com geração futura de ativos.
+- `17 - Atualização 2026-06-21 - estado atual`, como snapshot do workspace.
+

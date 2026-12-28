@@ -1,0 +1,34 @@
+---
+title: "Configurações, Permissões e Auditoria — regras de negócio"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/b00026c1ddec828a9f7c013f932c5749)
+- Última edição informada na origem: 2026-10-14
+
+## Configurações
+
+Configurações armazenam parâmetros da organização, usuário e módulos. Dados cadastrais, parâmetros tributários, branding e opções operacionais devem ser separados de ações de rotina.
+
+## Permissões
+
+Toda funcionalidade que lê ou altera dados deve respeitar organização, papel do usuário e escopo do módulo. Integrações externas devem herdar essas restrições.
+
+## Auditoria
+
+Ações executadas por agentes devem registrar, conforme criticidade: usuário solicitante, agente/capacidade, entidade afetada, ação, estado anterior, estado posterior, data e origem da solicitação.
+
+## Princípio
+
+Automação sem rastreabilidade não deve ser tratada como execução confiável dentro da plataforma.
+
+## Entrada e configuração inicial
+
+A decisão de entrada usa a variável requiresOnboarding, calculada no servidor para a empresa principal vinculada à sessão. Se houver conclusão inicial persistida ou instalação Slack ativa dessa empresa, o cliente entra diretamente no app e o acesso direto a /onboarding redireciona para /omdx. Sem ambos, a preparação continua obrigatória.
+
+A dispensa por conexão Slack vale para o onboarding inteiro, sem exigir setores ou lideranças na entrada. Não grava uma conclusão artificial, não transfere workspace e não concede acesso a outra empresa. A conclusão explícita continua validando Slack, setores e lideranças. Instalações revogadas não dispensam o fluxo, salvo quando já existe conclusão persistida.
+
+Implementação local validada com 26 testes de onboarding, TypeScript e lint. Login real no navegador e produção ainda não homologados.
+

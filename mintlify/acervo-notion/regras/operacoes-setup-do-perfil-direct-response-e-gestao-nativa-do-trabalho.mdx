@@ -1,0 +1,81 @@
+---
+title: "Operações — setup do perfil Direct Response e gestão nativa do trabalho"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/438026c1ddec814a9531f0fe0e3fd59a)
+- Última edição informada na origem: 2026-12-16
+
+**Status:** direção de produto definida em 2026-12-16; interface a prototipar. Regras detalhadas ainda em investigação.
+
+## Decisão de arquitetura
+
+O Simbach passa a possuir gestão nativa do trabalho, fonte primária de tarefas, ofertas, esteiras e registros. A conexão com o gerenciador de projetos do cliente deixa de ser requisito. ClickUp é referência funcional e metodológica, não dependência operacional. O agente gestor continua coordenando o trabalho dentro do Simbach e pelo Slack, conforme ativos de gestão e alçadas. A liderança humana conduz rituais, feedback e decisões subjetivas.
+
+## Perfis de operação
+
+O núcleo compartilhado atende pessoas, tarefas, eventos, governança, agentes e economia da operação. O perfil de indústria configura entidades, esteiras, registros, taxonomias, templates e regras iniciais conforme a oferta de estruturação da DirectScal. Primeiro perfil: Direct Response. Outros segmentos serão estudados quando houver demanda, sem criar aplicações independentes. A estrutura do cliente é flexível: adicionar, remover e ajustar esteiras e status, configurar metas, recorrências e responsabilidades conforme operação. Variações como Customer Experience são possíveis.
+
+## Setup do cliente
+
+1. Selecionar perfil Direct Response.
+2. Configurar setores, esteiras, colaboradores, líderes e identidade Slack, reaproveitando Pessoas.
+3. Configurar status e transições por esteira, revisões, autonomia individual e responsabilidades.
+4. Configurar produtos, produtores, ofertas, taxonomia de anúncios, modelos de lançamento e registros de ativos.
+5. Configurar metas e recorrências conforme a operação; relacionar SOPs, manuais e playbooks existentes.
+6. Configurar governança do agente, eventos e acompanhamento; ativar somente após homologação.
+
+A ordem das telas e a granularidade das configurações são propostas para prototipagem, não um fluxo já implementado.
+
+## Lógica DR confirmada
+
+- Produto e oferta são entidades distintas. Oferta possui ciclo de vida comercial indefinido enquanto funcionar; pode receber novas levas continuamente. Kickoff é referência de portfólio de ofertas. Estados observados: Não iniciada, Em produção, Backlog, Em teste, Escalada, Pausada. Ajustáveis.
+- Hoje o vínculo entre tarefas e ofertas usa tags; no Simbach propõe-se vínculo estruturado com identidade estável, apresentado visualmente como etiqueta. Tarefas gerais, de gestão ou desenvolvimento podem existir sem oferta.
+- A escrita da VSL e das levas de anúncios ocorre em Copywriting, paralelamente ou não; segue para edição nas esteiras respectivas. Preferência por mover a mesma tarefa mantendo identidade, histórico e subtarefas; nova tarefa relacionada também é possível. A liberação parcial depende da operação.
+- Leva de criativos é tarefa mãe; anúncios individuais são subtarefas para rastrear resultados de mídia. Dez anúncios com copies variando entre hooks não significam automaticamente vinte anúncios. O disparo das variações depende da operação.
+- Taxonomia usa sigla da oferta, número do anúncio, hook e outras variáveis configuráveis. Exemplos observados: SLTAD06H1, FGXAD63H2. Regra exata de geração/numeração ainda precisa validação. Identificador interno imutável é proposta técnica.
+- Lançadores: nova oferta; nova leva de criativos de oferta existente (selecionar oferta, quantidade e hooks, gerar subtarefas e nomenclaturas); tarefa livre. Geração de tarefas de oferta por template é possibilidade, não obrigatoriedade.
+- Colaborador envia para revisão; líder revisa. Colaborador com autonomia individual concedida pode avançar sem revisão do gestor. Na transferência Copywriting → Vídeo, líder de copy ou próprio copy define responsável. Qualidade subjetiva continua humana.
+- Ao finalizar edição, anúncio é enviado automaticamente a Ads Prontos, onde gestor de tráfego gerencia sua utilização. Manter vínculo com oferta, tarefa e arquivos. Cruzamento nativo com dados de mídia paga é evolução a investigar; nesta sprint apenas representar a possibilidade.
+
+## Arquitetura de informação proposta para a interface
+
+| Área | Conteúdo |
+| --- | --- |
+| Comercial | Ofertas (Kickoff), Produtos e Produtores |
+| Esteiras | Copywriting, Vídeo, DevOps, Tráfego, Contingência e outras configuráveis |
+| Ativos operacionais | Spy, Ads Prontos, Ativos Meta, Estruturas Meta, Contas Google, Campanhas Google e registros adicionais conforme setup |
+| Acompanhamento | Minhas tarefas, visão por colaborador, linha do tempo, metas e indicadores |
+| Setup | Perfil, setores, esteiras, status, campos, taxonomia, permissões, templates, recorrências |
+
+SOPs, PDIs, manuais e playbooks permanecem vinculados aos domínios existentes de Pessoas e Ativos de Gestão. Não duplicar fontes. Ativos operacionais não equivalem a tarefas pendentes. Motor reutilizável de registros com tabela/Kanban, campos, filtros, relações e histórico é hipótese de simplificação. Inventários privados e acessos exigem controle; não armazenar segredos em campos comuns nem projetar mecanismos de evasão de políticas de plataformas.
+
+## Experiência e interação
+
+Conversation-first, execução visual nativa. Home conversacional e agente contextual; acesso a quadros e tabelas sem depender do chat. Gestor e colaborador podem interagir diretamente com tarefas conforme permissões: criar, editar, comentar, mencionar, anexar, marcar checklist, atribuir responsáveis, alterar status, prazos e prioridades, mover e relacionar tarefas. Prototipar painel de detalhe, histórico, subtarefas, filtros por oferta/pessoa/setor e visões salvas. Agente pode interagir dentro da tarefa ou pelo Slack, sem responder a todo evento. Mostrar ações propostas, evidências, aprovação quando necessária e histórico.
+
+## Eventos e Economia da Operação
+
+Cada entrada e saída de esteira e status registra evento, responsável e horário; preservar passagens repetidas e histórico. Lead time fechado por esteira e total, incluindo filas, revisão e ajustes; distinguir tempo corrido, útil e esforço efetivo/estimado. Evitar dupla contagem de tarefa mãe, subtarefas e ativos. A camada econômica consome esses dados, conforme [Economia da Operação — regras de negócio e inteligência econômica](/acervo-notion/regras/economia-da-operacao-regras-de-negocio-e-inteligencia-economica). A gestão nativa substitui a dependência de eventos ClickUp prevista anteriormente; integrações de projetos externas não fazem parte do escopo atual.
+
+## Escopo da próxima sprint
+
+Interface navegável com dados simulados, reutilizando design system existente. Setup DR, navegação conversacional, ofertas e produtos, quadros e detalhe de tarefa, lançadores, transferências e revisão, ativos operacionais, histórico e visão de acompanhamento. Cobrir estados vazio, erro, permissões e carregamento. Não conectar backend, Slack real, agentes reais nem APIs de mídia nesta sprint. Priorizar demonstração ponta a ponta: criar oferta → lançar dez anúncios com hooks → editar/comentar → revisão ou avanço autorizado → mover para Vídeo → finalizar → Ads Prontos → consultar lead time e conversar com agente. Dados e ações são simulados, não prova de funcionamento real.
+
+## Pendências de investigação
+
+- Regras de transformação de Spy em oferta; status e atualização de Ads Prontos.
+- Taxonomia completa, tratamento de hooks e variantes, numeração e colisões.
+- Automações adicionais, inventários e fluxos de ativos, campos específicos e visualizações indispensáveis.
+- Critérios de liberação parcial, regras de metas/recorrências, responsabilidades em casos especiais.
+- Contratos de dados, permissões detalhadas, métricas e integrações de tráfego.
+- Replanejar sprints anteriores do agente que pressupõem ClickUp e alinhar kickoff e documentação econômica com a decisão nativa, sem apagar histórico.
+
+## Referências internas
+
+[Simbach | Kickoff de produto — Agente Gestor de Projetos](/acervo-notion/regras/simbach-kickoff-de-produto-agente-gestor-de-projetos) · [Pessoas — Documentação de produto](/acervo-notion/regras/pessoas-documentacao-de-produto) · [Ativos de Gestão — regras de negócio](/acervo-notion/regras/ativos-de-gestao-regras-de-negocio) · [Camada Agêntica — regras de negócio](/acervo-notion/regras/camada-agentica-regras-de-negocio).
+
+Base do estudo: capturas do ClickUp do Grupo Fahto e explicações de Don nesta discussão; classificação de telas e propostas de interface não equivalem a requisitos técnicos já homologados.
+

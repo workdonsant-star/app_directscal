@@ -1,0 +1,80 @@
+---
+title: "Fluxo 12 - Relatórios e action points"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/700026c1ddec8207ae14017eab55583c)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Gerar arquivos executivos a partir do diagnóstico consolidado: relatório PDF, relatório CSV consolidado e action points em PDF.
+
+## Sequência principal
+
+1. Usuário solicita download.
+2. Sistema valida sessão.
+3. Sistema busca diagnóstico.
+4. Sistema verifica se diagnóstico existe e se usuário tem acesso.
+5. Sistema monta relatório consolidado.
+6. Sistema verifica base mínima de Fundador.
+7. Sistema avalia formato solicitado.
+8. Se formato for PDF de relatório, renderiza PDF.
+9. Se formato for CSV consolidado, gera CSV.
+10. Se fluxo for action points, monta plano de ação.
+11. Sistema renderiza PDF RACI/action points.
+12. Sistema retorna arquivo como attachment.
+
+## Decisões e desvios
+
+- Sessão válida?
+  - Não: retorna `401`.
+- Diagnóstico existe e usuário acessa?
+  - Não: retorna `404`.
+- Base de Fundador disponível?
+  - Não: retorna `409`.
+- Formato?
+  - PDF relatório.
+  - CSV consolidado.
+  - PDF action points.
+
+## Frontend
+
+- `ReportDownloadMenu`: abre opções de PDF e CSV de relatório.
+- Links diretos usados em overview, compartilhamento e diagnósticos.
+- Action points aparecem como ação contextual quando há relatório consolidável.
+- Na leitura individual em `/relatorios/[id]`, a coluna esquerda exibe, abaixo do sumário, os CTAs de largura ajustada ao conteúdo: `Action Points` direciona para a agenda autenticada em `/gantt`, e `Baixar PDF` baixa o relatório consolidado por `/omdx/[id]/relatorio`. A coluna direita exibe o card compacto do especialista, com 192 px de largura em relação aos 224 px do card de navegação e densidade visual reduzida.
+
+## Backend
+
+- `GET /omdx/[id]/relatorio`.
+- `GET /omdx/[id]/relatorio?formato=csv`.
+- `GET /omdx/[id]/action-points`.
+- `getDiagnosticById(id)`.
+- `getDiagnosticReport(id)`.
+- `getDiagnosticActionPlan(id)`.
+- `buildDiagnosticReportCsv(report)`.
+- Renderização PDF em `src/lib/pdf/`.
+
+## Dados e contratos
+
+- `DiagnosticReport`.
+- `DiagnosticReportDimension`.
+- `DiagnosticReportQuestion`.
+- `DiagnosticActionPlan`.
+- `DiagnosticActionPoint`.
+- `ResponsesByGroup`.
+
+## Estados e erros
+
+- `401`: sem sessão.
+- `404`: diagnóstico não encontrado ou sem acesso.
+- `409`: sem base consolidável.
+- Attachment PDF ou CSV em caso de sucesso.
+
+## Status
+
+Implementado. O CSV atual é consolidado a partir do relatório, não exportação bruta individual.
+

@@ -1,0 +1,384 @@
+---
+title: "04 — Documentação Técnica e Arquitetura"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/38c026c1ddec815ca677ca8ed82088a1)
+- Última edição informada na origem: 2026-06-27
+
+# Objetivo técnico
+
+A arquitetura técnica deve permitir ingestão confiável de eventos, normalização assíncrona, deduplicação, atribuição, auditoria e consulta analítica. O sistema deve tolerar payloads incompletos, eventos duplicados, atrasos de plataforma, falhas temporárias e diferenças de formato entre provedores.
+
+# Visão arquitetural
+
+O módulo deve ser dividido em camadas:
+
+- Tracking Client: script instalado em páginas, landing pages ou checkout quando possível.
+- Ingestion API: endpoints públicos para receber webhooks e eventos do tracking client.
+- Event Store: armazenamento do payload bruto e dos metadados de recebimento.
+- Processing Queue: fila de processamento assíncrono.
+- Normalization Service: converte eventos externos para formato interno.
+- Attribution Engine: aplica regras de atribuição.
+- Operational Database: banco transacional do módulo.
+- Analytics Layer: consultas, agregações e dashboards.
+- Admin Console: telas para configuração, monitoramento e suporte.
+
+# Fluxo técnico ponta a ponta
+
+1. Usuário clica em um anúncio.
+2. A URL de destino contém UTMs e, quando disponível, click ID.
+3. O tracking script captura os parâmetros e cria ou atualiza visitor, session e click.
+4. O usuário preenche formulário, inicia checkout ou compra.
+5. O sistema tenta preservar os parâmetros de origem como metadata no checkout.
+6. A plataforma externa processa o pedido.
+7. A plataforma envia webhook ou pushback para o endpoint da DirectScal.
+8. A Ingestion API valida autenticação, assinatura e formato mínimo.
+9. O payload bruto é armazenado imediatamente.
+10. Um job é enviado para fila de processamento.
+11. O Normalization Service converte campos externos para entidades internas.
+12. O Order Service cria ou atualiza o pedido de forma idempotente.
+13. O Attribution Engine busca sinais de origem elegíveis.
+14. O sistema grava a atribuição e seu nível de confiança.
+15. Dashboards e relatórios passam a refletir a venda.
+
+# Componentes técnicos
+
+## Tracking Client
+
+Responsável por capturar sinais de aquisição antes da venda.
+
+Funções:
+
+- Ler query parameters da URL.
+- Identificar UTMs e click IDs.
+- Criar anonymous\_id.
+- Persistir dados em cookie/local storage.
+- Enviar evento de pageview para a API.
+- Enviar evento de lead quando houver formulário.
+- Anexar metadata de tracking ao checkout quando a plataforma permitir.
+
+Eventos do tracking client:
+
+- page\_view
+- landing
+- lead\_captured
+- checkout\_started
+- whatsapp\_clicked
+- custom\_event
+
+Cuidados:
+
+- Deve ser leve.
+- Não pode bloquear carregamento da página.
+- Deve falhar de forma silenciosa.
+- Deve respeitar consentimento e política de privacidade quando aplicável.
+
+## Ingestion API
+
+Responsável por receber eventos externos.
+
+Endpoints sugeridos:
+
+POST /api/public/webhooks/\&#123;integration\_id\&#125;
+
+POST /api/public/tracking/events
+
+POST /api/public/tracking/identify
+
+GET /api/public/tracking/script/\&#123;script\_key\&#125;.js
+
+Responsabilidades:
+
+- Validar integration\_id ou script\_key.
+- Validar token, assinatura ou segredo quando disponível.
+- Registrar headers.
+- Registrar IP e user agent com tratamento adequado.
+- Armazenar payload bruto.
+- Gerar idempotency\_key.
+- Retornar resposta rápida para evitar timeout na plataforma externa.
+
+Regra:
+
+O endpoint público não deve executar toda a normalização de forma síncrona. Ele deve validar, persistir e enfileirar.
+
+## Event Store
+
+Responsável por preservar eventos brutos.
+
+Dados armazenados:
+
+- payload\_raw
+- headers\_raw
+- query\_params
+- received\_at
+- integration\_id
+- source\_ip\_hash
+- signature\_status
+- processing\_status
+
+Objetivo:
+
+Permitir auditoria, reprocessamento e debugging.
+
+## Processing Queue
+
+Responsável por desacoplar recebimento e processamento.
+
+Jobs recomendados:
+
+- process\_webhook\_event
+- normalize\_order\_event
+- update\_order\_status
+- run\_attribution
+- reprocess\_failed\_event
+- aggregate\_dashboard\_metrics
+
+Requisitos:
+
+- Retry com backoff.
+- Dead letter queue para eventos que falharam repetidamente.
+- Controle de idempotência.
+- Observabilidade por job.
+
+## Normalization Service
+
+Responsável por transformar payloads externos em um formato interno.
+
+Cada plataforma deve ter um adapter.
+
+Exemplo de adapters:
+
+- CartPandaAdapter
+- ShopifyAdapter
+- HotmartAdapter
+- KiwifyAdapter
+- ShippingCareAdapter
+- EagleLabsAdapter
+- CustomWebhookAdapter
+
+Cada adapter deve implementar:
+
+- detect\_event\_type
+- extract\_external\_order\_id
+- extract\_buyer
+- extract\_items
+- extract\_amounts
+- extract\_status
+- extract\_payment
+- extract\_tracking\_metadata
+- normalize\_payload
+
+O resultado deve ser um objeto interno padronizado, independente da plataforma.
+
+## Order Service
+
+Responsável por criar ou atualizar pedidos.
+
+Funções:
+
+- Buscar pedido existente por plataforma e ID externo.
+- Criar pedido quando não existir.
+- Atualizar status respeitando prioridade.
+- Atualizar valores financeiros.
+- Criar itens do pedido.
+- Associar comprador.
+- Registrar histórico de eventos.
+
+Regra:
+
+O serviço deve ser idempotente. Processar o mesmo webhook duas vezes não pode duplicar venda.
+
+## Attribution Engine
+
+Responsável por decidir a origem da venda.
+
+Inputs:
+
+- Pedido
+- Comprador
+- Metadata do pedido
+- Sessões do visitante
+- Leads anteriores
+- Clicks registrados
+- Regras de atribuição da empresa
+
+Outputs:
+
+- attribution\_source\_type
+- channel
+- source
+- medium
+- campaign\_id
+- campaign\_name
+- ad\_id
+- ad\_name
+- attribution\_model
+- confidence
+- evidence
+
+Algoritmo inicial:
+
+1. Procurar click ID no pedido.
+2. Procurar UTMs no pedido.
+3. Procurar sessão associada ao buyer por visitor\_id, email\_hash ou phone\_hash.
+4. Procurar lead anterior dentro da janela.
+5. Aplicar último clique elegível.
+6. Se não houver sinal, classificar como unknown.
+7. Registrar evidência e confiança.
+
+## Analytics Layer
+
+Responsável por transformar dados operacionais em indicadores.
+
+Recomendação:
+
+- Consultas operacionais diretas para telas de venda e logs.
+- Tabelas agregadas para dashboards.
+- Rotinas periódicas de materialização por dia, canal, campanha, anúncio e produto.
+
+# Requisitos não funcionais
+
+## Idempotência
+
+Todo webhook deve poder ser recebido mais de uma vez sem gerar duplicidade.
+
+## Baixa latência de recebimento
+
+O endpoint de webhook deve responder rapidamente. A plataforma externa não deve ficar aguardando processamento analítico.
+
+## Rastreabilidade
+
+Todo dado normalizado deve poder ser rastreado até o evento bruto original.
+
+## Reprocessamento
+
+Eventos com falha devem poder ser reprocessados manualmente por usuário autorizado.
+
+## Escalabilidade
+
+A arquitetura deve suportar picos de eventos em lançamentos, campanhas promocionais e datas sazonais.
+
+## Observabilidade
+
+O sistema deve registrar logs, métricas e erros por integração, plataforma e empresa.
+
+## Segurança
+
+Endpoints públicos devem validar tokens, assinatura ou segredo sempre que a plataforma permitir.
+
+# Estados de processamento
+
+Estados para webhook\_events:
+
+- received: evento recebido e persistido.
+- queued: evento enviado para fila.
+- processing: evento em processamento.
+- processed: evento processado com sucesso.
+- failed: evento falhou.
+- ignored\_duplicate: evento duplicado identificado.
+- invalid\_signature: assinatura inválida.
+- invalid\_payload: payload sem campos mínimos.
+
+# Erros técnicos previstos
+
+- INVALID\_SIGNATURE
+- UNKNOWN\_INTEGRATION
+- INTEGRATION\_INACTIVE
+- INVALID\_PAYLOAD
+- MISSING\_EXTERNAL\_ORDER\_ID
+- UNSUPPORTED\_EVENT\_TYPE
+- NORMALIZATION\_FAILED
+- ORDER\_UPDATE\_FAILED
+- ATTRIBUTION\_FAILED
+- DUPLICATE\_EVENT
+- QUEUE\_PROCESSING\_FAILED
+
+# Estratégia de retries
+
+Recomendação:
+
+- Primeira tentativa imediata.
+- Segunda tentativa após 1 minuto.
+- Terceira tentativa após 5 minutos.
+- Quarta tentativa após 30 minutos.
+- Quinta tentativa após 2 horas.
+- Depois disso, enviar para dead letter queue.
+
+# API interna sugerida
+
+Endpoints administrativos:
+
+GET /api/admin/companies/\&#123;company\_id\&#125;/stores
+
+GET /api/admin/stores/\&#123;store\_id\&#125;/integrations
+
+POST /api/admin/stores/\&#123;store\_id\&#125;/integrations
+
+GET /api/admin/integrations/\&#123;integration\_id\&#125;/events
+
+GET /api/admin/orders
+
+GET /api/admin/orders/\&#123;order\_id\&#125;
+
+POST /api/admin/webhook-events/\&#123;event\_id\&#125;/reprocess
+
+POST /api/admin/orders/\&#123;order\_id\&#125;/attribution/manual
+
+GET /api/admin/dashboard/sales-summary
+
+GET /api/admin/dashboard/campaign-performance
+
+GET /api/admin/dashboard/attribution-quality
+
+# Estrutura sugerida de serviços
+
+- tracking-service
+- webhook-ingestion-service
+- normalization-service
+- order-service
+- attribution-service
+- reporting-service
+- integration-health-service
+- admin-api
+
+No início, esses serviços podem existir como módulos dentro de uma aplicação monolítica bem organizada. A separação conceitual deve existir desde o começo, mesmo que a separação física venha depois.
+
+# Decisão arquitetural recomendada
+
+Começar como modular monolith com PostgreSQL, fila assíncrona e workers. Evitar microserviços no MVP. O risco inicial não é escala extrema; é complexidade de regras, integridade dos dados e confiabilidade da atribuição.
+
+# Stack sugerida
+
+A stack depende do sistema atual da DirectScal, mas a arquitetura é compatível com:
+
+- Backend: Node.js, NestJS ou equivalente.
+- Banco: PostgreSQL.
+- Fila: BullMQ, RabbitMQ, SQS ou equivalente.
+- Cache: Redis.
+- Jobs: workers assíncronos.
+- Frontend: React ou Next.js.
+- Logs: serviço centralizado de logs.
+- Monitoramento: métricas por endpoint, fila e integração.
+
+# Critério técnico de pronto para MVP
+
+O módulo pode ser considerado tecnicamente pronto para MVP quando:
+
+- Recebe webhooks reais de pelo menos uma plataforma.
+- Armazena payload bruto.
+- Processa evento de forma idempotente.
+- Cria pedido normalizado.
+- Atualiza status por evento posterior.
+- Captura UTMs por script.
+- Cruza pedido com origem.
+- Exibe venda atribuída e venda sem atribuição.
+- Permite reprocessar evento com erro.
+- Exibe logs por integração.
+
+# Ponto de atenção
+
+A parte mais sensível não é criar o endpoint de webhook. A parte sensível é garantir continuidade entre clique, sessão, lead, checkout e venda. Se o checkout externo não preservar metadata, o sistema precisa de fallback por lead, e-mail, telefone, cookie ou integração adicional.
+

@@ -1,0 +1,148 @@
+---
+title: "12 - Mapa de arquivos e responsabilidades"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/e62026c1ddec834d87b18133f3d34be6)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Este mapa ajuda a localizar rapidamente onde cada responsabilidade do backend vive no repositório.
+
+## Entrada HTTP
+
+### Auth
+
+- `src/app/api/auth/[...nextauth]/route.ts`: delega GET/POST para Auth.js.
+- `src/app/api/auth/login/route.ts`: login mockado dev.
+- `src/app/api/auth/register/route.ts`: cadastro mockado dev.
+- `src/app/api/auth/logout/route.ts`: limpa cookie mockado.
+- `src/app/api/auth/reset-password/route.ts`: recuperação mockada.
+
+### OMDx API
+
+- `src/app/api/omdx/diagnostics/route.ts`: cria diagnóstico e links.
+- `src/app/api/omdx/diagnostics/[id]/route.ts`: atualiza rascunho e exclui diagnóstico.
+- `src/app/api/omdx/diagnostics/[id]/activate/route.ts`: ativa diagnóstico com gate operacional.
+- `src/app/api/omdx/diagnostics/[id]/close/route.ts`: encerra coleta.
+- `src/app/api/omdx/responses/route.ts`: recebe resposta pública anônima.
+- `src/app/api/omdx/operational-onboarding/complete/route.ts`: conclui onboarding operacional.
+- `src/app/api/omdx/operational-members/route.ts`: cadastra Membro da Operação por link público.
+
+### Aquisição
+
+- `src/app/api/acquisition/oauth-intents/route.ts`: cria intent Google de campanha.
+- `src/app/api/acquisition/register/route.ts`: cria acesso por senha.
+- `src/app/api/acquisition/google-complete/route.ts`: completa cadastro Google de campanha.
+
+### Admin
+
+- `src/app/api/admin/acquisition/route.ts`: snapshot de admin.
+- `src/app/api/admin/campaigns/route.ts`: salva campanha.
+- `src/app/api/admin/module-access/route.ts`: controla acesso por módulo.
+
+### Downloads
+
+- `src/app/(app)/omdx/[id]/relatorio/route.ts`: relatório PDF/CSV.
+- `src/app/(app)/omdx/[id]/action-points/route.ts`: action points PDF.
+
+## Autenticação e autorização
+
+- `auth.ts`: configuração Auth.js.
+- `src/lib/auth/access-control.ts`: allowlist, domínios, roles e Google profile.
+- `src/lib/auth/session.ts`: sessão atual unificada Auth.js/mock.
+- `src/lib/auth/supabase-auth.ts`: ponte Auth.js/Supabase, provisioning, superadmin por senha e JWT RLS.
+- `src/lib/auth/authorization.ts`: acesso por organização, diagnóstico e módulo.
+- `src/lib/auth/acquisition-session.ts`: usuário pendente de campanha Google.
+- `src/lib/auth/authjs-cookies.ts`: limpeza/detecção de cookies Auth.js.
+- `src/lib/auth/mock-auth.ts`: sessão mockada de desenvolvimento.
+- `src/lib/auth/password-credentials.ts`: hash e verificação scrypt.
+
+## Contratos
+
+- `src/lib/contracts/auth.ts`: usuário, sessão, login, signup e reset.
+- `src/lib/contracts/omdx.ts`: contratos principais OMDx.
+- `src/lib/contracts/admin.ts`: módulos, campanhas, leads e empresas.
+- `src/lib/contracts/operational-onboarding.ts`: membros da operação e workspace.
+- `src/lib/contracts/profile.ts`: perfil.
+- `src/lib/contracts/sops.ts`: SOPs.
+- `src/lib/contracts/mappers.ts`: conversões banco para domínio.
+- `src/lib/types.ts`: reexports públicos.
+
+## Data sources e regras
+
+### OMDx
+
+- `src/lib/data/omdx-data-source.ts`: leitura, relatórios, action plans, insights e overview.
+- `src/lib/data/omdx-domain.ts`: grupos, classificação e mensagens.
+- `src/lib/data/omdx-production-rules.ts`: base de Fundador, cookie/storage e resposta completa.
+- `src/lib/data/omdx-overview-analytics.ts`: métricas executivas 0-100.
+- `src/lib/data/omdx-report-csv.ts`: CSV consolidado.
+
+### Admin e aquisição
+
+- `src/lib/data/admin-data-source.ts`: módulos, snapshots derivados, campos e slugs.
+- `src/lib/data/acquisition-data-source.ts`: campanhas, leads, organizações, memberships, credenciais e intents.
+
+### Onboarding operacional
+
+- `src/lib/data/operational-onboarding-data-source.ts`: workspace, gate, link e cadastro de membros.
+
+### Outros módulos
+
+- `src/lib/data/sops-data-source.ts`: seed/protótipo SOPs.
+- `src/lib/profile-storage.ts`: persistência local de perfil.
+
+## Supabase
+
+- `src/lib/supabase/server.ts`: clients server-side.
+- `src/lib/supabase/database.types.ts`: tipos do banco usados pelo app.
+- `supabase/config.toml`: configuração local Supabase.
+- `supabase/migrations/*`: schema e migrations.
+
+## PDFs
+
+- `src/lib/pdf/omdx-report-document.tsx`: relatório consolidado.
+- `src/lib/pdf/omdx-action-plan-document.tsx`: action points/RACI.
+
+## UI que consome backend
+
+- `src/app/(app)/omdx/page.tsx`: overview executivo.
+- `src/app/(app)/omdx/diagnosticos/page.tsx`: workspace operacional.
+- `src/app/(app)/omdx/[id]/compartilhar/page.tsx`: central de links.
+- `src/app/r/[token]/page.tsx`: formulário público do respondente.
+- `src/app/r/[token]/obrigado/page.tsx`: confirmação pública.
+- `src/app/a/[slug]/page.tsx`: entrada pública de campanha.
+- `src/app/a/[slug]/completar/page.tsx`: completar cadastro Google.
+- `src/app/o/[token]/page.tsx`: cadastro público de Membro da Operação.
+- `src/app/(app)/admin/*`: superfícies superadmin.
+- `src/app/(app)/insights/[dimensao]/page.tsx`: insights por dimensão.
+- `src/app/(app)/sops/page.tsx`: módulo SOPs.
+
+## Testes existentes relacionados
+
+- `tests/unit/supabase-auth.test.ts`.
+- `tests/unit/auth-access-control.test.ts`.
+- `tests/unit/superadmin-password-login.test.ts`.
+- `tests/unit/acquisition-google-flow.test.ts`.
+- `tests/unit/acquisition-session.test.ts`.
+- `tests/unit/omdx-domain.test.ts`.
+- `tests/unit/omdx-founder-analysis.test.ts`.
+- `tests/unit/omdx-production-rules.test.ts`.
+- `tests/unit/omdx-report-csv.test.ts`.
+- `tests/unit/profile-settings-data.test.ts`.
+- `tests/e2e/auth-redirect.spec.ts`.
+
+## Regra de manutenção
+
+Ao mudar comportamento backend, atualizar pelo menos:
+
+- contrato Zod correspondente;
+- data source ou route handler afetado;
+- teste unitário ou E2E quando houver risco;
+- `CLAUDE.md` local da pasta;
+- esta documentação do Notion quando a mudança alterar fluxo, tabela, rota ou regra de segurança.
+

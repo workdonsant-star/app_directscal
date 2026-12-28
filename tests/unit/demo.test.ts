@@ -288,7 +288,7 @@ describe("componentes operacionais sobre fonte isolada", () => {
 });
 
 import { adminManagementAssetDetailSchema } from "@/lib/contracts/management-assets";
-import { getDemoAdminAssets, DEMO_ADMIN_ORGANIZATION_ID } from "@/lib/data/demo/demo-admin-assets";
+import { applyDemoAdminAssetRequest, getDemoAdminAssets, DEMO_ADMIN_ORGANIZATION_ID } from "@/lib/data/demo/demo-admin-assets";
 import { demoRoutineWorkspace } from "@/lib/data/demo/demo-admin-routines";
 import { demoAdminPublication } from "@/lib/data/demo/demo-admin-data";
 
@@ -624,7 +624,22 @@ it("autoriza só a síntese, fixa a versão e reaproveita o rascunho em lotes re
   const editorial = (month: string) => costWorkspace.parse(demoMonthlyCosts(dated, month).body).sources.editorial;
   expect(editorial("2026-11")).toEqual({ drafts: 1, reviews: 1, corrections: 1, reviewMinutes: 5, generationMs: asset.ms });
   expect(editorial("2026-12").drafts).toBe(0);
-  const rejected = applyDemoEditorial(reviewed, { ...review, action: "reject" });
+  const reopened = restoreDemoState(JSON.stringify(reviewed));
+  const latest = demoEditorialRows(reopened)[0].asset!;
+  expect(latest.updatedAt).not.toBe(asset.updatedAt);
+  expect(reopened.adminAssets).toEqual(restored.adminAssets);
+  expect(() => applyDemoEditorial(reopened, { ...review, minutes: 3, corrections: 0 })).toThrow(/mudou/);
+  expect(() => applyDemoEditorial(reopened, { ...review, action: "reject" })).toThrow(/mudou/);
+  const fresh = { ...review, updatedAt: latest.updatedAt };
+  expect(applyDemoEditorial(reopened, fresh)).toBe(reopened);
+  const original = reopened.adminAssets![0];
+  const edited = applyDemoAdminAssetRequest(reopened, "/api/admin/management-assets/" + asset.id, "PATCH", {
+    expectedRevision: original.revision, title: "Conferência final", summary: original.summary, category: original.category,
+    ownerLabel: original.ownerLabel, specialistId: null, changeNote: null, content: asset.initial,
+  })!;
+  expect(edited.state.adminAssets![0].title).toBe("Conferência final");
+  expect(() => applyDemoEditorial(edited.state, fresh)).toThrow(/mudou/);
+  const rejected = applyDemoEditorial(reopened, { ...fresh, action: "reject" });
   expect(demoEditorialRows(rejected)[0].asset?.status).toBe("arquivado");
   expect(applyDemoEditorial(rejected, generate)).toBe(rejected);
   expect(rejected.adminAssets).toHaveLength(1);

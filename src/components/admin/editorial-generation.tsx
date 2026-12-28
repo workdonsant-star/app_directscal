@@ -80,7 +80,7 @@ export function EditorialGeneration({ items, interactive, demo = false }: Pick<M
         </details>
         {asset.status !== "arquivado" && <>
           <Link className="inline-block underline" href={runtime.href("/admin/empresas/" + (demo ? "demo-vertex" : "company_" + company) + "/criacao-dos-ativos/" + asset.id)}>Abrir no editor</Link>
-          <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
+          <form key={demo ? asset.updatedAt : undefined} className="flex flex-wrap items-end gap-3" onSubmit={event => {
             event.preventDefault();
             const values = new FormData(event.currentTarget);
             const reject = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "reject";
@@ -88,8 +88,8 @@ export function EditorialGeneration({ items, interactive, demo = false }: Pick<M
             void run([{ action: reject ? "reject" : "review", organizationId: company, id, assetId: asset.id,
               updatedAt: asset.updatedAt, minutes: Number(values.get("minutes")), corrections: Number(values.get("corrections")) }]);
           }}>
-            <label>Revisão (min)<Input required name="minutes" type="number" min={0} defaultValue={asset.minutes ?? ""} /></label>
-            <label>Correções<Input required name="corrections" type="number" min={0} defaultValue={asset.corrections ?? ""} /></label>
+            <label>Revisão (min)<Input required disabled={demo && busy} name="minutes" type="number" min={0} defaultValue={asset.minutes ?? ""} /></label>
+            <label>Correções<Input required disabled={demo && busy} name="corrections" type="number" min={0} defaultValue={asset.corrections ?? ""} /></label>
             <Button disabled={busy} variant="outline" type="submit">Registrar revisão</Button>
             {asset.status === "rascunho" && <Button disabled={busy} variant="ghost" type="submit" value="reject">Rejeitar rascunho</Button>}
           </form>

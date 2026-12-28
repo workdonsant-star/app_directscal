@@ -1,0 +1,187 @@
+---
+title: "01 — Visão de Produto e Negócio"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/38c026c1ddec81ed97b6c4039e890e72)
+- Última edição informada na origem: 2026-06-27
+
+# Finalidade
+
+O módulo de Tracking, Atribuição e Conciliação de Vendas existe para transformar eventos comerciais dispersos em uma base confiável de decisão. Ele recebe vendas de plataformas externas, cruza essas vendas com dados de origem e devolve uma visão operacional sobre canais, campanhas, anúncios, ofertas e produtos.
+
+A DirectScal deve tratar esse módulo como uma camada de infraestrutura de crescimento. O cliente não está comprando apenas um painel de vendas; está comprando rastreabilidade entre aquisição, conversão e resultado financeiro.
+
+# Problema operacional
+
+Empresas digitais em crescimento normalmente têm a aquisição em um lugar e a venda em outro. A campanha está na Meta, no Google ou em outra mídia. A página de vendas está em um domínio próprio. O checkout está em uma plataforma externa. O pagamento pode estar em outro gateway. O atendimento pode acontecer no WhatsApp ou no CRM. O financeiro exporta dados de outra fonte.
+
+Essa fragmentação produz quatro problemas:
+
+- A plataforma de mídia mostra conversões que nem sempre batem com as vendas reais.
+- O checkout sabe que houve venda, mas nem sempre sabe qual campanha gerou aquela venda.
+- O financeiro enxerga receita, mas não enxerga o custo de aquisição por origem.
+- A gestão decide com base em relatórios parciais, sem rastreabilidade de ponta a ponta.
+
+# Tese do produto
+
+O sistema precisa capturar a origem antes da venda e preservar o evento quando a venda acontece. O pushback sozinho não resolve o problema, porque ele chega depois da conversão. Se o sistema não capturou a origem no clique, na sessão, no lead ou no checkout, a venda chega sem contexto.
+
+Portanto, o módulo deve combinar duas camadas:
+
+- Camada de captura anterior à venda: UTMs, click IDs, cookies, sessão, lead, página, dispositivo e origem.
+- Camada de evento posterior à venda: webhook, pushback, pedido, pagamento, status, produto, valor e comprador.
+
+A inteligência do módulo está no cruzamento entre essas duas camadas.
+
+# Usuários do módulo
+
+Os principais usuários são:
+
+- Admin DirectScal: configura clientes, integrações, permissões e acompanha a saúde técnica do módulo.
+- Consultor DirectScal: usa os dados para diagnóstico, gestão de rotina e recomendação de ações.
+- Gestor da empresa cliente: acompanha performance comercial por canal, produto, oferta e campanha.
+- Analista de tráfego: valida se campanhas e anúncios estão gerando vendas reais.
+- Financeiro: usa a camada futura de conciliação para comparar vendas, taxas, reembolsos, chargebacks e repasses.
+- Suporte técnico: analisa webhooks, erros, payloads, falhas de autenticação e eventos sem atribuição.
+
+# Plataformas de venda inicialmente consideradas
+
+O módulo deve ser desenhado para suportar múltiplas plataformas. Algumas integrações podem entrar no MVP e outras podem ficar para fases posteriores.
+
+Plataformas e checkouts possíveis:
+
+- CartPanda
+- Shopify
+- Kiwify
+- Hotmart
+- Eduzz
+- Braip
+- Ticto
+- PerfectPay
+- AppMax
+- Shipping Care
+- Eagle Labs
+- Gateways próprios
+- Checkouts customizados
+
+Cada plataforma deve ser tratada como um conector externo com seu próprio formato de evento, autenticação, assinatura, status e limitações.
+
+# Canais de aquisição suportados
+
+O sistema deve reconhecer, no mínimo:
+
+- Meta Ads
+- Google Ads
+- TikTok Ads
+- YouTube Ads
+- Taboola
+- Outbrain
+- E-mail
+- WhatsApp
+- CRM
+- Afiliados
+- Influenciadores
+- Orgânico
+- Indicação
+- Tráfego direto
+- Origem desconhecida
+
+A origem desconhecida não deve ser tratada como erro. Ela é uma categoria analítica legítima e deve ser monitorada. O volume de vendas sem atribuição é um indicador de perda de rastreabilidade.
+
+# Indicadores principais
+
+O módulo deve gerar indicadores em três níveis.
+
+Indicadores comerciais:
+
+- Vendas criadas
+- Vendas aprovadas
+- Vendas recusadas
+- Vendas reembolsadas
+- Chargebacks
+- Receita bruta
+- Receita líquida
+- Ticket médio
+- Taxa de aprovação
+- Taxa de reembolso
+- Taxa de chargeback
+
+Indicadores de aquisição:
+
+- Vendas por canal
+- Vendas por campanha
+- Vendas por conjunto de anúncio
+- Vendas por anúncio
+- Vendas por palavra-chave
+- Vendas por criativo
+- CPA
+- ROAS
+- Receita por campanha
+- Receita por anúncio
+
+Indicadores de rastreabilidade:
+
+- Vendas atribuídas
+- Vendas sem atribuição
+- Vendas atribuídas por UTM
+- Vendas atribuídas por click ID
+- Vendas atribuídas por lead
+- Vendas atribuídas manualmente
+- Percentual de eventos com payload válido
+- Percentual de webhooks processados com sucesso
+
+# Escopo do MVP
+
+O MVP deve entregar uma versão operacional simples, mas confiável.
+
+Inclui:
+
+- Cadastro de empresa cliente.
+- Cadastro de loja ou unidade de venda.
+- Cadastro de plataforma de venda.
+- Geração de endpoint de webhook por integração.
+- Recebimento de webhook.
+- Armazenamento de payload bruto.
+- Normalização do evento.
+- Criação ou atualização de pedido.
+- Captura de UTMs e click IDs via script.
+- Registro de sessão e lead.
+- Atribuição por último clique conhecido.
+- Listagem de vendas.
+- Filtros por período, plataforma, status, canal, campanha e produto.
+- Dashboard básico por canal e campanha.
+- Tela de vendas sem atribuição.
+- Logs técnicos.
+- Exportação CSV.
+
+Não inclui no MVP:
+
+- Integração direta com APIs de mídia para custo.
+- Modelos avançados de atribuição.
+- Conciliação bancária automática.
+- Previsão de receita.
+- LTV e cohort.
+- Alertas inteligentes.
+- Otimização automática de campanhas.
+
+# Critérios de sucesso do módulo
+
+O módulo é bem-sucedido quando consegue:
+
+- Registrar vendas sem duplicidade.
+- Preservar eventos brutos para auditoria.
+- Atribuir uma parcela relevante das vendas a campanhas ou origens.
+- Mostrar claramente onde a atribuição falhou.
+- Permitir que o cliente compare vendas reais com relatórios de mídia.
+- Reduzir o tempo de diagnóstico comercial da DirectScal.
+- Servir como base para projetos de estruturação comercial, financeira e operacional.
+
+# Risco principal
+
+O maior risco do módulo é prometer precisão absoluta de atribuição. Atribuição digital é sempre uma inferência condicionada à qualidade da captura. Navegadores, bloqueadores, perda de cookies, checkout externo, múltiplos dispositivos e jornadas longas reduzem a precisão.
+
+Por isso, a linguagem do produto deve falar em rastreabilidade, evidência e regra de atribuição, não em verdade absoluta.
+

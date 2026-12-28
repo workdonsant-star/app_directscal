@@ -1,0 +1,382 @@
+---
+title: "05 — Integrações, Webhooks e Normalização"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/38c026c1ddec81bb8212df02cd53e03c)
+- Última edição informada na origem: 2026-06-27
+
+# Objetivo
+
+Esta página documenta como o módulo deve lidar com plataformas externas de venda, checkouts, gateways e sistemas customizados. O objetivo é criar um padrão de integração que permita adicionar novas plataformas sem reescrever a lógica central do sistema.
+
+Cada plataforma externa deve ser tratada como uma fonte de eventos. O sistema não deve depender do formato nativo de uma plataforma específica para funcionar.
+
+# Princípio de integração
+
+Toda integração deve seguir este ciclo:
+
+1. Configurar a plataforma no sistema.
+2. Gerar endpoint de webhook.
+3. Configurar URL e segredo na plataforma externa.
+4. Receber evento de teste.
+5. Validar payload e autenticação.
+6. Ativar integração.
+7. Processar eventos reais.
+8. Monitorar saúde da integração.
+
+# Tipos de integração
+
+## Webhook ou pushback
+
+É o tipo prioritário para o MVP. A plataforma externa envia eventos para a DirectScal quando algo acontece.
+
+Exemplos de eventos:
+
+- Pedido criado.
+- Pagamento aprovado.
+- Pagamento recusado.
+- Pix gerado.
+- Boleto gerado.
+- Assinatura criada.
+- Assinatura renovada.
+- Assinatura cancelada.
+- Reembolso.
+- Chargeback.
+- Carrinho abandonado.
+
+## API pull
+
+O sistema consulta a plataforma externa periodicamente para buscar pedidos, pagamentos ou status.
+
+Esse modelo pode ser usado como complemento, principalmente quando:
+
+- A plataforma não possui webhook.
+- Webhooks falharam.
+- É necessário reconciliar status.
+- O sistema precisa importar histórico.
+
+## Importação manual
+
+Permite importar CSV ou planilha em casos em que a plataforma não possui integração técnica adequada.
+
+Deve ser fase futura ou recurso de suporte.
+
+## Integração customizada
+
+Permite que um cliente ou desenvolvedor envie eventos em um formato padrão definido pela DirectScal.
+
+Esse tipo é importante para checkouts próprios ou sistemas internos.
+
+# Configuração de integração
+
+Cada integração deve conter:
+
+- Empresa.
+- Loja.
+- Plataforma.
+- Nome da integração.
+- Endpoint gerado.
+- Token ou segredo.
+- Status.
+- Ambiente, se aplicável: produção ou teste.
+- Data do último evento.
+- Data do último sucesso.
+- Data do último erro.
+
+Status possíveis:
+
+- draft
+- waiting\_test
+- active
+- paused
+- error
+- disabled
+
+# Fluxo de onboarding da integração
+
+Tela 1: escolher plataforma.
+
+Tela 2: informar nome da loja, domínio e moeda padrão.
+
+Tela 3: gerar URL de webhook e token secreto.
+
+Tela 4: instruções específicas da plataforma.
+
+Tela 5: enviar evento de teste.
+
+Tela 6: validar se o evento foi recebido corretamente.
+
+Tela 7: ativar integração.
+
+# Endpoint de webhook
+
+Formato sugerido:
+
+POST /api/public/webhooks/\&#123;integration\_id\&#125;
+
+Headers esperados:
+
+- Content-Type
+- User-Agent
+- X-Signature, quando a plataforma suportar.
+- X-Event-Type, quando a plataforma enviar.
+- X-Request-ID, quando disponível.
+
+Resposta recomendada:
+
+- 200 ou 202 para evento recebido.
+- 401 para autenticação inválida.
+- 403 para integração inativa ou assinatura inválida.
+- 400 para payload inválido.
+- 404 para integração inexistente.
+- 500 apenas para erro interno inesperado.
+
+Recomendação:
+
+Sempre que possível, responder 202 Accepted após persistir o evento bruto e enfileirar o processamento.
+
+# Validação mínima de webhook
+
+Antes de enfileirar o evento, o sistema deve validar:
+
+- integration\_id existe.
+- integração está ativa ou em modo teste.
+- método HTTP permitido.
+- payload não está vazio.
+- assinatura ou token é válido, quando aplicável.
+- tamanho do payload está dentro do limite.
+
+# Payload bruto
+
+O payload bruto deve ser armazenado integralmente.
+
+Campos associados:
+
+- headers\_raw
+- body\_raw
+- query\_params
+- received\_at
+- source\_ip\_hash
+- integration\_id
+- platform\_id
+- signature\_status
+
+# Normalização
+
+A normalização deve transformar o payload externo em um formato interno.
+
+Formato interno conceitual:
+
+- external\_order\_id
+- external\_transaction\_id
+- event\_type
+- event\_timestamp
+- order\_status
+- buyer
+- items
+- amounts
+- payment
+- tracking\_metadata
+- raw\_reference
+
+# Mapeamento de eventos externos
+
+Cada plataforma pode usar nomes diferentes para o mesmo conceito.
+
+Exemplo de normalização de status:
+
+- paid, approved, payment\_confirmed, completed: approved
+- pending, waiting\_payment, boleto\_generated, pix\_waiting: waiting\_payment
+- refused, declined, failed: refused
+- refunded, refund\_completed: refunded
+- canceled, cancelled: canceled
+- chargeback, dispute\_lost: chargeback
+
+O mapeamento deve ser documentado por plataforma.
+
+# Campos mínimos para criar pedido
+
+Para criar um pedido, o sistema deve ter pelo menos:
+
+- platform\_id
+- integration\_id
+- external\_order\_id ou external\_transaction\_id
+- status
+- valor ou indicação de valor desconhecido
+- data do evento
+
+Campos desejáveis:
+
+- e-mail do comprador
+- telefone do comprador
+- nome do comprador
+- produto
+- método de pagamento
+- moeda
+- UTMs
+- click IDs
+
+# Campos de tracking esperados no pedido
+
+As plataformas podem permitir metadata customizada. Quando possível, o sistema deve enviar ou preservar:
+
+- ds\_anonymous\_id
+- ds\_session\_id
+- ds\_lead\_id
+- utm\_source
+- utm\_medium
+- utm\_campaign
+- utm\_content
+- utm\_term
+- gclid
+- fbclid
+- ttclid
+- msclkid
+- landing\_url
+- referrer\_url
+
+# Regras para plataformas que não preservam metadata
+
+Quando a plataforma não permitir enviar metadata para o pedido, o sistema deve usar fallback por identidade:
+
+- E-mail do comprador.
+- Telefone do comprador.
+- Lead capturado antes da compra.
+- Sessão associada ao visitante.
+- Janela temporal configurada.
+
+Isso reduz precisão, mas preserva utilidade operacional.
+
+# Adapter por plataforma
+
+Cada plataforma deve ter um adapter com responsabilidades claras.
+
+Interface conceitual:
+
+- validate(payload, headers)
+- getEventType(payload)
+- getExternalOrderId(payload)
+- getExternalTransactionId(payload)
+- getEventTimestamp(payload)
+- getBuyer(payload)
+- getItems(payload)
+- getAmounts(payload)
+- getPayment(payload)
+- getStatus(payload)
+- getTrackingMetadata(payload)
+- normalize(payload)
+
+# Documentação por plataforma
+
+Para cada plataforma integrada, criar uma página ou seção com:
+
+- Nome da plataforma.
+- Tipo de integração.
+- Eventos suportados.
+- Autenticação.
+- Exemplo de payload.
+- Campos obrigatórios.
+- Campos opcionais.
+- Mapeamento de status.
+- Limitações conhecidas.
+- Como configurar no painel da plataforma.
+- Como testar.
+- Erros comuns.
+
+# Plataformas prioritárias para MVP
+
+A prioridade deve considerar volume de clientes e facilidade técnica.
+
+Sugestão inicial:
+
+1. CartPanda
+2. Shopify ou checkout com webhook padrão
+3. Kiwify ou Hotmart, se for comum na base
+4. Integração customizada DirectScal
+5. Shipping Care e Eagle Labs após validação dos payloads reais
+
+A integração customizada é estratégica porque permite testar o módulo mesmo antes de suportar oficialmente todas as plataformas.
+
+# Webhook customizado DirectScal
+
+Criar um formato padrão que qualquer plataforma ou desenvolvedor possa enviar.
+
+Campos conceituais:
+
+- event\_type
+- event\_id
+- event\_timestamp
+- order
+- buyer
+- items
+- payment
+- tracking
+
+Esse formato permite integrar checkouts próprios, automações via Make/Zapier/n8n ou sistemas internos.
+
+# Tratamento de eventos desconhecidos
+
+Eventos desconhecidos não devem quebrar o sistema.
+
+O sistema deve:
+
+- Registrar payload bruto.
+- Marcar evento como unsupported\_event\_type.
+- Exibir no log da integração.
+- Permitir mapeamento futuro.
+
+# Testes de integração
+
+Cada adapter deve ter testes com payloads reais anonimizados.
+
+Testar:
+
+- Pedido criado.
+- Pagamento aprovado.
+- Pagamento recusado.
+- Reembolso.
+- Chargeback.
+- Payload sem comprador.
+- Payload sem produto.
+- Payload duplicado.
+- Payload com campos extras.
+- Payload com status desconhecido.
+
+# Monitoramento de saúde
+
+Cada integração deve exibir:
+
+- Último evento recebido.
+- Último evento processado com sucesso.
+- Último erro.
+- Taxa de sucesso.
+- Eventos com falha.
+- Eventos duplicados.
+- Eventos sem pedido.
+- Eventos sem atribuição.
+
+# Rotina de reprocessamento
+
+Usuários autorizados devem poder reprocessar eventos com falha.
+
+O reprocessamento deve manter o mesmo payload bruto e criar uma nova tentativa de processamento, registrando data, usuário e resultado.
+
+# Exportação
+
+O sistema deve permitir exportar:
+
+- Vendas.
+- Eventos de webhook.
+- Vendas sem atribuição.
+- Logs de integração.
+- Performance por campanha.
+
+No MVP, CSV é suficiente. Em fases futuras, exportar para Google Sheets, BigQuery ou API externa pode ser considerado.
+
+# Decisão recomendada
+
+Construir primeiro a infraestrutura de webhook e adapter genérico. Depois adicionar adapters específicos por plataforma. Essa ordem reduz risco técnico e permite validar a lógica central antes de investir em conectores complexos.
+

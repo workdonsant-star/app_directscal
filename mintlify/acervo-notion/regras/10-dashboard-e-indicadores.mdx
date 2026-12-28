@@ -1,0 +1,168 @@
+---
+title: "10 - Dashboard e indicadores"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/6b3026c1ddec83ae9f0881ab884e6f2b)
+- Última edição informada na origem: 2026-10-05
+
+Atualizado em 2026-06-22.
+
+## Objetivo da página
+
+Definir a visão executiva do módulo Pessoas e os indicadores que devem orientar decisões.
+
+## Princípio
+
+O dashboard deve mostrar o custo e a saúde operacional de pessoas. Ele não deve ser apenas uma contagem de cadastros.
+
+A pergunta principal é: quanto a estrutura de pessoas custa, onde esse custo está concentrado, quais pagamentos estão pendentes e quais riscos operacionais aparecem na distribuição de papéis, metas e documentos.
+
+## KPIs principais
+
+- Custo total de pessoas no mês.
+- Custo recorrente.
+- Custo variável.
+- Custo CLT.
+- Custo PJ.
+- Bônus provisionado.
+- Bônus aprovado.
+- Benefícios ativos.
+- Pagamentos pendentes.
+- Pagamentos aprovados.
+- Documentos pendentes.
+- Pessoas ativas.
+- Pessoas sem vínculo completo.
+- Papéis críticos sem dono.
+- Responsabilidades sem backup.
+
+## Custo de pessoas
+
+O dashboard deve separar:
+
+- custo bruto;
+- líquido a pagar;
+- encargos;
+- benefícios;
+- bônus;
+- reembolsos;
+- descontos;
+- custo total.
+
+## Recortes necessários
+
+O usuário deve conseguir analisar por:
+
+- área;
+- squad;
+- centro de custo;
+- vínculo;
+- papel;
+- gestor ou referência;
+- oferta;
+- competência;
+- status.
+
+## Indicadores financeiros
+
+Indicadores recomendados:
+
+- custo total por competência;
+- evolução do custo mensal;
+- custo por vínculo;
+- custo por área;
+- custo por centro de custo;
+- bônus como percentual da receita ou lucro, quando houver integração;
+- benefícios como percentual do custo total;
+- pagamentos pendentes por vencimento;
+- valores aprovados ainda não pagos;
+- previsão de desembolso.
+
+## Indicadores operacionais
+
+Indicadores recomendados:
+
+- pessoas sem papel definido;
+- papéis sem dono;
+- responsabilidades concentradas;
+- pessoas sem backup;
+- competências críticas abaixo do esperado;
+- documentos pendentes;
+- onboarding em atraso;
+- vínculos em revisão;
+- metas sem fonte de dados;
+- bônus sem aprovação.
+
+## Indicadores de incentivo
+
+Indicadores recomendados:
+
+- bônus provisionado por regra;
+- bônus aprovado por pessoa;
+- bônus aprovado por área;
+- metas batidas;
+- metas parcialmente batidas;
+- metas não batidas;
+- regras sem teto;
+- regras com alto impacto de margem;
+- pessoas elegíveis sem meta ativa.
+
+## Blocos de interface recomendados
+
+- Cards de KPI no topo.
+- Gráfico de evolução de custo por competência.
+- Quebra por vínculo: PJ, CLT e outros.
+- Ranking de maiores custos.
+- Lista de pendências críticas.
+- Alertas de risco operacional.
+- Tabela de pagamentos pendentes.
+- Tabela de documentos pendentes.
+
+## Alertas executivos
+
+O dashboard deve destacar:
+
+- custo crescendo acima da receita;
+- bônus provisionado alto sem lucro suficiente;
+- pagamento próximo do vencimento;
+- pessoa crítica sem backup;
+- área com alto custo e baixa clareza de responsabilidade;
+- ciclo de fechamento atrasado;
+- pessoa ativa sem dados de pagamento;
+- CLT sem configuração de cálculo completa;
+- PJ com nota fiscal pendente.
+
+## Relação com fluxo de caixa
+
+Quando o módulo financeiro existir, Pessoas deve alimentar o fluxo de caixa com:
+
+- pagamentos previstos;
+- pagamentos aprovados;
+- pagamentos realizados;
+- bônus provisionados;
+- benefícios recorrentes;
+- impostos e encargos estimados;
+- compromissos futuros.
+
+## Decisão de produto
+
+O Overview de Pessoas deve ser uma página executiva. A operação detalhada fica em Pessoas, Pagamentos, Documentos e Configurações.
+
+## Atualização 2026-06-27
+
+Decisão de produto: não haverá uma página de overview separada para cada módulo. A leitura executiva passa a viver em um painel de controle único em `/dashboard`, com seletor de visualização na topbar.
+
+Impacto para Pessoas:
+
+- A visão financeira de Pessoas aparece no dashboard como `Folha de pagamento`.
+- `/pessoas` passa a ser uma rota legada que redireciona para `/dashboard?visualizacao=folha`.
+- As páginas operacionais continuam separadas: `/pessoas/membros-da-operacao`, `/pessoas/fechamento`, perfis individuais e configurações.
+- A visão `Folha de pagamento` continua limitada ao escopo do MVP: custo, vínculos, pendências, documentos e pagamentos da competência, sem motor legal completo de folha.
+
+Impacto relacionado:
+
+- A visão executiva de Maturidade passa a ser acessada em `/dashboard?visualizacao=maturidade`.
+- `/omdx` passa a ser rota legada que redireciona para a visualização de Maturidade no dashboard, preservando o filtro `diagnostico` quando existir.
+

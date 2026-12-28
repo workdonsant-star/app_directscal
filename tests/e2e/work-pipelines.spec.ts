@@ -4956,8 +4956,60 @@ test("Iniciativas compartilha projeto pela interface, vincula a esteira e preser
     await button(page,"Nova iniciativa").click();
     if(local) await page.getByLabel("Salvar somente neste navegador").check();
     await page.getByLabel("Nome da iniciativa").fill(title);
-    await button(page,"Salvar iniciativa").click();
-    await expect(sheet(page)).toHaveCount(0);
+    if (local) {
+      await button(page,"Salvar iniciativa").click();
+      await expect(sheet(page)).toHaveCount(0);
+      return;
+    }
+    const detail = /\/iniciativas\/compartilhado-/;
+    const gate = Promise.withResolvers<void>();
+    let pending = false;
+    await page.route(detail, async route => {
+      pending = true;
+      await gate.promise;
+      await route.continue();
+    });
+    const creations: string[] = [];
+    let savedId: string | undefined;
+    await page.route("**/api/operations/projects", async route => {
+      if (route.request().method() === "POST") {
+        creations.push(route.request().postDataJSON().requestId);
+        if (creations.length === 1) {
+          const saved = await route.fetch();
+          expect(saved.status()).toBe(200);
+          savedId = (await saved.json()).projects[0].id;
+          return route.abort("failed");
+        }
+      }
+      await route.continue();
+    });
+    try {
+      await button(page,"Salvar iniciativa").click();
+      await expect(sheet(page).getByRole("alert")).toContainText("Sem confirmação");
+      await expect(page.getByLabel("Nome da iniciativa")).toHaveValue(title);
+      await page.screenshot({path:info.outputPath("iniciativa-sem-confirmacao.png"),animations:"disabled"});
+      const response = page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith(api + "projects"));
+      await button(page,"Salvar iniciativa").click();
+      const receipt = await response;
+      expect(receipt.status()).toBe(200);
+      expect(savedId).toBeTruthy();
+      expect((await receipt.json()).projects[0].id).toBe(savedId);
+      await expect.poll(() => pending).toBe(true);
+      await expect(sheet(page)).toHaveCount(0);
+      await expect(page.getByRole("table",{name:"Projetos"}).getByRole("button",{name:/Lançar site/})).toHaveCount(1);
+      expect(creations).toHaveLength(2);
+      expect(creations[1]).toBe(creations[0]);
+      for (const colorScheme of ["light","dark"] as const) {
+        await page.emulateMedia({colorScheme});
+        await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
+        await expect(page.getByText("Iniciativa salva.", {exact:true})).toBeVisible();
+        await page.screenshot({path:info.outputPath("iniciativa-salva-"+colorScheme+".png"),animations:"disabled"});
+      }
+    } finally {
+      gate.resolve();
+      await page.unroute(detail);
+      await page.unroute("**/api/operations/projects");
+    }
   };
   try {
     await create("Lançar site");

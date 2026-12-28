@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 
 import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
 import { ProfileImageField } from "@/components/profile/profile-image-field";
+import { useProfileConfirmation } from "@/components/profile/profile-confirmation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -20,6 +21,7 @@ function initials(name: string) {
 
 export function AdminProfileSettings({ profile, scope, saveProfile }: { scope?: string; profile: AdminProfile; saveProfile?: (profile: Pick<AdminProfile, "name" | "avatarUrl">) => Promise<void> | void }) {
   const router = useRouter();
+  const confirmation = useProfileConfirmation();
   const [draftName, setName] = useState<string>();
   const [draftAvatar, setAvatarUrl] = useState<string | null>();
   const name = draftName ?? profile.name;
@@ -60,6 +62,7 @@ export function AdminProfileSettings({ profile, scope, saveProfile }: { scope?: 
         setNotice({ message: "Não foi possível confirmar a gravação do perfil.", tone: "error" });
         return;
       }
+      if (scope) confirmation?.confirm(scope, saved.data.profile);
       setName(saved.data.profile.name);
       setAvatarUrl(saved.data.profile.avatarUrl);
       setNotice({ message: "Alterações salvas.", tone: "success" });

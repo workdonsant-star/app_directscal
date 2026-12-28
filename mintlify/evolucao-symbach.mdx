@@ -3,7 +3,11 @@ title: "Evolução do Symbach"
 description: "O que cada pessoa consegue fazer hoje, onde o trabalho fica salvo e como reconhecer uma entrega completa."
 ---
 
-**Posição em 26 de dezembro de 2026.** A operação de uma oferta já pode ser demonstrada da criação à análise de anúncios. A equipe compartilha tarefas, arquivos, decisões e histórico conforme as permissões de cada esteira. Em desenvolvimento local, há um teste de criação pausada na Meta com provedor simulado nos testes. A veiculação real continua pendente.
+**Posição em 28 de dezembro de 2026.** A operação de uma oferta já pode ser demonstrada da criação à análise de anúncios. A equipe compartilha tarefas, arquivos, decisões e histórico conforme as permissões de cada esteira. Em desenvolvimento local, há um teste de criação pausada na Meta com provedor simulado nos testes. A veiculação real continua pendente.
+
+**O que está disponível para avaliação.** A [verificação do ambiente](/producao-symbach#verificacao-de-versao-do-beta) identificou uma versão anterior na entrada pública. A Visão geral em `/inicio` e o quadro compartilhado em `/operacoes/esteiras` fazem parte da candidata local. A [conferência por fluxo](/conferencia-beta) indica a tela de origem, quem pode usá-la e o que ainda falta verificar.
+
+Ao avaliar uma transferência, por exemplo, confira se a peça chega uma vez a Vídeo, com o arquivo e a origem, e se a devolução explica o ajuste necessário. Aprovar esse percurso confirma a regra para a equipe. Publicação, contatos, ativação de anúncios e despesas exigem decisões separadas.
 
 Esta leitura considera a candidata local do Beta. A verificação do Meet com dados fictícios confirmou que uma conexão antiga não encerra a sincronização e que a mesma reunião não é importada duas vezes. A proteção ainda depende de migração no ambiente de destino. **Servidor** indica que existe implementação no aplicativo. **Local** indica que o navegador guarda o trabalho, mesmo quando a página exige login. **Demo** usa exemplos reiniciáveis. **Planejado** indica uma capacidade ainda sem fluxo completo. A implantação de cada versão deve ser verificada por ambiente em [Preparação para produção](/producao-symbach).
 
@@ -12,6 +16,22 @@ Na apresentação distribuída, os perfis da Meta e as conversas da VSL são fic
 Em 26/12/2026, a [Biblioteca](/ativos-de-gestao) e os [Relatórios](/relatorios) passaram pelo ensaio com duas empresas fictícias e Supabase Storage em disco local. O download de um DOCX com travessão no nome voltou a funcionar. A transferência preservou o arquivo e o acesso foi recusado após retirar o vínculo da pessoa. O armazenamento do ambiente de destino continua pendente de homologação.
 
 No ensaio de [retorno de versão](/producao-symbach#retorno-com-replica-local), o formulário público anterior apresentou o novo campo e a equipe administrativa conseguiu consultar a campanha e a entrega incerta. A edição ficou bloqueada durante o retorno. Ao retomar a candidata, a contagem de visitas foi preservada e o sistema recusou repetir a entrega. O teste usou contas fictícias. A continuidade em produção ainda depende de verificar essas proteções no destino.
+
+## Como avaliar os sete fluxos do Beta
+
+Acompanhe a mesma peça desde a oferta até a revisão em Vídeo. Dê uma decisão por fluxo. **Aprovar** confirma que a regra atende à equipe. **Pedir ajuste** indica o passo que precisa mudar e o resultado esperado. **Deixar pendente** conserva a decisão em aberto. Por exemplo, “A3 precisa de ajuste. Quero que o líder confira o roteiro antes de enviar para Vídeo”.
+
+| Fluxo | O que decidir |
+| --- | --- |
+| A1 · Oferta | Os indicadores e as peças vinculadas permitem acompanhar a oferta? |
+| A2 · Tarefa | Responsável e prazo ficam claros na lista, no Kanban e no detalhe? |
+| A3 · Transferência | Concluir uma peça individual em Copy deve enviá-la com o arquivo para Vídeo ou é preciso revisar antes? |
+| A4 · Conversa | Comentários, respostas e histórico mostram quem combinou cada ajuste? |
+| B1 · Acesso | Está claro como conceder e retirar o acesso de alguém à esteira e aos anexos? |
+| B2 · Devolução | Ao pedir uma correção com motivo, o editor deve receber a nova versão na mesma peça, com o histórico preservado? |
+| B3 · Agente de projetos | Depois que a pessoa envia o link e confirma a entrega, o agente pode mover a peça para Revisão ou deve só comentar? A decisão final continua humana. |
+
+O isolamento entre empresas é obrigatório. A equipe técnica ainda precisa verificar o convite Google e repetir a jornada em homologação. O agente de B3 aparece em simulação. A [versão das funções do banco](/producao-symbach#versao-das-funcoes-em-28-12-2026) foi conferida separadamente.
 
 ## Esteiras compartilhadas no servidor
 
@@ -128,6 +148,7 @@ O dono acessa `/evolucao`. As cinco abas trabalham com a empresa da sessão. A U
   - O resumo destaca quando o volume cresce e a produtividade cai. De 40 para 50 peças com esforço de 100 para 150 horas, o volume cresce 25% e a produtividade cai 16,67%. Projeções ficam fora do cálculo. Decisões do mês final abrangem a empresa e não comprovam implantação.
   - Em **Estrutura implantada**, o dono acompanha as intervenções que compartilhou em Processos. A lista inclui todos os meses e identifica a proposta e a data do diagnóstico. Sem documento aparece **Pendente**. Rascunhos e documentos em revisão mostram apenas o estado editorial. **Publicado** abre a versão vigente da Biblioteca com título, número e data de publicação. Recarregue para conferir uma troca de versão. A recusa de um rascunho e o arquivamento retiram o link e mostram **Arquivado**. A demo usa um documento fictício local.
   - **Simular publicação do guia** continua independente da lista. O estado **Simulação registrada** e a data da simulação são compartilhados pelos donos da empresa e permanecem após recarregar. O botão fica desabilitado. A simulação não cria um ativo, não altera a pesquisa e não consome uma autorização do plano. A lista mensal complementa os guias com outras versões vigentes publicadas no mês final. A reavaliação usa a última coleta encerrada de cada mês, quando Maturidade está habilitada. Exige o mesmo instrumento e os mesmos grupos respondentes. Mudança de equipe também suspende a reavaliação. Uma fonte indisponível não impede a consulta às demais.
+  - Na publicação pelo editor, dois cliques seguidos devem gerar uma única versão. O dono confere o guia na intervenção de origem e abre a mesma versão na Biblioteca. A nota da coleta de Maturidade permanece igual. Esse comportamento passou no [ensaio local de 28/12/2026](/producao-symbach#processos-e-revisao-editorial) com duas sessões fictícias. A homologação no ambiente de destino segue pendente.
 - **Linha de base** permite revisar um mês por vez, inclusive o mês de comparação. A última revisão do indicador substitui a medição automática na leitura. Escolha a confiabilidade antes de informar valor, amostra, fonte e eventual limite. Selecione **Indisponível** para ocultar os campos de evidência e retirar o valor da comparação sem apagar as revisões anteriores. O histórico mostra **Você** ou **Outro dono** conforme a conta que abre a tela. Se outra pessoa salvar primeiro, o painel conserva o rascunho no formulário e recusa a gravação desatualizada. Copie o rascunho antes de recarregar para conferir a revisão atual. Registrar ou Revisar abre o histórico do indicador e a medição original quando disponível. A projeção é registrada separadamente.
 - **Intervenções** requer evidência para registrar uma decisão. Cada problema tem seu próprio rascunho de evidência, orientações e histórico. Os critérios sugeridos ajudam a avaliar a ação. Um relato isolado permite apenas pedir esclarecimento. Falta de recursos exclui o SOP. A aprovação não gera ativo nem comprova causalidade.
 - **Resumos** incorpora o relatório gerencial do dono e separa fatos de produção dos relatos. Alterar a frequência salva uma preferência. O dono também pode [simular a entrega e a leitura por gestor](/relatorios#resumos-em-evolucao-empresarial) por dia ou mês. Revogar o acesso suspende a leitura simulada em Resultados e Resumos. A revogação também oculta o conteúdo do resumo mensal em Resultados. O relatório individual continua disponível.
@@ -176,6 +197,8 @@ Se outra aba alterar o mesmo projeto durante a edição, o formulário preserva 
 Na prévia de tarefas, registrar a resolução mantém a tarefa em acompanhamento. Aprovar exige conferir todos os critérios e conclui a tarefa. Cada decisão aparece uma vez em **Atividade** e a prévia reinicia ao recarregar.
 
 ## Projetos compartilhados
+
+Quando o servidor confirma a criação, o formulário fecha e a busca é limpa, mesmo que o detalhe demore a abrir. Se a confirmação falhar, o rascunho continua disponível. Repita o pedido sem mudar os campos para recuperar o mesmo projeto. Essa [verificação de Iniciativas](/arquitetura#armazenamento-de-iniciativas) foi feita localmente em 28/12/2026.
 
 Implementados e testados localmente em 25/12/2026. A implantação continua pendente. Em **Nova iniciativa**, o projeto começa visível só para quem o criou. Em **Participantes**, o criador inclui ou remove pessoas da empresa. O responsável escrito no cadastro não concede acesso. Ao remover alguém, a próxima consulta pelo link é recusada.
 

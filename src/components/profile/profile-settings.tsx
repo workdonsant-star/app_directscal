@@ -1,6 +1,7 @@
 "use client";
 
-import { profileWriteHeaders } from "@/lib/contracts/profile";
+import { personalProfileSavedSchema, profileWriteHeaders } from "@/lib/contracts/profile";
+import { useProfileConfirmation } from "@/components/profile/profile-confirmation";
 
 import { useAppRuntime } from "@/components/app-runtime";
 
@@ -68,6 +69,7 @@ function getInitials(name: string) {
 export function ProfileSettings({ profile, scope, companyScope, slackIdentity, passwordEnabled = false }: ProfileSettingsProps) {
   const router = useRouter();
   const runtime = useAppRuntime();
+  const confirmation = useProfileConfirmation();
   const [draft, setDraft] = useState<ProfileDraft>({});
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -191,7 +193,19 @@ export function ProfileSettings({ profile, scope, companyScope, slackIdentity, p
       setNotice({ message: result?.message ?? "Não foi possível salvar o perfil.", tone: "error" });
       return;
     }
-    setDraft({ name: trimmedName, avatarUrl: avatarPreviewUrl ?? null, saved: true });
+    if (scope) {
+      const saved = personalProfileSavedSchema.safeParse(result);
+      if (!saved.success) {
+        setIsSaving(false);
+        setNotice({ message: "Não foi possível confirmar a gravação do perfil.", tone: "error" });
+        return;
+      }
+      const { name, avatarUrl } = saved.data.profile;
+      confirmation?.confirm(scope, saved.data.profile);
+      setDraft({ name, avatarUrl, saved: true });
+    } else {
+      setDraft({ name: trimmedName, avatarUrl: avatarPreviewUrl ?? null, saved: true });
+    }
     clearProfileOverrides(profile.id);
 
     if (passwordEnabled && (currentPassword || newPassword || confirmPassword)) {

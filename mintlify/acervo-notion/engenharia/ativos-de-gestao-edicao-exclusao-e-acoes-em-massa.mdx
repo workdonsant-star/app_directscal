@@ -1,0 +1,26 @@
+---
+title: "Ativos de gestão — edição, exclusão e ações em massa"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/3f4026c1ddec813694b0ea4d34c740f7)
+- Última edição informada na origem: 2026-10-09
+
+# Comportamento
+
+A listagem administrativa de ativos, inclusive na aba Criação dos ativos da entrega, oferece edição individual e exclusão com confirmação. Editar um ativo publicado abre um rascunho com o próximo número de versão, copiando a publicação vigente; um rascunho existente é reutilizado. O conteúdo publicado permanece disponível até a publicação da nova versão pelo fluxo editorial existente.
+
+A seleção permite alterar até 200 ativos da mesma empresa. A edição em massa altera um campo por operação: autor, categoria, líder responsável ou ciclo de revisão. Autor corresponde ao especialista Directscal atribuído ao ativo, com Directscal como padrão sem atribuição. Os metadados são comuns às versões; alterar metadados não cria versão nem modifica conteúdo.
+
+A exclusão definitiva individual ou em massa exige confirmação que informa a remoção do ativo e de suas versões. As FKs existentes removem versões, escopos e índice de busca. Registros históricos de auditoria do agente permanecem. Não foi necessária migração de banco.
+
+# Contratos e limites
+
+PATCH e DELETE /api/admin/management-assets/bulk exigem sessão superadmin, organizationId UUID e 1–200 assetIds UUID únicos. A seleção completa é validada na empresa antes da escrita, que também filtra empresa e IDs. Arquivados não podem ser editados sem restauração. A API retorna apenas IDs efetivamente afetados e a interface informa operações parciais por concorrência.
+
+# Validação e entrega
+
+Testes unitários cobrem contratos, autorização, isolamento por empresa, arquivados, autoria, retorno real da mutação e cópia da versão publicada para o próximo rascunho. A verificação de interface usa fixtures sintéticas e intercepta mutações. Nenhum ativo real foi alterado ou excluído durante a validação. Entrega em código local; publicação em produção não faz parte desta mudança.
+

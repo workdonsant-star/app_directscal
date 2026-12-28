@@ -1,0 +1,81 @@
+---
+title: "Fluxo 10 - Overview executivo"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/7c0026c1ddec832b8ae001978378bae7)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Consolidar diagnósticos reportáveis em leitura executiva com KPIs, gráficos, tabela por dimensão e download de relatório quando disponível.
+
+## Sequência principal
+
+1. Usuário abre `/omdx`.
+2. Sistema valida sessão pelo layout autenticado.
+3. Sistema verifica gate de onboarding operacional.
+4. Sistema carrega diagnósticos.
+5. Sistema lê filtro selecionado no query param `diagnostico`.
+6. Se filtro for `todos`, consolida diagnósticos reportáveis.
+7. Se filtro for diagnóstico específico, usa apenas aquele diagnóstico.
+8. Sistema monta relatórios base.
+9. Sistema calcula índices executivos.
+10. UI renderiza KPIs.
+11. UI renderiza gráficos.
+12. UI renderiza tabela por dimensão.
+13. Sistema verifica se há relatório disponível.
+14. Se disponível, libera download.
+15. Se não houver dados, mantém estados sem dados.
+
+## Decisões e desvios
+
+- Onboarding operacional obrigatório?
+  - Sim e pendente: redireciona para `/omdx/membros-da-operacao`.
+  - Não: segue para overview.
+- Filtro selecionado?
+  - `todos`: consolidação de diagnósticos reportáveis.
+  - diagnóstico específico: leitura isolada.
+- Relatório disponível?
+  - Sim: mostra `ReportDownloadMenu`.
+  - Não: estado sem dados/download oculto.
+
+## Frontend
+
+- `/omdx`.
+- `OverviewDiagnosticFilter`.
+- `OverviewExecutiveCards`.
+- `OverviewCharts`.
+- `OverviewDimensionResultsTable`.
+- `ReportDownloadMenu`.
+
+## Backend
+
+- `getOperationalOnboardingGateForCurrentUser()`.
+- `getOmdxOverviewPageData(requestedDiagnostic)`.
+- `getOmdxOverviewAnalytics()`.
+- `buildOmdxOverviewAnalyticsFromReports()`.
+- `getLatestReportableDiagnostic()`.
+- `getDiagnosticReport()` para base de relatórios.
+
+## Dados e contratos
+
+- `Diagnostic`.
+- `DiagnosticReport`.
+- `Dimension`.
+- `DimensionQuestionResult`.
+- Métricas internas em `OverviewAnalytics`.
+
+## Estados e erros
+
+- Sem diagnóstico reportável.
+- Apenas Fundador ou base parcial.
+- Filtro inválido.
+- Onboarding pendente.
+
+## Status
+
+Implementado. A página é executiva e não deve virar área operacional de criação/configuração.
+

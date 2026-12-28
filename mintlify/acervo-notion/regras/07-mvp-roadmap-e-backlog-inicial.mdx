@@ -1,0 +1,351 @@
+---
+title: "07 — MVP, Roadmap e Backlog Inicial"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/38c026c1ddec81038f1df58925144408)
+- Última edição informada na origem: 2026-06-27
+
+# Objetivo
+
+Esta página transforma a documentação conceitual em um plano inicial de implementação. O módulo deve ser desenvolvido em fases, começando pela infraestrutura mínima confiável para capturar, registrar, normalizar e atribuir vendas.
+
+# Estratégia de desenvolvimento
+
+A recomendação é construir primeiro a espinha dorsal do módulo, antes de tentar suportar muitas plataformas e dashboards avançados.
+
+Ordem correta:
+
+1. Receber eventos com segurança.
+2. Armazenar payload bruto.
+3. Normalizar pedidos.
+4. Evitar duplicidade.
+5. Capturar origem antes da venda.
+6. Cruzar venda com origem.
+7. Exibir dados operacionais.
+8. Só depois calcular indicadores avançados.
+
+# Fase 0 — Preparação técnica
+
+Objetivo:
+
+Criar fundação do módulo dentro do sistema atual.
+
+Entregáveis:
+
+- Definição das entidades principais.
+- Migrações iniciais do banco.
+- Estrutura modular do backend.
+- Sistema de permissões inicial.
+- Padrão de logs.
+- Padrão de adapters de integração.
+- Ambiente de testes.
+
+Critério de pronto:
+
+O sistema possui estrutura para cadastrar empresa, loja e integração, mesmo sem processar vendas reais.
+
+# Fase 1 — Webhook e registro de vendas
+
+Objetivo:
+
+Receber eventos de uma plataforma externa e registrar pedidos normalizados.
+
+Entregáveis:
+
+- Cadastro de loja.
+- Cadastro de integração.
+- Geração de endpoint de webhook.
+- Token por integração.
+- Recebimento de payload.
+- Armazenamento de webhook\_events.
+- Fila de processamento.
+- Adapter inicial.
+- Criação de order.
+- Deduplicação por platform\_id + external\_order\_id.
+- Histórico de eventos por pedido.
+- Tela de logs de webhook.
+
+Critério de pronto:
+
+Uma venda real recebida por webhook aparece no sistema como pedido normalizado, sem duplicar quando o mesmo evento é reenviado.
+
+# Fase 2 — Tracking de origem
+
+Objetivo:
+
+Capturar sinais de origem antes da venda.
+
+Entregáveis:
+
+- Script de tracking.
+- Captura de UTMs.
+- Captura de click IDs.
+- Criação de anonymous\_id.
+- Registro de visitor.
+- Registro de session.
+- Registro de click.
+- Registro de lead.
+- Persistência em cookie/local storage.
+- Endpoint de eventos do tracking client.
+- Configuração de duração do cookie.
+
+Critério de pronto:
+
+O sistema consegue registrar que um visitante entrou por uma campanha específica antes de comprar.
+
+# Fase 3 — Atribuição MVP
+
+Objetivo:
+
+Cruzar pedidos com origem por regra simples e auditável.
+
+Entregáveis:
+
+- Attribution Engine inicial.
+- Regra de último clique conhecido.
+- Janela de atribuição configurável.
+- Atribuição por UTMs no pedido.
+- Atribuição por click ID.
+- Fallback por lead, e-mail ou telefone.
+- Classificação de confiança: alta, média, baixa, desconhecida.
+- Registro de evidência da atribuição.
+- Tela de vendas atribuídas.
+- Tela de vendas sem atribuição.
+
+Critério de pronto:
+
+Cada venda aprovada aparece como atribuída ou não atribuída, com explicação técnica do motivo.
+
+# Fase 4 — Dashboard operacional
+
+Objetivo:
+
+Transformar os registros em visualização útil para gestão.
+
+Entregáveis:
+
+- Dashboard geral de vendas.
+- Receita por canal.
+- Receita por campanha.
+- Vendas por produto.
+- Vendas por status.
+- Vendas sem atribuição.
+- Filtros por período.
+- Filtros por empresa, loja e plataforma.
+- Exportação CSV.
+
+Critério de pronto:
+
+Gestor e consultor conseguem analisar origem de receita por período, campanha e produto.
+
+# Fase 5 — Integrações adicionais
+
+Objetivo:
+
+Ampliar cobertura de plataformas.
+
+Entregáveis:
+
+- Adapter CartPanda.
+- Adapter Shopify ou plataforma prioritária.
+- Adapter Kiwify ou Hotmart, conforme base de clientes.
+- Adapter para Shipping Care.
+- Adapter para Eagle Labs.
+- Webhook customizado DirectScal.
+- Documentação por plataforma.
+
+Critério de pronto:
+
+O módulo suporta mais de uma plataforma sem alterar a lógica central de pedidos e atribuição.
+
+# Fase 6 — Custos e mídia paga
+
+Objetivo:
+
+Trazer custos de mídia para calcular CPA e ROAS real.
+
+Entregáveis:
+
+- Integração Meta Ads.
+- Integração Google Ads.
+- Importação diária de custos.
+- Mapeamento por campaign\_id, adset\_id e ad\_id.
+- Cálculo de CPA.
+- Cálculo de ROAS.
+- Comparativo entre vendas registradas e conversões reportadas pela mídia.
+
+Critério de pronto:
+
+O sistema consegue comparar receita atribuída com custo de campanha.
+
+# Fase 7 — Conciliação financeira
+
+Objetivo:
+
+Comparar venda aprovada, taxas, reembolsos, chargebacks e valores efetivamente recebidos.
+
+Entregáveis:
+
+- Importação de repasses ou transações financeiras.
+- Associação com pedidos.
+- Status de conciliação.
+- Identificação de divergências.
+- Relatório de valores esperados versus recebidos.
+- Relatório de taxas.
+
+Critério de pronto:
+
+O financeiro consegue identificar pedidos aprovados que não foram recebidos corretamente ou que possuem divergência.
+
+# Fase 8 — Inteligência operacional
+
+Objetivo:
+
+Usar os dados para gerar alertas, diagnósticos e recomendações.
+
+Entregáveis:
+
+- Alertas de queda de atribuição.
+- Alertas de aumento de vendas sem origem.
+- Alertas de aumento de reembolso.
+- Alertas de campanha com CPA acima do limite.
+- Diagnóstico de perda de rastreabilidade.
+- Recomendações para corrigir UTMs.
+- Recomendações de melhoria por canal.
+
+Critério de pronto:
+
+O módulo não apenas mostra dados; ele aponta problemas operacionais e prioridades de correção.
+
+# Backlog inicial por épicos
+
+## Épico 1 — Empresas, lojas e integrações
+
+Histórias:
+
+- Como Admin DirectScal, quero cadastrar uma empresa cliente.
+- Como Admin DirectScal, quero cadastrar uma loja vinculada a uma empresa.
+- Como Admin DirectScal, quero criar uma integração de venda para uma loja.
+- Como Admin DirectScal, quero gerar uma URL de webhook única para cada integração.
+- Como Admin DirectScal, quero ativar, pausar ou desativar uma integração.
+
+## Épico 2 — Recebimento de webhooks
+
+Histórias:
+
+- Como sistema, quero receber eventos externos por endpoint público.
+- Como sistema, quero validar token ou assinatura.
+- Como sistema, quero armazenar o payload bruto antes de processar.
+- Como sistema, quero responder rapidamente à plataforma externa.
+- Como suporte, quero ver eventos recebidos por integração.
+
+## Épico 3 — Normalização de pedidos
+
+Histórias:
+
+- Como sistema, quero converter payload externo em pedido interno.
+- Como sistema, quero mapear status externos para status internos.
+- Como sistema, quero criar comprador quando houver dados suficientes.
+- Como sistema, quero criar itens do pedido.
+- Como sistema, quero atualizar pedido existente sem duplicar.
+
+## Épico 4 — Tracking de origem
+
+Histórias:
+
+- Como gestor, quero instalar um script de tracking no site.
+- Como sistema, quero capturar UTMs da URL.
+- Como sistema, quero capturar click IDs.
+- Como sistema, quero criar anonymous\_id para visitante.
+- Como sistema, quero registrar sessão e clique.
+- Como sistema, quero associar lead a sessão quando houver e-mail ou telefone.
+
+## Épico 5 — Atribuição
+
+Histórias:
+
+- Como sistema, quero atribuir venda por UTMs preservadas no pedido.
+- Como sistema, quero atribuir venda por último clique conhecido.
+- Como sistema, quero usar fallback por lead dentro da janela de atribuição.
+- Como usuário autorizado, quero corrigir atribuição manualmente.
+- Como gestor, quero ver por que uma venda foi atribuída a uma campanha.
+
+## Épico 6 — Dashboards
+
+Histórias:
+
+- Como gestor, quero ver vendas por canal.
+- Como gestor, quero ver vendas por campanha.
+- Como analista, quero ver vendas por anúncio.
+- Como consultor, quero ver vendas sem atribuição.
+- Como financeiro, quero ver vendas por status.
+- Como usuário, quero exportar dados filtrados.
+
+## Épico 7 — Logs e suporte
+
+Histórias:
+
+- Como suporte, quero ver eventos com erro.
+- Como suporte, quero reprocessar um evento.
+- Como suporte, quero saber quando uma integração parou de receber eventos.
+- Como Admin, quero auditar alterações manuais.
+
+# Priorização do MVP
+
+Prioridade 1:
+
+- Webhook
+- Payload bruto
+- Pedido normalizado
+- Deduplicação
+- Tracking de UTMs
+- Atribuição simples
+- Dashboard básico
+
+Prioridade 2:
+
+- Logs avançados
+- Reprocessamento
+- Webhook customizado
+- Tela de vendas sem atribuição
+- Ajuste manual com auditoria
+
+Prioridade 3:
+
+- APIs de mídia paga
+- Custos
+- CPA e ROAS
+- Conciliação financeira
+- Alertas inteligentes
+
+# Fora de escopo inicial
+
+Não desenvolver no MVP:
+
+- Otimização automática de campanhas.
+- Atribuição multi-touch avançada.
+- Modelos estatísticos de lift.
+- Integração com todas as plataformas ao mesmo tempo.
+- BI completamente customizável.
+- Conciliação bancária completa.
+
+# Critérios gerais de aceite do MVP
+
+O MVP será aceito quando:
+
+- Pelo menos uma plataforma real enviar webhook com sucesso.
+- O sistema registrar vendas aprovadas sem duplicidade.
+- O sistema capturar UTMs antes da venda.
+- O sistema atribuir vendas por regra documentada.
+- O sistema listar vendas sem atribuição.
+- O sistema exibir dashboard básico.
+- O sistema permitir análise por período, canal, campanha e produto.
+- O sistema registrar logs técnicos por integração.
+
+# Decisão final de produto
+
+O MVP deve provar a rastreabilidade. Não precisa começar como ferramenta completa de BI ou de mídia. O primeiro valor é mostrar o elo entre campanha, venda e status comercial real.
+

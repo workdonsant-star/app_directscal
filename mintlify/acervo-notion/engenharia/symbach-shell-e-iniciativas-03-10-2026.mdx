@@ -1,0 +1,212 @@
+---
+title: "Symbach — Shell e iniciativas (03/10/2026)"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/c49026c1ddec82a1af4001d42331f429)
+- Última edição informada na origem: 2026-11-04
+
+## Escopo
+
+Entrega local no checkout Symbach Os, ambiente experimental separado do OMDx. Referência: [Figma, frame 242:267](https://www.figma.com/design/oApRszoNt9EgWVZbF8C7wN/DirectScal-App?node-id=242-267).
+
+## Shell e navegação
+
+Sidebar de 256 px e topbar de 56 px compartilham surface-shell. Conteúdo com raio de 20 px. Sidebar expandida a partir de 1280 px, recolhível por rail/atalho; ícones abaixo e drawer no mobile. Avatar circular, sessão, perfil, tema e logout preservados.
+
+Analytics, Pesquisas e Agente preservam /omdx, /omdx/diagnosticos e /assistente. Action Points permanece em /gantt. Dimensões e documentos seguem acessíveis em Análises e relatórios; SOPs, Playbooks, Governança e RACI em Bibliotecas. Restrições de papéis preservadas.
+
+## Iniciativas
+
+/iniciativas e /iniciativas/\[id\]: lista, busca, criação e edição de nome, tipo, objetivo, responsável, prazo e status. Os quatro nomes iniciais vêm do frame e têm campos vazios, sem representar projetos cadastrados no servidor. Ícones distintos: site, oferta, aplicativo e teste.
+
+Persistência exclusivamente no navegador, escopada por usuário e organização. Sem colaboração, API, banco, ligação com tarefas ou expansão das capacidades do agente nesta etapa.
+
+## Ativos por área
+
+Gestão de pessoas, Governança, Cultura e Comunicação agregam ativos publicados existentes por categoria normalizada. Governança inclui os tipos governança e RACI. Bibliotecas por tipo e leitura individual preservadas. Sem migração ou escrita editorial.
+
+## Verificação
+
+Build de produção, type-check e lint passaram. Validação no Chromium local: criação e edição, recarga, atualização da sidebar, isolamento entre usuários, restrições de admin/superadmin, navegação legada, áreas de ativos, busca sem resultados, dados locais inválidos e falha de gravação. Shell verificado em claro e escuro a 1920 px; sidebar expandida a 1440 px, compacta a 1024 px e drawer a 375 px. Sem erros de JavaScript nem overflow horizontal. Testes usaram sessão demo e não validam dados reais de produção. Não houve publicação ou alteração do OMDx em produção.
+
+Documentação do checkout: `docs/shell-e-iniciativas.md` e `CLAUDE.md` das pastas afetadas.
+
+## Acesso local para revisão da interface
+
+Conta fictícia teste@symbach.local, com papel cliente, disponível no fallback de desenvolvimento. AUTH\_ENABLE\_DEV\_PASSWORD\_LOGIN está habilitado apenas na configuração local. Sessões demo reconhecidas abrem o Maturidade sem membership no banco novo; o ambiente de produção continua recusando esse fallback. Nenhum usuário ou vínculo foi criado no Supabase e a conta não recebe JWT RLS nem autorização de escrita no banco.
+
+Verificação: login pelo formulário, senha incorreta recusada sem cookie, recarga, Analytics, Pesquisas, Agente, Iniciativas, Gestão de pessoas e Configurações; claro e escuro no desktop. Painel e endpoint de campanhas do superadmin recusados. Type-check, lint e 12 testes de autorização passaram. Integrações e operações persistidas não foram validadas por este acesso.
+
+Documentação local: docs/[symbach-supabase.md](http://symbach-supabase.md) e src/lib/auth/[CLAUDE.md](http://CLAUDE.md). Credenciais de demonstração entregues diretamente ao usuário, sem registrar senha nesta página.
+
+## Portabilidade para app\_directscal — branch symbach
+
+Em 03/10/2026, a interface do checkout Symbach Os foi portada para a branch symbach do repositório app\_directscal. A fonte desta entrega foi o código local fornecido pelo usuário; não houve nova leitura do Figma.
+
+Preservação no GitHub: branch codex/preservacao-2026-10-03 e tag antes-symbach-2026-10-03, ambas no commit 2328704. A branch symbach parte desse mesmo estado salvo.
+
+Portados: shell com sidebar/topbar contínuas, raio de conteúdo de 20px, breakpoint de 1280px, avatar circular, nomes Analytics/Pesquisas/Agente, agrupamentos expansíveis, iniciativas com armazenamento local por usuário/empresa e ativos publicados por área. Autenticação, APIs existentes, ambiente e migrations mantêm o comportamento anterior; o acesso demo específico do checkout Symbach Os não foi portado.
+
+Validação neste checkout: TypeScript, lint e build de produção passaram. Chromium com sessão fictícia local verificou os dois temas em 1440px, menus expansíveis, criação/edição e recarga, busca sem resultado, isolamento entre usuários, sidebar compacta em 1024px, drawer e navegação móvel em 375px, quatro áreas de ativos e ausência de erros de JavaScript. O servidor local precisou ser reiniciado para deixar de servir o CSS anterior.
+
+Esta validação não cobre conteúdo real de produção. A mudança de interface permanece local na branch symbach, sem deploy e sem alterações no banco. Documentação: docs/[shell-e-iniciativas.md](http://shell-e-iniciativas.md) e [CLAUDE.md](http://CLAUDE.md) das pastas afetadas.
+
+## Segundo ajuste — ativos organizados por categoria
+
+Na branch symbach de app\_directscal, Ativos de gestão passa a ser a única seção de navegação dos ativos. O agrupamento Bibliotecas por tipo foi retirado. Cada pasta reúne SOPs, Playbooks, documentos de Governança e matrizes RACI conforme a categoria cadastrada; o tipo aparece no card e não determina a pasta.
+
+Gestão de pessoas, Governança, Cultura e Comunicação permanecem como categorias principais. Categorias adicionais dos dados publicados aparecem automaticamente, e Sem categoria conserva ativos sem classificação. A raiz mostra pastas e contagens. O breadcrumb do documento retorna à categoria. A Matriz RACI pode ser aberta no leitor RichText existente, incluindo tabelas.
+
+A leitura mantém organizações da sessão, versões publicadas vigentes e ativos não arquivados. Sem migração, reclassificação ou escrita no banco. Rotas antigas por tipo permanecem para compatibilidade; produção não foi publicada.
+
+Validação: TypeScript, lint, build e quatro testes unitários passaram. Chromium local verificou as pastas, ausência de Bibliotecas na navegação, categorias, temas claro/escuro, navegação móvel, categoria inexistente com 404 e restrição de superadmin. Testes de navegador usaram sessão fictícia e dados vazios; documentos e classificação reais de produção não foram verificados. Documentação atualizada em docs/[shell-e-iniciativas.md](http://shell-e-iniciativas.md) e nas pastas afetadas.
+
+## Interface de projetos — opção 2 (04/10/2026)
+
+O usuário escolheu a segunda de três alternativas de interface, com prioridade para o gestor que acompanha projetos e destrava a equipe. O detalhe da rota existente /iniciativas/\[id\] abre em Precisam de atenção: decisões pendentes e bloqueios precedem a tabela Em acompanhamento. Shell, sidebar e nomenclatura Iniciativas foram preservados.
+
+Todas as tarefas oferece busca por tarefa, executor e status. Atividade registra autor, origem e horário. Ativos relacionados apresenta estado vazio e acesso à biblioteca. O painel da tarefa permite status, prazo, critérios e comentários. Aprovar a entrega exige conferir os critérios e conclui a tarefa; resolver bloqueio exige uma descrição e mantém a tarefa em andamento. Ajustes preservam o prazo original e o histórico e retiram a confirmação anterior.
+
+Escopo entregue: demonstração frontend, com cinco tarefas fictícias somente em Novo website; outros projetos começam sem tarefas. Criação, decisões, comentários e ajustes existem em estado de tela e reiniciam na recarga ou na troca de projeto. Metadados mantêm o armazenamento local por usuário e empresa. Consultar agente abre uma prévia contextual derivada das tarefas visíveis, sem modelo de IA. Não há conexão com ferramenta externa, envio ao Slack, sincronização ou execução periódica. Action Points permanece sem alteração.
+
+## Requisito confirmado — acompanhamento proativo
+
+O agente deverá verificar prazos durante o dia e iniciar a conversa no Slack com o executor quando a entrega se aproxima. Coletará o andamento, solicitará confirmação do horário ou uma nova previsão e registrará comentário e prazo na ferramenta do cliente dentro da autonomia configurada. Projetos e Action Points deverão refletir o mesmo registro, conforme responsabilidade e permissão. Preservar o compromisso original, não presumir concordância por silêncio e não confundir previsão confirmada com tarefa concluída. Apenas exceções e decisões dirigidas ao gestor devem gerar intervenção.
+
+A integração e o acompanhamento proativo continuam planejados. Antes de implementá-los, definir ferramenta piloto, identidade, permissões, cadência de contato, autonomia, fuso e retenção. Os registros canônicos dos projetos devem permanecer na conta do cliente; processamento e retenção de dados derivados precisam de contrato explícito.
+
+## Verificação desta interface
+
+TypeScript e lint passaram. Navegador local verificou aprovação por critérios, bloqueio resolvido sem conclusão, busca por executor e sem resultados, criação de tarefa, comentários, ajuste de prazo com histórico, navegação entre abas, consultas contextuais, abertura de edição e projeto sem exemplos. Comparação conjunta com a opção 2 no tema claro, tema escuro em desktop e ausência de overflow da página em 375px. Corrigidos indicador da aba, densidade, composição Base UI do acesso à biblioteca e contraste do azul no tema escuro. Nenhum erro ou aviso novo apareceu na repetição final da navegação para ativos.
+
+Testes usaram uma sessão fictícia local. Não houve deploy, alteração em banco, validação de dados de produção ou integração externa. Documentação: docs/[experiencia-agentica-projetos-e-action-points.md](http://experiencia-agentica-projetos-e-action-points.md), [design-qa.md](http://design-qa.md) e [CLAUDE.md](http://CLAUDE.md) das pastas de iniciativas.
+
+## Padrão de tabelas e seletores — Figma 252:2 (04/10/2026)
+
+O usuário atualizou os componentes no Figma DirectScal App e determinou sua adoção em todas as próximas tabelas e botões seletores. Referência: [https://www.figma.com/design/oApRszoNt9EgWVZbF8C7wN/DirectScal-App?node-id=252-2](https://www.figma.com/design/oApRszoNt9EgWVZbF8C7wN/DirectScal-App?node-id=252-2). Tabela: 252:438. Seletores: 252:79.
+
+Implementadas variantes compartilhadas Table variant="operational" e TabsList variant="selector", já aplicadas às tabelas e abas do detalhe do projeto. Tabela com cabeçalho de 44px, raio de 5px nos quatro cantos externos, células com padding horizontal de 16px e linhas de 55px com divisória inferior de 0,5px; sem contorno externo, Card ou fundo no hover. Seletores de 32px, gap de 32px, ativo com fundo neutro e raio de 6px, sem sublinhado. Dropdowns continuam usando Select.
+
+A orientação anterior de wrapper de tabela com borda foi substituída em [AGENTS.md](http://AGENTS.md) e nas instruções locais. Variantes anteriores permanecem para compatibilidade; esta entrega não migra todas as telas existentes. Dados, nomes de colunas, status e fluxos do projeto preservam sua finalidade e seus limites de demonstração. Nenhuma integração, API, dependência ou paleta global foi adicionada.
+
+Validação: dimensões e cores comparadas com os componentes atuais do Figma no navegador local, temas claro e escuro a 1920px, troca de abas por teclado e mouse, abertura de tarefa e ausência de preenchimento no hover. TypeScript e lint passaram. Documentação: docs/[padroes-de-tabelas-e-seletores.md](http://padroes-de-tabelas-e-seletores.md), docs/[experiencia-agentica-projetos-e-action-points.md](http://experiencia-agentica-projetos-e-action-points.md), [design-qa.md](http://design-qa.md) e [CLAUDE.md](http://CLAUDE.md) das pastas afetadas.
+
+## Correção — duas tabelas na aba Precisam de atenção (04/10/2026)
+
+A nova leitura do frame 252:2 e dos grupos 252:246 e 252:517 confirmou duas tabelas. Situações que precisam de você (252:438) reúne decisões e bloqueios; Em produção (252:523) reúne as demais tarefas não concluídas. A primeira seção também foi convertida em tabela, removendo os artigos da versão anterior. Ambas usam o mesmo componente operacional, com 20px entre descrição e tabela e 40px entre seções.
+
+O clique na tarefa pendente abre os critérios de aprovação ou o formulário de resolução do bloqueio no painel existente. Cada tabela tem nome acessível e a primeira conserva seu cabeçalho e mensagem específica quando fica vazia. Campos e indicadores representam tarefas do projeto; os exemplos de perguntas e pontuações do Figma permanecem apenas como referência do componente.
+
+Validação local: duas tabelas, cabeçalhos de 44px e linhas de 55px; comparação conjunta com o Figma, temas claro e escuro no desktop. Aprovar após conferir critérios retirou a tarefa das pendências. Resolver o bloqueio moveu a tarefa para Em produção, mantendo execução. Estado vazio verificado e exemplos restaurados na recarga. TypeScript e lint passaram. Sem integração, dependência adicional ou deploy. Documentação local atualizada em docs/[padroes-de-tabelas-e-seletores.md](http://padroes-de-tabelas-e-seletores.md), docs/[experiencia-agentica-projetos-e-action-points.md](http://experiencia-agentica-projetos-e-action-points.md), src/components/initiatives/[CLAUDE.md](http://CLAUDE.md) e [design-qa.md](http://design-qa.md).
+
+## Executor com foto — referência de 04/10/2026
+
+A coluna Executor agora apresenta foto circular de 32px ao lado do nome, com intervalo de 8px, nas duas tabelas da aba Precisam de atenção e em Todas as tarefas. Reutiliza o primitive Avatar do sistema. O campo opcional assigneeAvatarUrl pertence à prévia das tarefas; foto ausente ou indisponível mostra iniciais, mantendo o nome textual acessível.
+
+Fotos ilustrativas das pessoas fictícias são servidas localmente, sem consulta externa de imagem durante o uso da interface. O mesmo executor mantém a mesma foto entre tarefas. Tarefas novas sem foto usam iniciais; não houve integração com perfis reais nem resolução de identidade por nome.
+
+Validação: claro e escuro no desktop, cinco imagens carregadas em 32px, linhas preservadas em 55px e fallback BL para um executor sem foto. Exemplos restaurados após o teste. TypeScript e lint passaram. Documentação nas pastas de iniciativas e dos ativos visuais e em [design-qa.md](http://design-qa.md). Sem nova dependência ou deploy.
+
+## Progresso da tarefa e tomada de decisão (04/10/2026)
+
+O usuário definiu a camada agente como gerenciamento e apoio à tomada de decisão. O painel da tarefa agora abre em Progresso, com linha do tempo de acompanhamento, respostas, impedimentos e decisões. Cada evento mostra autor, ação, contexto, categoria, origem e horário, seguindo a referência de logs fornecida. Uma pendência mostra contexto em vermelho e acesso à aba Tomada de decisão, também sinalizada por ícone e texto. Detalhes concentra edição de status, prazo e resultado esperado.
+
+Na decisão, o líder escolhe orientar o executor, adiar o prazo, suspender a tarefa ou solicitar uma call, e escreve sua instrução. Preparar decisão mostra uma proposta com o efeito sobre a tarefa, o comentário no card e a mensagem ao executor. A preparação não altera dados; o líder pode editar ou confirmar. A confirmação registra três eventos na tarefa e na Atividade: decisão do líder, comentário preparado e mensagem preparada. As comunicações exibem Prévia / Não enviado.
+
+Adiar exige prazo posterior ao atual, preserva o prazo original e retira a confirmação anterior. Bloqueio ou aprovação continua pendente. Suspender é distinto de concluir: mantém prazo e impedimento, retira a tarefa das tabelas de atenção/produção e conserva sua linha em Todas as tarefas. Retomar em Detalhes reapresenta a pendência anterior. Solicitar call não cria reunião, não altera prazo e não resolve bloqueio. Orientar mantém a pendência até existir resolução. Aprovação por critérios e resolução explícita continuam disponíveis na aba de decisão. Alterações não salvas em Detalhes precisam ser salvas antes de preparar uma decisão.
+
+## Execução externa prevista e limites atuais
+
+Quando as integrações existirem, o agente deverá apresentar evidências e contexto, colher a decisão do líder, revisar o efeito, aplicar a ação autorizada na ferramenta do cliente, comentar no card e comunicar ao executor pelo Slack. Projetos e Action Points deverão refletir a mesma tarefa canônica. Cada operação terá resultado próprio, com pendências e falhas visíveis; decisão registrada não significa comentário gravado ou mensagem entregue. Revalidar tarefa e permissões e retomar somente etapas pendentes, sem duplicação. Prazo ou ação ambíguos devem ser esclarecidos; o executor precisa poder confirmar o novo compromisso.
+
+Esta entrega é frontend e determinística: a proposta usa a ação escolhida e a instrução, sem interpretação por modelo, execução periódica, leitura de Slack, calendário ou escrita externa. Tarefas e logs reiniciam na recarga. Action Points não foi alterado; o acompanhamento proativo continua como requisito confirmado para integração futura.
+
+Documento funcional local atualizado na seção 17 de `docs/experiencia-agentica-projetos-e-action-points.md`; instruções locais nas pastas de iniciativas e testes. Validação: sete testes unitários das decisões, TypeScript e lint passaram. Navegador local verificou proposta sem mutação, call sem resolução automática, suspensão e retomada com impedimento preservado, adiamento com prazo original, proteção de alterações não salvas, aprovação por critérios e resolução explícita. Claro e escuro em 1280px, navegação das abas por teclado e painel com largura integral em 375px, sem overflow horizontal da página. Sem build de produção, teste de integração externa ou deploy.
+
+## Shell visual na versão anterior — porta 3001 (04/10/2026)
+
+A pedido do usuário, o acabamento visual do shell Symbach foi aplicado sobre a versão anterior preservada no commit 2328704, no checkout separado da branch codex/retomada-versao-anterior. A versão evoluída da branch symbach permanece preservada no commit a884871 e disponível na porta 3000.
+
+Sidebar e topbar compartilham o fundo surface-shell nos dois temas. Topbar e header do usuário mantêm 56px; avatar circular, labels discretos e conteúdo com raio de 20px. A sidebar inicia expandida a partir de 1280px, recolhida entre 768px e 1279px e como drawer abaixo de 768px. Ctrl/Cmd+B e rail continuam disponíveis; a navegação fecha o drawer mobile. A topbar preserva ações e breadcrumbs, mostrando os nomes anteriores nas quatro raízes principais.
+
+Escopo desta portabilidade: apresentação do shell, mantendo Overview, Coletas, Action Points, WorkFlow, dimensões, bibliotecas por tipo, documentos e restrições de papéis da versão anterior. Iniciativas, agrupamentos por categoria e a nova experiência de tarefas e decisões não foram importados. Não houve mudança em autenticação, API, banco, dependências ou publicação. As duas prévias usam a mesma configuração local de serviços; a separação de código não isola os dados.
+
+Validação: TypeScript, lint e build de produção passaram. Navegador local com sessão fictícia verificou conteúdo e fundo nos dois temas a 1440px, raio computado de 20px, topbar de 56px, sidebar compacta e expansão em 1024px, atalho por teclado, navegação entre bibliotecas e drawer com fechamento em 375px. Sem overflow horizontal ou novos erros de console. O cache de desenvolvimento da porta 3001 foi renovado para carregar o CSS atualizado. Dados reais e operações externas não foram validados. Instruções locais e [DESIGN.md](http://DESIGN.md) atualizados no checkout da versão anterior.
+
+## Ativos por categoria na versão anterior — porta 3001 (04/10/2026)
+
+Após a portabilidade visual do shell, o usuário solicitou também a organização dos ativos por categoria. Na branch codex/retomada-versao-anterior, a sidebar agora mostra Gestão de pessoas, Governança, Cultura e Comunicação. A raiz /ativos-de-gestao apresenta pastas e contagens. Categorias adicionais dos ativos publicados aparecem automaticamente; Sem categoria conserva os ativos sem classificação.
+
+Cada pasta reúne SOPs, Playbooks, documentos de Governança e matrizes RACI pela categoria cadastrada, normalizando acentos, caixa e espaços. O tipo aparece no card e não determina a pasta. O leitor retorna à categoria no breadcrumb, incluindo a nova leitura individual de RACI. Os endereços antigos por tipo continuam acessíveis. A consulta mantém organizações da sessão, versões publicadas vigentes e ativos não arquivados; o cache React é por requisição e identificado pelo usuário.
+
+Esta mudança complementa o escopo anterior: categorias agora foram importadas para a porta 3001. Overview, Coletas, Action Points, WorkFlow e as demais funcionalidades da versão anterior permanecem. Não houve migração, reclassificação, escrita no banco, integração nova ou deploy. A branch symbach permanece preservada.
+
+Validação: TypeScript, lint, build de produção e seis testes unitários passaram. Navegador local verificou o índice e as quatro categorias, temas claro e escuro em desktop, menu móvel com fechamento após navegação, recarga, ausência de overflow e compatibilidade do endereço antigo de SOPs. Categoria inexistente retornou 404; nesse teste o Next gerou um aviso de renderização de script, sem novos avisos na navegação normal posterior. A sessão fictícia não tem ativos publicados: o navegador verificou estados vazios, enquanto os testes unitários verificaram agrupamento de múltiplos tipos, categorias adicionais e ausentes, normalização e endereço de RACI. Documentos reais de produção não foram validados. Instruções locais, [AGENTS.md](http://AGENTS.md) e [DESIGN.md](http://DESIGN.md) atualizados no checkout da versão anterior.
+
+## Analytics e retirada de WorkFlow — porta 3001 (04/10/2026)
+
+Por solicitação do usuário, Overview passa a se chamar Analytics na sidebar, na topbar, no heading e no título de navegador da página /omdx. O manual /docs também usa Analytics no sumário, links e explicações. A rota, filtros e dados permanecem os mesmos.
+
+WorkFlow foi retirado da navegação principal do cliente. A rota /assistente e as integrações existentes não foram desativadas; o escopo é retirar o item do menu da versão anterior. A versão preservada symbach não foi alterada.
+
+TypeScript e lint passaram. A sidebar foi verificada no navegador em temas claro e escuro no desktop, sem WorkFlow. As referências do manual foram verificadas após recarga. A sessão de demonstração atual não possui module\_omdx habilitado e o gate existente redirecionou /omdx para /docs, limitando a verificação visual do dashboard; título e heading foram conferidos no código. Permissões não foram alteradas para contornar esse gate. Instruções das pastas afetadas atualizadas; sem deploy ou alteração de banco.
+
+## Analytics — Figma 252:545 na branch symbach (04/10/2026)
+
+O frame completo foi relido no Figma DirectScal App. No checkout app\_directscal, branch symbach e porta 3000, o switcher usa header de 72px, botão de 48px, avatar de 32px, nome em 14px e empresa em 10px. A topbar mantém 56px e alinha seu recuo ao conteúdo: 40px nas laterais desktop; o corpo mantém 32px na vertical.
+
+Aderência dos ativos de gestão vem antes dos resultados, com três KPIs em linha e dois charts de 490px; o chart semanal tem 360px. Resultado de coletas reúne os KPIs Maturidade geral, Risco e Base de respostas, seguidos por Alavancas prioritárias, Dimensões por camadas e Dimensões gerenciais. Cards analíticos de 490px, SVGs de 389px e intervalos de 16px. O filtro de diagnóstico aparece na topbar e no cabeçalho dos resultados, sincronizado pela URL e com IDs próprios. Aderência continua independente do diagnóstico. A apresentação distilled do admin preserva seus visuais anteriores. A navegação existente permanece.
+
+TypeScript, lint completo e diff-check passaram. Chromium verificou componentes com dados fictícios em claro e escuro a 1920px, com responsividade a 1440px, 1024px e 375px, sem cortes nos cards, overflow horizontal ou erros de JavaScript. Sincronização dos filtros testada nos dois sentidos e menu do usuário verificado. A página temporária foi removida. A sessão demo redireciona /omdx para /docs pelo gate existente de module\_omdx, portanto dados reais e o dashboard autorizado de produção não foram validados. Sem mudança em permissões, banco, dependências ou deploy. A porta 3001 pertence ao checkout da versão anterior e não foi alterada nesta entrega.
+
+Documentação local atualizada em docs/[shell-e-iniciativas.md](http://shell-e-iniciativas.md) e nos [CLAUDE.md](http://CLAUDE.md) de componentes, Maturidade e rota /omdx. Referência: [Figma Analytics 252:545](https://www.figma.com/design/oApRszoNt9EgWVZbF8C7wN/DirectScal-App?node-id=252-545).
+
+## Analytics — Figma 252:545 na versão anterior (04/10/2026)
+
+Após a correção de destino solicitada pelo usuário, os ajustes foram aplicados também no checkout da branch `codex/retomada-versao-anterior`, que serve a porta 3001. Switcher com header de 72px e controle de 48px; topbar alinhada às margens laterais de 40px; aderência dos ativos antes do resultado das coletas; cards analíticos de 490px, chart semanal de 360px e charts de coleta de 389px. Os filtros da topbar e do cabeçalho usam a mesma URL e IDs distintos.
+
+A navegação plana desta versão e suas alterações locais foram preservadas. Arquivos previamente alterados fora do escopo foram comparados por hash e permaneceram iguais. TypeScript, lint e diff-check passaram. Chromium verificou os componentes com dados fictícios em claro e escuro a 1920px, e responsividade a 1440px, 1024px e 375px, sem cards cortados, overflow horizontal ou erros JavaScript. Sincronização dos filtros e menu do usuário verificados. A página temporária foi removida. A sessão demo continua limitada pelo acesso ao módulo; dashboard com dados reais não validado. Documentação atualizada em docs/[analytics-figma.md](http://analytics-figma.md) e nos [CLAUDE.md](http://CLAUDE.md) afetados. Sem deploy, push ou alteração de dados.
+
+## Tabelas padronizadas pelas Dimensões
+
+Em 2026-10-06, o usuário determinou que todas as tabelas adotem o visual das Dimensões. Na branch symbach, Table aplica operational por padrão: cabeçalho neutro de 44px com raio de 5px e peso medium, padding horizontal de 16px, linhas de pelo menos 55px e divisórias de 0,5px entre linhas, sem contorno externo nem fundo no hover. Textos longos podem ampliar a altura.
+
+Aplicado às listagens do cliente e admin, resultados por dimensão, loading, tabelas de leitura RichText, prévias e editor. Conteúdo, colunas e ações preservam sua finalidade. A seleção de células no editor permanece visível.
+
+TypeScript, lint e seis testes unitários de RichText passaram. Componentes compartilhados e documento fictício conferidos nos temas claro e escuro no navegador local; cabeçalho de 44px e linha simples de 55px confirmados. A sessão local redireciona Dimensões para a documentação pelo gate de acesso ao módulo; dados reais e todas as rotas autenticadas não foram conferidos. Página temporária removida. Sem deploy, push ou alteração de banco.
+
+Documentação local: docs/[padroes-de-tabelas-e-seletores.md](http://padroes-de-tabelas-e-seletores.md) e [CLAUDE.md](http://CLAUDE.md) das pastas afetadas.
+
+## Analytics — filtro apenas na seção de resultados
+
+Em 2026-10-06, a pedido do usuário, o seletor de diagnóstico foi retirado da topbar de Analytics em /omdx. O seletor no cabeçalho de Resultado de coletas permanece e continua usando o parâmetro diagnostico. Dados, filtragem e aderência dos ativos não foram alterados. TypeScript e lint passaram. A verificação visual da rota autenticada permanece limitada pelo gate de acesso ao módulo da sessão local. Documentação atualizada na rota e nos componentes. Sem deploy ou alteração de dados.
+
+## Action Points versão 2 por responsável
+
+Em 2026-10-17, criada alternativa frontend em /action-points/v2. A versão original permanece em /action-points, com atalho Versão 2. Resumo por colaborador com foto ilustrativa local, setor, iniciativas, action points, média e distribuição. Clique no responsável expande iniciativas e ações; clique na ação abre o painel existente.
+
+O anel representa média aritmética dos percentuais dos ciclos periódicos informados, com peso igual por ação. Verde a partir de 80%, amarelo a partir de 50%, vermelho abaixo de 50%; sem média usa neutro. Itens por ocorrência, aguardando resposta e sem responsável não contam como zero. A regra é proposta para avaliação desta interface, não metodologia aprovada. Pendências permanecem visíveis e sem responsável tem grupo próprio.
+
+Reutiliza os dados fictícios existentes e fotos locais de demonstração. Não cria integração Slack, persistência ou histórico novo. TypeScript e lint passaram. Chrome local verificou fotos, anéis, expansão e painel de detalhe no tema claro desktop. Verificação visual escura não concluída devido à instabilidade na interação com o menu de tema. Sem deploy. Documentação nas pastas action-points e action-points/v2.
+
+## Correção do primeiro acesso — 02/11/2026
+
+A implementação operacional de `/iniciativas` criava quatro nomes do frame Figma quando o navegador ainda não tinha dados. Para contas novas, a lista agora começa vazia e mostra “Crie sua primeira iniciativa para organizar a execução”. Dados locais já salvos permanecem preservados. Armazenamento inválido também resulta em lista vazia, sem exemplos automáticos. A prévia de tarefas do projeto antigo `novo-website` continua restrita a quem já tem esse registro local; a demo isolada não foi alterada.
+
+Esta é uma alteração local de fluxo. TypeScript, lint completo e testes direcionados passaram. Ainda não houve deploy nem validação visual autenticada desta correção.
+
+## Ajuste de layout — topbar dentro do conteúdo
+
+Referência: [Figma, frame 318:2](https://www.figma.com/design/oApRszoNt9EgWVZbF8C7wN/DirectScal-App?node-id=318-2). O shell compartilhado do app e da demo agora coloca a topbar de 56 px dentro da mesma superfície arredondada do conteúdo. A superfície tem raio de 20 px e recuo externo de 20 px no desktop; no mobile, o recuo é de 12 px. Topbar e conteúdo usam o mesmo fundo do canvas em claro e escuro. O conteúdo começa imediatamente abaixo da topbar e continua com rolagem interna, sem deslocar os cantos da superfície.
+
+Implementação local em `src/app/globals.css`, `src/components/app-topbar.tsx`, `src/components/app-page.tsx`, `src/app/(app)/layout.tsx` e no shell compartilhado da demo. O skeleton inicial acompanha a nova hierarquia. TypeScript, lint e verificação visual local confirmaram as medidas em 1440 px nos dois temas e 375 px no escuro, sem rolagem horizontal na tela testada. Esta entrega não foi publicada nem homologada em produção.
+
+## Breadcrumb apenas nas páginas de detalhe
+
+As páginas raiz do sistema e da demo deixam a topbar sem nome e sem breadcrumb. A trilha aparece somente quando a página está um nível adiante, com pelo menos dois itens, como `Empresas / Nome da empresa` ou `Relatórios / Nome do relatório`. Títulos de páginas raiz permanecem no conteúdo. O Guia de operação, no app e na demo, passa a ser tratado como página raiz, sem o ancestral artificial `Empresas`.
+
+A regra foi aplicada no `AppTopbar` compartilhado e nas rotas do Guia. Verificação local: Diagnósticos e Guia sem breadcrumb na demo; detalhe da empresa com a trilha preservada. Alteração local, sem deploy.
+

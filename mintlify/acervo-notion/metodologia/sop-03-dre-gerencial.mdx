@@ -1,0 +1,111 @@
+---
+title: "SOP 03 — DRE gerencial"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/40d026c1ddec81848859c2dc25704a52)
+- Última edição informada na origem: 2026-11-03
+- Categoria na origem: Estruturação
+
+**Padrão DirectScal para produzir DRE gerencial com fontes, revisão e decisão de liberação registradas.**
+
+Versão 1.1 • 03/11/2026
+
+## Objetivo e aplicação
+
+Produzir uma DRE gerencial verificável, mostrando formação do resultado por período. A DRE registra competência; não informa sozinha o saldo bancário. Usar na investigação e na governança mensal quando existirem dados contábeis ou gerenciais com definição clara. O quadro de caixa segue o SOP 04.
+
+## Papéis envolvidos
+
+| Papel | Responsabilidade |
+| --- | --- |
+| Fonte do cliente | Financeiro entrega balancete, plano de contas, política de reconhecimento, ajustes e fechamento. |
+| Responsável DirectScal | Mapeia contas, calcula linhas e prepara leitura gerencial com hipóteses separadas. |
+| Revisor técnico DirectScal | Conferir números, fontes, coerência e limites antes da liberação. |
+| Aprovador do cliente | Confirma ajustes materiais e libera o período para circulação. |
+
+## Visão rápida do fluxo
+
+Preparar o mapa de contas → Montar os períodos → Calcular e reconciliar → Interpretar sem inventar causa → Validar e versionar. A versão de trabalho permanece em revisão até que os dados essenciais tenham fonte e a aprovação aplicável esteja registrada.
+
+## Fontes e preparação
+
+Reúna antes de redigir:
+
+- Balancete/DRE original, plano de contas e responsável pelo fechamento.
+- Períodos, moeda, unidade, regime e definição de receita bruta ou líquida.
+- Ajustes extraordinários e mapeamento de contas para linhas gerenciais.
+
+Classifique cada entrada como documento recebido, documento auditado, relato, percepção, hipótese ou dado ausente. Preserve o original e registre data, responsável, período, versão e link.
+
+## Procedimento de elaboração
+
+### Passo 1 — Preparar o mapa de contas
+
+Relacione cada conta de origem à linha da DRE. Registre regra de inclusão e exceção; não esconda valor material em 'outros' sem nota. Preserve a fonte original.
+
+**Saída da etapa:** Mapa que permite refazer a tabela.
+
+### Passo 2 — Montar os períodos
+
+Preencha meses comparáveis e o ano móvel de 12 meses. Identifique unidade e arredondamento. Meses já contidos no ano móvel não são somados outra vez.
+
+**Saída da etapa:** Tabela com períodos e bases coerentes.
+
+### Passo 3 — Calcular e reconciliar
+
+Calcule lucro bruto = receita líquida − CPV; resultado = lucro bruto − despesas; margem = resultado/receita. Refaça cada coluna e compare com o fechamento. Para crescimento, base anterior = valor atual/(1 + taxa).
+
+**Saída da etapa:** Somas e percentuais conferidos.
+
+### Passo 4 — Interpretar sem inventar causa
+
+Descreva variações de receita, custo e margem. Mix, desconto, frete e aquisição são hipóteses até receber decomposição por canal/produto. Não explique variação de caixa pela DRE.
+
+**Saída da etapa:** Leitura gerencial com verificações pendentes.
+
+### Passo 5 — Validar e versionar
+
+Financeiro confirma contas e ajustes; DirectScal refaz cálculos; o aprovador decide circulação. Mudança de critério abre nova versão e nota de comparabilidade.
+
+**Saída da etapa:** DRE liberada com rastro.
+
+## Estrutura do documento gerado
+
+- Empresa, período, unidade, regime, versão e status.
+- Receita, CPV, lucro bruto, despesas, resultado e margem.
+- Mapa de contas, ajustes, arredondamentos e fontes.
+- Variações observadas, hipóteses e pendências.
+- Revisão e aprovação.
+
+Use campo “A validar” quando a informação for necessária mas não estiver disponível.
+
+## Referência aplicada
+
+Na Nutrivance, outubro: 4,30 − 2,19 − 1,22 − 0,63 = 0,26 milhão; margem 0,26/4,30 ≈ 6%. O valor anual de 48 milhões já inclui agosto a outubro.
+
+## Checklist de revisão
+
+- [ ] Cada linha tem conta ou fonte de origem.
+- [ ] As colunas fecham por fórmula.
+- [ ] Ano móvel e meses não foram duplicados.
+- [ ] Margem usa o resultado e receita do mesmo período.
+- [ ] Não há conclusão sobre caixa ou causa sem fonte.
+- [ ] Fontes, versões, limitações e responsável constam na versão final.
+- [ ] Há revisão técnica e decisão de liberação registradas.
+
+## Critério de conclusão e manutenção
+
+Concluir com cálculo conferido, diferenças resolvidas ou destacadas e versão aprovada para o uso definido. Isso não equivale a auditar a contabilidade. Guarde a versão anterior, a data, o revisor e o motivo de cada revisão material. Documento produzido, documento aprovado e documento em uso são estados distintos.
+
+## Matriz de responsabilidade
+
+| Atividade | Fonte do cliente | DirectScal | Revisor DSC | Aprovador do cliente |
+| --- | --- | --- | --- | --- |
+| Fornecer e confirmar dados de origem | A/R | C | I | I |
+| Elaborar primeira versão | C | A/R | C | I |
+| Conferir cálculo e coerência | C | R | A | I |
+| Aprovar circulação | C | R | C | A |
+

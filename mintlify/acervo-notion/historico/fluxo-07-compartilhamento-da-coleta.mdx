@@ -1,0 +1,77 @@
+---
+title: "Fluxo 07 - Compartilhamento da coleta"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/25e026c1ddec8225a346813778515fb0)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Permitir que o administrador compartilhe a coleta OMDx com os três grupos respondentes e acompanhe contadores básicos.
+
+## Sequência principal
+
+1. Usuário abre `/omdx/[id]/compartilhar`.
+2. Sistema carrega diagnóstico.
+3. Sistema carrega links públicos por grupo.
+4. Sistema verifica se a coleta está ativa.
+5. Se ativa, mostra três grupos: fundador, liderança e operação.
+6. Usuário escolhe um grupo.
+7. UI mostra link correspondente.
+8. Usuário copia mensagem sugerida.
+9. Usuário pode abrir prévia pública do link.
+10. Sistema mostra contadores de respostas.
+11. Sistema verifica se há base de Fundador.
+12. Se houver base, libera downloads contextuais.
+13. Fluxo termina com links prontos para distribuição.
+
+## Decisões e desvios
+
+- Coleta ativa?
+  - Sim: mostra links de grupo.
+  - Não: indica coleta encerrada.
+- Grupo escolhido?
+  - Fundador: link de fundador.
+  - Liderança: link de liderança.
+  - Operação: link de operação.
+- Base de Fundador?
+  - Sim: libera relatório/action points quando demais critérios forem atendidos.
+  - Não: mantém downloads indisponíveis.
+
+## Frontend
+
+- `/omdx/[id]/compartilhar`.
+- `ShareWorkspace`: orquestra central de coleta.
+- `ShareLinks`: renderiza links, prévia e mensagens.
+- `ResponseCounters`: mostra respostas por grupo.
+- `ReportDownloadMenu`: aparece quando há base consolidável.
+
+## Backend
+
+- `getDiagnosticShareWorkspace(id)`: monta dados da central.
+- `getDiagnosticById(id)`: valida diagnóstico e acesso.
+- `getDiagnosticShareLinksByDiagnosticIds()` ou leitura equivalente de links.
+- Downloads usam `/omdx/[id]/relatorio` e `/omdx/[id]/action-points`.
+
+## Dados e contratos
+
+- `DiagnosticShareWorkspace`.
+- `DiagnosticShareLink`.
+- `ResponsesByGroup`.
+- `RespondentGroup`.
+- Mensagens sugeridas em `suggestedMessages`.
+
+## Estados e erros
+
+- Diagnóstico não encontrado.
+- Coleta encerrada.
+- Sem links carregados.
+- Sem base de Fundador.
+
+## Status
+
+Implementado. A central é compacta e não substitui uma futura tela de acompanhamento detalhado.
+

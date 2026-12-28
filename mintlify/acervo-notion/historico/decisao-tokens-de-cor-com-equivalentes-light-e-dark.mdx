@@ -1,0 +1,56 @@
+---
+title: "Decisão — tokens de cor com equivalentes light e dark"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/2d8026c1ddec825bbb2b016bdc7e8afe)
+- Última edição informada na origem: 2026-10-05
+
+Atualizado em 2026-09-28.
+
+## Decisão
+
+Os componentes do `app_directscal` devem consumir um único nome de token por papel visual. O mesmo token é declarado em `:root` e `.dark`, com o valor equivalente de cada tema. O switch altera o modo global e os componentes acompanham automaticamente, sem escolher cores em JavaScript.
+
+## Critério de simplificação
+
+- Remover taxonomias paralelas que não tenham consumidores reais.
+- Manter tokens separados quando representam funções diferentes e podem evoluir de forma independente, mesmo que hoje resolvam para o mesmo valor.
+- Aplicar o mesmo princípio à tipografia: estilos podem coincidir em tamanho e line-height e permanecer separados por contexto de uso.
+- Não escrever HEX dentro de componentes; valores de cor ficam em `src/app/globals.css`.
+
+## Aplicação na Overview
+
+- A camada genérica experimental `data-*` foi removida.
+- Os cinco SVGs da Overview continuam usando tokens por papel em `overview-chart-*` e `overview-matrix-*`.
+- Cada token possui equivalente light/dark no CSS.
+- `src/components/omdx/CHART_COLOR_SYSTEM.md`, `src/components/omdx/CLAUDE.md` e `DESIGN.md` documentam o contrato.
+
+## Validação
+
+- `npx tsc --noEmit`: passou.
+- ESLint direcionado aos arquivos alterados: passou.
+- Contraste dos textos internos no dark: mínimo medido de 4,67:1.
+- Navegador: o switch alterou os valores computados dos mesmos tokens entre light e dark, sem overlay ou erro de console na transição.
+
+## Referência visual
+
+O arquivo Website 2026 no Figma foi usado apenas como referência de arquitetura de variáveis e modos, não como fonte de valores ou nomes para o app.
+
+## Sincronização de Configurações
+
+Em 2026-09-28, o frame `190:2995` do arquivo DirectScal App passou a ser a fonte visual e de valores para a página `/configuracoes`.
+
+- Os tokens `color/surface/*`, `color/content/*`, `color/brand/*` e `color/border/default` foram espelhados em `src/app/globals.css`, expostos no `@theme inline` e conectados aos aliases shadcn já consumidos pelo app.
+- A paleta de gráficos permaneceu fora do escopo e não foi migrada.
+- A página passou a usar `surface/sidebar`, `brand/default`, `brand/subtle`, `content/on-action`, `content/primary`, `content/secondary` e `border/default` nos papéis definidos no Figma.
+- A topbar mantém `Adicionar setor` e `Salvar alterações` após reload limpo; o portal resolve o target somente depois da montagem do shell.
+
+## Validação desta sincronização
+
+- `npx tsc --noEmit`, testes Vitest e build de produção: passaram.
+- ESLint: passou com um aviso preexistente fora do escopo em `src/app/api/integrations/slack/events/route.ts`.
+- Browser desktop: light e dark verificados; valores computados coincidem com os modos do Figma, sem overlay ou erro de console da aplicação.
+

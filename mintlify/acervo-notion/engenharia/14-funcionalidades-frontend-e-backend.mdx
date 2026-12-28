@@ -1,0 +1,1019 @@
+---
+title: "14 - Funcionalidades, frontend e backend"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/4c2026c1ddec82ff9cc801b7d84bed4b)
+- Última edição informada na origem: 2026-10-05
+
+Atualizado em 2026-09-04.
+
+## Objetivo
+
+Esta página documenta as funcionalidades do sistema e como cada uma se conecta entre frontend, backend, contratos e dados. A intenção é servir como mapa de funcionamento para manutenção, evolução de produto, debugging e handoff para outra IA ou pessoa técnica.
+
+## Como ler
+
+Cada funcionalidade está organizada em quatro camadas:
+
+- Funcionalidade: o que o usuário ou operador consegue fazer.
+- Frontend: rotas, páginas e componentes que materializam a experiência.
+- Backend: APIs, data sources, autenticação, autorização e efeitos persistidos.
+- Contratos e dados: schemas, DTOs, regras de domínio e entidades envolvidas.
+
+A fonte de verdade continua sendo o código do repositório local `/Users/donsantos/Documents/GitHub/app_claude_directscal`. Esta página é um mapa de leitura, não substitui os contratos Zod nem os `CLAUDE.md` locais.
+
+## Mapa geral de módulos
+
+### OMDx
+
+Módulo principal de diagnóstico de maturidade operacional. Inclui overview executivo, gestão de diagnósticos, compartilhamento, resposta pública, relatórios, insights e onboarding operacional.
+
+- Frontend principal: `/omdx`, `/omdx/diagnosticos`, `/omdx/[id]/compartilhar`, `/insights/[dimensao]`, `/r/[token]`, `/o/[token]`.
+- Backend principal: `src/app/api/omdx/*`, rotas de download em `src/app/(app)/omdx/[id]/*/route.ts` e data sources em `src/lib/data/omdx-data-source.ts` e `src/lib/data/operational-onboarding-data-source.ts`.
+- Contratos principais: `src/lib/contracts/omdx.ts` e `src/lib/contracts/operational-onboarding.ts`.
+
+### Ativos de gestão
+
+Módulo de ativos operacionais vinculados à organização do cliente. SOPs passa a ser o primeiro subitem dentro deste módulo, não um módulo raiz independente.
+
+- Frontend principal: `/ativos-de-gestao`, `/ativos-de-gestao/sops` e `SopsWorkspace`.
+- Backend principal: `src/lib/data/sops-data-source.ts` para seed/leitura inicial do subitem SOPs; edição ainda é persistida localmente no protótipo client-side.
+- Contratos principais: `src/lib/contracts/sops.ts`.
+- Acesso por módulo: `module_management_assets`.
+
+### Administração e aquisição
+
+Área de superadmin para módulos, campanhas, leads, empresas e aquisição pública por campanha.
+
+- Frontend principal: `/admin/modulos`, `/admin/campanhas`, `/admin/leads`, `/admin/leads/[id]`, `/admin/empresas`, `/a/[slug]`, `/a/[slug]/completar`.
+- Backend principal: `src/app/api/admin/*`, `src/app/api/acquisition/*`, `src/lib/data/admin-data-source.ts` e `src/lib/data/acquisition-data-source.ts`.
+- Contratos principais: `src/lib/contracts/admin.ts`.
+
+### Autenticação, perfil, configurações e documentação
+
+Camadas de suporte para entrada, sessão, dados pessoais, dados empresariais e documentação de uso.
+
+- Frontend principal: `/entrar`, `/criar-conta`, `/recuperar-senha`, `/perfil`, `/configuracoes`, `/docs`.
+- Backend principal: `src/app/api/auth/*`, `src/lib/auth/*`, `src/lib/data/profile-data-source.ts`, `PATCH /api/profile` e `src/lib/profile-storage.ts`.
+- Contratos principais: `src/lib/contracts/auth.ts` e `src/lib/contracts/profile.ts`.
+
+## Funcionalidades
+
+### 1. Shell autenticado, navegação e acesso por módulo
+
+Funcionalidade: renderizar a área autenticada com sidebar, topbar, breadcrumb e menu do usuário. No app cliente, a navegação é plana e controla quais itens aparecem conforme o acesso disponível; em `/admin`, a sidebar continua usando a seção `Administração`.
+
+Frontend:
+
+- `src/app/(app)/layout.tsx`: valida sessão e monta o shell autenticado.
+- `src/components/app-sidebar.tsx`: monta a navegação plana do cliente e a navegação administrativa.
+- `src/components/nav-main.tsx`: renderiza os itens principais e aceita omitir o título da seção.
+- `src/components/nav-projects.tsx`: componente legado de navegação secundária, sem uso na sidebar atual.
+- `src/components/app-topbar.tsx`: breadcrumb e área de ações da página.
+- `src/components/app-page.tsx`: wrapper semântico do conteúdo autenticado. Aplica `px-6 py-8 lg:px-10`, mantém dashboards, tabelas, perfil e admin em largura total e evita centralização ou `max-width` adicional, seguindo o padrão das páginas de Dimensões. Documentação, leitura longa e fluxos deliberadamente estreitos podem manter um container interno limitado.
+- `src/components/nav-user.tsx`: menu do usuário e logout.
+
+Estados de navegação do cliente:
+
+- `Maturidade` aponta para `/omdx` e substitui o antigo item `Overview`.
+- `Diagnósticos`, `Action Points`, `Cultura`, `Visão`, `Comunicação`, `Processos`, `Liderança` e `Performance` são links independentes.
+- A seção `Documentos` mantém `Contratos` como placeholder desabilitado e expõe `Relatórios` em `/relatorios`.
+- `Configurações` fica fixado no rodapé da sidebar e aponta para `/configuracoes`.
+- O título `Módulos` e o dropdown expansível não são exibidos.
+- A seção `Recursos` e o item `Documentação` não são renderizados; `/docs` permanece disponível por acesso direto.
+
+Backend:
+
+- `getCurrentAuthSession()` em `src/lib/auth/session.ts` resolve sessão atual.
+- `getCurrentAppAccessContext()` e `getEnabledModuleIdsForUser()` em `src/lib/auth/authorization.ts` resolvem acesso por organização/módulo.
+- `POST /api/auth/logout` encerra sessão mockada e sessão Auth.js conforme contexto.
+
+Contratos e dados:
+
+- `AuthSession`, `AuthUser` e `AuthRole` em `src/lib/contracts/auth.ts`.
+- `ClientModuleAccess` em `src/lib/contracts/admin.ts`.
+- O catálogo inicial de módulos vem de `adminModules` em `src/lib/mock-data.ts`, depois enriquecido por `admin-data-source.ts`.
+
+Estados importantes:
+
+- Sem sessão: redireciona para `/entrar`.
+- Usuário cliente: vê módulos habilitados.
+- Superadmin: entra na navegação administrativa quando acessa `/admin/*`.
+
+### 2. Login, cadastro mockado e recuperação de senha
+
+Funcionalidade: permitir entrada por Google OAuth, credentials de superadmin ou fallback mockado de desenvolvimento. Também oferece cadastro e recuperação mockados quando o ambiente permite.
+
+Frontend:
+
+- `/entrar`: `src/app/(auth)/entrar/page.tsx` com `SignInForm`.
+- `/criar-conta`: `SignUpForm`.
+- `/recuperar-senha`: `PasswordResetForm`.
+- `AuthPageShell` organiza a experiência visual pública de autenticação.
+
+Backend:
+
+- `src/app/api/auth/[...nextauth]/route.ts`: Auth.js/NextAuth.
+- `POST /api/auth/login`: fallback mockado ou credentials conforme configuração.
+- `POST /api/auth/register`: cadastro mockado de desenvolvimento.
+- `POST /api/auth/reset-password`: resposta segura de recuperação mockada.
+- `src/lib/auth/access-control.ts`: regras de Google configurado, allowlist corporativa, superadmin e fallback dev.
+- `src/lib/auth/supabase-auth.ts`: resolução de usuário real, membership e token Supabase.
+
+Contratos e dados:
+
+- `SignInInput`, `SignUpInput`, `ResetPasswordInput`, `AuthUser`, `AuthSession`.
+- Cookie mockado `directscal_session` em desenvolvimento.
+- Sessão real via Auth.js quando configurada.
+
+Estados importantes:
+
+- Google indisponível no ambiente.
+- E-mail sem cadastro ativo.
+- OAuth não vinculado.
+- Fallback de senha desabilitado.
+
+### 3. Dashboard de Maturidade por camadas
+
+Funcionalidade: apresentar na raiz do módulo a leitura consolidada de maturidade por camada, dimensão, vulnerabilidade e alavancagem, com filtro por diagnóstico.
+
+Frontend:
+
+- Rota principal: `/omdx`.
+- Página: `src/app/(app)/omdx/page.tsx`.
+- Orquestração: `LayerScoreDashboard`.
+- Filtro: `OverviewDiagnosticFilter` na `AppTopbar`.
+- Gráficos: `LayerScoreBarChart`, `DimensionScoreBarChart` e `LayerDimensionStackedChart`.
+- Matrizes: `VulnerabilityQuestionMatrix` e `LeverageMatrix`.
+- Os três gráficos superiores preservam a composição, a ordem e a paleta do frame `142:619` do arquivo DirectScal App no Figma. As matrizes inferiores refinam legibilidade e priorização sem alterar a linguagem visual do dashboard.
+- A URL legada `/omdx/camadas` redireciona no servidor para `/omdx`, preservando o query param `diagnostico`.
+- A sidebar mantém apenas `Maturidade` como entrada do dashboard e remove o item duplicado `Camadas`.
+
+Backend e dados:
+
+- A página reutiliza `getOmdxOverviewPageData()` e não adiciona endpoint nem acesso client-side ao Supabase.
+- `buildOmdxOverviewComparisonFromReports()` ordena os relatórios pela data de encerramento, usando a criação como fallback, e separa o diagnóstico atual dos diagnósticos anteriores.
+- No filtro `Todos os diagnósticos`, a leitura principal passa a ser o diagnóstico mais recente; a referência histórica é a média de todos os anteriores. Ao selecionar um diagnóstico específico, apenas diagnósticos anteriores a ele entram na referência.
+- `buildOmdxOverviewAnalyticsFromReports()` prepara `layerScores`, `dimensions`, `vulnerabilityRows` e `leverageRows` separadamente para a leitura atual e para a referência histórica.
+- `LayerScoreBarChart` e `DimensionScoreBarChart` mostram o valor atual em barra sólida e a média histórica como marcador transversal. O tooltip apresenta atual, histórico e variação em pontos na escala `1-5`.
+- `LayerDimensionStackedChart` usa duas pilhas por dimensão: atual com as cores sólidas de Fundador, Liderança e Operação, e histórico com as mesmas cores em baixa opacidade. O tooltip compara as três camadas e mostra o delta de cada uma.
+- Camadas sem base continuam como `null`; a comparação não inventa valor histórico nem alinhamento.
+- A matriz de vulnerabilidade agrega a mesma pergunta entre relatórios, calcula a média e aplica `classifyScore()`.
+- A matriz de alavancagem usa as quatro dimensões de maior criticidade e cruza Maturidade, Alinhamento, Consenso e Prioridade. Alinhamento fica indisponível quando os dados não permitem calcular lacuna entre camadas.
+
+Estados importantes:
+
+- Onboarding operacional obrigatório e pendente.
+- Filtro `todos` ou diagnóstico específico.
+- Dados completos, parciais ou ausência de base consolidável.
+- Layout responsivo; em desktop são três gráficos na primeira linha e duas matrizes na segunda.
+
+### 4. Gestão de diagnósticos
+
+Funcionalidade: listar, criar, editar rascunho, ativar e excluir diagnósticos OMDx.
+
+Frontend:
+
+- Rota: `/omdx/diagnosticos`.
+- Página: `src/app/(app)/omdx/diagnosticos/page.tsx`.
+- Componentes: `DiagnosticsWorkspace`, `DiagnosticsTable`, `DiagnosticForm`, `DeleteDiagnosticDialog`, `StatusBadge`.
+- O seletor de status (`Todos`, `Ativos`, `Rascunhos` e `Encerrados`) e o CTA `Criar diagnóstico` ficam na `AppTopbar`, imediatamente antes do sino de alertas. O corpo da página começa diretamente pela mensagem de retorno ou pela tabela.
+- `DiagnosticsWorkspace` controla o filtro e o estado do drawer para que as ações da topbar permaneçam sincronizadas com a tabela.
+- O fluxo de criação/configuração acontece em drawer lateral, não em página própria.
+- Na visão de cliente, clicar no nome ou em uma área livre da linha de um diagnóstico navega para `/omdx/[id]/compartilhar`. Os controles internos da linha — copiar links e menu de ações — preservam seus comportamentos próprios e não disparam essa navegação.
+
+Backend:
+
+- `GET` de dados via `getDiagnostics()`, `getDefaultDiagnosticTemplate()` e `getDiagnosticShareLinksByDiagnosticIds()`.
+- `POST /api/omdx/diagnostics`: cria diagnóstico em rascunho e links por grupo.
+- `PATCH /api/omdx/diagnostics/[id]`: atualiza rascunho.
+- `POST /api/omdx/diagnostics/[id]/activate`: ativa diagnóstico.
+- `DELETE /api/omdx/diagnostics/[id]`: exclui diagnóstico.
+- Ativação passa por `assertOperationalOnboardingAllowsAssessment()`.
+
+Contratos e dados:
+
+- `Diagnostic`, `DiagnosticStatus`, `DiagnosticTemplate`, `DiagnosticShareLink`.
+- Inputs: `CreateDiagnosticInput`, `UpdateDiagnosticDraftInput`, `ActivateDiagnosticInput`, `DeleteDiagnosticInput`.
+- Dados persistidos via Supabase server-side em `omdx-data-source.ts`.
+
+Estados importantes:
+
+- `rascunho`: pode continuar configuração; links não aparecem como ativos.
+- `ativo`: links de resposta disponíveis.
+- `encerrado`: coleta bloqueada.
+- Onboarding operacional pendente retorna erro com `redirectTo: /omdx/membros-da-operacao`.
+
+### 5. Compartilhamento e encerramento de coleta
+
+Funcionalidade: centralizar os links públicos de resposta, mensagens sugeridas por grupo, contadores e encerramento da coleta.
+
+Frontend:
+
+- Rota: `/omdx/[id]/compartilhar`.
+- Página: `src/app/(app)/omdx/[id]/compartilhar/page.tsx`.
+- Componentes: `ShareWorkspace`, `ShareLinks`, `ResponseCounters`, `ReportDownloadMenu`.
+- Cada grupo tem link, prévia pública e mensagem sugerida.
+
+Backend:
+
+- `getDiagnosticShareWorkspace(id)` monta diagnóstico, links e contadores.
+- `POST /api/omdx/diagnostics/[id]/close` encerra coleta.
+- Downloads usam rotas dedicadas de relatório e action points.
+
+Contratos e dados:
+
+- `DiagnosticShareWorkspace`, `DiagnosticShareLink`, `ResponsesByGroup`.
+- Mensagens sugeridas em `src/lib/data/omdx-domain.ts`.
+
+Estados importantes:
+
+- Diagnóstico não encontrado.
+- Diagnóstico sem base de Fundador para relatório.
+- Diagnóstico com respostas suficientes para downloads.
+- Encerramento persistido muda status para `encerrado`.
+
+### 6. Resposta pública anônima
+
+Funcionalidade: permitir que respondentes preencham o OMDx por link público sem login e sem identificação pessoal.
+
+Frontend:
+
+- Rota: `/r/[token]`.
+- Página: `src/app/r/[token]/page.tsx`.
+- Componente: `PublicResponseForm`.
+- Página de confirmação: `/r/[token]/obrigado`.
+- A interface mostra logo, contexto do diagnóstico, grupo inferido pelo token e formulário Likert.
+
+Backend:
+
+- `getDiagnosticByResponseToken(token)` resolve o link público, diagnóstico, grupo, template e perguntas.
+- `POST /api/omdx/responses` valida e grava a resposta.
+- Valida token, coleta ativa, link não expirado, cookie de resposta, rate limit por IP e conjunto completo de perguntas.
+- Grava `response_sessions` e `likert_answers` no Supabase.
+
+Contratos e dados:
+
+- `DiagnosticResponseWorkspace`, `DiagnosticResponseDimension`, `DiagnosticResponseQuestion`, `LikertAnswer`, `SubmitLikertResponseInput`, `ResponseSession`.
+- Regras em `src/lib/data/omdx-production-rules.ts`: cookie, localStorage e completude do set Likert.
+
+Estados importantes:
+
+- Link inválido.
+- Link expirado.
+- Coleta indisponível.
+- Navegador já respondeu.
+- Respostas incompletas.
+
+### 7. Relatórios e action points
+
+Funcionalidade: gerar arquivos executivos a partir dos dados consolidados do diagnóstico.
+
+Frontend:
+
+- A rota autenticada `/relatorios` é a entrada da seção `Documentos` e renderiza `OmdxReportView` como conteúdo React nativo dentro de `AppPage`.
+- A experiência usa leitura contínua, sumário lateral sticky no desktop, seções semânticas, gráficos e tabelas responsivos. Não há capa, `iframe`, folha A4, paginação fixa ou rodapés repetidos.
+- Tipografia, cores, divisórias e contraste herdam os tokens do app nos temas claro e escuro. O conteúdo ainda é estático e não substitui as rotas de download existentes.
+- `ReportDownloadMenu` aparece no overview, compartilhamento e tabela de diagnósticos quando a base é suficiente.
+- Download de relatório: `/omdx/[id]/relatorio`.
+- Download de CSV consolidado: `/omdx/[id]/relatorio?formato=csv`.
+- Download de action points: `/omdx/[id]/action-points`.
+
+Backend:
+
+- `GET /omdx/[id]/relatorio`: retorna PDF por padrão ou CSV consolidado quando `formato=csv`.
+- `GET /omdx/[id]/action-points`: retorna PDF com plano de ação.
+- `getDiagnosticReport(id)` monta o DTO consolidado.
+- `getDiagnosticActionPlan(id)` monta os pontos de ação.
+- `buildDiagnosticReportCsv(report)` transforma o relatório consolidado em CSV.
+
+Contratos e dados:
+
+- `DiagnosticReport`, `DiagnosticReportDimension`, `DiagnosticReportQuestion`, `DiagnosticActionPlan`, `DiagnosticActionPoint`.
+- PDFs ficam em `src/lib/pdf/` e consomem DTOs já consolidados.
+
+Estados importantes:
+
+- Sem sessão: `401`.
+- Diagnóstico não encontrado ou sem acesso: `404`.
+- Sem base consolidável: `409`.
+- CSV consolidado não é exportação bruta individual; ele parte do `DiagnosticReport`.
+
+### 8. Insights por dimensão
+
+Funcionalidade: analisar cada dimensão do OMDx de forma agregada ou filtrada por diagnóstico.
+
+Frontend:
+
+- Rota base: `/insights` redireciona para `/insights/cultura`.
+- Rotas por dimensão: `/insights/[dimensao]`.
+- Componentes: `DimensionInsightWorkspace`, `DimensionInsightDashboard`, `DimensionDiagnosticFilter`, `DimensionQuestionResultsTable`.
+- Os Insights exibem três cards: `Base de respostas`, `Maturidade da dimensão` e `Gap médio`; `Diagnósticos analisados` e `Variação entre diagnósticos` foram removidos. Os cards não usam gauges, ícone de informação ou status. Com pelo menos dois diagnósticos, os valores mais recentes por `createdAt` são comparados percentualmente à média dos anteriores. `Gap médio` representa a diferença entre a maior e a menor média de camada em escala `0-5` e considera redução como evolução positiva. O card não exibe gráfico de linha; mantém apenas valor e comparação percentual.
+- Dimensões: Cultura, Visão, Comunicação, Processos, Liderança e Performance.
+- A tabela detalhada usa as colunas `Pergunta`, `Pontuação empilhada`, `Gap médio` e `Status`.
+- A tabela faz parte do fluxo da página, sem card, largura mínima forçada, wrapper com overflow ou rolagem interna. O tooltip pode ultrapassar os limites das linhas sem ser cortado.
+- `Pontuação empilhada` usa Apache ECharts, carregado dinamicamente no cliente, para acumular as médias de Diretoria, Liderança e Time em uma barra horizontal com escala fixa de 0 a 15, tooltip e adaptação dinâmica ao tema. A legenda não aparece acima da tabela; a identificação de Diretoria, Liderança e Time, os valores por camada e o total aparecem somente no hover. As séries reutilizam os tokens lime, lime profundo e roxo do gráfico empilhado do dashboard. Camadas sem respostas não geram segmento e são anunciadas como sem base.
+
+Backend:
+
+- `getDimensionById(id)` valida e resolve a dimensão.
+- `getDimensionInsightPageData(dimensionId, selectedDiagnostic)` monta resumo, opções de filtro e resultados de perguntas.
+- `getDimensionInsightSummary()` calcula base, média, variação, scores por camada e tendência.
+- `getDimensionQuestionResults()` agrega perguntas por dimensão e filtro e preserva as médias por camada em `layerScores`.
+
+Contratos e dados:
+
+- `DimensionInsightSummary`, `DimensionQuestionResult`, `DimensionInsightTrendPoint`.
+- `DimensionQuestionResult.layerScores` mantém Fundador/Diretoria, Liderança e Operação/Time como valores de 1 a 5 ou `null` quando não há base.
+- O Gap médio é a diferença entre a maior e a menor média de camada disponível para a pergunta; com apenas uma camada respondente, fica sem base.
+- Classificação usa `classifyScore()` e métricas de overview normalizadas quando necessário.
+
+Estados importantes:
+
+- Dimensão inválida.
+- Sem dados para dimensão.
+- Filtro `todos` consolida diagnósticos; filtro específico usa query param `diagnostico`.
+
+### 9. Onboarding operacional e Membros da Operação
+
+Funcionalidade: mapear Membros da Operação antes da ativação do diagnóstico quando a organização exige onboarding operacional, mantendo a estrutura aberta para novos cadastros a qualquer momento.
+
+Frontend:
+
+- Rota autenticada: `/omdx/membros-da-operacao`.
+- Componente: `OperationalOnboardingWorkspace`.
+- Rota pública: `/o/[token]`.
+- Componente: `OperationalMemberRegistrationForm`.
+- A experiência autenticada permite copiar link, abrir o formulário público, revisar membros e excluir cadastros.
+- Não existe ação de concluir mapeamento; a estrutura permanece aberta depois que o critério mínimo é atingido.
+
+Backend:
+
+- `getCurrentOperationalOnboardingWorkspace()` monta estado da organização, domínio autorizado, link público e membros.
+- `getOperationalOnboardingGateForCurrentUser()` decide se o usuário precisa passar pelo onboarding com base em `hasMinimumApprovedMember`.
+- `assertOperationalOnboardingAllowsAssessment()` bloqueia ativação de diagnóstico quando obrigatório e sem pelo menos um Membro aprovado.
+- `getOperationalMemberRegistrationWorkspace(token)` resolve link público.
+- `POST /api/omdx/operational-members` registra Membro da Operação.
+
+Contratos e dados:
+
+- `OperationalOnboardingWorkspace`, `OperationalMember`, `OperationalMemberStatus`, `OperationalMemberRegistrationInput`.
+- O workspace expõe `hasMinimumApprovedMember`; não expõe mais `completedAt` nem `canComplete` para a UI.
+- Tabelas envolvidas incluem organização e membros operacionais no Supabase.
+
+Estados importantes:
+
+- Onboarding obrigatório sem Membro aprovado.
+- Domínio autorizado divergente.
+- Link público inválido/desativado.
+- Critério mínimo: domínio autorizado e ao menos um Membro da Operação aprovado.
+
+### 10. Ativos de gestão e subitem SOPs
+
+Funcionalidade: organizar ativos operacionais por cliente. SOPs é o primeiro subitem do módulo e documenta procedimentos operacionais vinculados à organização.
+
+Frontend:
+
+- Rota de entrada: `/ativos-de-gestao`.
+- Subitem SOPs: `/ativos-de-gestao/sops`.
+- Página: `src/app/(app)/ativos-de-gestao/sops/page.tsx`.
+- Componente: `SopsWorkspace`.
+- Permite listar SOPs, criar novo SOP, editar metadados e editar conteúdo com toolbar básica.
+
+Backend:
+
+- `getCurrentAuthSession()` valida usuário.
+- `userCanAccessModule(userId, "module_management_assets")` valida acesso ao módulo Ativos de gestão.
+- `getSopDocumentsByOrganization(organizationId)` carrega documentos iniciais do subitem SOPs.
+- A edição atual fica local no browser via `localStorage`, com chave escopada por organização.
+
+Contratos e dados:
+
+- Módulo: `module_management_assets`.
+- Subitem: `sops`.
+- `SopDocument`, `SopStatus`, `UpdateSopInput`.
+- Status: `rascunho`, `publicado`, `arquivado`.
+
+Estados importantes:
+
+- Sem sessão: redireciona para `/entrar`.
+- Sem acesso ao módulo: redireciona para `/docs`.
+- Subitem inválido: redireciona para `/ativos-de-gestao/sops`.
+- Nenhum SOP cadastrado.
+- Persistência real futura precisa sanitizar HTML server-side.
+
+### 11. Superadmin: módulos e acesso por cliente
+
+Funcionalidade: operar o catálogo de módulos e controlar acesso de clientes.
+
+Frontend:
+
+- Rota: `/admin/modulos`.
+- Componente: `AdminModulesWorkspace`.
+- Exibe KPIs, tabela de aplicativos disponíveis e matriz de acesso por cliente.
+
+Backend:
+
+- `GET /api/admin/acquisition` entrega snapshot de módulos, campanhas, leads e empresas.
+- `PATCH /api/admin/module-access` habilita ou bloqueia módulo para uma organização.
+- `getAdminAcquisitionSnapshot()` monta o snapshot via Supabase.
+- `saveOrganizationModuleAccess()` persiste acesso em `organization_module_access`.
+
+Contratos e dados:
+
+- `AdminModule`, `ClientModuleAccess`, `AdminModuleAccessInput`, `LeadCompany`.
+- Catálogo atual: `module_omdx` e `module_sops`.
+
+Estados importantes:
+
+- Exige role `superadmin`.
+- Com `FEATURE_ACQUISITION=false`, apenas módulos ficam visíveis; demais áreas de aquisição são bloqueadas.
+- Atualização de acesso é otimista no client e sincroniza o snapshot.
+
+### 12. Superadmin: campanhas de aquisição
+
+Funcionalidade: criar, configurar e medir campanhas públicas de aquisição.
+
+Frontend:
+
+- Rota: `/admin/campanhas`.
+- Componentes: `AdminCampaignsWorkspace`, `CampaignEditorDrawer`, `AdminStatusBadge`.
+- Permite criar campanha, editar status, slug, origem e campos do formulário.
+- Permite copiar e abrir o link público `/a/[slug]`.
+
+Backend:
+
+- `GET /api/admin/acquisition` alimenta a tela.
+- `POST /api/admin/campaigns` e `PUT /api/admin/campaigns` salvam campanha.
+- `saveAcquisitionCampaignToSupabase()` faz upsert da campanha e recria campos vinculados.
+
+Contratos e dados:
+
+- `AcquisitionCampaign`, `AcquisitionCampaignStatus`, `AcquisitionFormField`, `AcquisitionFormFieldType`.
+- Campos-base de lead: `nome`, `email`, `empresa`.
+
+Estados importantes:
+
+- Campanha ativa ou pausada.
+- Slug público configurável.
+- Métricas de visitas, leads e conversão.
+
+### 13. Aquisição pública por campanha
+
+Funcionalidade: transformar um visitante de campanha em lead, usuário, organização e membership de cliente.
+
+Frontend:
+
+- Rota pública: `/a/[slug]`.
+- Componente: `AcquisitionPublicFlow`.
+- Rota de conclusão Google: `/a/[slug]/completar`.
+- Componente: `AcquisitionGoogleCompleteFlow`.
+- A tela pública permite escolher Google ou e-mail/senha.
+
+Backend:
+
+- `getAcquisitionCampaignBySlug(slug)` resolve campanha.
+- `POST /api/acquisition/oauth-intents` cria intent OAuth, limpa sessões anteriores e grava cookie httpOnly.
+- `POST /api/acquisition/google-complete` conclui cadastro após Google.
+- `POST /api/acquisition/register` registra por e-mail/senha.
+- `registerAcquisitionPasswordUser()` cria usuário, credencial, organização, membership e lead.
+- `completeAcquisitionGoogleLead()` cria organização, membership e lead a partir do e-mail Google canônico.
+
+Contratos e dados:
+
+- `AcquisitionSubmissionInput`, `Lead`, `LeadCompany`, `AcquisitionAccountProvider`.
+- Tabelas Auth.js, organizações, memberships, leads e intents OAuth.
+
+Estados importantes:
+
+- Feature flag `FEATURE_ACQUISITION` desligada.
+- Link inválido.
+- Campanha pausada.
+- E-mail já possui acesso ativo: `409`.
+- Sessão Google ou intent divergente.
+
+### 14. Superadmin: leads e empresas
+
+Funcionalidade: acompanhar cadastros capturados por campanhas e empresas derivadas dos leads.
+
+Frontend:
+
+- `/admin/leads`: `AdminLeadsTable`.
+- `/admin/leads/[id]`: `AdminLeadDetail`.
+- `/admin/empresas`: `AdminCompaniesTable`.
+- Leads têm navegação para detalhe completo.
+
+Backend:
+
+- `GET /api/admin/acquisition` retorna leads e empresas agrupadas.
+- `buildAdminDataSnapshot()` e helpers em `admin-data-source.ts` derivam empresas, fontes, módulos e acessos.
+- Dados reais vêm de `acquisition-data-source.ts` quando Supabase está configurado.
+
+Contratos e dados:
+
+- `Lead`, `LeadCompany`, `AcquisitionLeadStatus`.
+- Status de lead: `lead`, `pending_company`, `account_created`.
+
+Estados importantes:
+
+- Nenhum lead capturado.
+- Empresa sem organização criada ainda.
+- Cliente com acessos por módulo ligados/desligados.
+
+### 15. Perfil pessoal e configurações da empresa
+
+Funcionalidade: separar os dados da pessoa dos dados cadastrais e comerciais da empresa.
+
+Frontend — Perfil:
+
+- Rota: `/perfil`.
+- Página: `src/app/(app)/perfil/page.tsx`.
+- Componente: `ProfileSettings`.
+- Exibe somente foto, nome, e-mail, posição na empresa e segurança.
+- Nome e avatar permanecem locais; a troca de senha continua simulada.
+- O upload aceita JPG, PNG ou WebP de até 15 MB, abre recorte circular e gera WebP de 512 × 512 px antes de salvar no navegador.
+- O CTA `Salvar alterações` fica na topbar, imediatamente antes do sino, e não se repete no rodapé do card.
+
+Frontend — Configurações:
+
+- Rota: `/configuracoes`.
+- Página: `src/app/(app)/configuracoes/page.tsx`.
+- Componente: `CompanySettings` em `src/components/settings/company-settings.tsx`.
+- Exibe nome fantasia, razão social, CNPJ, situação cadastral, início de atividade, porte, CNAE, natureza jurídica, endereço, município, UF e desafios.
+- Permite editar nome fantasia, nicho, Instagram, website, tamanho da empresa e faturamento.
+- Razão social, CNPJ, dados oficiais e desafios permanecem somente leitura.
+- O CTA `Salvar alterações` fica na topbar, imediatamente antes do sino, e não se repete no rodapé do card.
+
+Backend:
+
+- As duas páginas são Server Components, validam sessão e acesso de cliente e recebem `ProfileSettingsData` de `getProfileSettingsData(user)`.
+- `AppTopbar` expõe o slot `app-topbar-actions`; `AppTopbarActionsPortal` leva o botão e o estado do Client Component para esse slot sem mover a página inteira para o cliente.
+- `profile-storage.ts` persiste nome e avatar localmente por `user.id`.
+- Posição e informações comerciais são persistidas por `PATCH /api/profile`.
+- `updateProfileCommercialData()` usa Supabase somente no servidor, filtra pelo `user.id` autenticado e preserva campos oficiais.
+
+Contratos e dados:
+
+- `UserProfile`, `ProfileSettingsData`, `CompanyProfileDetails` e `UpdateProfileCommercialInput` em `src/lib/contracts/profile.ts`.
+
+Estados importantes:
+
+- Sem sessão: redireciona para `/entrar`.
+- `superadmin`: redireciona para `/admin/modulos`.
+- E-mail e dados oficiais ficam desabilitados.
+- Falhas de API aparecem no próprio formulário sem confirmar salvamento.
+- O logout não remove os overrides locais de nome e avatar.
+
+### 16. Documentação de uso
+
+Funcionalidade: oferecer manual prático dentro do produto para orientar o cliente administrador.
+
+Frontend:
+
+- Rota: `/docs`.
+- Página: `src/app/(app)/docs/page.tsx`.
+- Componentes: `DocumentTableOfContents`, `Button`, links internos.
+- Cobre visão geral, dashboard, diagnósticos, criação, compartilhamento, insights e referências.
+
+Backend:
+
+- Não há API dedicada.
+- Página é estática/server component e usa apenas navegação interna.
+
+Contratos e dados:
+
+- Não depende de contrato de negócio próprio.
+
+Estados importantes:
+
+- Serve como fallback de navegação para usuário sem acesso a SOPs.
+
+## Relações importantes entre funcionalidades
+
+### Diagnóstico depende do onboarding operacional quando obrigatório
+
+- O usuário tenta ativar um diagnóstico no drawer de `/omdx/diagnosticos`.
+- Frontend chama `POST /api/omdx/diagnostics/[id]/activate`.
+- Backend chama `assertOperationalOnboardingAllowsAssessment()`.
+- Se a organização precisa de onboarding e ainda não tem pelo menos um Membro aprovado, a API retorna erro com `redirectTo`.
+- Frontend envia usuário para `/omdx/membros-da-operacao`.
+
+### Compartilhamento alimenta resposta pública
+
+- Admin copia link em `/omdx/[id]/compartilhar` ou na tabela de diagnósticos.
+- O link aponta para `/r/[token]`.
+- Backend resolve token em `diagnostic_share_links`.
+- O formulário envia `SubmitLikertResponseInput` para `/api/omdx/responses`.
+- As respostas gravadas alimentam overview, insights, relatório e action points.
+
+### Relatórios dependem de base mínima de Fundador
+
+- UI só mostra downloads quando `canGenerateDiagnosticReport()` ou `canGenerateDiagnosticActionPlan()` permite.
+- Backend também valida disponibilidade antes de gerar arquivo.
+- A regra central fica em `hasFounderAnalysisBase()` com mínimo atual de uma resposta de Fundador.
+
+### Aquisição pública cria acesso ao app
+
+- Superadmin cria campanha em `/admin/campanhas`.
+- Visitante acessa `/a/[slug]`.
+- Cadastro por Google ou e-mail/senha cria lead, usuário, organização e membership.
+- O cliente passa a entrar no app e vê os módulos habilitados para sua organização.
+
+### Admin controla acesso a módulos
+
+- Superadmin muda acesso em `/admin/modulos`.
+- Frontend chama `PATCH /api/admin/module-access`.
+- Backend grava acesso por organização/módulo.
+- Shell autenticado lê `getEnabledModuleIdsForUser()` e limita o switcher de módulos.
+
+## Pendências e cuidados
+
+- `CLAUDE.md` locais ainda mostram trechos com conflito de merge sobre exportação de respostas brutas em `/omdx/[id]/respostas`; na árvore atual, essa rota não existe. O CSV consolidado implementado fica em `/omdx/[id]/relatorio?formato=csv`.
+- Perfil e Ativos de gestão/SOPs ainda têm persistência local/mockada em partes da experiência; não tratar como backend real completo.
+- Não importar `mock-data.ts` diretamente em páginas ou componentes novos; passar por `src/lib/data/`.
+- Service role do Supabase deve continuar server-side.
+- Mudanças em shape público devem começar em `src/lib/contracts/`, depois data source, mappers e UI.
+
+## Arquivos de referência rápida
+
+- Rotas e App Router: `src/app/`.
+- Shell autenticado: `src/app/(app)/layout.tsx`, `src/components/app-sidebar.tsx`, `src/components/app-topbar.tsx`.
+- Componentes OMDx: `src/components/omdx/`.
+- Componentes admin/aquisição: `src/components/admin/`.
+- Componentes auth: `src/components/auth/`.
+- Componentes Ativos de gestão/SOPs: `src/components/sops/`.
+- Contratos: `src/lib/contracts/`.
+- Data sources: `src/lib/data/`.
+- Autenticação e autorização: `src/lib/auth/`.
+- Supabase server-side: `src/lib/supabase/`.
+- PDFs: `src/lib/pdf/`.
+
+## Complemento em 2026-06-21: Cronograma e Matriz de papéis
+
+Esta nota complementa o mapa de funcionalidades com duas superfícies que ganharam peso no estado atual do app.
+
+### Cronograma / Calendário semanal
+
+Atualizado em 2026-08-25.
+
+Funcionalidade: visualizar os action points derivados do diagnóstico em uma agenda semanal, substituindo a antiga grade Gantt por um calendário de segunda a domingo com horários no eixo vertical.
+
+Decisão de produto:
+
+- Preservar a rota `/gantt`, o item `Cronograma` da sidebar e a fonte atual de action points para evitar quebra de navegação e de contratos.
+- Remover da interface as frentes expansíveis, barras, resize, dependências e ações locais próprias do Gantt.
+- Priorizar a leitura semanal e o acesso ao contexto do action point por clique.
+
+Frontend:
+
+- Rota: `/gantt`.
+- Página: `src/app/(app)/gantt/page.tsx`.
+- Componente: `src/components/gantt/calendar-workspace.tsx`.
+- A interface oferece botão `Hoje`, navegação anterior/próxima, filtro por estado, destaque do dia e horário atuais e detalhes do action point em dialog.
+- O calendário usa overflow próprio e mantém cabeçalho dos dias e coluna de horários sticky.
+- A interface foi validada em light e dark em 1440 × 1000.
+
+Backend e dados:
+
+- `getLatestActionPlanGanttWorkspace()` continua buscando o plano de ação mais recente consolidável.
+- `src/lib/data/action-plan-gantt.ts` continua transformando `DiagnosticActionPlan` em `GanttWorkspaceData`.
+- `src/lib/contracts/gantt.ts` ainda define `GanttTask`, `GanttTaskStatus`, detalhes de action point e payload do workspace. Essa nomenclatura permanece apenas como compatibilidade técnica e não aparece na interface.
+- Cada subitem da frente raiz `Action points` vira um evento na data de início.
+- Como o contrato atual registra data, mas não horário, os blocos do mesmo dia são distribuídos deterministicamente na grade. A posição horária é somente visual e não é persistida.
+- Não existe API de persistência para o calendário nesta fase.
+
+Estados importantes:
+
+- Com diagnóstico consolidável: usa os action points reais do plano mais recente.
+- Sem diagnóstico consolidável: usa fallback local com datas relativas à semana atual.
+- Semana sem eventos ou filtro sem resultado: exibe estado vazio com orientação para navegar ou ajustar o filtro.
+- A seleção de um evento abre contexto, responsável, estado, impacto esperado, indicador de sucesso, prioridade e prazo quando os metadados existirem.
+
+Validação:
+
+- `npm run lint -- src/app/(app)/gantt/page.tsx src/components/gantt/calendar-workspace.tsx`.
+- `npx tsc --noEmit`.
+- `npm run build`.
+- Verificação em navegador sem overlay ou erro de página na rota `/gantt`.
+
+### Matriz de papéis
+
+Funcionalidade: apresentar um ativo de gestão para mapear integrantes PJ, papéis práticos, responsabilidades, critérios de autonomia e pontos de validação.
+
+Frontend:
+
+- Rota: `/ativos-de-gestao/matriz-de-papeis`.
+- Página: `src/app/(app)/ativos-de-gestao/matriz-de-papeis/page.tsx`.
+- Componente: `src/components/role-matrix/role-matrix-workspace.tsx`.
+- Item de navegação: `Matriz de papéis` dentro do módulo Ativos de gestão.
+
+Backend e dados:
+
+- A fase atual é somente interface.
+- Dados estáticos ficam próximos do componente.
+- Não há contrato dedicado nem persistência server-side ainda.
+
+Decisão de produto:
+
+- A matriz deve ser tratada como ativo de gestão, não como tela administrativa de RH.
+- A linguagem deve permanecer operacional: papéis, responsabilidades, autonomia, critérios e alçada.
+- A Matriz de papéis é candidata natural para geração futura pela Directscal IA.
+
+## Complemento em 2026-06-27: Scripts globais de analytics
+
+Funcionalidade: carregar Microsoft Clarity e Google Analytics em todas as rotas do app, incluindo telas autenticadas e públicas, sem transformar o root layout em Client Component.
+
+Frontend:
+
+- Arquivo principal: `src/app/layout.tsx`.
+- Implementação: `next/script` no root layout com `strategy="afterInteractive"`.
+- Microsoft Clarity: projeto `xdmeiiqm48`, carregado pelo script inline `microsoft-clarity`.
+- Google Analytics: measurement ID `G-315EX38EEN`, com script externo `google-analytics-src` e inicialização `google-analytics-init`.
+
+Documentação local:
+
+- `src/app/CLAUDE.md` registra a convenção de scripts globais no root layout.
+
+Validação:
+
+- `npm run lint -- src/app/layout.tsx`.
+- `npx tsc --noEmit`.
+- `npm run build`.
+
+Cuidados:
+
+- Não há CSP configurada hoje além de headers básicos em `next.config.ts`; se uma política de `script-src` for introduzida, incluir `https://www.clarity.ms` e `https://www.googletagmanager.com`.
+- Como os scripts são de analytics, manter `afterInteractive` salvo se houver requisito explícito de carregar antes da hidratação.
+
+## Complemento em 2026-08-26: Setores, lideranças, convites e hierarquia de acesso
+
+Funcionalidade: permitir que o Superadmin da empresa cadastre setores, indique a liderança, escolha o nível de acesso e envie um convite transacional que termina com login no painel.
+
+### Nomenclatura de papéis
+
+- **Superadmin global Directscal**: papel técnico `superadmin`, exclusivo da superfície `/admin/*`. Nunca pode ser concedido por convite de empresa.
+- **Superadmin da empresa**: papel visível `Superadmin`, armazenado tecnicamente como `cliente`. Mantém a interface cliente completa, incluindo Configurações e Contratos.
+- **Admin da empresa**: papel visível e técnico `admin`. Acessa as funcionalidades da empresa, exceto Configurações e Contratos.
+
+### Frontend
+
+- `/configuracoes` carrega `OrganizationStructureSettings` acima dos dados empresariais e exige papel `cliente`.
+- A tabela operacional usa as colunas Setor, Liderança, E-mail, Cargo, Acesso e Situação.
+- `Adicionar setor` abre um drawer com nome do setor, e-mail, cargo e seleção `Admin | Superadmin`; `Admin` é o padrão de menor privilégio.
+- Nome e avatar ficam como `Aguardando confirmação` até o aceite Google.
+- A prévia pública do convite e o e-mail Resend mostram o nível concedido e sua limitação.
+- A sidebar do `admin` oculta Configurações e Contratos. O acesso direto a `/configuracoes` redireciona e `/api/settings/*` retorna `403`.
+- Falhas de entrega continuam reenviáveis sem duplicar o setor e preservam o nível do convite anterior.
+
+### Backend e autenticação
+
+- `POST /api/settings/sectors` e o reenvio aceitam apenas o Superadmin da empresa e derivam a organização da sessão.
+- O convite aceita qualquer conta Google, mas o callback Auth.js exige e-mail verificado e igualdade exata com o endereço convidado.
+- Antes do aceite, a sessão `leadershipInvitation` é temporária, não recebe JWT Supabase e não entra no shell autenticado.
+- `app_private.accept_leadership_invitation` confirma nome/foto, ativa `organization_people` e cria `organization_members` como `cliente` ou `admin`.
+- Após o aceite, a sessão Google é preservada; o callback JWT resolve o novo membership, remove a marca temporária e o usuário segue diretamente para `/omdx`.
+- O perfil do `admin` atualiza apenas sua posição em `organization_people`; alterações empresariais exigem `cliente`.
+
+### Contratos, dados e segurança
+
+- `organization-structure.ts` usa `accessLevel = owner | admin` na UI e mapeia para `cliente | admin` no banco.
+- `app_private.leadership_invitations.access_role` é `public.auth_role NOT NULL DEFAULT 'admin'`, com check restrito a `cliente | admin`.
+- A migration `20260826150000_organization_invitation_access_roles.sql` atualiza criação e aceite e foi aplicada ao projeto Supabase OMDx em 2026-08-26.
+- Somente membership `cliente` pode criar convites. A RPC rejeita `superadmin`, mesmo que o payload seja forjado.
+- O upsert do aceite nunca rebaixa `superadmin` global ou `cliente` existente e permite somente a promoção `admin → cliente`.
+- As RPCs são `security invoker`; `anon` e `authenticated` não executam, apenas `service_role`.
+- Tokens brutos existem somente no link/cookie curto; o banco armazena SHA-256.
+
+### Validação
+
+- 70 testes unitários passaram, além de lint, TypeScript e build de produção.
+- Uma transação de banco revertida confirmou criação do membership `admin`, bloqueio de convite pelo `admin` e rejeição do `superadmin` global.
+- Verificação visual em light e dark confirmou drawer, opções, ausência de overlay/erros e barreira da API de Configurações.
+
+## Atualização em 2026-08-26: gestão de diagnósticos por liderança
+
+A gestão de diagnósticos foi implementada localmente com autoria, responsáveis e compartilhamento setorial.
+
+### Frontend
+
+- O drawer de `/omdx/diagnosticos` tem três etapas: informações, seleção de lideranças e revisão.
+- Lideranças pendentes de aceite aparecem desabilitadas; somente pessoas ativas podem ser selecionadas.
+- A tabela adiciona as colunas `Criado por` e `Setores`.
+- A coluna `Liderança` copia o link geral; `Times` copia diretamente quando há um setor ou abre a lista quando há vários.
+
+### Backend
+
+- `POST /api/omdx/diagnostics` cria rascunho com `created_by_user_id` e sincroniza responsáveis; links não são mais criados neste ponto.
+- `PATCH /api/omdx/diagnostics/[id]` atualiza somente rascunhos gerenciáveis e sincroniza lideranças.
+- `POST /api/omdx/diagnostics/[id]/activate` chama uma RPC transacional para criar links e ativar a coleta.
+- Encerramento, configuração e exclusão exigem permissão de gestão.
+
+### Visibilidade
+
+- Superadmin da empresa: todos os diagnósticos da organização.
+- Admin: diagnósticos criados por ele e diagnósticos em que foi atribuído.
+- Diagnóstico criado por Admin aparece automaticamente na visão do Superadmin da empresa.
+
+**Estado:** build de produção, lint direcionado, type-check e 75 testes unitários passaram. A migration remota permanece pendente de aprovação explícita.
+
+## Atualização em 2026-08-26: implementação integrada concluída
+
+O frontend e o backend do fluxo de criação por liderança foram integrados ao schema remoto.
+
+- Drawer em três etapas: informações, lideranças responsáveis e revisão.
+- Lista com colunas `Criado por`, `Setores`, link geral de Liderança e links de Times.
+- APIs de criação, atualização, ativação, encerramento e exclusão aplicam as novas permissões.
+- A ativação usa RPC transacional para sincronizar escopo, atribuições e links.
+- Validação: TypeScript, lint direcionado, build de produção e 75 testes unitários aprovados; testes transacionais de RLS executados com rollback.
+- A verificação visual em light e dark encontrou e corrigiu o alinhamento dos cabeçalhos na seleção de lideranças.
+
+## Atualização em 2026-09-04: sistema tipográfico global
+
+Decisão de design:
+
+- Títulos semânticos e títulos dos primitives Card, Dialog e Sheet usam Plus Jakarta Sans.
+- Corpo, parágrafos, controles, tabelas e textos auxiliares dos gráficos usam Funnel Sans.
+- Instrument Serif permanece reservado para ênfase editorial rara; JetBrains Mono permanece para código e metadados técnicos.
+
+Implementação:
+
+- `src/app/layout.tsx` carrega Plus Jakarta Sans e Funnel Sans com `next/font/google`.
+- `src/app/globals.css` mapeia `--font-heading` para Plus Jakarta Sans e `--font-sans` para Funnel Sans.
+- Os componentes ECharts usam `--font-funnel-sans` nos textos internos.
+- `DESIGN.md`, `AGENTS.md` e os `CLAUDE.md` locais registram a convenção.
+
+## Atualização em 2026-09-04: cabeçalho de Maturidade
+
+- O cabeçalho de `/omdx` mostra o título `Maturidade de Gestão` e o texto introdutório sobre a percepção de Fundador, Liderança e Time na escala de 1 a 5.
+- A legenda global com diagnóstico atual, data e média anterior foi removida.
+- As barras representam o diagnóstico atual; os traços neutros dentro dos charts representam a média dos diagnósticos anteriores.
+- Os tooltips preservam Atual, Histórico e delta quando existe base comparável.
+- Validação: lint direcionado, TypeScript, `git diff --check` e inspeção visual em light e dark.
+
+## Atualização em 2026-09-04: paleta analítica dos charts
+
+Decisão de design:
+
+- Fundador/Diretoria usa azul `--omdx-layer-diretoria-70`.
+- Liderança usa ciano `--omdx-layer-lideranca-60`.
+- Time/Operação usa teal `--omdx-layer-time-50`.
+- O mapeamento é estável em dashboard, detalhes, comparativos e tooltips.
+- Séries únicas por dimensão usam `--chart-1`; matrizes de intensidade usam escala sequencial `cool-gray`, sem semáforo verde/vermelho.
+
+Implementação:
+
+- `chart-colors.ts` centraliza tokens e fallbacks das três camadas.
+- Charts de camada, composição por dimensão e perguntas reutilizam o mesmo mapa semântico.
+- As matrizes de vulnerabilidades e alavancas usam tokens neutros com contraste próprio para fundos claros e escuros.
+
+Validação:
+
+- Lint direcionado, `npx tsc --noEmit` e `git diff --check`.
+- Inspeção visual da rota `/omdx` em light e dark, incluindo canvas, marcadores históricos e contraste das matrizes.
+
+## Atualização em 2026-09-04: raio das barras dos charts
+
+Decisão de design:
+
+- Todas as séries ECharts do tipo `bar` usam raio de `2px`.
+- A regra vale para barras simples, empilhadas e fundos de referência.
+
+Implementação:
+
+- `chartBarBorderRadius` em `src/components/omdx/chart-colors.ts` centraliza o valor.
+- Os componentes de overview, composição por camada, detalhe por pergunta e prioridade de intervenção reutilizam a constante.
+
+Validação:
+
+- Busca estrutural confirmou `borderRadius: chartBarBorderRadius` nas sete declarações de séries `bar`.
+- Lint direcionado, TypeScript e `git diff --check` passaram.
+- Inspeção visual da rota `/omdx` em light e dark confirmou o raio em barras simples e segmentos empilhados.
+
+## Atualização em 2026-09-04: regra de comparação histórica nos charts
+
+Decisão de design:
+
+- O diagnóstico mais recente é sempre representado pelas barras coloridas.
+- A média dos diagnósticos anteriores nunca cria uma segunda barra ou pilha colorida; aparece somente como três pequenos traços neutros.
+- `chartHistoricalMarkerSymbol` centraliza o símbolo tracejado usado nos charts e corresponde à legenda global.
+
+Terceiro chart:
+
+- `LayerDimensionStackedChart` mantém uma única pilha atual por dimensão.
+- Os traços históricos marcam os limites acumulados de Fundador, Liderança e Operação.
+- O título do card explica que os traços indicam a média anterior; o tooltip mantém Atual, Histórico e delta por camada.
+
+Validação:
+
+- Lint direcionado, TypeScript e `git diff --check` passaram.
+- Inspeção visual em light e dark confirmou barras atuais coloridas, histórico neutro e ausência da antiga pilha histórica.
+
+## Atualização em 2026-09-04: operação de especialistas e entregas
+
+Funcionalidade:
+
+- O superadmin global passa a administrar a operação de análise que começa após o encerramento de um diagnóstico e termina na publicação do relatório e dos action points ao cliente.
+- A fila administrativa e o workspace agora leem organizações, diagnósticos encerrados, respostas e scores reais do Supabase. Especialistas, atribuições, rascunhos e publicação permanecem locais durante a sessão até receberem persistência própria.
+
+Fluxo:
+
+1. Um diagnóstico encerrado entra na fila administrativa.
+2. O responsável Directscal atribui um especialista à empresa ou à entrega.
+3. O especialista consulta scores e respostas consolidadas, escreve a análise em seis seções e seleciona action points de um catálogo.
+4. A aba Publicação valida especialista, relatório e plano de ação antes da disponibilização conjunta ao cliente.
+
+Frontend:
+
+- `/admin/operacao`: fila de entregas derivada dos diagnósticos encerrados consolidáveis, estados operacionais e indicadores de capacidade.
+- `Criar relatório`: abre um seletor de cliente e diagnóstico encerrado existente e direciona ao workspace administrativo.
+- `/admin/especialistas`: listagem e cadastro local de especialistas.
+- `/admin/empresas/[id]`: contexto do cliente, atribuição e histórico de entregas.
+- `/admin/entregas/[id]`: workspace com Dados, Relatório, Action points e Publicação.
+- A entrada padrão do superadmin e os redirects administrativos passam de `/admin/modulos` para `/admin/operacao`.
+- A sidebar administrativa mantém Operação, Especialistas, Empresas, Leads e Campanhas. Módulos sai da navegação principal e permanece apenas como rota legada de acesso direto.
+
+Contratos e dados:
+
+- `src/lib/contracts/admin-operations.ts` define especialistas, entregas, estados, scores e modelos de action points.
+- `src/lib/data/admin-operations-data-source.ts` mantém os adapters de entrega, o catálogo tipado de especialistas e os action points demonstrativos.
+- `getAdminDiagnosticReports()` em `src/lib/data/omdx-data-source.ts` faz a leitura administrativa server-side dos diagnósticos encerrados e monta `DiagnosticReport` com as respostas reais.
+- `src/components/admin/*` contém as quatro superfícies da operação.
+
+Limite da etapa original, superado pela atualização de publicação persistida:
+
+- Na entrega inicial, a leitura da organização e do diagnóstico já era real e server-side, mas ainda não havia tabela ou escrita de entregas.
+- A atualização registrada abaixo introduziu persistência e permissões preservando os contratos de UI já definidos.
+
+Validação:
+
+- `git diff --check`, ESLint direcionado, TypeScript, testes unitários do PDF e build de produção passaram.
+- Fila, seletor de criação e workspace foram verificados em navegador nos temas claro e escuro. A rota administrativa de PDF respondeu `200`; o navegador não recebeu permissão para salvar o arquivo local.
+
+## Atualização em 2026-09-04: publicação persistida das entregas
+
+Problema resolvido:
+
+- O comando de publicação deixava o status apenas no estado do componente, enquanto a área de Relatórios consultava somente a elegibilidade analítica dos diagnósticos.
+- Com isso, publicar na operação não criava uma fonte persistente que pudesse liberar a entrega ao cliente.
+
+Persistência:
+
+- A tabela `public.admin_deliveries` registra o diagnóstico, a organização, o especialista, o status editorial, as seis seções do relatório, as leituras por dimensão, os action points selecionados, a autoria e o horário da publicação.
+- `PATCH /api/admin/deliveries/[id]` exige sessão de superadmin, valida especialista e action points do catálogo e aceita as intenções de salvar ou publicar.
+- O backend deriva o status; o cliente não pode enviar um status administrativo arbitrário.
+- Rascunhos completos passam a `pronta_para_publicar`. A publicação explícita define `publicada` e registra `published_at`.
+
+Liberação ao cliente:
+
+- `/relatorios` cruza os diagnósticos autorizados e analisáveis com entregas em estado `publicada`.
+- `/relatorios/[id]` e o download em `/omdx/[id]/relatorio` aplicam a mesma verificação para impedir acesso antecipado por URL direta.
+- A leitura nativa recebe as seis seções editoriais salvas pelo especialista e usa o nome real da empresa nos textos e nas fontes dos gráficos.
+- O acesso continua limitado à organização autorizada pela sessão.
+
+Segurança e banco:
+
+- RLS está habilitado em `public.admin_deliveries`.
+- Usuários autenticados podem ler somente entregas publicadas da própria organização; escrita permanece restrita ao service role server-side.
+- Há índices para consultas por organização/status e para a chave estrangeira de autoria.
+
+Validação:
+
+- Migrações aplicadas no projeto Supabase conectado.
+- Fluxo real de salvar e publicar verificado no navegador, incluindo retorno de status e timestamp; os registros criados exclusivamente para teste foram removidos.
+- TypeScript, ESLint direcionado, teste unitário do relatório, build de produção e `git diff --check` passaram.
+
+## Atualização em 2026-09-27: Vercel Analytics no app
+
+Funcionalidade: coletar page views e navegação da aplicação com o Analytics da Vercel.
+
+Implementação:
+
+- `src/app/layout.tsx` importa `Analytics` de `@vercel/analytics/next`.
+- `<Analytics />` é renderizado uma única vez no root layout, cobrindo rotas públicas e autenticadas sem transformar o layout em Client Component.
+- Dependência `@vercel/analytics` permanece registrada em `package.json` e `package-lock.json`.
+
+Validação:
+
+- `npm run lint -- src/app/layout.tsx`.
+- `npx tsc --noEmit`.
+- `git diff --check`.
+
+## Atualização em 2026-09-27: Vercel Speed Insights no app
+
+Funcionalidade: coletar métricas de performance das rotas da aplicação com o Speed Insights da Vercel.
+
+Implementação:
+
+- `src/app/layout.tsx` importa `SpeedInsights` de `@vercel/speed-insights/next`.
+- `<SpeedInsights />` é renderizado uma única vez no root layout, junto do `Analytics`, cobrindo rotas públicas e autenticadas.
+- Dependência `@vercel/speed-insights` permanece registrada em `package.json` e `package-lock.json`.
+
+Validação:
+
+- `npm run lint -- src/app/layout.tsx`.
+- `npx tsc --noEmit`.
+- `git diff --check`.
+

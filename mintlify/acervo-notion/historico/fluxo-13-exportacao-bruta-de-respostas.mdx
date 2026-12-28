@@ -1,0 +1,70 @@
+---
+title: "Fluxo 13 - Exportação bruta de respostas"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/991026c1ddec82b1907f81e3056a7872)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Documentar o fluxo planejado para exportar respostas brutas anônimas do diagnóstico em CSV longo, separado do CSV consolidado de relatório.
+
+## Sequência planejada
+
+1. Usuário solicita CSV bruto.
+2. Sistema valida sessão.
+3. Sistema valida se usuário acessa o diagnóstico.
+4. Sistema verifica se o diagnóstico tem respostas.
+5. Backend busca sessões de resposta.
+6. Backend busca respostas Likert.
+7. Backend anonimiza respondente por grupo.
+8. Backend monta CSV longo.
+9. Sistema retorna arquivo como attachment.
+
+## Decisões e desvios
+
+- Fluxo disponível hoje?
+  - Não: está documentado como planejado.
+- Sessão válida?
+  - Não: acesso negado.
+- Usuário acessa diagnóstico?
+  - Não: acesso negado.
+- Tem respostas?
+  - Não: retorna estado sem respostas.
+
+## Frontend esperado
+
+- Ação contextual em `/omdx/[id]/compartilhar` ou `/omdx/diagnosticos`.
+- Label provável: `Baixar respostas CSV`.
+- Disponibilidade deve depender de haver ao menos uma resposta, não de base consolidável de Fundador.
+
+## Backend esperado
+
+- Rota planejada: `/omdx/[id]/respostas`.
+- Helper planejado citado em docs locais: `getDiagnosticResponseExport()`.
+- Fonte provável: `response_sessions` + `likert_answers`.
+- O handler deve validar sessão, acesso ao diagnóstico e existência de respostas.
+
+## Dados e contratos esperados
+
+- `ResponseSession`.
+- `LikertAnswer`.
+- `RespondentGroup`.
+- `DiagnosticResponseQuestion`.
+- CSV em formato longo, com alias anônimo por grupo, por exemplo `fundador-001`.
+
+## Estados e erros
+
+- Indisponível hoje.
+- Sem sessão.
+- Sem acesso.
+- Sem respostas.
+- Retorno como attachment quando implementado.
+
+## Status
+
+Planejado. A rota `/omdx/[id]/respostas` não existe na árvore atual. O CSV implementado hoje é o consolidado em `/omdx/[id]/relatorio?formato=csv`.
+

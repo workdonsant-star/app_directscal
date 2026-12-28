@@ -1,0 +1,74 @@
+---
+title: "Fluxo 05 - Gate antes do diagnóstico"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/1fe026c1ddec82dc86aa016243351faf)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Impedir ativação de diagnóstico OMDx quando a organização precisa concluir o onboarding operacional antes da coleta.
+
+## Sequência principal
+
+1. Usuário tenta ativar diagnóstico no drawer de `/omdx/diagnosticos`.
+2. Frontend chama API de ativação.
+3. Backend verifica sessão.
+4. Backend verifica se usuário acessa o diagnóstico.
+5. Backend resolve a organização do diagnóstico.
+6. Backend verifica se há onboarding operacional pendente.
+7. Se não houver pendência, ativa diagnóstico.
+8. Sistema mantém ou retorna links de compartilhamento.
+9. Se houver pendência, retorna orientação de redirecionamento.
+10. Frontend envia usuário para `/omdx/membros-da-operacao`.
+11. Usuário vê orientação para concluir o mapeamento.
+
+## Decisões e desvios
+
+- Sessão válida?
+  - Sim: continua.
+  - Não: retorna erro de autenticação.
+- Usuário acessa diagnóstico?
+  - Sim: continua.
+  - Não: acesso negado.
+- Onboarding pendente?
+  - Não: ativa diagnóstico.
+  - Sim: redireciona para Membros da Operação.
+
+## Frontend
+
+- `DiagnosticsWorkspace`: chama ativação depois de salvar diagnóstico.
+- `DiagnosticForm`: formulário no drawer.
+- `/omdx/membros-da-operacao`: destino quando há bloqueio.
+- Mensagem de erro ou redirecionamento é tratada no próprio fluxo client-side.
+
+## Backend
+
+- `POST /api/omdx/diagnostics/[id]/activate`.
+- `getCurrentAuthSession()`: valida sessão.
+- `userCanAccessDiagnostic()`: valida acesso ao diagnóstico.
+- `assertOperationalOnboardingAllowsAssessment(organizationId)`: aplica gate.
+- Ativação grava status `ativo` e `activated_at`.
+
+## Dados e contratos
+
+- `ActivateDiagnosticInput`.
+- `DiagnosticStatus`.
+- Organização vinculada ao diagnóstico.
+- Flags de onboarding operacional da organização.
+
+## Estados e erros
+
+- Sessão ausente.
+- Diagnóstico sem acesso.
+- Diagnóstico inexistente.
+- Onboarding obrigatório pendente.
+- Ativação bem-sucedida.
+
+## Status
+
+Implementado. Este fluxo é um ponto crítico porque conecta diagnóstico, organização e onboarding operacional.
+

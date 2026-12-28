@@ -1,0 +1,210 @@
+---
+title: "04 - Vínculos, remuneração e custo"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/0ec026c1ddec8362b83e812a0c179fb4)
+- Última edição informada na origem: 2026-10-05
+
+Atualizado em 2026-06-22.
+
+## Objetivo da página
+
+Definir como o módulo Pessoas deve tratar vínculo, remuneração e custo total por pessoa.
+
+## Princípio
+
+O tipo de vínculo determina quais campos, documentos, cálculos, obrigações e alertas aparecem para a pessoa.
+
+O produto deve evitar uma experiência única para todos, porque PJ, CLT, sócio, afiliado e freelancer têm naturezas diferentes.
+
+## Tipos de vínculo iniciais
+
+- PJ.
+- CLT.
+- Sócio.
+- Afiliado.
+- Freelancer.
+- Temporário.
+- Outro vínculo customizado.
+
+## Vínculo PJ
+
+Usado para prestadores, empresas contratadas ou pessoas que atuam via CNPJ.
+
+Campos recomendados:
+
+- razão social;
+- nome fantasia;
+- CNPJ;
+- responsável;
+- e-mail financeiro;
+- contrato ativo;
+- escopo contratado;
+- valor fixo;
+- variável;
+- nota fiscal obrigatória;
+- dados bancários;
+- chave Pix;
+- data de vencimento;
+- benefícios opcionais;
+- retenções, quando aplicável;
+- centro de custo;
+- status de pagamento.
+
+Cálculo típico:
+
+- fixo contratado;
+- bônus ou comissão;
+- reembolso;
+- desconto;
+- benefício opcional;
+- retenção configurada, se aplicável;
+- total a pagar.
+
+## Vínculo CLT
+
+Usado para funcionários formais.
+
+Campos recomendados:
+
+- salário base;
+- cargo formal;
+- jornada ou regime, se o produto decidir controlar;
+- dependentes;
+- adicionais;
+- descontos;
+- benefícios;
+- férias;
+- 13º;
+- INSS;
+- IRRF;
+- FGTS;
+- encargos patronais estimados;
+- líquido estimado;
+- custo total estimado;
+- documentos obrigatórios;
+- eventos de admissão, alteração e desligamento.
+
+Cálculo típico:
+
+- salário bruto;
+- adicionais;
+- variáveis;
+- benefícios;
+- descontos;
+- INSS;
+- IRRF;
+- FGTS;
+- encargos;
+- líquido a pagar;
+- custo total da empresa.
+
+## Sócio
+
+Usado quando a pessoa possui participação societária e recebe pró-labore, distribuição, retirada ou combinação de remuneração.
+
+Campos possíveis:
+
+- participação;
+- tipo de retirada;
+- pró-labore;
+- distribuição;
+- política de bônus;
+- centro de custo;
+- conta para pagamento;
+- documentos societários.
+
+## Afiliado
+
+Usado quando a pessoa ou empresa recebe por performance, indicação, venda ou comissão.
+
+Campos possíveis:
+
+- código ou origem;
+- regra de comissão;
+- janela de atribuição;
+- base de cálculo;
+- percentual;
+- recorrência;
+- validação de venda;
+- chargeback;
+- status de pagamento.
+
+## Freelancer ou temporário
+
+Usado para entregas pontuais.
+
+Campos possíveis:
+
+- escopo;
+- entrega;
+- valor por entrega;
+- data combinada;
+- aprovador;
+- documento ou recibo;
+- status de aprovação;
+- status de pagamento.
+
+## Componentes de remuneração
+
+A remuneração deve ser composta por itens rastreáveis, não por um único campo solto.
+
+Componentes mínimos:
+
+- fixo;
+- variável;
+- comissão;
+- bonificação;
+- ajuda de custo;
+- reembolso;
+- benefício;
+- desconto;
+- retenção;
+- encargo;
+- ajuste manual.
+
+## Custo de pessoas
+
+O produto deve diferenciar:
+
+- bruto da pessoa;
+- líquido a pagar;
+- custo total da empresa;
+- custo recorrente;
+- custo variável;
+- custo provisionado;
+- custo pago.
+
+Essa distinção é essencial para dashboard, fechamento mensal e fluxo de caixa.
+
+## Configuração por competência
+
+Todas as regras de cálculo devem ser versionadas por competência.
+
+Motivo: tabelas, percentuais, políticas internas, benefícios e obrigações podem mudar ao longo do tempo. Um pagamento de janeiro deve ser reproduzível com as regras de janeiro, mesmo que as regras de março sejam diferentes.
+
+## Fontes oficiais que a documentação técnica deverá considerar
+
+A documentação técnica futura deve modelar regras e fontes oficiais com cuidado, especialmente para CLT.
+
+Referências iniciais:
+
+- Receita Federal: tabela de incidência mensal do IRPF/IRRF 2026.
+- INSS: tabela de contribuição mensal válida a partir da competência janeiro de 2026.
+- eSocial: documentação técnica e leiautes vigentes.
+- FGTS Digital: cálculo e recolhimento com base em informações prestadas via eSocial.
+
+Links:
+
+- [https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026)
+- [https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal](https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal)
+- [https://www.gov.br/esocial/pt-br/documentacao-tecnica](https://www.gov.br/esocial/pt-br/documentacao-tecnica)
+- [https://www.gov.br/trabalho-e-emprego/pt-br/servicos/empregador/fgtsdigital/conheca-o-fgts-digital](https://www.gov.br/trabalho-e-emprego/pt-br/servicos/empregador/fgtsdigital/conheca-o-fgts-digital)
+
+## Decisão de produto
+
+O módulo pode simular e estruturar cálculos CLT, mas a fase de execução oficial deve exigir validação contábil/jurídica e regra versionada. Para PJ, o foco inicial deve ser contrato, nota, benefício opcional, variável, pagamento e rastreabilidade.
+

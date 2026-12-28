@@ -1,0 +1,59 @@
+---
+title: "Operações DR 05 · Construir detalhe de tarefa e interação direta"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/438026c1ddec819dbed8daeedfc290f8)
+- Última edição informada na origem: 2026-12-18
+- Status na origem: Em produção
+- Categoria na origem: Produto e soluções
+- Prioridade na origem: Alta
+
+## Escopo
+
+Criar/editar tarefas e subtarefas, comentários, menções, links/anexos simulados, checklist, responsáveis, prioridades, prazo, oferta opcional, relacionamentos e histórico. Aceite: colaborador opera sem depender do chat.
+
+## Referência
+
+[Operações — setup do perfil Direct Response e gestão nativa do trabalho](/acervo-notion/regras/operacoes-setup-do-perfil-direct-response-e-gestao-nativa-do-trabalho).
+
+Somente interface e simulação; execução sequencial com revisão.
+
+## Primeira entrega em Copywriting
+
+A tarefa abre em painel lateral ao clicar no cartão do Kanban ou no título na Lista. A aba Detalhes permite editar título, descrição, status, responsável, prioridade e prazo. A aba Comentários registra mensagens com autoria e horário de Brasília. Quadro e Lista refletem o novo status e as alterações ficam no navegador da demo.
+
+Verificado em WebKit com abertura em Kanban e Lista, edição, comentário, fechamento por teclado, arraste, recarregamento e painel mobile. O trabalho segue em produção para a próxima rodada de revisão visual e os demais itens do escopo, incluindo subtarefas, checklist, relacionamentos, menções, anexos simulados e histórico.
+
+### Modal de Copywriting
+
+O detalhe da tarefa passou para uma modal central no Symbach. Em desktop, edição, checklist, subtarefas e documentos vinculados ficam no painel principal. Comentários e Atividade ficam no painel direito, com composição de comentário no rodapé. Em mobile, os painéis empilham.
+
+Cada anúncio de exemplo na leva aparece como uma subtarefa independente para acompanhamento. É possível adicionar e concluir itens do checklist e subtarefas e vincular documentos por URL HTTP(S). A atividade registra edição, mudança de status, comentário, conclusão individual e adição de vínculos. Os dados continuam locais à demo. Movimentação de subtarefas entre esteiras, menções e anexos de arquivo continuam em aberto.
+
+A estrutura aproveita a [conversa compartilhada sobre o agente gestor de projetos](https://chatgpt.com/share/6b22bc41-dce4-83e8-9ca2-568f81b63ce2) e a referência visual enviada por Don. Abertura, edição, atividade, comentários, checklist, subtarefas, vínculos e persistência passaram em WebKit e Chromium no desktop e mobile.
+
+### Modal no modelo da tarefa do ClickUp
+
+A modal passou a seguir o modelo de tarefa do ClickUp usado nos clientes, com base nas capturas do Grupo Fahto e numa tarefa aberta no ClickUp. Não há mais botão Salvar: cada campo grava ao mudar e registra uma linha em Atividade.
+
+- **Cabeçalho:** esteira / oferta e código da tarefa (ex.: CPY-001). Título editável no clique.
+- **Propriedades em duas colunas:** Status com marcador e atalho para concluir, Responsável, Datas (início → prazo), Prioridade com bandeira colorida, Oferta como vínculo estruturado (ou Sem oferta) e Etiquetas.
+- **Etiquetas:** seletor com busca, agrupado em Plataforma, Formato, Mercado, Modelo, Nicho e Natureza (ex.: Meta Ads, VSL, EUA, Afiliado, Tática, Semanal). A oferta deixou de ser etiqueta. Tarefa mãe é indicada automaticamente quando há subtarefas. A taxonomia é demonstrativa e não foi homologada.
+- **Seções progressivas:** Subtarefas, Checklist, Tarefas relacionadas e Anexos e links aparecem quando têm conteúdo. Quando estão vazias, viram ações discretas no rodapé. Subtarefas e checklist mostram progresso. Anexos são simulados, sem guardar o arquivo.
+- **Comentários:** menções pelo botão @, destacadas no texto e registradas na Atividade. Atividade mostra os registros mais recentes primeiro.
+
+Verificado no Chromium (desktop claro e escuro, e mobile em 375 px): etiquetas, menção, atividade, tarefa mãe, ações progressivas e datas no mobile. Continuam em aberto: rastreamento de tempo, movimentação de subtarefas entre esteiras, abrir tarefa relacionada a partir da modal e etiquetas/prioridade nos cartões do Kanban. Também falta validar com Don a taxonomia.
+
+### Configurações por esteira
+
+Na demo de Operações DR, cada esteira tem suas próprias propriedades personalizadas, opções, status e preferências de visualização. Excluir uma propriedade em Copywriting remove o campo das tarefas dessa esteira. Ao abrir uma tarefa em Todas as esteiras, o painel usa a configuração da esteira de origem. As alterações ficam salvas no navegador.
+
+### Arquivamento e exclusão de tarefas
+
+Cada cartão do Kanban e linha da Lista de todas as esteiras tem um menu de opções. Arquivar retira a tarefa das visualizações ativas sem perder seu status, detalhes, comentários ou subtarefas. A aba Arquivadas permite consultar, restaurar ou excluir tarefas, inclusive na visão consolidada. Excluir pede confirmação e remove a tarefa, os dados de subtarefas e os vínculos de outras tarefas. Alterações persistem somente no navegador da demo; o reset recupera as fixtures. Nenhuma integração ou banco de produção foi alterado.
+
+Validação automatizada: 24 testes unitários da demo passaram, incluindo persistência, restauração e limpeza de vínculos.
+

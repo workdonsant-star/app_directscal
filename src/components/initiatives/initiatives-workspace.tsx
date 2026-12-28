@@ -312,7 +312,11 @@ export function InitiativesWorkspace({ scope }: { scope: string }) {
         return;
       }
       const created = await remote.write({ action: "create", fields: fields.data });
-      if (created) router.push("/iniciativas/compartilhado-" + created.id);
+      if (!created) return;
+      setCreating(false);
+      setQuery("");
+      setNotice("Iniciativa salva.");
+      router.push("/iniciativas/compartilhado-" + created.id);
       return;
     }
     const next = item.id

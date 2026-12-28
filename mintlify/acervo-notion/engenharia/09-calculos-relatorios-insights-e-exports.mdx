@@ -1,0 +1,290 @@
+---
+title: "09 - Cálculos, relatórios, insights e exports"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/4a1026c1ddec83348e2201bf69d58099)
+- Última edição informada na origem: 2026-10-05
+
+## Visão geral
+
+Os cálculos do OMDx ficam em `src/lib/data`, não em componentes. Relatórios, overview, insights e CSV usam DTOs consolidados e validados por contratos Zod.
+
+## Classificação base de score
+
+Arquivo: `src/lib/data/omdx-domain.ts`.
+
+`classifyScore(score)`:
+
+- `<= 2.0`: Crítico.
+- `<= 3.0`: Inconsistente.
+- `<= 4.0`: Atenção.
+- `> 4.0`: Consistente.
+
+Essa classificação é usada em relatórios, perguntas, dimensões e action plans.
+
+## Thresholds do relatório e action points
+
+Arquivo: `src/lib/data/omdx-data-source.ts`.
+
+Constantes atuais:
+
+- `reportThreshold = 3`.
+- `highGapThreshold = 1`.
+- `mediumScoreThreshold = 3.5`.
+- `varianceThreshold = 0.6`.
+
+Uso:
+
+- `reportThreshold`: base para sinalizar dimensão abaixo do mínimo esperado.
+- `highGapThreshold`: gap alto entre grupos.
+- `mediumScoreThreshold`: faixa média que ainda exige atenção.
+- `varianceThreshold`: dispersão alta nas respostas de pergunta.
+
+## Base mínima de relatório
+
+Arquivo: `src/lib/data/omdx-production-rules.ts`.
+
+- `minimumFounderResponsesForAnalysis = 1`.
+- Relatório e action plan exigem pelo menos uma resposta de Fundador.
+- O diagnóstico também precisa ter `generalScore !== null`.
+
+## Agregação por RPC
+
+RPC: `public.omdx_question_aggregates(diagnostic_ids uuid[])`.
+
+Retorna, para cada diagnóstico, dimensão e pergunta:
+
+- `response_count`.
+- `founder_count`.
+- `leadership_count`.
+- `operation_count`.
+- `score`.
+- `variance`.
+- `founder_score`.
+- `leadership_score`.
+- `operation_score`.
+
+A função é `stable`, roda em SQL e só pode ser executada por `service_role`.
+
+## Fallback TypeScript
+
+Se a RPC estiver ausente ou o PostgREST ainda não reconheceu a função, `loadOmdxQuestionAggregateRows()` retorna `null`. A data source cai para o fallback TypeScript:
+
+1. Carrega modelo OMDx: template, dimensões, escala e perguntas.
+2. Carrega `response_sessions` concluídas.
+3. Carrega `likert_answers` das sessões.
+4. Acumula respostas por diagnóstico, pergunta e grupo.
+5. Calcula score, variância, respostas por grupo e gap.
+
+## Montagem de dimensão de relatório
+
+`buildReportDimensions()` e `buildReportDimensionsFromAggregateRows()` geram dimensões com:
+
+- score médio das perguntas;
+- classificação;
+- variância média;
+- total de respostas;
+- layer scores por grupo;
+- misalignment/gap entre grupos quando há pelo menos duas camadas;
+- perguntas com score, variância, respostas e layer scores.
+
+Se não houver base de Fundador, a dimensão de relatório não é montada.
+
+## Relatório consolidado
+
+`getDiagnosticReport(diagnosticId)` retorna `DiagnosticReport` com:
+
+- diagnóstico;
+- data de geração;
+- threshold;
+- score geral;
+- classificação;
+- respostas por grupo;
+- médias por camada;
+- dimensão mais fraca;
+- maior desalinhamento;
+- seis dimensões detalhadas.
+
+O score geral é a média das seis dimensões.
+
+## Action plan
+
+`getDiagnosticActionPlan(diagnosticId)` depende do relatório consolidado.
+
+Para cada dimensão:
+
+- seleciona até três perguntas críticas, ordenadas por menor score e maior variância;
+- define prioridade;
+- sugere dono;
+- sugere prazo;
+- gera problema, ação recomendada, impacto e indicador.
+
+Prioridade:
+
+- Alta: score abaixo do threshold ou gap maior/igual a 1.
+- Média: score até 3.5 ou pergunta com variância maior/igual a 0.6.
+- Baixa: demais casos.
+
+Dono:
+
+- Fundador: Cultura e Visão.
+- Liderança: demais dimensões.
+
+Prazos:
+
+- Alta: 30 dias.
+- Média: 60 dias.
+- Baixa: 90 dias.
+
+## Overview executivo
+
+Arquivo: `src/lib/data/omdx-overview-analytics.ts`.
+
+`buildOmdxOverviewAnalyticsFromReports(reports)` retorna:
+
+- `dimensions`: dados agregados por dimensão.
+- `questions`: perguntas transformadas para leitura executiva.
+- `metrics`: cards executivos em escala 0-100.
+
+Métricas:
+
+### Maturidade geral
+
+- Base: média da maturidade das dimensões em Likert.
+- Normalização: `round((score / 5) * 100)`.
+- Maior é melhor.
+
+Classificação:
+
+- `<= 40`: Crítico.
+- `<= 60`: Inconsistente.
+- `<= 80`: Atenção.
+- `> 80`: Consistente.
+
+### Criticidade operacional
+
+- Base: `5 - maturity + gap + dispersion + criticalPercentage/100`.
+- Normalização: `round((rawCriticality / 16) * 100)`.
+- Maior é pior.
+- Sem dados quando não há comparação entre pelo menos duas camadas.
+
+Classificação:
+
+- `<= 25`: Consistente.
+- `<= 50`: Atenção.
+- `<= 75`: Inconsistente.
+- `> 75`: Crítico.
+
+### Desalinhamento organizacional
+
+- Base: gap médio entre camadas.
+- Normalização: `round((gap / 5) * 100)`.
+- Maior é pior.
+- Sem dados quando não há pelo menos duas camadas com resposta.
+
+Classificação:
+
+- `<= 10`: Consistente.
+- `<= 24`: Atenção.
+- `<= 50`: Inconsistente.
+- `> 50`: Crítico.
+
+### Consenso interno
+
+- Base: `round(100 - (averageDispersion / 5) * 100)`.
+- Maior é melhor.
+
+Classificação:
+
+- `>= 80`: Consistente.
+- `>= 60`: Atenção.
+- `>= 40`: Inconsistente.
+- `< 40`: Crítico.
+
+## Quadrantes de maturidade
+
+`identifyMaturityQuadrant(maturity, gap)` usa:
+
+- `maturityCutoff = 3.5`.
+- `gapCutoff = 1.2`.
+
+Quadrantes:
+
+- Maduro e alinhado.
+- Maduro, mas desalinhado.
+- Imaturo, mas alinhado.
+- Imaturo e desalinhado.
+
+## Insights por dimensão
+
+Funções:
+
+- `getDimensionInsightSummary(dimensionId, filter)`.
+- `getDimensionQuestionResults(dimensionId, filter)`.
+- `getDimensionInsightPageData(dimensionId, requestedDiagnostic)`.
+
+Filtros:
+
+- `todos`: agrega relatórios disponíveis.
+- ID de diagnóstico: limita ao diagnóstico selecionado.
+
+Perguntas são agrupadas por `dimensionId + text` quando o filtro é `todos`, porque os IDs variam por diagnóstico/template.
+
+`priorityIndex` por pergunta:
+
+- `round((((5 - score) + (gap ?? 0)) / 5) * 100)`.
+- Limitado entre 0 e 100.
+
+## CSV consolidado de relatório
+
+Arquivo: `src/lib/data/omdx-report-csv.ts`.
+
+`buildDiagnosticReportCsv(report)` gera CSV com:
+
+- BOM UTF-8.
+- Separador `;`.
+- Linhas com seções `resumo`, `dimensao` e `pergunta`.
+- Score formatado em pt-BR com 1 casa decimal.
+- Variância/gap com 2 casas quando aplicável.
+
+O CSV consolidado usa `DiagnosticReport`; não é exportação bruta por respondente.
+
+## PDFs
+
+Arquivos:
+
+- `src/lib/pdf/omdx-report-document.tsx`.
+- `src/lib/pdf/omdx-action-plan-document.tsx`.
+
+Rotas:
+
+- `/omdx/[id]/relatorio`.
+- `/omdx/[id]/action-points`.
+
+Ambas usam `@react-pdf/renderer`, `renderToBuffer()`, runtime Node e retornam attachment com `Cache-Control: no-store`.
+
+## Arquivos de referência
+
+- `src/lib/data/omdx-data-source.ts`
+- `src/lib/data/omdx-overview-analytics.ts`
+- `src/lib/data/omdx-report-csv.ts`
+- `src/lib/data/omdx-domain.ts`
+- `src/lib/data/omdx-production-rules.ts`
+- `src/lib/pdf/*`
+- `supabase/migrations/20260606000100_omdx_question_aggregates_rpc.sql`
+
+## Atualização 2026-06-27
+
+Decisão de arquitetura de produto: o cálculo de overview de Maturidade continua em `src/lib/data/omdx-overview-analytics.ts`, mas a superfície de exibição deixou de ser uma página de overview em `/omdx`.
+
+Estado implementado:
+
+- A visualização executiva de Maturidade é renderizada em `/dashboard?visualizacao=maturidade`.
+- `/omdx` é uma rota legada e redireciona para `/dashboard?visualizacao=maturidade`.
+- Quando `/omdx` recebe `diagnostico`, o redirect preserva esse filtro no dashboard.
+- O dashboard usa um seletor de visualização na topbar para alternar entre `Maturidade` e `Folha de pagamento`.
+- As rotas operacionais de Maturidade permanecem em `/omdx/diagnosticos`, `/omdx/[id]/compartilhar`, `/omdx/[id]/relatorio` e `/omdx/[id]/action-points`.
+

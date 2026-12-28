@@ -1,0 +1,86 @@
+---
+title: "Fluxo 08 - Resposta pública anônima"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/3ac026c1ddec8222a22c01b9265291a0)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Permitir que respondentes preencham o diagnóstico OMDx por link público, sem autenticação e sem identificação pessoal.
+
+## Sequência principal
+
+1. Respondente abre `/r/[token]`.
+2. Sistema resolve token.
+3. Sistema verifica se token é válido.
+4. Sistema verifica se a coleta está ativa e não expirou.
+5. Sistema verifica se o navegador já respondeu.
+6. Se tudo estiver válido, exibe modal/introdução inicial.
+7. UI mostra escala Likert e perguntas.
+8. Respondente marca respostas.
+9. Sistema verifica se tudo foi respondido.
+10. Se houver pendência, destaca primeira pergunta incompleta.
+11. Se completo, envia respostas.
+12. API valida payload.
+13. Backend grava sessão de resposta.
+14. Backend grava respostas Likert.
+15. Backend marca navegador com cookie.
+16. Frontend redireciona para página de obrigado.
+
+## Decisões e desvios
+
+- Token válido?
+  - Sim: continua.
+  - Não: mostra link inválido.
+- Coleta ativa?
+  - Sim: continua.
+  - Não: mostra coleta indisponível ou link expirado.
+- Já respondeu?
+  - Sim: redireciona para `/r/[token]/obrigado`.
+  - Não: mostra formulário.
+- Tudo respondido?
+  - Sim: envia.
+  - Não: destaca pendência.
+
+## Frontend
+
+- `/r/[token]`: página pública.
+- `/r/[token]/obrigado`: confirmação.
+- `PublicResponseForm`: formulário Likert, validação local, progresso e envio.
+- A página pública não usa sidebar nem topbar autenticadas.
+
+## Backend
+
+- `getDiagnosticByResponseToken(token)`: resolve diagnóstico, grupo, template e perguntas.
+- `POST /api/omdx/responses`: valida e persiste resposta.
+- `hasCompleteLikertAnswerSet()`: valida conjunto completo de perguntas.
+- `getResponseCookieName(token)`: nome do cookie de deduplicação.
+- Rate limit por IP no route handler.
+
+## Dados e contratos
+
+- `DiagnosticResponseWorkspace`.
+- `DiagnosticResponseDimension`.
+- `DiagnosticResponseQuestion`.
+- `SubmitLikertResponseInput`.
+- `LikertAnswer`.
+- `ResponseSession`.
+- Tabelas `response_sessions` e `likert_answers`.
+
+## Estados e erros
+
+- Link inválido.
+- Link expirado.
+- Coleta encerrada.
+- Navegador já marcado.
+- Payload incompleto.
+- Rate limit.
+
+## Status
+
+Implementado. O fluxo é anônimo e o grupo respondente vem do token, não de escolha do usuário.
+

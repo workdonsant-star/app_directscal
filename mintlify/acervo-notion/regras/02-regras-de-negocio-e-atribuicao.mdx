@@ -1,0 +1,279 @@
+---
+title: "02 — Regras de Negócio e Atribuição"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/38c026c1ddec8123a4a3d303bb893f8e)
+- Última edição informada na origem: 2026-06-27
+
+# Objetivo das regras de negócio
+
+As regras de negócio definem como o sistema transforma eventos externos em registros internos confiáveis. Elas também definem como uma venda será atribuída a uma origem, como eventos duplicados serão tratados, como status serão atualizados e como exceções serão exibidas para análise.
+
+# Conceitos centrais
+
+Venda é o registro comercial de uma transação. Ela pode estar criada, aprovada, recusada, reembolsada, cancelada ou em chargeback.
+
+Evento é qualquer informação recebida de uma plataforma externa. Um único pedido pode gerar vários eventos ao longo do tempo.
+
+Atribuição é a decisão analítica de associar uma venda a uma origem de aquisição.
+
+Origem é o canal responsável pela entrada do usuário no funil. Pode ser paga, orgânica, direta, afiliada, indicação ou desconhecida.
+
+Sessão é a visita identificada do usuário antes da venda.
+
+Lead é uma identidade capturada antes da compra, normalmente por e-mail, telefone, formulário, checkout iniciado ou CRM.
+
+Click ID é um identificador de clique gerado por plataformas de mídia, como gclid, fbclid, ttclid ou equivalentes.
+
+# Regra geral de atribuição
+
+A regra inicial recomendada para o MVP é atribuição por último clique conhecido dentro de uma janela configurável.
+
+O sistema deve procurar a origem da venda nesta ordem:
+
+1. Click ID explícito associado ao comprador ou sessão.
+2. UTMs preservadas no pedido, checkout ou metadata.
+3. Sessão registrada anteriormente com o mesmo identificador de lead.
+4. Lead capturado anteriormente com mesmo e-mail ou telefone.
+5. Origem manual inserida por operador autorizado.
+6. Origem desconhecida.
+
+Essa ordem privilegia sinais mais específicos antes de recorrer a sinais mais fracos.
+
+# Janela de atribuição
+
+A janela padrão do MVP deve ser configurável por empresa e por canal.
+
+Recomendação inicial:
+
+- Mídia paga: 7 dias para clique.
+- E-mail e CRM: 7 dias.
+- Influenciadores e afiliados: 30 dias.
+- Orgânico: 30 dias.
+- Direto: somente quando não houver outra origem recente.
+
+A janela deve ser registrada junto da atribuição. Isso permite auditar por que uma venda foi associada a uma origem.
+
+# Regra para múltiplos cliques
+
+Quando o mesmo comprador tiver múltiplos cliques dentro da janela de atribuição, o sistema deve usar o último clique elegível como regra padrão do MVP.
+
+Exemplo:
+
+- Dia 1: usuário clica em campanha Meta.
+- Dia 3: usuário clica em campanha Google.
+- Dia 4: usuário compra.
+
+Resultado no MVP: venda atribuída ao Google, pois foi o último clique conhecido antes da compra.
+
+# Regra para tráfego direto
+
+Tráfego direto não deve sobrescrever uma origem paga ou identificada dentro da janela de atribuição.
+
+Se o usuário clicou em uma campanha há três dias e depois acessou diretamente a página para comprar, a venda deve continuar atribuída à campanha anterior, desde que a janela esteja válida.
+
+Direto só deve ser atribuído quando não houver outro sinal elegível.
+
+# Regra para UTMs incompletas
+
+Se uma venda chegar com UTMs incompletas, o sistema deve preservar o que recebeu e preencher o restante como null ou desconhecido.
+
+Exemplo:
+
+- utm\_source = meta
+- utm\_campaign = null
+- utm\_content = criativo\_03
+
+Resultado: canal identificado como Meta, campanha desconhecida, criativo preservado.
+
+O sistema não deve inventar campanha. Pode sugerir normalização futura, mas não deve completar dados sem evidência.
+
+# Regra para click IDs
+
+Se houver click ID, ele deve ser preservado como identificador de alta prioridade.
+
+IDs a considerar:
+
+- gclid para Google Ads
+- wbraid e gbraid para Google em ambientes com restrição de privacidade
+- fbclid para Meta
+- ttclid para TikTok
+- msclkid para Microsoft Ads
+- twclid para X/Twitter Ads, se aplicável
+
+No MVP, o click ID pode ser usado para atribuição interna mesmo sem integração direta com a API da mídia. Em fases futuras, ele poderá ser usado para reconciliação com eventos offline, conversion API e importação de conversões.
+
+# Regra para deduplicação de pedidos
+
+O sistema deve considerar um pedido único pela combinação:
+
+platform\_id + external\_order\_id
+
+Se a plataforma não enviar external\_order\_id, usar:
+
+platform\_id + external\_transaction\_id
+
+Se nenhum identificador confiável existir, usar uma chave composta:
+
+platform\_id + buyer\_email + amount + created\_at aproximado
+
+A chave composta deve ser usada apenas como fallback e marcada como baixa confiabilidade.
+
+# Regra para múltiplos eventos do mesmo pedido
+
+Eventos subsequentes não devem criar novas vendas. Eles devem atualizar o status do pedido e registrar histórico.
+
+Exemplo:
+
+- Evento 1: pedido criado.
+- Evento 2: pagamento aprovado.
+- Evento 3: reembolso parcial.
+- Evento 4: chargeback.
+
+Resultado: um único pedido, quatro eventos, histórico completo e status final conforme regra de prioridade.
+
+# Prioridade de status
+
+A prioridade recomendada de status é:
+
+1. Chargeback
+2. Reembolsado
+3. Cancelado
+4. Aprovado
+5. Aguardando pagamento
+6. Criado
+7. Recusado
+8. Desconhecido
+
+A prioridade evita que eventos atrasados distorçam o estado final. Por exemplo, se um pedido aprovado depois recebeu chargeback, um evento antigo de aprovado não deve voltar o pedido para aprovado.
+
+# Regra para receita
+
+O sistema deve separar:
+
+- Valor bruto da venda.
+- Desconto aplicado.
+- Frete, quando aplicável.
+- Taxas da plataforma, quando disponíveis.
+- Valor líquido estimado.
+- Valor reembolsado.
+- Valor líquido final.
+
+No MVP, a receita líquida pode ser estimada apenas quando a plataforma enviar taxas. Caso contrário, o sistema deve deixar claro que está exibindo receita bruta ou receita aprovada.
+
+# Regra para reembolso
+
+Reembolso deve impactar relatórios de receita, mas não deve apagar a venda original.
+
+A venda continua existindo, com status reembolsado ou parcialmente reembolsado. O histórico comercial deve preservar a aprovação original e o evento posterior de reembolso.
+
+# Regra para chargeback
+
+Chargeback deve ter status próprio e impacto separado nos relatórios. Não deve ser tratado como simples reembolso, porque representa um tipo diferente de perda e pode indicar problema de qualidade, fraude, expectativa ou atendimento.
+
+# Regra para vendas sem atribuição
+
+Uma venda sem atribuição deve ser registrada normalmente. O sistema deve classificá-la como origem desconhecida e exibi-la em uma tela própria para análise.
+
+Motivos possíveis:
+
+- Pedido chegou sem UTM.
+- Checkout não preservou metadata.
+- Usuário trocou de dispositivo.
+- Cookie expirou.
+- Bloqueador impediu tracking.
+- Lead não foi capturado antes da venda.
+- Integração foi configurada incorretamente.
+- Link de campanha foi publicado sem parâmetros.
+
+# Atribuição manual
+
+Usuários autorizados devem poder ajustar a atribuição de uma venda, mas o sistema deve preservar auditoria.
+
+Todo ajuste manual deve registrar:
+
+- Usuário que alterou.
+- Data e hora.
+- Valor anterior.
+- Valor novo.
+- Justificativa.
+- Origem da alteração: manual.
+
+# Conflito entre fontes
+
+Quando uma venda tiver sinais conflitantes, o sistema deve usar a regra de prioridade definida e registrar o conflito.
+
+Exemplo:
+
+- Pedido chega com utm\_source = google.
+- Sessão mais recente tem fbclid.
+
+No MVP, a prioridade deve ser configurável. Recomendação inicial: se o pedido trouxer UTMs preservadas no checkout, elas devem ter prioridade sobre sessão indireta, porque estão mais próximas da conversão.
+
+# Modelo de confiança da atribuição
+
+Cada atribuição deve ter um nível de confiança.
+
+Alta confiança:
+
+- Click ID preservado.
+- UTMs completas no pedido.
+- Sessão com identificador persistente e compra no mesmo dispositivo.
+
+Média confiança:
+
+- Cruzamento por e-mail ou telefone dentro da janela.
+- UTMs parciais.
+- Lead anterior associado ao comprador.
+
+Baixa confiança:
+
+- Chave composta aproximada.
+- Origem manual sem evidência técnica.
+- Inferência por comportamento.
+
+# Regras de permissão
+
+Admin DirectScal pode:
+
+- Criar integrações.
+- Ver payloads brutos.
+- Alterar regras de atribuição.
+- Reprocessar eventos.
+- Corrigir atribuição manualmente.
+- Exportar dados.
+
+Gestor do cliente pode:
+
+- Ver dashboards.
+- Ver vendas.
+- Filtrar campanhas.
+- Exportar relatórios, se permitido.
+- Solicitar ajuste de atribuição.
+
+Analista de tráfego pode:
+
+- Ver performance por campanha e anúncio.
+- Ver vendas atribuídas e não atribuídas.
+- Exportar dados de campanha, se permitido.
+
+Financeiro pode:
+
+- Ver vendas, status, valores, reembolsos e chargebacks.
+- Acessar conciliação futura.
+
+Visualizador pode:
+
+- Ver dashboards sem dados pessoais sensíveis, conforme configuração.
+
+# Regra de retenção operacional
+
+Payloads brutos devem ser preservados por período definido pela política da DirectScal e pelo contrato com o cliente. A recomendação inicial é manter os payloads enquanto forem necessários para auditoria, suporte, reprocessamento e validação de relatórios, respeitando as regras de LGPD definidas na documentação de segurança.
+
+# Resultado esperado
+
+As regras de negócio devem permitir que o sistema seja previsível. O usuário deve entender por que uma venda foi atribuída, por que ficou sem atribuição, por que um evento foi descartado, por que um pedido não duplicou e por que o status final mudou.
+

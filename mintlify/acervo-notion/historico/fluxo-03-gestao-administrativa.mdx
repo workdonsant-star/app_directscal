@@ -1,0 +1,79 @@
+---
+title: "Fluxo 03 - Gestão administrativa"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/fa9026c1ddec82c4878f810874428725)
+- Última edição informada na origem: 2026-10-05
+
+## Objetivo
+
+Permitir que o superadmin gerencie módulos, campanhas, leads, empresas e acessos por cliente.
+
+## Sequência principal
+
+1. Superadmin entra no app.
+2. Sistema verifica se o usuário tem role `superadmin`.
+3. Se autorizado, redireciona para `/admin/modulos`.
+4. Admin escolhe uma área: módulos, campanhas, leads ou empresas.
+5. Em módulos, revisa catálogo e acessos por cliente.
+6. Em campanhas, cria ou edita links de aquisição.
+7. Em leads, analisa cadastros capturados.
+8. Em detalhe do lead, revisa contato, empresa, campanha e campos preenchidos.
+9. Em empresas, revisa organizações derivadas dos leads.
+10. Quando atualiza acessos, sistema persiste no Supabase.
+11. Snapshot administrativo é atualizado.
+
+## Decisões e desvios
+
+- Role superadmin?
+  - Sim: renderiza área admin.
+  - Não: acesso negado ou redirecionamento para área cliente.
+- Área selecionada?
+  - Módulos: catálogo e acesso por cliente.
+  - Campanhas: aquisição.
+  - Leads: lista e detalhe.
+  - Empresas: agrupamento por organização/lead.
+- Atualização de acesso funcionou?
+  - Sim: snapshot é atualizado.
+  - Não: UI reverte estado otimista e mostra erro.
+
+## Frontend
+
+- `/admin`: redireciona para `/admin/modulos`.
+- `/admin/modulos`: `AdminModulesWorkspace`.
+- `/admin/campanhas`: `AdminCampaignsWorkspace`.
+- `/admin/leads`: `AdminLeadsTable`.
+- `/admin/leads/[id]`: `AdminLeadDetail`.
+- `/admin/empresas`: `AdminCompaniesTable`.
+- `AppSidebar` muda para seção `Administração` quando pathname começa com `/admin`.
+
+## Backend
+
+- `GET /api/admin/acquisition`: retorna snapshot de módulos, campanhas, leads e empresas.
+- `PATCH /api/admin/module-access`: altera acesso de organização a módulo.
+- `POST/PUT /api/admin/campaigns`: salva campanhas.
+- `getAdminAcquisitionSnapshot()`: monta dados reais do Supabase.
+- `saveOrganizationModuleAccess()`: persiste acesso por módulo.
+- `buildAdminDataSnapshot()`: deriva módulos, empresas e contadores.
+
+## Dados e contratos
+
+- `AdminModule`, `ClientModuleAccess`, `AdminModuleAccessInput`.
+- `AcquisitionCampaign`, `Lead`, `LeadCompany`.
+- Tabelas: campanhas, campos, leads, organizações, memberships e `organization_module_access`.
+
+## Estados e erros
+
+- Usuário sem role superadmin.
+- Feature flag de aquisição desligada.
+- Snapshot vazio.
+- Falha ao persistir acesso.
+- Lead inexistente no detalhe.
+
+## Status
+
+Implementado. Campanhas, leads e empresas dependem da flag `FEATURE_ACQUISITION`; módulos seguem disponíveis como área base do superadmin.
+

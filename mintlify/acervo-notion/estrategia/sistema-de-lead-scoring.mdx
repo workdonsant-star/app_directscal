@@ -1,0 +1,239 @@
+---
+title: "Sistema de Lead Scoring"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/52d026c1ddec83efaacd018a9a1d8376)
+- Última edição informada na origem: 2026-12-15
+- Categoria na origem: Estratégico
+
+## Objetivo
+
+Criar uma lógica única para classificar leads por nível de aquecimento e orientar qual tratamento comercial, conteúdo, remarketing ou ação humana deve ser aplicada em cada estágio.
+
+A regra central é separar duas dimensões:
+
+- **Status comercial** responde em que etapa do processo o lead está.
+- **Temperatura** responde quão receptivo, engajado ou próximo de uma conversa comercial o lead está.
+
+Um lead pode estar no mesmo status comercial que outro e, ainda assim, ter uma temperatura muito diferente.
+
+## Escala de temperatura
+
+
+| Score | Temperatura | Interpretação | Tratamento principal |
+| --- | --- | --- | --- |
+| 0–19 | Frio | Pouco ou nenhum sinal de interesse | Educação e remarketing |
+| 20–39 | Morno | Algum sinal de atenção | Conteúdo e follow-up leve |
+| 40–59 | Engajado | Interação clara com a DirectScal | Abordagem contextual e prova |
+| 60–79 | Quente | Interesse comercial ou problema reconhecido | Contato humano direto |
+| 80–100 | Muito quente | Intenção explícita ou oportunidade concreta | Discovery e ação comercial imediata |
+
+
+## Componentes do score
+
+### 1. Comportamento
+
+Sinais observáveis em e-mail, conteúdo e páginas.
+
+- E-mail entregue: **0**
+- Abriu um e-mail: **+3**
+- Abriu dois ou mais e-mails diferentes: **+5**
+- Clicou em conteúdo: **+8**
+- Clicou em página de serviço ou diagnóstico: **+15**
+- Voltou a consumir conteúdo ou página relevante: **+5**
+- Ignorou a cadência: **0**
+
+Abertura deve ter peso baixo por ser um sinal ruidoso. Clique e visita a páginas de intenção têm maior relevância.
+
+### 2. Intenção declarada
+
+Respostas e comportamentos que mostram interesse real.
+
+- “Não é comigo”: **+5**, com troca de interlocutor
+- Resposta educada sem interesse claro: **+10**
+- “Agora não”: **+15**
+- Explicou contexto ou problema da empresa: **+25**
+- Fez pergunta sobre a DirectScal: **+25**
+- Pediu material, case ou detalhes: **+30**
+- Aceitou conversar: **+40**
+- Pediu agenda ou link: **+50**
+- Discovery marcada: tratar como **Muito quente**, independentemente do score anterior
+
+### 3. Qualificação
+
+Fit entre a pessoa, a conta e o ICP.
+
+- Founder, CEO, COO ou decisor direto: **+10**
+- Cargo influenciador altamente aderente: **+5**
+- Empresa Tier A: **+10**
+- Gatilho real recente de crescimento ou estrutura: **+10**
+- ICP fraco: **−15**
+- Fora do ICP: não deve seguir em aquecimento comercial ativo
+
+## Exemplos
+
+### CEO Tier A sem resposta
+
+Decisor + Tier A + gatilho recente = **30 pontos**.
+
+Temperatura: **Morno**.
+
+Mesmo sem responder, continua sendo uma conta que merece tratamento qualificado.
+
+### Pessoa secundária com consumo de conteúdo
+
+Cargo influenciador + clique + recorrência = aproximadamente **18 pontos**.
+
+Temperatura: **Frio**.
+
+Engajamento isolado não deve ser confundido com intenção comercial.
+
+### CEO que expõe problema e pede material
+
+Decisor + Tier A + gatilho + contexto declarado + pedido de material = aproximadamente **85 pontos**.
+
+Temperatura: **Muito quente**.
+
+Ação: remover de nutrição genérica e conduzir para contato comercial.
+
+## Regra de tratamento
+
+A lógica operacional deve seguir:
+
+**Eventos → Score → Temperatura → Tratamento**
+
+Não usar:
+
+**Evento → Enviar automaticamente outro e-mail**
+
+Primeiro o sistema reclassifica o lead. Depois decide qual ação é coerente com o estágio atual.
+
+### Frio
+
+Objetivo: educação e construção de familiaridade.
+
+Tratamento:
+
+- conteúdos sobre sintomas de crescimento mais rápido que a gestão;
+- anúncios educacionais;
+- conteúdos editoriais;
+- baixa pressão comercial.
+
+### Morno
+
+Objetivo: transformar atenção em relevância percebida.
+
+Tratamento:
+
+- conteúdos específicos para o contexto da empresa;
+- frameworks e pontos de vista;
+- follow-ups leves;
+- remarketing por tema.
+
+### Engajado
+
+Objetivo: aumentar confiança e tornar o problema mais concreto.
+
+Tratamento:
+
+- cases;
+- método DirectScal;
+- exemplos de diagnóstico;
+- relatórios e artefatos;
+- prova de capacidade.
+
+### Quente
+
+Objetivo: gerar conversa.
+
+Tratamento:
+
+- contato personalizado;
+- e-mail ou mensagem escrita especificamente para o contexto;
+- ligação;
+- convite direto para conversa.
+
+### Muito quente
+
+Objetivo: converter intenção em Discovery.
+
+Tratamento:
+
+- retirar de automações genéricas;
+- contato humano;
+- agendamento;
+- diagnóstico;
+- acompanhamento comercial prioritário.
+
+## Remarketing
+
+A temperatura também deve orientar públicos e mensagens.
+
+- **Frio + ICP alto:** anúncios educacionais.
+- **Morno:** conteúdos relacionados ao problema provável da empresa.
+- **Engajado:** cases, método, relatório e diagnóstico.
+- **Quente:** prova, bastidores, depoimentos e convite à conversa.
+- **Muito quente:** priorizar contato comercial em vez de aumentar frequência de mídia.
+
+## Decaimento
+
+A temperatura não deve permanecer alta indefinidamente sem nova interação.
+
+Regra inicial:
+
+- 14 dias sem interação: **−5**
+- 30 dias sem interação: **−10**
+- 60 dias sem interação: **−20**
+- nova interação relevante: recalcular com base no estado atual
+
+O decaimento deve ser aplicado sobre o score, não manualmente sobre a classificação.
+
+## Exceções e regras de segurança comercial
+
+- Pedido de não contato encerra automação, independentemente do score.
+- Resposta negativa clara encerra prospecção ativa.
+- Indicação de outro decisor move o contexto para o novo interlocutor.
+- Discovery agendada sobrepõe o score e classifica o lead como Muito quente.
+- Engajamento não substitui fit.
+- Fit não substitui intenção.
+
+## Dados a sincronizar
+
+### Notion
+
+Fonte principal para operação comercial:
+
+- Temperatura
+- Status comercial
+- contexto do lead
+- próximo tratamento
+- histórico de interações
+
+### Resend
+
+Camada de ativação e mensuração:
+
+- `lead_score`
+- `temperature`
+- `treatment`
+
+Esses campos devem ser atualizados conforme eventos e interações forem avaliados.
+
+## Evolução recomendada
+
+A versão inicial pode trabalhar com um score único de 0 a 100.
+
+Em uma versão mais madura, separar:
+
+- **Fit Score:** qualidade estrutural do lead e da conta.
+- **Intent Score:** comportamento e intenção observada.
+
+Isso evita que um lead excelente, mas sem intenção, pareça tão quente quanto um lead que já demonstrou interesse comercial.
+
+## Governança
+
+A classificação deve apoiar decisões humanas, não substituí-las. Respostas, contexto comercial e sinais de intenção devem poder sobrepor regras automáticas quando houver evidência clara.
+

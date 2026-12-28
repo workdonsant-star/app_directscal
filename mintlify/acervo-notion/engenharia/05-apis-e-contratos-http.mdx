@@ -1,0 +1,238 @@
+---
+title: "05 - APIs e contratos HTTP"
+description: "Documento migrado do acervo do Notion."
+---
+
+> Registro de origem migrado. A vigência das regras e especificações depende de revisão com o código e as decisões atuais do projeto.
+
+- [Página de origem](https://app.notion.com/p/b8e026c1ddec82cabce701a3568dd5f8)
+- Última edição informada na origem: 2026-10-05
+
+## Visão geral
+
+As APIs HTTP vivem em `src/app/api`, com exceção dos downloads do OMDx que vivem em rotas de produto. Os handlers validam sessão, payload e autorização antes de falar com Supabase ou data sources.
+
+Respostas de erro são curtas, em pt-BR e não expõem detalhes de banco.
+
+## Auth.js
+
+### `GET /api/auth/[...nextauth]`
+
+- Arquivo: `src/app/api/auth/[...nextauth]/route.ts`.
+- Handler: Auth.js.
+- Uso: callbacks, sign-in, OAuth Google e sessões.
+
+### `POST /api/auth/[...nextauth]`
+
+- Arquivo: `src/app/api/auth/[...nextauth]/route.ts`.
+- Handler: Auth.js.
+- Uso: OAuth/credentials conforme configuração em `auth.ts`.
+
+## Fallback mockado de desenvolvimento
+
+### `POST /api/auth/login`
+
+- Arquivo: `src/app/api/auth/login/route.ts`.
+- Auth: público, mas só funciona fora de produção com `AUTH_ENABLE_DEV_PASSWORD_LOGIN=true`.
+- Payload: `SignInInput`.
+- Validação: `signInInputSchema`.
+- Sucesso: `200`, retorna `{ session }` e grava `directscal_session`.
+- Erros: `403` se desativado, `400` para payload inválido, `401` para credenciais inválidas.
+
+### `POST /api/auth/register`
+
+- Arquivo: `src/app/api/auth/register/route.ts`.
+- Auth: público, mas só funciona com fallback dev habilitado.
+- Payload: `SignUpInput`.
+- Validação: `signUpInputSchema`.
+- Sucesso: `201`, cria sessão local mockada e grava `directscal_session`.
+- Erros: `403` se desativado, `400` para payload inválido.
+
+### `POST /api/auth/logout`
+
+- Arquivo: `src/app/api/auth/logout/route.ts`.
+- Auth: não exige sessão.
+- Efeito: expira `directscal_session`.
+- Sucesso: `200`, `{ ok: true }`.
+
+### `POST /api/auth/reset-password`
+
+- Arquivo: `src/app/api/auth/reset-password/route.ts`.
+- Payload: `ResetPasswordInput`.
+- Validação: `resetPasswordInputSchema`.
+- Sucesso: resposta segura e genérica.
+- Observação: não envia e-mail real nesta fase.
+
+## Admin
+
+### `GET /api/admin/acquisition`
+
+- Arquivo: `src/app/api/admin/acquisition/route.ts`.
+- Auth: sessão obrigatória e `session.user.role === "superadmin"`.
+- Data source: `getAdminAcquisitionSnapshot()`.
+- Retorno: snapshot com módulos, campanhas, leads e empresas.
+- Erros: `401`, `403`, `500`.
+
+### `POST /api/admin/campaigns`
+
+- Arquivo: `src/app/api/admin/campaigns/route.ts`.
+- Auth: superadmin.
+- Payload: `AcquisitionCampaign`.
+- Validação: `acquisitionCampaignSchema`.
+- Data source: `saveAcquisitionCampaignToSupabase()`.
+- Efeito: upsert da campanha e recriação dos campos da campanha.
+- Retorno: `{ campaign, ok: true }`.
+
+### `PUT /api/admin/campaigns`
+
+- Igual ao POST. Usa a mesma função `saveCampaign()`.
+
+### `PATCH /api/admin/module-access`
+
+- Arquivo: `src/app/api/admin/module-access/route.ts`.
+- Auth: superadmin.
+- Payload: `AdminModuleAccessInput`.
+- Validação: `adminModuleAccessInputSchema` e existência do módulo em `getAdminModuleById()`.
+- Data source: `saveOrganizationModuleAccess()`.
+- Efeito: upsert em `organization_module_access`.
+- Retorno: `{ access, ok: true }`.
+
+## Aquisição pública
+
+### `POST /api/acquisition/oauth-intents`
+
+- Arquivo: `src/app/api/acquisition/oauth-intents/route.ts`.
+- Auth: público.
+- Payload: `{ slug?: string, token?: string }`.
+- Validação: schema local Zod.
+- Data source: `createAcquisitionOauthIntent(slug)`.
+- Efeito: cria intent com token hash em `app_private.acquisition_oauth_intents`, expira em 15 minutos, incrementa visitas da campanha e limpa sessões anteriores.
+- Cookies: grava `directscal_acquisition_oauth_intent`, limpa Auth.js e `directscal_session`.
+- Retorno: `201`, `{ callbackUrl, ok: true }`.
+
+### `POST /api/acquisition/register`
+
+- Arquivo: `src/app/api/acquisition/register/route.ts`.
+- Auth: público.
+- Payload: `{ slug?: string, token?: string, password: string, values: Record<string,string> }`.
+- Validação: senha mínima de 8 caracteres, slug/token e valores da campanha.
+- Data source: `registerAcquisitionPasswordUser()`.
+- Efeito: cria ou resolve usuário Auth.js, cria organização, membership `cliente`, hash de senha e lead `account_created`.
+- Cookies: limpa Auth.js, `directscal_session` e intent OAuth.
+- Retorno: `201`, `{ email, ok: true }`.
+- Erro especial: `409` se o e-mail já tem acesso ativo.
+
+### `POST /api/acquisition/google-complete`
+
+- Arquivo: `src/app/api/acquisition/google-complete/route.ts`.
+- Auth: exige sessão Auth.js com `session.acquisition === true`.
+- Payload: `{ slug?: string, token?: string, values: Record<string,string> }`.
+- Validação: intent OAuth ativo no cookie e campanha correspondente.
+- Data source: `completeAcquisitionGoogleLead()` e `consumeAcquisitionOauthIntent()`.
+- Efeito: valida que usuário Auth.js pertence ao e-mail Google, cria organização, membership `cliente`, lead `account_created`, consome intent e limpa cookies.
+- Retorno: `201`, `{ lead, ok: true }`.
+- Erro especial: `409` para sessão/intent divergente.
+
+## OMDx diagnóstico
+
+### `POST /api/omdx/diagnostics`
+
+- Arquivo: `src/app/api/omdx/diagnostics/route.ts`.
+- Auth: sessão obrigatória.
+- Payload: `CreateDiagnosticInput`.
+- Validação: `createDiagnosticInputSchema`.
+- Efeito: cria diagnóstico em `rascunho`, resolve template `omdx-v1` bloqueado e cria três links de compartilhamento.
+- Retorno: `201`, `{ diagnosticId, links }`.
+
+### `PATCH /api/omdx/diagnostics/[id]`
+
+- Arquivo: `src/app/api/omdx/diagnostics/[id]/route.ts`.
+- Auth: sessão obrigatória e acesso ao diagnóstico.
+- Payload: dados de rascunho.
+- Validação: `updateDiagnosticDraftInputSchema` com `diagnosticId` da URL.
+- Efeito: atualiza `name`, `description` e `deadline` apenas quando `status = rascunho`.
+- Retorno: `{ ok: true }`.
+
+### `DELETE /api/omdx/diagnostics/[id]`
+
+- Arquivo: `src/app/api/omdx/diagnostics/[id]/route.ts`.
+- Auth: sessão obrigatória e acesso ao diagnóstico.
+- Validação: `deleteDiagnosticInputSchema`.
+- Efeito: delete em `diagnostics`; cascatas removem links e respostas associadas conforme schema.
+- Retorno: `{ ok: true }`.
+
+### `POST /api/omdx/diagnostics/[id]/activate`
+
+- Arquivo: `src/app/api/omdx/diagnostics/[id]/activate/route.ts`.
+- Auth: sessão obrigatória e acesso ao diagnóstico.
+- Validação: `activateDiagnosticInputSchema`.
+- Gate: `assertOperationalOnboardingAllowsAssessment(organizationId)`.
+- Efeito: muda status de `rascunho` para `ativo` e grava `activated_at`.
+- Erro especial: `409` com `redirectTo: "/omdx/membros-da-operacao"` se onboarding operacional for obrigatório e não concluído.
+
+### `POST /api/omdx/diagnostics/[id]/close`
+
+- Arquivo: `src/app/api/omdx/diagnostics/[id]/close/route.ts`.
+- Auth: sessão obrigatória e acesso ao diagnóstico.
+- Validação: `closeDiagnosticInputSchema`.
+- Efeito: muda status para `encerrado` e grava `closed_at`.
+- Retorno: `{ ok: true }`.
+
+## OMDx resposta pública
+
+### `POST /api/omdx/responses`
+
+- Arquivo: `src/app/api/omdx/responses/route.ts`.
+- Auth: público.
+- Payload: `SubmitLikertResponseInput` estrito.
+- Validação: token, respostas completas, link válido, coleta ativa, link não expirado, cookie de navegador e rate limit por IP.
+- Efeito: cria `response_sessions` anônima e insere `likert_answers`.
+- Cookie: grava `directscal_omdx_response_<token>` por 365 dias.
+- Retorno: `201`, `{ ok: true }`.
+- Erros: `400`, `404`, `409`, `410`, `429`, `500`.
+
+## Onboarding operacional
+
+### `POST /api/omdx/operational-onboarding/complete`
+
+- Arquivo: `src/app/api/omdx/operational-onboarding/complete/route.ts`.
+- Auth: validada na data source.
+- Data source: `completeCurrentOperationalOnboarding()`.
+- Critério: domínio autorizado e pelo menos 1 Membro da Operação aprovado.
+- Efeito: grava `operational_onboarding_completed_at` na organização.
+- Retorno: `{ ok: true, completedAt }`.
+
+### `POST /api/omdx/operational-members`
+
+- Arquivo: `src/app/api/omdx/operational-members/route.ts`.
+- Auth: público.
+- Payload: `OperationalMemberRegistrationInput`.
+- Data source: `submitOperationalMemberRegistration()`.
+- Efeito: upsert em `operational_members` com status `aprovado`.
+- Erros: `403` para domínio não autorizado, `404` para token inválido/desativado, `400` para demais problemas.
+
+## Downloads OMDx
+
+### `GET /omdx/[id]/relatorio`
+
+- Arquivo: `src/app/(app)/omdx/[id]/relatorio/route.ts`.
+- Auth: sessão obrigatória.
+- Runtime: Node.
+- Data source: `getDiagnosticById()` e `getDiagnosticReport()`.
+- Sem query: retorna PDF.
+- Com `?formato=csv`: retorna CSV consolidado UTF-8 com BOM e separador `;`.
+- Erros: `401`, `404`, `409`.
+
+### `GET /omdx/[id]/action-points`
+
+- Arquivo: `src/app/(app)/omdx/[id]/action-points/route.ts`.
+- Auth: sessão obrigatória.
+- Runtime: Node.
+- Data source: `getDiagnosticById()` e `getDiagnosticActionPlan()`.
+- Retorno: PDF A4 retrato com plano de ação RACI.
+- Erros: `401`, `404`, `409`.
+
+## Observação de drift
+
+`src/app/CLAUDE.md` e `src/lib/data/CLAUDE.md` mencionam uma rota `/omdx/[id]/respostas`, mas o arquivo não aparece no tree atual. O código real expõe CSV consolidado via `/omdx/[id]/relatorio?formato=csv`; a exportação bruta anônima deve ser verificada antes de ser documentada como disponível.
+
