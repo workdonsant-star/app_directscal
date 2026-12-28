@@ -90,3 +90,5 @@ ciclo-3-rotinas-acompanhadas-2026-10-26.md registra o início de C3, correções
 O complemento de 26/10/2026 em agente-proativo-rotinas.md distingue a base de contatos existente do acompanhamento contextual solicitado: leitura do ativo, perguntas adaptadas, relatos confirmados e indicadores por Action Point. O mecanismo e seus critérios de aceite são proposta ainda não implementada.
 
 `arquitetura-agente-action-points.md` preserva o rascunho histórico de 01/11/2026 e aponta a decisão vigente no Notion: aprovação do plano antes da ativação, sem aprovação por ciclo. A aba administrativa de ações publicadas e a regra pura de classificação iniciaram a implementação; plano persistido, perguntas contextuais e integração de IA continuam pendentes.
+
+`prototipos/symbach-ui/` reúne o estudo de face lift iniciado em 28/12/2026, com protótipo navegável, regras em teste e hipóteses ainda não aprovadas.

@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Symbach protótipo</title>
+<meta name="claude:search" content="Protótipo navegável da nova interface do Symbach, sistema de gestão em que pessoas e agentes de IA trabalham juntos. Mostra a página do dia em duas versões: para quem gere, uma lista com a progressão das iniciativas de cada oferta, e para quem executa, a próxima entrega. Traz também a página da iniciativa, o painel Sua vez, com o que depende da pessoa, a esteira em quadro ou lista, a tarefa com conversa ao lado, os agentes com nível de autonomia e o estudo de hierarquia. Também: face lift, redesign, UX de agentes.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600&family=Funnel+Sans:wght@400;500;600&display=swap">
+<style>
+/* Azul tem um único significado: é a sua vez. Círculo é pessoa, quadrado é agente. */
+:root{color-scheme:light dark;
+--shell:light-dark(#eceeef,#121416);--canvas:light-dark(#fff,#1b1e21);--raise:light-dark(#f4f5f6,#24282c);--hover:light-dark(#1416180d,#ffffff0f);--sel:light-dark(#14161817,#ffffff1c);
+--line:light-dark(#dfe2e4,#30353a);--ink:light-dark(#15181a,#f0f2f3);--soft:light-dark(#596067,#a4acb3);--turn:#185eff;--turnink:light-dark(#1450db,#8db0ff);--turnbg:light-dark(#e8efff,#1d2c50);
+--late:light-dark(#c4462f,#e8755f);--display:"Funnel Display","Plus Jakarta Sans",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--shell);color:var(--ink);font:14px/1.5 "Funnel Sans",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+h1{font:600 30px/1.12 var(--display);letter-spacing:-.02em;text-wrap:balance}
+h2{font:600 17px/1.3 var(--display);letter-spacing:-.01em}
+h3{font-size:14px;font-weight:600}
+.s{color:var(--soft)}.n{font-variant-numeric:tabular-nums}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.row{display:flex;align-items:center;gap:8px}.grow{flex:1}.wrap{flex-wrap:wrap}
+
+/* Barra do protótipo: fica fora do produto */
+#proto{display:flex;align-items:center;gap:4px;padding:6px 12px;font-size:13px;border-bottom:1px solid var(--line)}
+#proto button{padding:5px 10px;border-radius:6px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+#proto button:hover{background:var(--hover)}#proto [aria-pressed=true]{background:var(--sel)}
+#proto .s{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+#app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:0}
+#app.why{grid-template-columns:236px minmax(0,1fr) 290px}#app.hum{grid-template-columns:236px 348px minmax(0,1fr)}
+#side{display:flex;flex-direction:column;padding:14px 10px 10px;overflow-y:auto}
+#side .brand{padding:0 8px 14px;justify-content:space-between}
+#side .brand svg:not(.i){height:23px;width:auto;display:block}
+.ask{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:8px;background:var(--hover);color:var(--soft);margin-bottom:14px}
+.ask:hover{background:var(--sel)}.ask kbd{margin-left:auto;font:inherit;font-size:12px}
+nav ul{margin-bottom:16px}nav p{padding:0 10px 5px;font-size:12px;color:var(--soft)}
+nav li button{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px;border-radius:7px;min-height:33px}
+nav li button svg{color:var(--soft)}nav li button:hover{background:var(--hover)}
+nav li button[aria-current]{background:var(--sel);font-weight:500}nav li button[aria-current] svg{color:var(--ink)}
+nav .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.count{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--turn);color:#fff;font-size:12px;font-weight:600;display:inline-grid;place-items:center}
+.turn{width:7px;height:7px;border-radius:50%;background:var(--turn);flex:none}
+#me{margin-top:auto;padding:8px;border-radius:8px}
+
+/* Identidade: a forma diz quem fez */
+.av{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 20%;flex:none;display:block}
+.ag{width:28px;height:28px;border-radius:7px;flex:none;display:grid;place-items:center;background:var(--ink);color:var(--canvas)}
+.ag svg.i{width:15px;height:15px;color:var(--canvas)!important;margin:0!important}
+.sm{width:20px;height:20px}.ag.sm{border-radius:5px}.ag>svg:not(.i){height:62%;width:auto}.ag.sm svg.i{width:12px;height:12px}
+.lg{width:44px;height:44px}.ag.lg{border-radius:11px}.ag.lg svg.i{width:22px;height:22px}
+
+main{margin:8px 8px 8px 0;background:var(--canvas);border-radius:12px;overflow:auto;position:relative;outline:0}
+.page{padding:34px clamp(18px,3.4vw,46px) 48px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 14px;border-radius:8px;background:var(--raise);font-weight:500;min-height:36px;white-space:nowrap}
+.btn:disabled,.focus .btn.go:disabled{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--soft);cursor:not-allowed}.btn:hover{background:var(--sel)}.go{background:var(--turn);color:#fff}.go:hover{background:#1450db}
+.tabs{display:flex;gap:4px;overflow-x:auto}.tabs button{padding:6px 11px;border-radius:7px;color:var(--soft);white-space:nowrap;display:flex;gap:7px;align-items:center;flex:none}
+.tabs button:hover{background:var(--hover)}.tabs [aria-pressed=true]{background:var(--raise);color:var(--ink);font-weight:500}
+.compose{background:var(--raise);border:1px solid transparent;border-radius:12px;padding:12px;display:grid;gap:8px}
+.compose:focus-within{border-color:var(--soft)}.compose textarea:focus-visible{outline:0}
+.compose textarea{border:0;background:none;resize:none;outline:0;width:100%;font-size:15px}
+.compose textarea::placeholder{color:var(--soft);opacity:1}
+.send{width:34px;height:34px;border-radius:8px;background:var(--ink);color:var(--canvas);display:grid;place-items:center;flex:none}
+
+/* Hoje */
+.oneline{display:flex;gap:8px;align-items:center;padding:6px 6px 6px 14px}.oneline textarea{height:24px;line-height:24px}
+.sect{margin-top:38px}.hd{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
+.team>*{border-top:1px solid var(--line)}
+.pr{display:grid;grid-template-columns:minmax(150px,1fr) minmax(130px,1.1fr) 130px 150px 16px;gap:18px;align-items:center;width:100%;padding:12px 10px}
+button.pr:hover,.pr[aria-expanded=true]{background:var(--hover)}.pr b{font-weight:500}.pr.s{font-size:13px;padding-block:6px}
+.pr>svg{color:var(--soft)}.pr[aria-expanded=true]>svg{transform:rotate(180deg)}.pr .lb{display:none}
+.mk{display:flex;gap:5px}.mk i,.key i{width:18px;height:18px;border-radius:5px;flex:none;display:block}
+.k-d{background:var(--ink)}.k-o{box-shadow:inset 0 0 0 1.5px var(--soft)}.k-y{background:var(--turn)}.k-r{background:var(--late)}
+.key{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:var(--soft)}.key span{display:flex;gap:7px;align-items:center}.key i{width:12px;height:12px;border-radius:3px}
+.its{padding:4px 10px 16px 46px;border:0!important}.its li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:11px;padding:6px 0;align-items:baseline}.its i{width:12px;height:12px;border-radius:3px}
+.need{border-radius:12px;background:var(--turnbg);padding:18px;display:grid;gap:10px;align-content:start}.need+.need{margin-top:10px}
+.need .btn:not(.go){background:var(--canvas)}.need h3{font-size:16px;line-height:1.35}
+details{border-top:1px solid var(--line)}details:first-of-type{border:0}summary{display:flex;gap:12px;align-items:center;padding:12px 0;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary>svg{color:var(--soft)}details[open] summary>svg{transform:rotate(180deg)}details p{padding:0 0 14px 40px}
+.focus{border-radius:14px;background:var(--raise);padding:clamp(18px,2.6vw,30px);display:grid;gap:22px;margin-top:22px}.focus .btn:not(.go){background:var(--canvas)}
+.src{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.src b{font-weight:500}
+.bar{display:flex;gap:4px;margin:10px 0 6px}.bar button{height:44px;border-radius:8px;background:var(--raise);padding:0 12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px}.bar .cur{background:var(--ink);color:var(--canvas)}.bar .ok{color:var(--soft);text-decoration:line-through}
+.role{display:flex;gap:2px;margin-right:6px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:44px}
+.wide{container-type:inline-size;max-width:1320px}
+.tabs{scrollbar-width:none}
+.hdr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;align-items:start}.fig{text-align:right;font-size:13px;color:var(--soft);white-space:nowrap}.fig b{display:block;font:600 22px/1.2 var(--display);letter-spacing:-.02em;color:var(--ink)}.feat .fig b{font-size:30px}
+.stt{display:inline-flex;gap:7px;align-items:center;font-size:13px;font-weight:500;white-space:nowrap}.stt::before{content:'';width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--soft)}.stt.fim::before{background:var(--ink);box-shadow:none}.stt.late{color:var(--late)}.stt.late::before{background:var(--late);box-shadow:none}
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-top:auto}.rail li{border-top:3px solid var(--line);padding-top:8px;font-size:13px;line-height:1.35;color:var(--soft)}.rail li span{display:block}.rail .f,.rail .c{border-color:var(--ink)}.rail .f b,.rail .c b{color:var(--ink)}.rail b{font-weight:500}.rail .c{border-image:linear-gradient(90deg,var(--ink) 50%,var(--line) 50%) 1}.late .rail .c{border-image:none;border-color:var(--late)}.late .rail .c b{color:var(--late)}
+.fx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;border-top:1px solid var(--line);padding-top:18px}.fx h3{font-size:13px;color:var(--soft);font-weight:500;margin-bottom:4px}
+.foot{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--soft)}.stack{display:flex}.stack>*{margin-left:-6px;box-shadow:0 0 0 2px var(--canvas)}.stack>:first-child{margin:0}
+.top{display:flex;gap:12px 24px;align-items:center;flex-wrap:wrap}
+.sel{appearance:none;border:1px solid var(--line);border-radius:8px;background:var(--canvas);color:inherit;font:inherit;padding:8px 34px 8px 12px;min-width:190px}.selw{position:relative}.selw svg{position:absolute;right:11px;top:50%;margin-top:-8px;pointer-events:none;color:var(--soft)}
+.kpi{display:grid;grid-template-columns:1.75fr 1fr 1.2fr .95fr;margin-top:24px;border-block:1px solid var(--line)}
+.kpi>*{padding:16px 20px 18px;border-left:1px solid var(--line);min-width:0;text-align:left;display:flex;flex-direction:column;align-items:stretch}.kpi>:first-child{border:0;padding-left:10px}
+.kpi .kl{font-size:13px;color:var(--soft);display:flex;align-items:center;gap:8px}.kpi .kl svg{margin-left:auto}.kpi [aria-expanded=true] .kl svg{transform:rotate(180deg)}
+.kpi .kv{font-size:14px;margin-top:4px;display:block}.kpi .kv b{font:600 28px/1.2 var(--display);letter-spacing:-.025em;margin-right:5px}.kpi .kn{font-size:13px;color:var(--soft);margin-top:9px;line-height:1.4;display:block}
+.kpi button:hover{background:var(--raise)}
+.meter{display:flex;gap:2px;height:8px;margin-top:12px;position:relative}.meter i{border-radius:3px;background:var(--line);flex:1}.meter .on{background:var(--ink);flex:none}.meter .lt{background:var(--late);flex:none}
+.meter .cap{position:absolute;top:-4px;bottom:-4px;width:2px;flex:none;border-radius:1px;background:var(--ink);box-shadow:0 0 0 2px var(--canvas)}
+.kd{border-bottom:1px solid var(--line);padding:16px 10px 18px;display:grid;gap:12px}.kd li{display:grid;grid-template-columns:90px minmax(80px,1fr) minmax(190px,auto);gap:18px;align-items:center;font-size:13px}.kd .meter{margin:0}.kd ul{display:grid;gap:14px}
+.li5{margin-top:26px}
+.of5{display:grid;grid-template-columns:168px minmax(0,1fr);border-bottom:1px solid var(--line)}.of5 h3{font:600 15px/1.35 var(--display);padding:17px 10px}.of5 h3 .s{display:block;font-family:"Funnel Sans",system-ui,sans-serif;font-size:13px;font-weight:400;letter-spacing:0;margin-top:3px}.of5 h3 button{text-align:left}.of5 h3 button:hover{text-decoration:underline;text-underline-offset:3px}.of5 .r5,.of5 .x5{border:0}.of5>div>div+div{border-top:1px solid var(--line)}.cols5,.r5{display:grid;grid-template-columns:138px minmax(290px,1.5fr) minmax(150px,1fr) 62px 16px;gap:18px;align-items:center;width:100%;padding:0 10px}.cols5{grid-template-columns:150px 138px minmax(290px,1.5fr) minmax(150px,1fr) 62px 16px}
+.cols5{font-size:13px;color:var(--soft);padding-bottom:4px}.g5{display:flex;gap:9px;align-items:center;width:100%;padding:18px 10px 9px;border-bottom:1px solid var(--line);font:600 15px/1.3 var(--display)}.g5>svg{color:var(--soft);margin-left:auto}.g5[aria-expanded=true]>svg,.r5[aria-expanded=true]>svg{transform:rotate(180deg)}.g5 .stt{font:inherit}
+.r5{min-height:58px;padding-block:9px}.r5:hover,.r5[aria-expanded=true]{background:var(--raise)}.r5>svg{color:var(--soft)}.r5 b{font-weight:600;display:block}.r5 small{font-size:13px;color:var(--soft);display:block}.r5 .why5{font-size:13px;line-height:1.4}.r5 .dt{font-size:13px;white-space:nowrap}
+.r5 .rail{margin:0;gap:4px}.rail .st{border-top:3px solid var(--line);padding-top:5px;font-size:12px;line-height:1.3;color:var(--soft);white-space:nowrap}.rail .st.f,.rail .st.c{border-color:var(--ink)}.rail .st.f{color:var(--ink)}.late .rail .st.c{border-color:var(--late)}.rail .st.c{color:var(--ink);font-weight:600}.late .rail .st.c{color:var(--late)}
+.x5{padding:18px 10px 22px;border-bottom:1px solid var(--line);background:var(--raise)}.x5 .fx{border:0;padding:0;margin-bottom:16px}.x5 .btn{background:var(--canvas)}
+.done5{border-top:1px solid var(--line);margin-top:26px}.done5 summary h2{flex:1}
+.pieces{border-top:1px solid var(--line);margin-top:10px}.pieces li{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center;min-height:50px;border-bottom:1px solid var(--line)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}.three>div{background:var(--raise);border-radius:16px;padding:20px}.three h2{margin-bottom:8px}
+.tl li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding-bottom:20px;position:relative}.tl li:not(:last-child)::before{content:'';position:absolute;left:13.5px;top:32px;bottom:4px;width:1px;background:var(--line)}
+@container(max-width:900px){.kpi{grid-template-columns:1.4fr 1fr}.kpi>*{padding-inline:16px}.kpi>:nth-child(3){border-left:0;padding-left:10px}.kpi>:nth-child(n+3){border-top:1px solid var(--line)}}
+@container(max-width:460px){.kpi{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpi>:first-child,.kpi>:nth-child(3){grid-column:1/-1}.kpi>*{border-top:1px solid var(--line);border-left:0;padding-inline:10px}.kpi>:first-child{border-top:0}.kpi>:nth-child(2){order:3}.kpi>:nth-child(4){order:4;border-left:1px solid var(--line)}.kd li{grid-template-columns:1fr auto;gap:8px 12px}.kd .meter{grid-row:2;grid-column:1/-1}}
+@container(max-width:900px){.cols5{display:none}.of5{grid-template-columns:minmax(0,1fr)}.of5 h3{padding:16px 10px 2px;display:flex;gap:10px;align-items:baseline}.of5 h3 .s{margin:0}.r5{grid-template-columns:minmax(122px,1fr) minmax(300px,2.2fr) minmax(120px,1fr) 56px 16px;gap:12px}}
+@container(max-width:680px){.cols5{display:none}.r5{grid-template-columns:minmax(0,1fr) auto 16px;gap:10px 12px;padding-block:14px}.r5 .dt{grid-row:1;grid-column:2}.r5>svg{grid-row:1;grid-column:3}.r5 .rail,.r5 .why5{grid-column:1/-1}}
+@container(max-width:620px){.three,.fx{grid-template-columns:minmax(0,1fr)}.pieces li{grid-template-columns:minmax(0,1fr) auto;padding:10px 0;gap:4px 12px}.pieces li>:last-child{grid-column:1/-1}.rail li{font-size:12px}.selw,.sel{width:100%}}
+.li{display:flex;gap:12px;align-items:center;width:100%;padding:12px 10px;margin-inline:-10px;width:calc(100% + 20px);border-radius:9px}
+button.li:hover{background:var(--hover)}.li b{font-weight:500;display:block}
+.li{position:relative}.li+.li::before{content:'';position:absolute;inset:-1px 10px auto;height:1px;background:var(--line)}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;margin-top:38px;padding-top:22px;border-top:1px solid var(--line)}
+.kp strong{display:block;font:500 24px/1.2 var(--display);letter-spacing:-.02em}
+
+/* Decisões */
+.dec{display:grid;grid-template-columns:300px minmax(0,1fr);height:100%}
+.q{border-right:1px solid var(--line);padding:18px 10px;overflow:auto}
+.q .tabs{padding:0 6px 10px}
+.qi{display:flex;gap:11px;width:100%;padding:11px 10px;border-radius:9px}.qi:hover{background:var(--hover)}.qi[aria-current]{background:var(--sel)}
+.qi b{font-weight:500;display:block;line-height:1.35}.qi .s{font-size:13px}
+.det{display:flex;flex-direction:column;overflow:hidden}
+.det .in{padding:32px clamp(18px,3.4vw,46px);overflow:auto;flex:1;display:grid;gap:26px;align-content:start}
+.det .in>*{max-width:760px}
+.act{border-top:1px solid var(--line);padding:12px clamp(18px,3.4vw,46px);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ba{display:grid;grid-template-columns:1fr 1fr;border-radius:12px;overflow:hidden;background:var(--raise)}
+.ba>div{padding:18px}.ba>div+div{background:var(--turnbg)}
+.ba p.s{font-size:13px;margin-bottom:6px}.ba>div+div p.s{color:var(--turnink)}
+.ba ul{display:grid;gap:8px}.ba .txt{font-size:16px;line-height:1.45}
+.ev2 li{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.ev2 li:first-child{border:0}.ev2 svg{margin-top:3px;color:var(--soft)}
+
+/* Esteira */
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(236px,1fr);gap:14px;overflow-x:auto;margin-top:20px;padding-bottom:12px;align-items:start}
+.col>div:first-child{padding:0 4px 10px;display:flex;gap:8px;font-weight:500}
+.card{display:grid;gap:9px;width:100%;padding:13px;border-radius:10px;background:var(--raise);margin-bottom:8px}
+.card:hover{background:var(--sel)}.card b{font-weight:500;line-height:1.35}.card .s{font-size:13px}
+.live{display:flex;gap:7px;align-items:center;font-size:13px;padding-top:9px;border-top:1px solid var(--line);color:var(--soft)}
+.live.y{color:var(--turnink);font-weight:500}
+table{border-collapse:collapse;width:100%;margin-top:14px}th{text-align:left;font-weight:500;color:var(--soft);font-size:13px}
+th,td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line)}tbody tr{cursor:pointer}tbody tr:hover{background:var(--hover)}
+td button{font-weight:500}.scroll{overflow-x:auto}
+
+/* Tarefa: objeto e conversa lado a lado */
+.task{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);height:100%}
+.obj{overflow:auto;padding:26px clamp(18px,3vw,42px) 40px;display:grid;gap:26px;align-content:start}
+.chat{border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.chat header{padding:16px 18px 10px}.th{flex:1;overflow:auto;padding:8px 18px 18px;display:grid;gap:18px;align-content:start}
+.m{display:grid;grid-template-columns:28px minmax(0,1fr);gap:11px}.m b{font-weight:500}.m .s{font-size:13px}
+.step{grid-column:2;display:grid;gap:3px;font-size:13px;color:var(--soft)}.step span{display:flex;gap:7px;align-items:center}
+.prop{grid-column:2;border-radius:10px;background:var(--turnbg);padding:13px;display:grid;gap:11px}
+.chat .compose{margin:0 12px 12px}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}.props p{font-size:13px;color:var(--soft)}
+.check{display:flex;gap:10px;padding:7px 0;align-items:center;cursor:pointer}.check input{width:17px;height:17px;accent-color:var(--ink);margin:0}
+
+/* Agentes */
+.agp{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,430px);height:100%}
+.pane{border-left:1px solid var(--line);padding:30px 26px;overflow:auto;display:grid;gap:26px;align-content:start}
+.auto{padding:12px 0;border-top:1px solid var(--line);display:grid;gap:9px}.auto:first-of-type{border:0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--raise);border-radius:8px;padding:3px}
+.seg button{text-align:center;padding:6px 4px;border-radius:6px;color:var(--soft);font-size:13px}.seg button:hover{color:var(--ink)}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--canvas);font-weight:500}
+
+/* Estudo */
+.map{display:grid;margin-top:22px}
+.map>div{display:grid;grid-template-columns:130px minmax(0,1fr) minmax(0,1.1fr);gap:20px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+.old{display:flex;gap:6px;flex-wrap:wrap}.old span{padding:3px 9px;border-radius:6px;background:var(--raise);font-size:13px}.old .out{background:none;box-shadow:inset 0 0 0 1px var(--line)}
+.map b{font:500 16px/1.3 var(--display)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:28px 36px;margin-top:18px}
+.sec{margin-top:52px}.rule{display:flex;gap:14px}.lead{font-size:16px;max-width:66ch;margin-top:12px}
+
+/* Sua vez: interação humana, fora da área de trabalho */
+#hum{min-height:0;display:none;flex-direction:column}#app.hum #hum{display:flex;margin:8px 8px 8px 0;background:var(--canvas);border-radius:12px;overflow:hidden}.on6{background:var(--hover)}
+.tab6{display:none}#app.hum .dot6{display:none}.n6{min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--turn);color:#fff;font-size:12px;font-weight:600;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums;flex:none}
+.pin.n6{padding:0 5px}
+.h6{display:flex;align-items:center;gap:10px;padding:18px 12px 8px 16px}.h6 h2{flex:1;font-size:19px}.h6 h2:focus{outline:none}.x6{width:32px;height:32px;border-radius:8px;display:grid;place-items:center}.x6:hover{background:var(--hover)}
+.b6{overflow:auto;flex:1;padding:0 16px 12px;min-height:0}.b6>ol>li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:12px;padding:16px 0 18px;border-top:1px solid var(--line)}.b6>ol>li:first-child{border:0}
+.b6 .of{font-size:13px;color:var(--soft);text-align:left}button.of:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}.b6 h3{font-size:16px;line-height:1.35;margin:2px 0 6px;text-wrap:balance}
+.b6 .row.wrap{margin-top:12px}.b6 details{border:0;margin-top:10px}.b6 summary{padding:4px 0;font-size:13px;color:var(--soft);justify-content:flex-start;gap:6px}.b6 details p{padding:4px 0 0;font-size:13px}
+.f6{padding:10px 12px 12px}.talk6{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:16px}.talk6 .step{font-size:13px}
+.dot6{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--turn);margin-left:8px;vertical-align:1px}.r5.hit{background:var(--turnbg)}
+
+main:focus{outline:none}
+/* Notas de propósito */
+#why{padding:18px 16px;overflow:auto}#why li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.num{width:20px;height:20px;border-radius:5px;background:light-dark(#ffd84d,#ffd84d);color:#15181a;font-size:12px;font-weight:600;display:grid;place-items:center}
+.pin{position:absolute;z-index:6;pointer-events:none;box-shadow:0 0 0 2px var(--canvas)}
+
+dialog{border:0;border-radius:14px;padding:0;background:var(--canvas);color:var(--ink);width:min(560px,calc(100vw - 32px));margin-top:14vh;box-shadow:0 24px 70px #0006}
+dialog::backdrop{background:#0b0d0f80}
+#cmd input{width:100%;border:0;background:none;padding:17px 18px;font-size:16px;outline:0;border-bottom:1px solid var(--line)}
+#cmd ul{padding:8px;max-height:46vh;overflow:auto}#cmd li button{display:flex;gap:11px;align-items:center;width:100%;padding:10px;border-radius:8px}
+#cmd li button:hover,#cmd li button.on{background:var(--sel)}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:var(--canvas);padding:10px 10px 10px 16px;border-radius:10px;display:flex;gap:14px;align-items:center;z-index:20;max-width:calc(100vw - 32px)}
+#toast[hidden]{display:none}#toast button{font-weight:600;padding:5px 10px;border-radius:6px;text-decoration:underline;text-underline-offset:3px}
+.only{display:none!important}
+@media(max-width:1180px){#app.why,#app.hum{grid-template-columns:236px minmax(0,1fr)}#app.hum #hum{position:fixed;top:0;left:236px;bottom:0;margin:8px 0;width:348px;box-shadow:0 14px 44px #0005;z-index:20}#why{position:fixed;right:12px;bottom:12px;width:300px;max-height:58vh;background:var(--canvas);border-radius:12px;box-shadow:0 14px 44px #0005;z-index:9}.dec{grid-template-columns:250px minmax(0,1fr)}}
+@media(max-width:960px){.two{grid-template-columns:minmax(0,1fr)}.task,.agp{grid-template-columns:minmax(0,1fr);height:auto}.obj,.pane,.th{overflow:visible}.chat,.pane{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:820px){#app.hum #hum{left:0;margin:8px;width:calc(100vw - 16px)}#app:not(.hum) #hum{display:block;position:fixed;right:14px;bottom:14px;z-index:8}#app:not(.hum) .tab6{display:grid;grid-auto-flow:column;gap:8px;font-weight:500;align-items:center;margin:0;padding:12px 16px;border-radius:24px;background:var(--ink);color:var(--canvas);font-size:14px}main{padding-bottom:70px}#app,#app.hum,#app.why{grid-template-columns:minmax(0,1fr)}main{margin:0;border-radius:0}.only{display:inline-flex!important}
+#side{position:fixed;inset:0 auto 0 0;width:270px;background:var(--shell);z-index:12;transform:translateX(-101%);visibility:hidden}#side.open{transform:none;visibility:visible;box-shadow:0 0 0 100vmax #0b0d0f80}
+.dec{grid-template-columns:minmax(0,1fr);height:auto}.q{border-right:0;border-bottom:1px solid var(--line)}.det .in{overflow:visible}.act{position:sticky;bottom:0;background:var(--canvas)}
+.map>div{grid-template-columns:minmax(0,1fr);gap:6px}nav li button,.btn,.tabs button{min-height:44px}#proto .lab{display:none}#proto button{min-height:40px}}
+@media(max-width:520px){.ba{grid-template-columns:1fr}.lane,.hours{grid-template-columns:58px minmax(0,1fr)}h1{font-size:26px}.src{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.pr{grid-template-columns:minmax(0,1fr) auto 16px;gap:8px 12px}.pr.s{display:none}.pr .q1,.pr .q2{grid-row:2;font-size:13px;color:var(--soft)}.pr .q1{grid-column:1}.pr .q2{grid-column:2/4}.pr .lb{display:inline}.its{padding-left:10px}#proto>.s{display:none}#proto{justify-content:flex-end}#bMenu{margin-right:auto}#proto button{padding:5px 7px}#bEstudo,#bWhy{font-size:0}}
+@media(prefers-reduced-motion:no-preference){#side{transition:transform .18s}}
+</style>
+</head>
+<body>
+<div id="proto">
+  <button class="only" data-do="menu" aria-label="Abrir navegação" id="bMenu"></button>
+  <span class="s">Protótipo 9, dados fictícios</span>
+  <div class="role" role="group" aria-label="Ver como"><button data-role="gestor" aria-pressed="true">Gestor</button><button data-role="time" aria-pressed="false">Time</button></div>
+  <button data-go="estudo" id="bEstudo" aria-label="Estudo"></button>
+  <button data-do="why" id="bWhy" aria-label="Propósito" aria-pressed="false"></button>
+  <button data-do="tema" id="bTema" aria-label="Alternar tema claro e escuro"></button>
+</div>
+<div id="app">
+  <aside id="side" aria-label="Navegação"></aside>
+  <aside id="hum" aria-label="Sua vez"></aside>
+  <main id="main" tabindex="-1"></main>
+  <aside id="why" aria-label="Propósito de cada área" hidden></aside>
+</div>
+<dialog id="cmd" aria-label="Pedir ou ir para"><input id="cmdq" placeholder="Ir para uma área ou pedir algo" autocomplete="off" aria-label="Ir para uma área ou pedir algo"><ul id="cmdl"></ul></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="assets.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const i=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+const PEOPLE={marina:'Marina Alves',camila:'Camila Rocha',diego:'Diego Martins',rafael:'Rafael Nunes'};
+const AGENTS={
+  projetos:{name:'Gestor de projetos',role:'Acompanha tarefas, prazos e impedimentos.',now:'Aguarda resposta de Diego sobre os anúncios de teste',
+    acts:[['Perguntar o andamento no Slack',2],['Comentar na tarefa',2],['Mudar a etapa da tarefa',2],['Alterar prazo ou responsável',1]],
+    log:[['13:52','Perguntou a Diego sobre o roteiro dos anúncios de teste'],['11:40','Moveu VSL - Atlas Essencial para Ajuste'],['09:15','Registrou o relato de Camila na tarefa']]},
+  rotinas:{name:'Gestor de rotinas',role:'Verifica a realização das rotinas e registra decisões.',now:'Acompanha 21 rotinas de 4 lideranças',
+    acts:[['Perguntar sobre a rotina no Slack',2],['Registrar o relato da liderança',1],['Mudar a frequência do contato',1]],
+    log:[['13:00','Retomou o contato com Rafael Nunes sobre as entregas atrasadas'],['09:00','Registrou o relato de Marina sobre a reunião semanal']]},
+  consulta:{name:'Agente de consulta',role:'Responde com base nos documentos publicados e cita a fonte.',now:'Respondeu 6 perguntas hoje, 1 sem fonte publicada',
+    acts:[['Responder com fonte publicada',2],['Sinalizar pergunta sem fonte',2],['Preparar rascunho de documento',1]],
+    log:[['13:50','Sinalizou uma pergunta sem fonte sobre teto de teste'],['10:30','Respondeu Camila com o SOP de revisão de copy']]}};
+const LEVELS=['Observa','Propõe','Executa'];
+const who=(k,c='')=>k==='symbach'?`<span class="ag ${c}" role="img" aria-label="Symbach">${MARK}</span>`:PEOPLE[k]?`<img class="av ${c}" src="${AVATARS[k]}" alt="${PEOPLE[k]}">`:`<span class="ag ${c}" role="img" aria-label="${AGENTS[k].name}">${i(k==='rotinas'?'rotina':k)}</span>`;
+const nm=k=>k==='symbach'?'Symbach':PEOPLE[k]||AGENTS[k].name;
+
+const OFFERS={atlas:{name:'Atlas Essencial'},horizonte:{name:'Horizonte Pro'},rota:{name:'Rota Leve'}};
+const SHORT={leva3:['Três vídeos sem narração. O áudio chegou hoje.','Amanhã'],leva4:['Os oito criativos estão no ar.','Hoje'],vsl:['Camila confirma hoje a fonte de duas provas.','23 dez'],rota:['Roteiros em produção. Falta o teto de gasto.','22 dez'],pagina:['Conversão de 2,8%, antes 2,1%.','Ontem']};
+/* Volume fictício para testar a tela com mais de 20 ofertas. */
+const KIND={C:['Copy','Vídeo','Revisão','No ar'],V:['Roteiro','Revisão','Gravação','Edição','No ar'],P:['Copy','Página','Teste','Resultado']};
+const MORE=[
+ ['Sono Fundo','Leva 7 de criativos','C',2,'late','18 dez','A revisão devolveu dois criativos por promessa sem prova.','diego','14 dez,16 dez,18 dez,18 dez'],
+ ['Violão em Casa','VSL curta','V',2,'late','20 dez','O apresentador remarcou a gravação para sexta.','rafael','10 dez,12 dez,18 dez,19 dez,20 dez'],
+ ['Casa em Ordem','Leva 5 de criativos','C',3,'run','Hoje','Cinco criativos aprovados. Sobem às 18:00.','diego','13 dez,15 dez,16 dez,Hoje'],
+ ['Corrida 5K','Leva 2 de criativos','C',1,'run','18 dez','Quatro de seis vídeos editados.','diego','15 dez,Hoje,18 dez,18 dez'],
+ ['Inglês de Viagem','Página de captura','P',2,'run','18 dez','Em teste, com 62% do volume combinado.','camila','11 dez,13 dez,18 dez,18 dez'],
+ ['Horta Urbana','Leva 1 de criativos','C',2,'run','18 dez','Seis criativos em revisão com Diego.','diego','14 dez,16 dez,Hoje,18 dez'],
+ ['Foco Total','VSL nova','V',3,'run','19 dez','Primeiro corte pronto.','diego','9 dez,11 dez,15 dez,18 dez,19 dez'],
+ ['Postura Livre','Leva 3 de criativos','C',1,'run','19 dez','Dois de cinco vídeos editados.','diego','16 dez,18 dez,19 dez,19 dez'],
+ ['Pão Artesanal','Página de vendas','P',1,'run','21 dez','Página em montagem.','diego','15 dez,18 dez,21 dez,21 dez'],
+ ['Aquarela Livre','Leva 2 de criativos','C',0,'run','21 dez','Três de seis roteiros escritos.','camila','18 dez,20 dez,21 dez,21 dez'],
+ ['Memória Ativa','Leva 6 de criativos','C',0,'run','22 dez','Briefing aprovado. Roteiros começam hoje.','rafael','18 dez,20 dez,21 dez,22 dez'],
+ ['Pet Calmo','VSL nova','V',1,'run','23 dez','Roteiro em revisão.','camila','16 dez,18 dez,20 dez,22 dez,23 dez'],
+ ['Excel Prático','Leva 4 de criativos','C',0,'run','23 dez','Um de quatro roteiros escrito.','rafael','19 dez,21 dez,22 dez,23 dez'],
+ ['Yoga Diária','Página de captura','P',0,'run','23 dez','Copy em produção.','camila','18 dez,20 dez,23 dez,23 dez'],
+ ['Oratória Clara','Primeiro teste','C',0,'run','23 dez','Pesquisa reunida. Briefing sai amanhã.','rafael','19 dez,21 dez,22 dez,23 dez'],
+ ['Mesa Posta','Leva 3 de criativos','C',4,'fim','Hoje','Os seis criativos estão no ar.','diego','12 dez,14 dez,16 dez,Hoje'],
+ ['Viagem Barata','Página de vendas','P',4,'fim','Ontem','A versão atual venceu e foi mantida.','camila','8 dez,10 dez,16 dez,16 dez'],
+ ['Costura Fácil','VSL curta','V',5,'fim','Ontem','No ar desde ontem, às 16:00.','diego','8 dez,10 dez,12 dez,15 dez,16 dez'],
+ ['Fotografia Móvel','Leva 2 de criativos','C',4,'fim','15 dez','Um de cinco criativos foi validado.','diego','10 dez,12 dez,14 dez,15 dez'],
+ ['Renda no Bairro','Leva 1 de criativos','C',4,'fim','15 dez','Teste encerrado sem criativo validado.','rafael','9 dez,12 dez,14 dez,15 dez'],
+ ...[['Atlas Essencial','Leva 3 de criativos','C','Um de seis criativos foi validado.'],['Horizonte Pro','Leva 2 de criativos','C','Dois de seis criativos foram validados.'],['Sono Fundo','Leva 6 de criativos','C','Um de três criativos foi validado.'],['Corrida 5K','Leva 1 de criativos','C','Um de cinco criativos foi validado.'],['Postura Livre','Leva 2 de criativos','C','Teste encerrado sem criativo validado.'],['Inglês de Viagem','Página de vendas','P','A nova versão venceu o teste.'],['Pão Artesanal','Página de captura','P','A versão atual foi mantida.'],['Yoga Diária','Página de vendas','P','A nova versão venceu o teste.'],['Foco Total','VSL curta','V','No ar desde 9 de dezembro.'],['Pet Calmo','VSL curta','V','No ar desde 9 de dezembro.']].map(([o,n,k,w])=>[o,n,k,k==='V'?5:4,'fim','9 dez',w,'diego',k==='V'?'1 dez,3 dez,5 dez,8 dez,9 dez':'2 dez,4 dez,8 dez,9 dez'])];
+const keyOf=(name,n)=>Object.keys(OFFERS).find(k=>OFFERS[k].name===name)||'m'+n;
+MORE.forEach((m,n)=>{const k=keyOf(m[0],n);OFFERS[k]={name:m[0]}});
+const EXTRA=()=>MORE.map(([on,title,k,at,st,due,now,own,ds],n)=>{const s=KIND[k],d=ds.split(',');return {id:'m'+n,gen:1,o:keyOf(on,n),title,st,stages:s,at,now,own,who:[own,'projetos'],dates:d,
+ facts:[now,at?`${s.slice(0,at).join(', ')} ${at>1?'concluídos':'concluído'}. O Symbach registrou o avanço.`:'O Symbach reuniu a pesquisa e montou o briefing.',st==='fim'?'O resultado foi registrado na oferta.':`${s[at]} até ${d[at].toLowerCase()}. A entrega final está marcada para ${due.toLowerCase()}.`],
+ story:[[ds.startsWith('8')||ds.startsWith('9')||ds.startsWith('10')?'7 dez':parseInt(ds)<8?'1 dez':'8 dez','marina','Definiu a iniciativa e o prazo'],...s.slice(0,at).map((e,y)=>[d[y],own,`Concluiu a etapa ${e}`]),...(st==='late'?[['Hoje','projetos','Registrou o motivo do atraso e combinou a nova data']]:[])]}});
+MORE.forEach((m,n)=>SHORT['m'+n]=[m[6],m[5]]);
+const DATES={leva4:['14 dez','16 dez','Hoje','Hoje'],leva3:['13 dez','Amanhã, 15:00','18 dez','19 dez'],vsl:['Hoje','18 dez','19 dez','22 dez','23 dez'],rota:['Amanhã','20 dez','21 dez','22 dez'],pagina:['10 dez','11 dez','16 dez','16 dez']};
+const INI=()=>[
+ {id:'leva4',o:'atlas',title:'Leva 4 de criativos',st:'fim',due:'Hoje, 11:20',stages:['Copy','Vídeo','Revisão','No ar'],at:4,now:'Os oito criativos estão no ar no Meta Ads. Os primeiros dados chegam amanhã, às 10:00.',who:['camila','diego','projetos'],
+  names:['Gasto esquecido','Fim do mês','Três contas','Planilha não','Dez minutos','Antes de cortar','Casal','Primeiro passo'],tiles:'ok ok ok ok ok ok ok ok',
+  facts:['A leva foi concluída no dia combinado. Dois criativos voltaram da revisão e foram corrigidos na mesma manhã.','O Symbach conferiu os nomes dos arquivos, reuniu os links e avisou o tráfego.','O teste roda por três dias. O resultado aparece aqui em 20 de dezembro.'],
+  story:[['9 dez','marina','Leva combinada: oito criativos até 17 de dezembro'],['14 dez','camila','Entregou os oito roteiros'],['16 dez','diego','Terminou a edição e enviou para revisão'],['Hoje, 09:20','projetos','Devolveu dois criativos sem legenda, conforme o SOP'],['Hoje, 11:20','diego','Colocou a leva no ar']]},
+ {id:'leva3',o:'horizonte',title:'Leva 3 de criativos',st:'late',due:'Nova entrega: amanhã, 15:00',stages:['Copy','Vídeo','Revisão','No ar'],at:1,now:'Três vídeos ficaram sem narração. O áudio chegou hoje, e a edição já recomeçou.',who:['rafael','diego','projetos'],
+  names:['Uma hora por dia','Sem diploma','Mesa da cozinha','Segunda chance','Agenda cheia','Quem começa tarde'],tiles:'ok ok ok stuck stuck stuck',
+  facts:['A leva venceu ontem. Três dos seis vídeos estavam sem a narração, que é gravada por um locutor externo.','O Symbach cobrou o locutor, recebeu os áudios às 09:40 e encaixou a edição na agenda de Diego.','Diego entrega os três vídeos amanhã, às 15:00. O teste começa um dia depois do previsto.'],
+  story:[['8 dez','marina','Leva combinada: seis criativos até 16 de dezembro'],['13 dez','rafael','Entregou os seis roteiros'],['16 dez','projetos','Identificou três vídeos sem narração'],['Hoje, 09:40','projetos','Cobrou o locutor e recebeu os áudios'],['Hoje, 10:15','diego','Confirmou a nova entrega para amanhã, às 15:00']]},
+ {id:'vsl',o:'atlas',title:'VSL nova',kind:'vsl',st:'run',due:'Gravação em 19 dez',stages:['Roteiro','Revisão','Gravação','Edição','No ar'],at:S.sent?1:0,now:S.sent?'O roteiro está completo e seguiu para a revisão de Diego.':'O roteiro está pronto. Camila confirma hoje a fonte de duas provas.',who:['camila','consulta'],
+  facts:['Durante a revisão, o Symbach viu que duas provas do roteiro não tinham fonte e devolveu a tarefa para ajuste.',S.sent?'Camila incluiu as duas fontes encontradas pelo Symbach e entregou o roteiro.':'O Symbach encontrou uma fonte para cada prova. Camila só precisa confirmar.','A gravação continua marcada para 19 de dezembro.'],
+  story:[['11 dez','marina','VSL combinada: no ar até 23 de dezembro'],['Ontem','camila','Enviou o roteiro para revisão'],['Hoje, 11:40','projetos','Devolveu o roteiro para incluir duas fontes'],['Hoje, 12:05','consulta','Encontrou uma fonte para cada prova'],...(S.sent?[['Agora','camila','Incluiu as fontes e entregou o roteiro']]:[])]},
+ {id:'rota',o:'rota',title:'Primeiro teste',st:'run',due:'Teste em 22 dez',stages:['Copy','Vídeo','Revisão','No ar'],at:0,now:S.res.teto?`${S.res.teto==='ok'?`Teto de R$ ${S.teto} liberado. Os`:'O teto está em revisão. Os'} quatro roteiros ficam prontos amanhã.`:'Os quatro roteiros ficam prontos amanhã. Falta definir o teto de gasto.',who:['rafael','projetos'],
+  names:['Peso extra','Meio do caminho','Só o essencial','Sem pressa'],tiles:'make make make make',
+  facts:['A oferta foi aprovada na segunda. Quatro criativos vão mostrar se ela merece uma leva completa.','O Symbach montou os briefings a partir da pesquisa e distribuiu os roteiros.','Os roteiros ficam prontos amanhã. O teste está marcado para 22 de dezembro.'],
+  story:[['14 dez','marina','Aprovou a oferta para o primeiro teste'],['15 dez','consulta','Reuniu a pesquisa e montou os briefings'],['Hoje','rafael','Está escrevendo os quatro roteiros']]},
+ {id:'pagina',o:'horizonte',title:'Nova página de vendas',kind:'pagina',st:'fim',due:'Ontem, 18:00',stages:['Copy','Página','Teste','Resultado'],at:4,now:'A nova versão venceu o teste e já recebe todo o tráfego.',who:['camila','diego'],
+  facts:['A nova versão, com a prova no início, converteu 2,8%. A anterior converteu 2,1%.','O Symbach acompanhou o teste até o volume combinado e avisou a equipe do resultado.','A nova página já recebe todo o tráfego. O aprendizado foi salvo na Memória.'],
+  story:[['7 dez','marina','Teste combinado: nova página até 16 de dezembro'],['10 dez','camila','Entregou a copy'],['11 dez','diego','Colocou a página em teste'],['Ontem, 18:00','projetos','Encerrou o teste com a nova versão vencedora']]}];
+const ALL=()=>[...INI(),...EXTRA()];
+const ST={fim:'Finalizada',run:'Em andamento',late:'Atrasada'};
+const DEC=[
+ {id:'leva5',row:'m2',of:'Casa em Ordem',by:'projetos',t:'13:40',title:'Liberar R$ 3.000 para a Leva 5 subir hoje?',ask:'Liberar gasto',need:'Os cinco criativos estão aprovados e agendados para as 18:00.',
+  sum:'A leva está pronta. Falta liberar o gasto do teste, dentro do valor usado na leva anterior.',before:['Cinco criativos aprovados','Gasto não liberado'],after:['Gasto de R$ 3.000','Leva sobe às 18:00'],
+  proof:[['resultados','A Leva 4 usou R$ 3.000 e validou um criativo'],['doc','Playbook de tráfego, versão 4, seção Limites de teste']],
+  effect:'A leva sobe às 18:00. O Symbach avisa se o gasto chegar a 80%.',ok:'Liberar',done:'Gasto da Leva 5 liberado'},
+ {id:'teto',row:'rota',of:'Rota Leve',by:'projetos',t:'13:10',title:'Qual o teto do primeiro teste da Rota Leve?',ask:'Definir gasto',need:'Só uma pessoa pode liberar gasto.',
+  sum:'O teste começa em 22 de dezembro com quatro criativos. A sugestão segue o que foi usado nos primeiros testes das outras ofertas.',
+  before:['Sem teto definido','Quatro criativos em produção'],after:['Teto de R$ 4.500','Teste começa em 22 de dezembro'],
+  proof:[['resultados','Primeiros testes de Atlas Essencial e Horizonte Pro: média de R$ 4.500'],['doc','Playbook de tráfego, versão 4, seção Primeiro teste']],
+  effect:'O valor fica registrado na iniciativa e vira o limite do teste. O Symbach avisa se o gasto chegar a 80%.',ok:'Aprovar R$ 4.500',done:'Teto definido'},
+ {id:'vsl',by:'projetos',t:'11:40',title:'Mover VSL - Atlas Essencial para Ajuste',ask:'Mudar a etapa da tarefa',need:'Você reabriu esta mudança.',
+  sum:'Camila relatou que duas provas do roteiro ainda não têm fonte. A tarefa está em revisão, mas não pode ser aprovada assim.',
+  before:['Etapa: Em revisão','Checklist: 1 de 3'],after:['Etapa: Ajuste','Novo item: anexar a fonte das duas provas'],
+  proof:[['slack','Relato de Camila no Slack, hoje às 09:12'],['doc','SOP Revisão de copy, seção Provas, versão 2']],
+  effect:'A tarefa muda de etapa e Camila recebe um aviso no Slack. O prazo de 18 de dezembro não muda.',ok:'Aprovar mudança',done:'Tarefa movida para Ajuste',go:'tarefa'},
+ {id:'copy',by:'camila',t:'12:20',title:'Nova abertura do advertorial',ask:'Aprovar texto',need:'Você reabriu esta aprovação.',
+  sum:'Troquei a promessa genérica por uma situação que o leitor reconhece. A nova versão não depende de prova externa.',
+  before:'Descubra o método que vai mudar a sua vida financeira.',after:'Veja para onde vai o seu dinheiro antes de decidir onde cortar.',
+  proof:[['doc','Briefing Atlas Essencial, seção Público'],['conversa','Comentário de Diego: a versão atual repete a promessa da VSL']],
+  effect:'O texto segue para Diego montar a página. Nada é publicado nesta etapa.',ok:'Aprovar texto',done:'Texto aprovado'},
+];
+const CREW=[
+ ['camila',[['d','Hooks da primeira leva'],['d','Roteiro dos anúncios estáticos'],['d','Briefing do advertorial'],['y','VSL - Atlas Essencial','vsl'],['y','Nova abertura do advertorial','copy']],'9 de 10','8 de 9'],
+ ['diego',[['d','Página de captura'],['d','Promessas da página de vendas'],['d','Headlines da VSL'],['o','Roteiro dos anúncios de teste, para amanhã'],['o','VSL - Horizonte Pro, para 23 dez'],['o','Conferência dos anúncios, para sexta']],'8 de 9','7 de 9'],
+ ['rafael',[['d','Chamadas dos anúncios estáticos'],['d','Microlead da VSL'],['r','Abertura do advertorial, 1 dia de atraso. O briefing chegou dois dias depois do combinado, e a nova data é amanhã.'],['r','Headlines da Atlas Essencial, 2 dias de atraso. Rafael confirmou a entrega para hoje, às 17:00.'],['o','Revisão do briefing, para 21 dez']],'5 de 9','6 de 9'],
+ ['symbach',[['d','Perguntar o andamento a cada pessoa'],['d','Atualizar as tarefas com os relatos'],['d','Conferir as peças com os SOPs'],['d','Responder dúvidas com fonte'],['o','Resumo da semana, para sexta']],'43 de 43','41 de 43']];
+const STATE={d:'Entregue',o:'No prazo',y:'Espera você',r:'Atrasado'};
+const SOLVED=[
+ ['projetos','Diego recebeu o briefing que faltava','O roteiro estava parado sem o arquivo. O Symbach encontrou a versão aprovada na Memória e enviou a Diego às 13:52. Ele retomou o trabalho.'],
+ ['rotinas','Rafael confirmou nova hora para as headlines','Depois de um dia sem retorno, o Symbach perguntou o que faltava. Rafael confirmou a entrega para hoje, às 17:00.'],
+ ['consulta','Camila tirou uma dúvida sobre depoimentos','Resposta baseada no SOP Revisão de copy, seção Provas, versão 2. Ninguém precisou parar para responder.'],
+ ['projetos','Quatro tarefas foram atualizadas','O andamento foi registrado a partir das respostas no Slack. Não foi preciso fazer reunião de status.']];
+const PROOFS=[['Famílias descobrem em média três gastos esquecidos','Pesquisa com clientes, novembro, página 4'],['Leva menos de dez minutos por semana','Teste de uso da Atlas Essencial, 12 dez']];
+const TASKS=[
+ ['VSL - Horizonte Pro','Horizonte Pro','23 dez','diego',0],['VSL - Atlas Essencial - Headlines','Atlas Essencial','18 dez','rafael',0],['Revisar o briefing do advertorial','Horizonte Pro','21 dez','camila',0],
+ ['Escrever hooks da próxima leva','Atlas Essencial','17 dez','camila',1],['Montar o roteiro dos anúncios de teste','Horizonte Pro','18 dez','diego',1,'Aguarda resposta de Diego'],['Redigir a abertura do advertorial','Atlas Essencial','22 dez','rafael',1],
+ ['VSL - Atlas Essencial','Atlas Essencial','18 dez','camila',2,'vsl'],['Revisar as chamadas dos anúncios estáticos','Horizonte Pro','17 dez','rafael',2],['Validar as promessas da página de vendas','Atlas Essencial','18 dez','diego',2],
+ ['Ajustar os hooks após a revisão','Atlas Essencial','17 dez','camila',3],['VSL - Horizonte Pro - Microlead','Horizonte Pro','18 dez','rafael',3]];
+const COLS=['A fazer','Em produção','Em revisão','Ajuste'];
+const PIPES=['Copywriting','Vídeo','DevOps','Contingência','Tráfego','Ads prontos'];
+const DOCS=[['Revisão de copy antes da gravação','SOP',2,14],['Rotina de Comunicação e Rituais de Gestão','SOP',3,9],['Playbook de tráfego','Playbook',4,22],['Da oferta aprovada ao primeiro teste','Processo',1,6],['Nomes de criativos e VSLs','Nomenclatura',2,31]];
+const DTYPES=['Todos','SOP','Playbook','Processo','Nomenclatura'];
+
+const NAV=[[null,[['hoje','Hoje'],['agentes','Agentes']]],
+ ['Operação',[['ofertas','Ofertas'],['esteiras','Esteiras'],['rotinas','Rotinas'],['resultados','Resultados']]],
+ ['Conhecimento',[['biblioteca','Biblioteca'],['memoria','Memória']]]];
+const LATER={
+ ofertas:['Portfólio de ofertas, da preparação à escala.','Mantém a tabela atual e troca a barra de custos por uma leitura de margem por oferta.'],
+ rotinas:['Práticas de gestão acompanhadas com cada liderança.','Hoje fica fora do menu principal do dono. Passa a ser uma área de operação, com o agente e a liderança na mesma linha.'],
+ resultados:['O que mudou na empresa e por quê.','Reúne Evolução empresarial, coletas e relatórios de diagnóstico em uma leitura só.'],
+ memoria:['Reuniões, decisões e transcrições.','Cada reunião passa a mostrar as decisões que saíram dela e onde foram aplicadas.'],
+ ajustes:['Empresa, equipe, conexões e custos.','Agentes e relatórios saem daqui. Squads entra como parte da equipe.']};
+
+const WHY={
+ 'hoje:gestor':[['.kpi','Quatro respostas antes da lista: quanto produzimos do que decidimos, quanto concluímos, o que atrasou e quanto depende de você.'],['.kpi .cap','O traço é a capacidade da equipe. Quando o plano passa dele, o problema é de planejamento, não de esforço.'],['.selw','A oferta é o filtro da página. Indicadores e lista mudam juntos.'],['.of5','Cada oferta aparece uma vez, com as iniciativas dela ao lado. Ofertas com atraso vêm primeiro.'],['.r5 .rail','A progressão fica sempre na mesma coluna. A etapa atrasada fica em vermelho.']],
+ iniciativa:[['.rail','Onde a iniciativa está e quando cada etapa termina.'],['.pieces','Cada entrega com a sua situação e quem responde por ela.'],['.fx','As três perguntas do gestor, sempre na mesma ordem.'],['.tl','A história completa, com pessoas e agentes, para não precisar perguntar a ninguém.']],
+ 'hoje:time':[['h1','Diz por onde começar. A pessoa não precisa montar o próprio dia.'],['.bar','O dia inteiro em uma linha. A largura mostra o tempo estimado.'],['.focus','Uma entrega por vez, com o que falta e o material já reunido.'],['.src','A IA faz a busca, e a pessoa escolhe. Um clique no lugar de uma pesquisa.'],['#run','O trabalho administrativo que a pessoa não precisou fazer.'],['#mine','A pessoa vê os mesmos números que o gestor vê sobre ela.']],
+ decisoes:[['.q','Pessoas e agentes entram na mesma fila. O que muda é a forma: círculo é pessoa, quadrado é agente.'],['.ba','Antes e depois lado a lado. Você aprova uma mudança concreta, não um texto da IA.'],['.ev2','Toda proposta mostra em que se baseia. Sem fonte, não há proposta.'],['#fx','Diz o que acontece depois do clique e o que não acontece.'],['.act','Três saídas claras no mesmo lugar em todos os casos. Aprovar é a única ação azul.']],
+ esteiras:[['.tabs','As seis esteiras viram uma área. A troca acontece aqui, sem ocupar seis lugares iguais no menu.'],['.card','O cartão leva só o necessário para escolher: tarefa, oferta, prazo e responsável.'],['.live','O agente aparece onde o trabalho está. Azul quando espera você, neutro quando espera outra pessoa.']],
+ tarefa:[['.obj','O objeto continua visível durante a conversa. Ele é a verdade, a conversa é o caminho.'],['.chat','Uma conversa por objeto, com pessoas e agentes juntos. Substitui a página isolada do Assistente.'],['.step','Os passos do agente ficam resumidos em linhas curtas, com o que ele leu e o que fez.'],['.prop','A mesma decisão da fila aparece no contexto. Decidir aqui resolve nos dois lugares.']],
+ agentes:[['#agl','Agentes saem de Configurações. São parte da equipe e têm função e situação visíveis.'],['.auto','A autonomia é dada por ação, não por agente. Você amplia a confiança aos poucos.'],['#lim','Limites fixos ficam escritos, para ninguém precisar deduzir.'],['#log','O histórico permite conferir se a autonomia dada faz sentido.']],
+ biblioteca:[['.tabs','Documentos, playbooks, processos e nomenclaturas viram tipos de um mesmo acervo.'],['table','Consultas de agentes mostra quais regras de fato orientam a operação.']]};
+
+let S={view:'hoje',role:'gestor',person:'',used:[],sent:false,reply:'',block:0,dec:'teto',teto:'4.500',hum:false,prod:false,hit:'',offer:'',row:'',ini:'leva4',res:{vsl:'ia',copy:'par'},adj:false,qtab:0,why:false,pipe:0,mode:0,ag:'projetos',doc:0,
+ checks:[true,false,false],msgs:[],talk:[],last:null};
+const VIEWS=['hoje','decisoes','agentes','esteiras','tarefa','iniciativa','biblioteca','estudo',...Object.keys(LATER)];
+const open=()=>DEC.filter(d=>!S.res[d.id]);
+const stage=t=>t[5]==='vsl'&&['ok','ia'].includes(S.res.vsl)?3:t[4];
+const plural=(n,a,b)=>`${n} ${n===1?a:b}`;
+
+const ME=()=>S.role==='time'?'camila':'marina';
+function side(){
+ const cur=S.view==='tarefa'?'esteiras':S.view==='iniciativa'?'hoje':S.view,n=turn().length,on=S.hum&&!S.why,team=S.role==='time',hide=['decisoes','agentes','resultados','rotinas'];
+ const li=(v,l,ic,extra='')=>`<li><button data-go="${v}" ${cur===v?'aria-current="page"':''}>${i(ic||v)}<span class="t">${l}</span>${extra}</button></li>`;
+ $('#side').innerHTML=`<div class="row brand">${LOGO}<button class="only" data-do="menu" aria-label="Fechar navegação">${i('fechar')}</button></div>
+ <button class="ask" data-do="cmd">${i('busca')}Buscar ou pedir<kbd>${/Mac|iP/.test(navigator.platform)?'⌘K':'Ctrl K'}</kbd></button>
+ <nav>${NAV.map(([g,l])=>`${g?`<p>${g}</p>`:''}<ul>${l.filter(([v])=>!team||!hide.includes(v)).map(([v,t])=>li(v,t,v,'')+(v==='hoje'?`<li><button id="bVez" data-do="hum" class="${on?'on6':''}" aria-expanded="${on}" aria-controls="hum">${i('decisoes')}<span class="t">Sua vez</span>${n?`<span class="count" aria-label="${n} ${n===1?'pendente':'pendentes'}">${n}</span>`:''}</button></li>`:'')).join('')}</ul>`).join('')}
+</nav>
+ <div class="row" id="me">${who(ME())}<span class="grow">${nm(ME())}</span><button data-go="ajustes" aria-label="Configurações" style="padding:6px">${i('ajustes')}</button></div>`;
+}
+
+const compose=(id,ph)=>`<form class="compose" data-form="${id}"><textarea id="${id}" rows="2" placeholder="${ph}" aria-label="${ph}"></textarea><div class="row"><span class="s grow" style="font-size:13px">${id==='ask'?'O agente mostra o plano antes de agir':'Todos da tarefa veem esta conversa'}</span><button class="send" aria-label="Enviar">${i('seta')}</button></div></form>`;
+
+const V={};
+const oneline=ph=>`<form class="compose oneline" data-form="ask"><textarea id="ask" rows="1" placeholder="${ph}" aria-label="${ph}"></textarea><button class="send" aria-label="Enviar">${i('seta')}</button></form>`;
+const solved=l=>l.map(([k,a,b])=>`<details><summary>${who(k)}<span class="grow">${a}</span>${i('baixo')}</summary><p class="s">${b}</p></details>`).join('');
+const mark=x=>x[2]&&S.res[x[2]]?(S.res[x[2]]==='ok'&&x[2]==='copy'||['auto','par'].includes(S.res[x[2]])?'d':'o'):x[0];
+V.hoje=()=>S.role==='time'?hojeTime():hojeGestor();
+const pill=x=>`<span class="stt ${x.st}">${ST[x.st]}</span>`;
+const dates=x=>x.dates||DATES[x.id];
+const short=x=>x.id==='m2'&&S.res.leva5?[S.res.leva5==='ok'?'Gasto liberado. Sobe às 18:00.':'Aprovados. Aguardam a liberação do gasto.',S.res.leva5==='ok'?'Hoje':'18 dez']:x.id==='vsl'&&S.sent?['Roteiro completo, em revisão com Diego.','23 dez']:x.id==='rota'&&S.res.teto==='ok'?[`Roteiros em produção. Teto de R$ ${S.teto}.`,'22 dez']:SHORT[x.id];
+const fig=x=>{if(x.id==='pagina')return ['2,8%','conversão, antes 2,1%'];if(!x.tiles)return x.st==='fim'?[x.stages.length+' de '+x.stages.length,'etapas concluídas']:[`${x.at+1} de ${x.stages.length}`,'etapa atual'];const a=x.tiles.split(' ');return [`${a.filter(s=>s==='ok').length} de ${a.length}`,x.st==='fim'?'criativos no ar':'criativos prontos']};
+const rail=x=>`<ol class="rail" aria-label="Etapas">${x.stages.map((s,n)=>`<li class="${n<x.at?'f':n===x.at?'c':''}"${n===x.at?' aria-current="step"':''}><b>${s}</b><span>${dates(x)[n]}</span></li>`).join('')}</ol>`;
+const facts=x=>['O que aconteceu','O que já foi feito','O que vem agora'].map((h,n)=>`<div><h3>${h}</h3><p>${x.facts[n]}</p></div>`).join('');
+const line=x=>{const e=S.row===x.id,[w,d]=short(x);return `<div class="${x.st}"><button class="r5 ${S.hit===x.id&&S.hum?'hit':''}" data-row="${x.id}" aria-expanded="${e}"><span><b>${x.title}${open().some(o=>o.row===x.id)?'<i class="dot6" role="img" aria-label="Espera a sua resposta"></i>':''}</b></span><span class="rail" role="img" aria-label="${x.at<x.stages.length?`Etapa ${x.at+1} de ${x.stages.length}, ${x.stages[x.at]}`:'Todas as etapas concluídas'}">${x.stages.map((s,n)=>`<span class="st ${n<x.at?'f':n===x.at?'c':''}">${s}</span>`).join('')}</span><span class="why5">${w}</span><span class="dt n">${d}</span>${i('baixo')}</button>${e?`<div class="x5"><div class="fx">${facts(x)}</div><button class="btn" data-ini="${x.id}">Abrir iniciativa</button></div>`:''}</div>`};
+/* Produção do mês por oferta: [entregue, planejado] em criativos, páginas e VSLs. A capacidade é da empresa. Fictício. */
+const PROD={atlas:[[14,14],0,[0,1]],horizonte:[[6,12],[1,1]],rota:[[0,4]],m0:[[3,7]],m1:[0,0,[0,1]],m2:[[0,5]],m3:[[5,11]],m4:[0,[1,2]],m5:[[0,6]],m6:[0,0,[1,2]],m7:[[4,9]],m8:[0,[1,2]],m9:[[0,6]],m10:[[0,4]],m11:[0,0,[1,2]],m12:[[0,4]],m13:[0,[1,2]],m14:[[0,4]],m15:[[6,6]],m16:[0,[1,1]],m17:[0,0,[1,1]],m18:[[5,5]],m19:[[4,4]]};
+const CAP=[90,8,6],TYPES=['Criativos','Páginas','VSLs'];
+const prod=k=>TYPES.map((n,x)=>{const l=Object.entries(PROD).filter(([o])=>!k||o===k).map(([,v])=>v[x]||[0,0]);return [n,l.reduce((a,v)=>a+v[0],0),l.reduce((a,v)=>a+v[1],0),k?0:CAP[x]]}).filter(v=>v[2]);
+const meter=(a,b,c,l)=>`<span class="meter" role="img" aria-label="${l}"><i class="on" style="width:${a/b*100}%"></i><i></i>${c?`<i class="cap" style="left:calc(${c/b*100}% - 1px)"></i>`:''}</span>`;
+function kpis(){
+ const all=ALL().filter(x=>!S.offer||x.o===S.offer),P=prod(S.offer),s=n=>P.reduce((a,p)=>a+p[n],0),[made,plan,cap]=[s(1),s(2),s(3)],q=k=>all.filter(x=>x.st===k).length,fim=q('fim'),run=q('run'),late=q('late'),
+  due=fim+late+all.filter(x=>x.st==='run'&&short(x)[1]==='Hoje').length,o=open().filter(d=>!S.offer||all.some(x=>x.id===d.row)),hj=o.filter(d=>d.id==='leva5').length;
+ return `<section class="kpi n" aria-label="${S.offer?`Indicadores de ${OFFERS[S.offer].name}`:'Indicadores da empresa'}">
+ <button data-do="prod" aria-expanded="${S.prod}"><span class="kl">Produção de dezembro${i('baixo')}</span><span class="kv"><b>${made}</b>de ${plan} ${plan===1?'entrega planejada':'entregas planejadas'}</span>${meter(made,plan,cap,`${made} entregues, ${cap?`capacidade de ${cap}, `:''}plano de ${plan}`)}<span class="kn">${cap?`A equipe tem capacidade para ${cap}. O plano passa em ${plan-cap}.`:plan>made?`${plan-made===1?'Falta':'Faltam'} ${plan-made} até o fim do mês`:'Plano do mês cumprido'}</span></button>
+ <div><span class="kl">Taxa de conclusão</span><span class="kv"><b>${due?Math.round(fim/due*100)+'%':'0'}</b>${due?'':'previstas até hoje'}</span><span class="meter" aria-hidden="true"><i class="on" style="width:${due?fim/due*100:0}%"></i><i></i></span><span class="kn">${due?`${fim} de ${due} ${due===1?'iniciativa prevista':'iniciativas previstas'} até hoje`:'As entregas começam nos próximos dias'}</span></div>
+ <div><span class="kl">Iniciativas em curso</span><span class="kv"><b>${run}</b>em dia<b style="margin-left:18px">${late}</b><span class="stt late">${late===1?'atrasada':'atrasadas'}</span></span><span class="meter" aria-hidden="true">${run?`<i class="on" style="flex:${run}"></i>`:''}${late?`<i class="lt" style="flex:${late}"></i>`:''}${run+late?'':'<i></i>'}</span><span class="kn">${!(run+late)?'Tudo finalizado':late?`${Math.round(late/(run+late)*100)}% do que está em curso atrasou`:'Nenhum atraso'}</span></div>
+ <button data-do="hum" aria-expanded="${S.hum&&!S.why}" aria-controls="hum"><span class="kl">Decisões pendentes</span><span class="kv"><b>${o.length}</b></span><span class="kn" style="margin-top:auto">${o.length?`${hj?`${hj} vence hoje. `:''}<span style="text-decoration:underline;text-underline-offset:3px;color:var(--ink)">${S.hum&&!S.why?'Fechar':'Decidir'}</span>`:'Nada espera você'}</span></button></section>
+ ${S.prod?`<div class="kd n"><ul>${P.map(([a,b,c,d])=>`<li><b style="font-weight:500">${a}</b>${meter(b,c,d,`${b} entregues, plano de ${c}`)}<span>${b} de ${c}${d?`, capacidade de ${d}`:''}</span></li>`).join('')}</ul><p class="s" style="font-size:13px">${cap?`O traço marca a capacidade da equipe. No ritmo atual, dezembro fecha com ${Math.round(made/17*31)} entregas.`:'A capacidade é medida na empresa inteira.'}</p></div>`:''}`}
+function hojeGestor(){
+ const l=ALL().filter(x=>!S.offer||x.o===S.offer),names=Object.entries(OFFERS).sort((a,b)=>a[1].name.localeCompare(b[1].name,'pt'));
+ const DAY=['Ontem','Hoje','Amanhã'],k=x=>{const d=short(x)[1],n=DAY.indexOf(d);return n<0?+d.split(' ')[0]:16+n};
+ const late=o=>l.some(x=>x.o===o&&x.st==='late'),list=names.filter(([o])=>l.some(x=>x.o===o)).sort((a,b)=>late(b[0])-late(a[0])).map(([o,{name}])=>{const all=l.filter(x=>x.o===o).sort((a,b)=>(a.st==='fim')-(b.st==='fim')||(a.st==='fim'?k(b)-k(a):k(a)-k(b))),v=S.offer?all:all.filter((x,n)=>!n||x.st!=='fim'||k(x)>=16),more=all.length-v.length;
+  return `<section class="of5"><h3>${S.offer?name:`<button data-offer="${o}" title="Ver só esta oferta">${name}</button>`}${more?`<span class="s">Mais ${plural(more,'finalizada','finalizadas')}</span>`:''}</h3><div>${v.map(line).join('')}</div></section>`}).join('');
+ return `<div class="page"><div class="wide"><div class="top"><div class="grow"><h1>Hoje</h1><p class="s">Quinta, 17 de dezembro</p></div><div class="selw"><select class="sel" id="offers" aria-label="Oferta"><option value="">Todas as ${names.length} ofertas</option>${names.map(([k,o])=>`<option value="${k}" ${S.offer===k?'selected':''}>${o.name}</option>`).join('')}</select>${i('baixo')}</div></div>${kpis()}
+ <div class="li5"><div class="cols5"><span>Oferta</span><span>Iniciativa</span><span>Progressão</span><span>O que aconteceu</span><span>Entrega</span><span></span></div>${list}</div>
+ <details class="done5"><summary>${who('symbach','sm')}<h2>O que o Symbach resolveu hoje</h2>${i('baixo')}</summary><div style="padding-bottom:12px">${solved([['projetos','Cobrou e recebeu os áudios da Leva 3','O locutor não havia enviado a narração. Os arquivos chegaram às 09:40 e já estão na tarefa.'],['projetos','Abriu espaço para a edição na agenda de Diego','Uma conferência sem urgência foi para sexta, com a concordância de Diego.'],['consulta','Encontrou a fonte de duas provas da VSL','As fontes vieram da pesquisa com clientes e do teste de uso, ambos na Memória.']])}</div></details></div></div>`}
+function pieces(x){
+ if(x.gen)return ['Entregas',x.stages.map((s,n)=>`<li><b style="font-weight:500">${s}</b><span>${n<x.at?'<span class="stt fim">Concluída</span>':n===x.at?`<span class="stt ${x.st}">${x.st==='late'?'Atrasada':'Em andamento'}</span>`:`<span class="s">${x.dates[n]}</span>`}</span><span class="row s">${who(x.own,'sm')}${nm(x.own)}</span></li>`)];
+ const own=x.id==='rota'?'rafael':'diego',row=(a,k,b)=>`<li><b style="font-weight:500">${a}</b><span>${b}</span><span class="row s">${who(k,'sm')}${nm(k)}</span></li>`,lb=s=>`<span class="stt ${s[1]}">${s[0]}</span>`;
+ if(x.tiles)return ['Criativos',x.tiles.split(' ').map((s,n)=>row(x.names[n],own,lb({ok:[x.at>=4?'No ar':'Pronto','fim'],stuck:['Em edição','late'],make:['Em roteiro','run']}[s])))];
+ if(x.id==='pagina')return ['Versões testadas',[row('Nova, com a prova no início','camila','<b class="n">2,8%</b> de conversão'),row('Anterior','camila','<b class="n">2,1%</b> de conversão')]];
+ return ['Entregas',[row('Roteiro','camila',lb(S.sent?['Entregue','fim']:['Faltam duas fontes','run'])),row('Gravação','diego','<span class="s">19 dez</span>'),row('Edição','diego','<span class="s">22 dez</span>')]]}
+V.iniciativa=()=>{const x=ALL().find(y=>y.id===S.ini),[h,l]=pieces(x);
+ return `<div class="page"><div class="wide ${x.st}"><button class="row s" data-go="hoje" style="margin-bottom:20px">${i('voltar')}Hoje</button><div class="row" style="gap:14px;margin-bottom:8px"><span class="s">${OFFERS[x.o].name}</span>${pill(x)}</div><div class="hdr"><div><h1>${x.title}</h1><p style="font-size:16px;max-width:62ch;margin-top:8px">${x.now}</p></div><p class="fig n"><b style="font-size:30px">${fig(x)[0]}</b>${fig(x)[1]}</p></div>
+ <div style="margin:28px 0">${rail(x)}</div><div class="fx">${facts(x)}</div>
+ <div class="two sect"><section><h2>${h}</h2><ul class="pieces">${l.join('')}</ul>${x.id==='vsl'?'<button class="btn" data-go="tarefa" style="margin-top:16px">Abrir tarefa do roteiro</button>':''}</section><section><h2 style="margin-bottom:16px">Linha do tempo</h2><ol class="tl">${x.story.map(([d,k,s])=>`<li>${who(k)}<div><span style="font-weight:500">${nm(k)}</span> <span class="s">${d}</span><p>${s}</p></div></li>`).join('')}</ol></section></div></div></div>`};
+function hojeTime(){
+ const s=S.sent,left=PROOFS.length-S.used.length;
+ const bar=[[40,'VSL - Atlas Essencial','tarefa'],[90,'Hooks da próxima leva'],[50,'Ajuste dos hooks']];
+ return `<div class="page" style="max-width:1080px"><h1>${s?'VSL entregue. Agora, os hooks da próxima leva':'Comece pela VSL - Atlas Essencial'}</h1>
+ <p class="s" style="margin:8px 0 14px;font-size:16px">${s?'Restam duas entregas hoje, cerca de 2h20.':'São três entregas hoje, cerca de 3 horas. O material de todas já está separado.'}</p>
+ <div class="bar" aria-label="Seu dia">${bar.map(([m,l],x)=>`<button style="flex:${m} 1 0" class="${s&&!x?'ok':x===(s?1:0)?'cur':''}" data-go="${x?'esteiras':'tarefa'}" title="${l}">${l}</button>`).join('')}</div>
+ ${s?`<section class="focus"><div><h2>O que entregar</h2><p style="font-size:16px;margin-top:6px">Cinco hooks para a Atlas Essencial, em até duas linhas cada.</p></div><div><h2>Já separado para você</h2><ul class="ev2"><li>${i('doc')}<span>Briefing resumido em quatro pontos</span></li><li>${i('resultados')}<span>Os três hooks com melhor resultado em novembro</span></li><li>${i('biblioteca')}<span>SOP Revisão de copy, com os critérios de aprovação</span></li></ul></div><div class="row wrap"><button class="btn go" data-go="esteiras">Começar os hooks</button><button class="btn" data-undo="sent">Desfazer entrega da VSL</button></div></section>`
+ :`<section class="focus"><div><h2>${left?`${left===1?'Falta':'Faltam'} ${plural(left,'fonte','fontes')} para entregar`:'Tudo pronto para entregar'}</h2><p style="font-size:16px;margin-top:6px">${S.res.vsl==='ok'?'Marina aprovou o ajuste. ':''}O roteiro está aprovado. O Symbach encontrou uma fonte para cada prova, e você confirma se serve.</p></div>
+ <div>${PROOFS.map(([a,b],x)=>{const u=S.used.includes(x);return `<div class="src"><span><b>${a}</b><br><span class="s">${b}</span></span>${u?`<button class="btn" data-use="${x}" aria-pressed="true">${i('ok')}Fonte incluída</button>`:`<button class="btn" data-use="${x}">Usar esta fonte</button>`}</div>`}).join('')}</div>
+ ${S.block===1?`<form class="row wrap" data-form="block"><input id="blk" required class="grow" style="padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--canvas);min-width:200px" placeholder="O que está impedindo?" aria-label="O que está impedindo?"><button class="btn">Pedir ajuda</button></form>`:S.block===2?'<p>O Symbach está cuidando do impedimento e avisa você aqui. Enquanto isso, siga para os hooks.</p>':''}
+ <div class="row wrap"><button class="btn go" data-do="send" ${left?'disabled':''}>Entregar para revisão</button><button class="btn" data-go="tarefa">Abrir tarefa</button>${S.block?'':`<button class="btn" style="background:none" data-do="block">Tenho um impedimento</button>`}</div></section>`}
+ <div class="two sect"><section><div id="mine"><h2>Seu mês</h2><div class="kp n" style="margin-top:10px;padding-top:14px"><div><strong>${s?'10 de 11':'9 de 10'}</strong><span class="s">Entregas no prazo</span></div><div><strong>8 de 9</strong><span class="s">Aprovadas de primeira</span></div></div><p class="s" style="font-size:13px;margin-top:12px">Marina vê estes mesmos números.</p></div></section>
+ <section id="run"><h2 style="margin-bottom:4px">O Symbach já cuidou</h2>${solved([...(s?[['projetos','A VSL seguiu para a revisão','O arquivo foi nomeado, a esteira foi atualizada e Diego foi avisado. Marina vê o avanço na iniciativa VSL nova.']]:[]),['projetos','Marina já sabe como está a VSL','O andamento foi registrado com o seu relato das 09:12. Você não precisa enviar outro.'],['consulta','As fontes das provas foram encontradas','A busca passou por pesquisas, testes e reuniões registradas na Memória.'],['projetos','Os materiais dos hooks estão reunidos','Briefing, melhores resultados de novembro e critérios de aprovação.']])}</section></div></div>`}
+
+const side2=v=>Array.isArray(v)?`<ul>${v.map(x=>`<li>${x}</li>`).join('')}</ul>`:`<p class="txt">${v}</p>`;
+const RES={ia:'Decidida pelo Symbach',par:'Aprovada por Diego',auto:'Resolvida pelo time',ok:'Aprovada',adj:'Ajuste pedido',no:'Recusada'};
+V.decisoes=()=>{
+ const list=DEC.filter(d=>!!S.res[d.id]===!!S.qtab),d=list.find(x=>x.id===S.dec)||list[0];
+ return `<div class="dec"><section class="q" aria-label="Fila de decisões"><h1 style="font-size:22px;padding:4px 10px 12px">${S.qtab?'Decididas':'Decisões'}</h1>
+ ${list.map(q=>`<button class="qi" data-dec="${q.id}" ${q===d?'aria-current="true"':''}>${who(q.by)}<span class="grow"><b>${q.title}</b><span class="s">${S.res[q.id]?RES[S.res[q.id]]:nm(q.by)}, ${q.t}</span></span></button>`).join('')||`<p class="s" style="padding:10px">${S.qtab?'Nenhuma decisão registrada nesta sessão.':'Nada espera você agora.'}</p>`}</section>
+ ${d?`<section class="det"><div class="in"><div><div class="row s" style="margin-bottom:12px">${who(d.by,'sm')}<span>${nm(d.by)}</span><span>${d.ask}</span></div><h1>${d.title}</h1><p style="font-size:16px;margin-top:12px">${d.sum}</p></div>
+ <div class="ba"><div><p class="s">Agora</p>${side2(d.before)}</div><div><p class="s">Se aprovar</p>${side2(d.id==='teto'&&S.res.teto==='ok'?[`Teto de R$ ${S.teto}`,d.after[1]]:d.after)}</div></div>
+ <div><h2>Em que se baseia</h2><ul class="ev2">${d.proof.map(([k,t])=>`<li>${i(k)}<span>${t}</span></li>`).join('')}</ul></div>
+ <div id="fx"><h2>O que acontece depois</h2><p style="margin-top:6px">${d.effect}</p></div><div id="nd"><h2>Por que chegou a você</h2><p style="margin-top:6px">${d.need}</p></div></div>
+ ${S.res[d.id]?`<div class="act"><span class="grow">${RES[S.res[d.id]]}${['auto','ia','par'].includes(S.res[d.id])?'':' por você'}</span><button class="btn" data-undo="${d.id}">Reabrir</button></div>`:S.adj?`<form class="act" data-form="adj"><input id="adjt" required placeholder="O que precisa mudar" aria-label="O que precisa mudar" class="grow" style="padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--raise);min-width:180px"><button type="button" class="btn" data-do="adj">Cancelar</button><button class="btn go">Enviar pedido</button></form>`:
+ `<div class="act"><button class="btn go" data-res="ok" data-id="${d.id}">${i('ok')}${d.ok}</button><button class="btn" data-do="adj">Pedir ajuste</button><button class="btn" data-res="no" data-id="${d.id}">Recusar</button>${d.go?`<button class="btn" style="margin-left:auto;background:none" data-go="${d.go}">Abrir tarefa</button>`:''}</div>`}</section>`:'<section class="det"></section>'}</div>`};
+
+const live=t=>!t[5]?'':t[5]==='vsl'?(S.res.vsl?`<span class="live">${who('projetos','sm')}${S.res.vsl==='ok'?'Avisou Camila sobre o ajuste':S.res.vsl==='auto'?'Enviou para a revisão de Diego':S.res.vsl==='ia'?'Devolveu para incluir duas fontes':'Registrou a sua resposta'}</span>`:`<span class="live ${S.role==='time'?'':'y'}">${who('projetos','sm')}${S.role==='time'?'Espera Marina':'Espera a sua decisão'}</span>`):`<span class="live">${who('projetos','sm')}${t[5]}</span>`;
+V.esteiras=()=>`<div class="page"><div class="row wrap"><h1 class="grow">${PIPES[S.pipe]}</h1><div class="tabs">${[['quadro','Quadro'],['lista','Lista']].map(([k,t],x)=>`<button data-mode="${x}" aria-pressed="${S.mode===x}">${i(k)}${t}</button>`).join('')}</div></div>
+ <div class="tabs" style="margin-top:16px" id="pipes">${PIPES.map((p,x)=>`<button data-pipe="${x}" aria-pressed="${S.pipe===x}">${p}</button>`).join('')}</div>
+ ${S.pipe?`<p class="s" style="margin-top:30px;max-width:56ch">Nesta rodada, só Copywriting tem tarefas de exemplo. ${PIPES[S.pipe]} segue o mesmo desenho.</p>`:S.mode?`<div class="scroll"><table><thead><tr><th>Tarefa<th>Etapa<th>Oferta<th>Prazo<th>Responsável</tr></thead><tbody>${TASKS.map(t=>`<tr data-task="${t[5]==='vsl'?1:0}"><td><button>${t[0]}</button><td>${COLS[stage(t)]}<td>${t[1]}<td class="n">${t[2]}<td><span class="row">${who(t[3],'sm')}${PEOPLE[t[3]]}</span></tr>`).join('')}</tbody></table></div>`:
+ `<div class="board">${COLS.map((c,x)=>{const l=TASKS.filter(t=>stage(t)===x);return `<section class="col"><div>${c}<span class="s n">${l.length}</span></div>${l.map(t=>`<button class="card" data-task="${t[5]==='vsl'?1:0}"><b>${t[0]}</b><span class="row s"><span class="grow">${t[1]}<br>${t[2]}</span>${who(t[3],'sm')}</span>${live(t)}</button>`).join('')}</section>`}).join('')}</div>`}</div>`;
+
+V.tarefa=()=>{const r=S.res.vsl,aj=r==='ok'||r==='ia',ck=['Conferir o briefing da oferta','Validar as provas usadas no roteiro','Registrar os ajustes da revisão',...(r==='ok'||r==='ia'||r==='auto'?['Anexar a fonte das duas provas']:[])];
+ return `<div class="task"><section class="obj"><div><button class="row s" data-go="esteiras" style="margin-bottom:14px">${i('voltar')}Copywriting</button><h1>VSL - Atlas Essencial</h1></div>
+ <div class="props">${[['Etapa',aj?'Ajuste':'Em revisão'],['Responsável',`<span class="row">${who('camila','sm')}Camila Rocha</span>`],['Prazo','18 dez'],['Oferta','Atlas Essencial'],['Prioridade','Alta'],['Canal','Meta Ads']].map(([a,b])=>`<div><p>${a}</p>${b}</div>`).join('')}</div>
+ <p style="font-size:16px;max-width:64ch">Conferir a promessa da VSL, as provas e a transição para a oferta Atlas Essencial. Registre os pontos que precisam de ajuste antes da gravação.</p>
+ <div><h2>Checklist <span class="s n">${ck.filter((_,x)=>S.checks[x]).length} de ${ck.length}</span></h2>${ck.map((c,x)=>`<label class="check"><input type="checkbox" id="ck${x}" data-ck="${x}" ${S.checks[x]?'checked':''}>${c}</label>`).join('')}</div>
+ <div><h2>Histórico</h2><ul class="ev2"><li>${who('camila','sm')}<span>Camila enviou o roteiro para revisão<br><span class="s">Ontem, 17:30</span></span></li><li>${who('projetos','sm')}<span>Gestor de projetos registrou o relato de Camila<br><span class="s">Hoje, 09:15</span></span></li>${r?`<li>${who(r==='auto'?'camila':r==='ia'?'projetos':'marina','sm')}<span>${r==='auto'?'Camila incluiu as fontes e entregou':r==='ia'?'Gestor de projetos moveu a tarefa para Ajuste':`${S.role==='time'?'Marina':'Você'} `+(r==='ok'?'aprovou a mudança para Ajuste':r==='no'?'recusou a mudança de etapa':'pediu ajuste na proposta')}<br><span class="s">Agora</span></span></li>`:''}</ul></div></section>
+ <section class="chat" aria-label="Conversa da tarefa"><header><h2>Conversa</h2><p class="s" style="font-size:13px">${S.role==='time'?'Marina':'Camila'}, Gestor de projetos e você</p></header><div class="th">
+ <div class="m">${who('projetos')}<div><b>Gestor de projetos</b> <span class="s">09:10</span><p>Camila, como está a revisão da VSL? Há algum impedimento?</p></div></div>
+ <div class="m">${who('camila')}<div><b>Camila Rocha</b> <span class="s">09:12, pelo Slack</span><p>O roteiro está pronto, mas duas provas ainda não têm fonte. Estou atrás delas.</p></div></div>
+ <div class="m">${who('projetos')}<div><b>Gestor de projetos</b> <span class="s">11:40</span></div><div class="step"><span>${i('ok')}Leu o relato de Camila</span><span>${i('ok')}Conferiu o SOP Revisão de copy</span><span>${i('ok')}Comparou com a checklist da tarefa</span></div>
+ <div class="prop"><p>${r==='auto'?'As duas provas têm fonte. A tarefa seguiu para a revisão de Diego.':r==='ia'?'O SOP pede fonte para toda prova. Movi a tarefa para Ajuste e incluí esse item na checklist.':r?RES[r]+(S.role==='time'?' por Marina. ':' por você. ')+(r==='ok'?'A tarefa está em Ajuste e Camila foi avisada.':'A etapa continua em revisão.'):'O SOP pede fonte para toda prova. Proponho mover a tarefa para Ajuste e incluir esse item na checklist.'}</p>${S.role==='time'?(r==='auto'?'':`<button class="btn go" data-go="hoje" style="justify-self:start">Incluir as fontes</button>`):r==='auto'?'':r?`<button class="btn" data-undo="vsl" style="justify-self:start">${r==='ia'?'Voltar atrás':'Reabrir'}</button>`:`<div class="row wrap"><button class="btn go" data-res="ok" data-id="vsl">Aprovar mudança</button><button class="btn" data-dec="vsl">Ver detalhes</button></div>`}</div></div>
+ ${S.msgs.map(t=>`<div class="m">${who(ME())}<div><b>Você</b><p>${esc(t)}</p></div></div>`).join('')}</div>${compose('msg','Escreva para a equipe ou para o agente')}</section></div>`};
+
+V.agentes=()=>{const k=S.ag,a=AGENTS[k];return `<div class="agp"><section class="page"><h1>Agentes</h1><p class="s" style="margin:6px 0 18px">Você fala com o Symbach, e ele aciona estes especialistas. Cada um tem função, limite e registro.</p><div id="agl">${Object.keys(AGENTS).map(x=>`<button class="li" data-agent="${x}" ${x===k?'aria-current="true" style="background:var(--sel)"':''}>${who(x)}<span class="grow"><b>${AGENTS[x].name}</b><span class="s">${AGENTS[x].now}</span></span>${open().some(d=>d.by===x)?'<span class="turn" role="img" aria-label="Espera você"></span>':''}</button>`).join('')}</div></section>
+ <section class="pane"><div class="row" style="gap:14px">${who(k,'lg')}<div><h2>${a.name}</h2><p class="s">${a.role}</p></div></div>
+ <div><h2 style="margin-bottom:4px">O que pode fazer sozinho</h2>${a.acts.map(([t,l],x)=>`<div class="auto"><span>${t}</span><div class="seg" role="group" aria-label="${t}">${LEVELS.map((n,y)=>`<button data-lvl="${x},${y}" aria-pressed="${l===y}">${n}</button>`).join('')}</div></div>`).join('')}</div>
+ <div id="lim"><h2>Sempre com uma pessoa</h2><ul class="ev2"><li>${i('cadeado')}<span>Publicar documento</span></li><li>${i('cadeado')}<span>Excluir qualquer registro</span></li><li>${i('cadeado')}<span>Aumentar gasto em anúncios</span></li></ul></div>
+ <div id="log"><h2>Hoje</h2><ul class="ev2">${a.log.map(([h,t])=>`<li><span class="s n">${h}</span><span>${t}</span></li>`).join('')}</ul></div></section></div>`};
+
+V.biblioteca=()=>`<div class="page"><h1>Biblioteca</h1><p class="s" style="margin:6px 0 16px">As regras publicadas que orientam pessoas e agentes.</p><div class="tabs">${DTYPES.map((t,x)=>`<button data-doc="${x}" aria-pressed="${S.doc===x}">${t}</button>`).join('')}</div><div class="scroll"><table><thead><tr><th>Documento<th>Tipo<th>Versão<th>Consultas de agentes no mês</tr></thead><tbody>${DOCS.filter(d=>!S.doc||d[1]===DTYPES[S.doc]).map(d=>`<tr style="cursor:default"><td style="font-weight:500">${d[0]}<td>${d[1]}<td class="n">${d[2]}<td class="n">${d[3]}</tr>`).join('')}</tbody></table></div><p class="s" style="margin-top:16px">A leitura do documento entra na próxima rodada.</p></div>`;
+
+const OLD=[['Hoje',['Visão geral'],[],'Decidir por onde começar'],['Sua vez, ao lado da tela',[],['Notificações','Aprovações'],'Responder ao que depende de você'],['Agentes',[],['Agentes, em Configurações','Assistente'],'Delegar e definir limites'],
+ ['Ofertas',['Ofertas'],[],'Acompanhar o portfólio'],['Esteiras',['Copywriting','Vídeo','DevOps','Contingência','Tráfego','Ads prontos'],[],'Produzir e revisar'],['Rotinas',[],['Rotinas'],'Manter a gestão em dia'],['Resultados',['Evolução empresarial'],['Coletas','Relatórios'],'Entender o que mudou'],
+ ['Biblioteca',['Biblioteca','Playbooks','Nomenclaturas','Processos'],[],'Consultar a regra válida'],['Memória',['Memória'],[],'Recuperar o que foi combinado'],['Configurações',['Squads'],[],'Ajustar empresa e equipe']];
+V.estudo=()=>`<div class="page" style="max-width:1080px"><h1>O Symbach passa a se organizar pelo que você precisa fazer</h1>
+ <p class="lead">Hoje o menu tem 15 destinos com o mesmo peso, separados por tipo de conteúdo. A proposta tem oito, em três grupos: o que pede atenção, onde o trabalho acontece e o que a empresa já sabe. Sua vez abre um box próprio, ao lado de qualquer tela, com o que depende da pessoa.</p>
+ <section class="sec" style="margin-top:34px"><h2>Um princípio para todo o sistema: menos trabalho para os dois</h2><div class="cols"><div><h3 style="font-size:16px">Quem gere quer confiar</h3><p style="margin-top:4px">Saber se a iniciativa de cada oferta foi concluída e, se não foi, o que aconteceu. Ser chamado só quando ninguém mais pode resolver.</p><button data-role="gestor" style="margin-top:8px;text-decoration:underline;text-underline-offset:3px">Ver Hoje do gestor</button></div><div><h3 style="font-size:16px">Quem executa quer avançar</h3><p style="margin-top:4px">Entender o dia ao abrir, receber o material pronto e entregar sem reportar duas vezes.</p><button data-role="time" style="margin-top:8px;text-decoration:underline;text-underline-offset:3px">Ver Hoje do time</button></div><div><h3 style="font-size:16px">O Symbach faz a ligação</h3><p style="margin-top:4px">A entrega de um elimina a pergunta do outro. Toda tela nova precisa reduzir trabalho nos dois lados.</p></div></div></section>
+ <section class="map"><div style="border:0" class="s"><span>Novo lugar</span><span>Para que serve</span><span>O que reúne</span></div>${OLD.map(([n,a,b,w])=>`<div><b>${n}</b><span>${w}</span><span class="old">${a.map(x=>`<span>${x}</span>`).join('')}${b.map(x=>`<span class="out">${x}</span>`).join('')}</span></div>`).join('')}</section>
+ <p class="s" style="margin-top:10px">Preenchido: está no menu principal hoje. Só contorno: existe fora dele.</p>
+ <section class="sec"><h2>Quatro ambientes, quatro ritmos</h2><div class="cols">${[['decisoes','Decidir','Um assunto por vez, com antes, depois e consequência.','decisoes'],['esteiras','Operar','Muita informação na tela, comparação rápida e pouco texto.','esteiras'],['conversa','Colaborar','O objeto de um lado, pessoas e agentes conversando do outro.','tarefa'],['biblioteca','Consultar','Leitura calma, com fonte e versão sempre visíveis.','biblioteca']].map(([ic,t,p,g])=>`<div>${i(ic)}<h3 style="margin:8px 0 4px;font-size:16px">${t}</h3><p>${p}</p><button data-go="${g}" style="margin-top:8px;text-decoration:underline;text-underline-offset:3px">Ver no protótipo</button></div>`).join('')}</div></section>
+ <section class="sec"><h2>A linguagem visual tem três regras</h2><div class="cols"><div class="rule"><span class="row">${who('camila')}${who('projetos')}</span><p>A forma diz quem fez. Círculo é pessoa, quadrado é o Symbach e seus especialistas.</p></div><div class="rule"><span class="count" style="width:28px;height:28px;border-radius:50%">?</span><p>Azul diz que é a sua vez. Não aparece como enfeite nem em item selecionado.</p></div><div class="rule"><span style="width:44px;height:28px;border-radius:7px;background:var(--raise);flex:none"></span><p>O fundo separa os níveis. Menos bordas e etiquetas.</p></div></div></section>
+ <section class="sec"><h2>O que trazer da referência</h2><div class="cols"><div><h3>Aproveitar</h3><p>Pessoas e agentes na mesma fila, revisão com antes e depois, agente com função e acesso visíveis, conversa ao lado do objeto.</p></div><div><h3>Não copiar</h3><p>Abas de janela, uma cor por agente, rótulos em fonte mono e a home reduzida a um campo de texto. O Symbach precisa mostrar a operação ao abrir.</p></div><div><h3>Testar com usuários</h3><p>Se alguém encontra a própria esteira sem ajuda e consegue explicar o que será aprovado antes de clicar.</p></div></div></section></div>`;
+for(const k in LATER)V[k]=()=>`<div class="page"><h1>${k==='ajustes'?'Configurações':NAV.flatMap(g=>g[1]).find(x=>x[0]===k)[1]}</h1><p class="lead">${LATER[k][0]}</p><p class="s" style="max-width:60ch;margin-top:8px">${LATER[k][1]}</p><p class="s" style="margin-top:22px">Esta área entra em uma próxima rodada.</p></div>`;
+
+V.resultados=()=>`<div class="page"><h1>Resultados</h1><p class="lead">${LATER.resultados[0]}</p>
+ <section class="sect"><div class="hd"><h2 class="grow">Quem cumpre o combinado</h2><div class="key">${Object.keys(STATE).map(k=>`<span><i class="k-${k}"></i>${STATE[k]}</span>`).join('')}</div></div>
+ <div class="team"><div class="pr s" style="border:0"><span>Quem</span><span>Semana</span><span>No prazo, no mês</span><span>Aprovadas de primeira</span></div>
+ ${CREW.map(([k,l,p,q])=>{const e=S.person===k,st=l.map(mark);return `<button class="pr" data-person="${k}" aria-expanded="${e}"><span class="row" style="gap:12px">${who(k)}<b>${nm(k)}</b></span><span class="mk" role="img" aria-label="${Object.keys(STATE).map(s=>[st.filter(x=>x===s).length,STATE[s].toLowerCase()]).filter(x=>x[0]).map(x=>x.join(' ')).join(', ')}">${st.map(s=>`<i class="k-${s}"></i>`).join('')}</span><span class="q1 n">${k==='camila'&&S.sent?'10 de 11':p}<span class="lb"> no prazo</span></span><span class="q2 n">${q}<span class="lb"> de primeira</span></span>${i('baixo')}</button>${e?`<ul class="its">${l.map((x,y)=>`<li><i class="k-${st[y]}"></i><span>${x[1]}<span class="s">${x[0]==='r'?'':`, ${STATE[st[y]].toLowerCase()}`}</span></span></li>`).join('')}</ul>`:''}`}).join('')}</div>
+ <p class="s" style="font-size:13px;margin-top:10px">Aprovada de primeira é a peça que não voltou da revisão. O restante desta área entra em uma próxima rodada.</p></section></div>`;
+
+const icoSim=()=>i('decisoes');
+function turn(){
+ if(S.role==='time')return S.reply?[]:[{id:'dg',of:'Diego Martins, sobre o advertorial',q:'A abertura do advertorial também vale para a versão curta?',why:'Diego precisa da resposta para montar a página hoje.',btn:['Sim, pode usar','Não, escrevo outra'].map(v=>`<button class="btn" data-reply="${v}">${v}</button>`).join('')}];
+ return open().map(d=>({id:d.id,row:d.row,of:d.of||nm(d.by),q:d.title,why:d.id==='teto'?'O teste começa em 22 de dezembro. Os primeiros testes das outras ofertas usaram R$ 4.500 em média.':d.need,
+  btn:d.id==='teto'?['4.500','3.000','6.000'].map((v,x)=>`<button class="btn n ${x?'':'go'}" data-teto="${v}">R$ ${v}</button>`).join(''):`<button class="btn go" data-res="ok" data-id="${d.id}">${d.ok}</button>${d.id==='leva5'?'<button class="btn" data-res="no" data-id="leva5">Ainda não</button>':`<button class="btn" data-dec="${d.id}">Ver detalhes</button>`}`,
+  more:d.proof?[d.proof.map(p=>p[1]).join('. ')+'.',d.effect]:null}))}
+function hum(){
+ side();const h=$('#hum'),l=turn(),n=l.length,on=S.hum&&!S.why;$('#app').classList.toggle('hum',!!on);
+ document.querySelectorAll('.pin.n6').forEach(p=>p.remove());
+ if(!on){h.innerHTML=`<button class="tab6" id="tab6" data-do="hum" aria-expanded="false" aria-label="Sua vez, ${n?plural(n,'item','itens'):'nada pendente'}">${icoSim()}<span>Sua vez</span>${n?`<span class="n6">${n}</span>`:''}</button>`;return}
+ const ctx=S.view==='iniciativa'?ALL().find(y=>y.id===S.ini).title:S.view==='tarefa'?'a VSL':'',old=$('#ask')?.value||'';
+ h.innerHTML=`<div class="h6"><h2 id="h6" tabindex="-1">Sua vez</h2><button class="x6" data-do="hum" aria-label="Fechar Sua vez">${i('fechar')}</button></div>
+ <div class="b6">${n?`<ol>${l.map((d,x)=>`<li><span class="n6">${x+1}</span><div>${d.row?`<button class="of" data-find="${d.row}">${d.of}</button>`:`<span class="of">${d.of}</span>`}<h3>${d.q}</h3><p class="s">${d.why}</p><div class="row wrap">${d.btn}</div>${d.more?`<details><summary>Em que se baseia ${i('baixo')}</summary><p>${d.more[0]}</p><p>${d.more[1]}</p></details>`:''}</div></li>`).join('')}</ol>`:`<p style="padding:10px 0 18px">Nada depende de você agora. ${S.role==='time'?'Siga com a sua entrega.':'A operação segue.'}</p>`}
+ ${S.role==='gestor'?`<button class="s" data-qtab="1" style="font-size:13px;text-decoration:underline;text-underline-offset:3px;margin-bottom:16px">Ver o que já foi decidido</button>`:S.reply?`<p class="s" style="margin-bottom:16px">Você respondeu a Diego: ${S.reply.toLowerCase()}.</p>`:''}
+ ${S.talk.length?`<div class="talk6">${S.talk.map(t=>`<div class="m">${who(ME())}<div><b>Você</b><p>${esc(t)}</p></div></div><div class="m">${who('symbach')}<div><b>Symbach</b><p>Antes de começar, confira o plano.</p><div class="step"><span>${i('doc')}Ler os documentos sobre o assunto</span><span>${i('esteiras')}Conferir as tarefas ligadas ao pedido</span><span>${i('decisoes')}Trazer a resposta para cá</span></div></div></div>`).join('')}<p class="s" style="font-size:13px">O protótipo mostra o plano e não executa o pedido.</p></div>`:''}</div>
+ <div class="f6">${oneline(ctx?`Pergunte sobre ${ctx}`:'Pergunte ou delegue')}</div>`;
+ if(old)$('#ask').value=old;
+ if(S.view!=='hoje')return;
+ const m=$('#main'),b=m.getBoundingClientRect();
+ l.forEach((d,x)=>{const e=d.row&&m.querySelector(`[data-row="${d.row}"]`);if(!e)return;const q=e.getBoundingClientRect(),s=document.createElement('span');s.className='n6 pin';s.textContent=x+1;s.setAttribute('aria-hidden','true');s.style.left=Math.max(2,q.left-b.left+m.scrollLeft-22)+'px';s.style.top=q.top-b.top+m.scrollTop+19+'px';m.append(s)})}
+function find(id){S.role==='gestor'&&S.view!=='hoje'&&go('hoje');const x=ALL().find(y=>y.id===id);S.offer='';S.hit=id;if(innerWidth<=1180)S.hum=false;draw(true);$(`[data-row="${id}"]`).scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+
+function why(){
+ document.querySelectorAll('.pin').forEach(p=>p.remove());
+ const w=$('#why'),l=WHY[S.view==='hoje'?'hoje:'+S.role:S.view]||[];w.hidden=!S.why;$('#app').classList.toggle('why',S.why);$('#bWhy').setAttribute('aria-pressed',S.why);hum();
+ if(!S.why)return;
+ const m=$('#main'),shown=l.filter(([q])=>m.querySelector(q));
+ w.innerHTML=`<h2 style="margin-bottom:10px">Propósito desta tela</h2>${shown.length?`<ul>${shown.map(([,t],x)=>`<li><span class="num">${x+1}</span><span>${t}</span></li>`).join('')}</ul>`:'<p class="s">Abra Hoje, Esteiras, uma tarefa, Agentes ou Biblioteca para ver as notas.</p>'}`;
+ const b=m.getBoundingClientRect();
+ shown.forEach(([q],x)=>{const r=m.querySelector(q).getBoundingClientRect(),p=document.createElement('span');p.className='num pin';p.textContent=x+1;
+  p.style.left=Math.max(3,r.left-b.left+m.scrollLeft-22)+'px';p.style.top=Math.max(3,r.top-b.top+m.scrollTop-8)+'px';m.append(p)});
+}
+function draw(keep){
+ const m=$('#main'),y=m.scrollTop,a=document.activeElement,id=a&&a.id;
+ m.innerHTML=V[S.view]();m.scrollTop=keep?y:0;
+ $('#bEstudo').setAttribute('aria-pressed',S.view==='estudo');document.querySelectorAll('#proto [data-role]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.role===S.role));why();
+ if(keep&&id&&$('#'+id))$('#'+id).focus();
+}
+function go(v){if(!VIEWS.includes(v)||(S.role==='time'&&['decisoes','agentes','resultados','rotinas'].includes(v)))v='hoje';S.view=v;S.adj=false;$('#side').classList.remove('open');if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);draw();$('#main').focus({preventScroll:true})}
+let tt;function toast(t,undo){const e=$('#toast');clearTimeout(tt);e.innerHTML=`<span>${esc(t)}</span>${undo?`<button data-undo="${undo}">Desfazer</button>`:''}`;e.hidden=false;tt=setTimeout(()=>e.hidden=true,6000)}
+function resolve(id,r){const at=open().findIndex(d=>d.id===id);S.res[id]=r;S.adj=false;const o=open();S.dec=(o[at]||o[0]||{}).id;draw(S.view!=='decisoes');$('#h6')?.focus();const d=DEC.find(x=>x.id===id);toast(r==='ok'?(id==='teto'?`Teto de R$ ${S.teto} definido`:d.done):r==='no'?(id==='leva5'?'Gasto não liberado':'Proposta recusada'):'Pedido de ajuste enviado',id)}
+function ask(t){S.talk=[...S.talk,t];S.hum=true;S.why=false;why();const b=$('.b6');b.scrollTop=b.scrollHeight;$('#ask').value='';$('#ask').focus()}
+
+let hits=[],sel=0;
+function cmd(){const q=$('#cmdq').value.trim(),n=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const all=[...NAV.flatMap(g=>g[1]).filter(([v])=>S.role!=='time'||!['decisoes','agentes','resultados','rotinas'].includes(v)).map(([v,t])=>[v,t,()=>go(v)]),...PIPES.map((p,x)=>['esteiras',p,()=>{S.pipe=x;go('esteiras')}]),['conversa','VSL - Atlas Essencial',()=>go('tarefa')],['decisoes','Sua vez',()=>{S.why=false;S.hum=true;draw(true);$('#h6').focus()}],['ajustes','Configurações',()=>go('ajustes')]];
+ hits=all.filter(h=>n(h[1]).includes(n(q))).slice(0,q?6:9);if(q)hits.push(['agentes',`Pedir ao Symbach: ${q}`,()=>ask(q)]);sel=Math.min(sel,hits.length-1);
+ $('#cmdl').innerHTML=hits.map((h,x)=>`<li><button data-hit="${x}" class="${x===sel?'on':''}">${i(h[0])}<span>${esc(h[1])}</span></button></li>`).join('')}
+function openCmd(){$('#cmdq').value='';sel=0;cmd();$('#cmd').showModal()}
+function hit(x){$('#cmd').close();hits[x]&&hits[x][2]()}
+
+const DO={send:()=>{if(S.used.length<PROOFS.length)return;S.sent=true;S.prev=S.res.vsl;S.res.vsl='auto';S.checks=[true,true,true,true];draw();toast('VSL entregue para a revisão de Diego','sent')},block:()=>{S.block=1;draw(true);$('#blk').focus()},menu:()=>$('#side').classList.toggle('open'),cmd:openCmd,why:()=>{S.why=!S.why;why()},prod:()=>{S.prod=!S.prod;draw(true);$('[data-do=prod]').focus()},hum:()=>{$('#side').classList.remove('open');S.hum=S.why||!S.hum;S.why=false;S.hit='';draw(true);S.hum?$('#h6').focus():(innerWidth>820?$('#bVez'):$('#tab6')).focus()},adj:()=>{S.adj=!S.adj;draw(true);$('#adjt')?.focus()},
+ tema:()=>{const r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=d?'light':'dark'}};
+document.addEventListener('change',e=>{if(e.target.id==='offers'){S.offer=e.target.value;S.row='';draw(true);$('#offers').focus()}});
+document.addEventListener('click',e=>{
+ if(e.target===$('#cmd'))return $('#cmd').close();
+ const b=e.target.closest('[data-go],[data-do],[data-dec],[data-res],[data-undo],[data-agent],[data-pipe],[data-mode],[data-qtab],[data-lvl],[data-doc],[data-task],[data-hit],[data-role],[data-person],[data-use],[data-reply],[data-ini],[data-row],[data-find],[data-offer],[data-teto]');if(!b)return;const d=b.dataset;
+ if(d.do)DO[d.do]();else if(d.role){if(S.role!==d.role)S.talk=[];S.role=d.role;$('#toast').hidden=true;go(['estudo','iniciativa'].includes(S.view)?'hoje':S.view)}else if(d.person){S.person=S.person===d.person?'':d.person;draw(true)}else if(d.use){const x=+d.use;S.used=S.used.includes(x)?S.used.filter(y=>y!==x):[...S.used,x];draw(true)}else if(d.reply){S.reply=d.reply;draw(true)}else if(d.ini){S.ini=d.ini;go('iniciativa')}else if(d.row){S.row=S.row===d.row?'':d.row;draw(true)}else if(d.find)find(d.find);else if(d.offer){S.offer=d.offer;S.row='';draw();$('#offers').focus()}else if(d.teto){S.teto=d.teto;resolve('teto','ok')}else if(d.go)go(d.go);else if(d.res){if(d.id==='teto')S.teto='4.500';resolve(d.id,d.res)}
+ else if(d.dec){S.dec=d.dec;S.qtab=S.res[d.dec]?1:0;if(S.view==='decisoes'){S.adj=false;draw(true)}else go('decisoes')}
+ else if(d.undo==='sent'){S.sent=false;S.prev?S.res.vsl=S.prev:delete S.res.vsl;S.checks=[true,false,false];$('#toast').hidden=true;draw()}
+ else if(d.undo){if(d.undo==='vsl')S.sent=false;delete S.res[d.undo];S.dec=d.undo;S.qtab=0;$('#toast').hidden=true;draw(true)}
+ else if(d.agent){S.ag=d.agent;S.view==='agentes'?draw(true):go('agentes')}
+ else if(d.pipe){S.pipe=+d.pipe;go('esteiras')}else if(d.mode){S.mode=+d.mode;draw(true)}else if(d.qtab){S.qtab=+d.qtab;S.dec=(DEC.find(x=>S.res[x.id])||{}).id;if(innerWidth<=1180)S.hum=false;go('decisoes')}else if(d.doc){S.doc=+d.doc;draw(true)}
+ else if(d.lvl){const[x,y]=d.lvl.split(',');AGENTS[S.ag].acts[x][1]=+y;draw(true);toast(`${AGENTS[S.ag].acts[x][0]}: ${LEVELS[y].toLowerCase()}`)}
+ else if(d.task)+d.task?go('tarefa'):toast('Só a VSL - Atlas Essencial abre nesta rodada');
+ else if(d.hit)hit(+d.hit)});
+document.addEventListener('change',e=>{const c=e.target.dataset?.ck;if(c!=null){S.checks[c]=e.target.checked;draw(true)}});
+document.addEventListener('submit',e=>{const f=e.target.dataset.form;if(!f)return;e.preventDefault();
+ if(f==='block'){S.block=2;return draw(true)}
+ if(f==='adj')return resolve((DEC.find(d=>d.id===S.dec&&!S.res[d.id])||open()[0]).id,'adj');
+ const t=e.target.querySelector('textarea'),v=t.value.trim();if(!v)return t.focus();
+ if(f==='ask')ask(v);else{S.msgs.push(v);t.value='';draw(true);$('.th').scrollTop=1e6;$('#msg').focus()}});
+document.addEventListener('keydown',e=>{
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#cmd').open?$('#cmd').close():openCmd()}
+ else if(e.target.id==='cmdq'){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;cmd()}else if(e.key==='Enter'){e.preventDefault();hit(sel)}}
+ else if(e.target.matches('.compose textarea')&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit()}
+ else if(e.key==='Escape'){$('#side').classList.remove('open');if(S.hum&&!$('#cmd').open)DO.hum()}});
+$('#cmdq').addEventListener('input',()=>{sel=0;cmd()});
+addEventListener('hashchange',()=>go(location.hash.slice(1)));addEventListener('resize',why);
+$('#bMenu').innerHTML=i('menu');$('#bEstudo').innerHTML=i('mapa')+'Estudo';$('#bWhy').innerHTML=i('alvo')+'Propósito';$('#bTema').innerHTML=i('tema')+'<span class="lab">Tema</span>';
+const hot=window.claude?.hot,start=d=>{if(d&&d.S){S={...S,...d.S};if(d.L)d.L.forEach(([k,x,l])=>AGENTS[k]?.acts[x]&&(AGENTS[k].acts[x][1]=l))}go(location.hash.slice(1)||S.view);document.fonts?.ready.then(why)};
+hot?.snapshot?.(()=>({S,L:Object.keys(AGENTS).flatMap(k=>AGENTS[k].acts.map((a,x)=>[k,x,a[1]]))}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
