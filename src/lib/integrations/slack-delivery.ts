@@ -101,7 +101,7 @@ export async function processSlackDelivery(id?: string) {
   if (!channel || (outbound && !channel.startsWith("D"))) throw new Error("Conversa privada indisponível.");
   const current = await activeInstallation(installation);
   if (!current) return true;
-  await transition("enviar");
+  if (await transition("enviar") === false) { await transition("ignorar"); return true; }
   let delivered;
   try {
     delivered = await postSlackMessage(current.botToken, { channel, threadTs: job.question.kind === "rotina" || job.question.kind === "projeto" ? undefined : job.question.threadTs, clientMsgId: job.id, text: reply.text, blocks: reply.blocks });

@@ -111,3 +111,6 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 20261226013500_meet_sync_guard.sql depende de memory_search e antecede o servidor novo. A função privada trava vínculo e conexão por transação, vincula a gravação ao instante da autorização e preserva a primeira versão por origem. Não ativa o cron.
 
 20261228005500_project_reply_accent.sql exige project_reply de 20261223202000. Confere os dois prefixos do comando antes de atualizar a função privada. Em LC_CTYPE=C, preserve ã e Ã explicitamente no reconhecimento e na classificação. Não normalize o relato nem o link. A assinatura, os privilégios e a exigência de confirmação permanecem iguais. Homologação externa pendente.
+
+
+20261229221000_project_pilot vem depois de project_reply_accent. Os quatro pontos de substituição com delimitadores old e new também alimentam migration-state.mjs. A ausência de concessão bloqueia contatos e consultas. Preserve a trava da política até o início do envio e o isolamento de threads.

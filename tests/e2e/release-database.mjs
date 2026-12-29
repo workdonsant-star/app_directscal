@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
+import { withPilotGuard } from "../../supabase/tests/migration-state.mjs";
 
 const migrations = [
   "20261224210511_work_mother_offers",
@@ -12,6 +13,7 @@ const migrations = [
   "20261225230000_evolution_guides",
   "20261226013500_meet_sync_guard",
   "20261228005500_project_reply_accent",
+  "20261229221000_project_pilot",
 ];
 
 export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {
@@ -105,7 +107,8 @@ export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {
   const [updatedReply] = await projectReply();
   assert.equal(previousReply.definition.split("^revisão ").length, 3);
   assert.deepEqual(updatedReply, { ...previousReply,
-    definition: previousReply.definition.replaceAll("^revisão ", "^revis[ãÃ]o ") });
+    definition: withPilotGuard("project_reply(uuid,uuid,boolean)",
+      previousReply.definition.replaceAll("^revisão ", "^revis[ãÃ]o ")) });
   assert.deepEqual(await state(),before);
   await db.exec("rollback");
   assert.deepEqual(await body(),original);
@@ -117,6 +120,11 @@ export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {
   for (const name of migrations) {
     await db.exec("begin;\n" + sql(name) + "\ncommit;");
     await db.exec("set role service_role");
+    if (name.endsWith("_project_pilot")) {
+      await assert.rejects(legacyList(),{code:"PT403"});
+      await db.query("select app_private.project_pilot($1,$2,$3)",[org,admin,
+        JSON.stringify({mode:"admin",flags:["panel","read","write","contact","integration"],revision:0})]);
+    }
     assert.deepEqual(await legacyList(),legacy,name);
     await db.exec("reset role");
   }

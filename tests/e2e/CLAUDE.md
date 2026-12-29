@@ -451,3 +451,6 @@ Em `demo-costs.spec.ts` e `settings-integrations.spec.ts`, verifique nos temas c
 `turn-decisions.spec.ts` abre a fila de duas decisões em Analytics no desktop claro e escuro e no celular escuro. Verifica uma superfície por mensagem, o balão cinza sobre fundo preto e a ausência de título de grupo e aviso de simulação. Cobre fonte, resposta, teto, pedido de revisão, desfazer, teclado, plano simulado e acesso à iniciativa. Também verifica a abertura de uma tarefa pelo cartão de Ofertas. Ao consultar artigos do detalhe de um agente em `project-routines.spec.ts`, limite a busca a main para distinguir o detalhe dos cartões do painel lateral.
 
 `settings-integrations.spec.ts` percorre a navegação a partir de Custos, busca e filtros, cancelamento e confirmação, persistência, desconexão, prévia restrita e layout móvel. Bloqueie chamadas a provedores reais. `page-headers.spec.ts` inclui o catálogo na geometria das capas.
+
+
+A sprint habilita o Gestor só na empresa A fictícia. O teste de piloto em project-contacts.spec.ts verifica bloqueio na outra empresa, pausa, revisão obsoleta e retomada. Em --release confira também a décima primeira migração e o estado desligado por padrão.

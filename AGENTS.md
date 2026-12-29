@@ -290,7 +290,7 @@ npm run test:sprint -- --account  # recuperação, coletas e publicação em dua
 npm run test:sprint -- --demo-evolution  # cenários da demo de Evolução no ambiente isolado
 npm run test:sprint -- --assistant  # pergunta, fonte, histórico e avaliação com duas empresas fictícias
 npm run test:sprint -- --rollback  # versão 12da188 com dados novos e banco local em modo de leitura
-npm run test:sprint -- --release  # dez migrações do Beta em PostgreSQL descartável, sem iniciar servidor
+npm run test:sprint -- --release  # lote de migrações do Beta em PostgreSQL descartável, sem iniciar servidor
 npm run test:sprint -- --journey  # duas empresas e sessões independentes em banco descartável
 npm run test:sprint -- --pipelines  # Esteiras, Visão geral, Memória e Evolução
 npm run test:sprint -- --pipelines --memory-local --grep="Memória pesquisa"  # gravador simulado
@@ -362,6 +362,8 @@ Excluir categoria exige redistribuir todos os documentos existentes para outra c
 Nomenclaturas tem rascunho local e regras versionadas por empresa nas esteiras autenticadas. A demo mantém geração isolada. Permite configurar regras por tipo de objeto, compostas por blocos de lógica vinculados aos campos do sistema, para geração automatizada de nomes de ofertas, tarefas mãe, criativos, VSLs e subtarefas. Consulte `mintlify/nomenclaturas.mdx` e `mintlify/implementacao-nomenclaturas.mdx` antes de desenvolvê-la. Os formatos definitivos serão validados com o playbook de nomenclatura da DirectScal.
 
 ## Operação de rotinas e entrega Slack
+
+O Gestor de projetos começa desabilitado por empresa. Aplique a migração `20261229221000_project_pilot` após o lote de dez e antes do app e dos workers. Preserve os limites da DirectScal e a pausa do dono no servidor, inclusive na retomada da fila. Veja `mintlify/implementacao-agentes-operacionais.mdx`.
 
 O Symbach possui agentes especializados por domínio. O agente de gestão de rotinas é a referência implementada para acompanhamento das práticas de gestão pelo Slack. O agente de projetos usa a mesma fila, janela e cotas para contatos autorizados por tarefa em /agentes?agente=projetos. Consulte `mintlify/agentes.mdx`, `mintlify/agente-gestao-rotinas.mdx`, `mintlify/agente-gestao-projetos.mdx` e `mintlify/implementacao-agentes-operacionais.mdx` antes de desenvolver funcionalidades desses agentes. A integração de projetos exige homologação em Slack antes de ativação.
 

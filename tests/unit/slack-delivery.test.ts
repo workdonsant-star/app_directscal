@@ -20,7 +20,7 @@ const job = { id: "job", event_id: "evento", organization_id: "org", team_id: "T
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(claimSlackDelivery).mockResolvedValue(job);
-  vi.mocked(transitionSlackDelivery).mockResolvedValue(undefined);
+  vi.mocked(transitionSlackDelivery).mockResolvedValue(true);
   vi.mocked(getSlackInstallation).mockResolvedValue({ teamId: "T1", organizationId: "org", botToken: "ficticio", botUserId: "B1" });
   vi.mocked(prepareSlackQuestion).mockResolvedValue({ text: "Resposta com fonte" });
   vi.mocked(postSlackMessage).mockResolvedValue({ channel: "D1", ts: "234.567" });
@@ -118,7 +118,10 @@ describe("entrega durável Slack", () => {
     expect(transitionSlackDelivery).toHaveBeenLastCalledWith("job", "lease", "incerto", expect.objectContaining({ code: "envio_sem_confirmacao" }));
   });
   it("se a confirmação no banco falha, não transforma envio em falha reenviável", async () => {
-    vi.mocked(transitionSlackDelivery).mockImplementation(async (_id, _lease, operation) => { if (operation === "concluir") throw new Error("sem banco"); });
+    vi.mocked(transitionSlackDelivery).mockImplementation(async (_id, _lease, operation) => {
+      if (operation === "concluir") throw new Error("sem banco");
+      return true;
+    });
     await expect(processSlackDelivery()).rejects.toThrow("sem banco");
     expect(postSlackMessage).toHaveBeenCalledTimes(1);
     expect(transitionSlackDelivery).toHaveBeenLastCalledWith("job", "lease", "concluir", { ts: "234.567" });

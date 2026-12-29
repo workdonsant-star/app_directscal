@@ -6,3 +6,6 @@
 A partir de 20261225160647, repeat resolve no servidor o padrão inicial ou a rotina do catálogo. stop suspende a série. GET e POST incluem scheduleId, active e routine. Não aceitar a pergunta nem os horários do cliente em repeat.
 
 Em GET e POST valide X-Agent-Scope quando informado antes da RPC e devolva o escopo nas respostas 200. Escopo divergente usa agentSessionChanged com 409. A sessão e a política continuam obrigatórias.
+
+
+Para o piloto, GET ?pilot=1 consulta a política e PATCH altera só restrições do dono. X-Agent-Scope passa a ser obrigatório em toda escrita. O GET de tarefas exige painel e leitura. A RPC confere também a política por ação.

@@ -207,6 +207,14 @@ export async function prepareRoutines(db, baseline, issue) {
         assert.ok(calls.has("/rpc/get_customer_routine_records 200"));
         const coowner = await client(peer, "dono@example.invalid");
         await checkSquads(db, slack, app, coowner, second);
+        const pilot = "/api/admin/companies/company_" + org + "/agent-operations";
+        assert.equal((await app.get(pilot)).status(),403);
+        assert.equal((await app.get("/api/operations/project-contacts")).status(),403);
+        const initial = await json(await ops.get(pilot));
+        assert.deepEqual(initial, { revision:0, granted:[], blocked:[] });
+        const flags = ["panel","read","write","contact","integration"];
+        assert.deepEqual(await json(await ops.patch(pilot,{data:{revision:0,flags}})),{revision:1,granted:flags,blocked:[]});
+        assert.equal((await ops.get("/api/operations/project-contacts")).status(),403);
         await checkProjectContacts({ db, org, sector, owner, app, coowner, second, worker, slack, team, user, json, baseURL });
         slack.verifyTransport();
         for (const rpc of ["complete_slack_identity","open_routine_event_contact","get_routine_contact_context",

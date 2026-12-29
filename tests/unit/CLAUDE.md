@@ -424,3 +424,6 @@ demo-agent-gallery.test.ts verifica as iniciativas de Hoje usadas nos exemplos, 
 `demo-task-agents.test.ts` verifica presença por tarefa e etapa, arquivamento, restauração das conversas, prazos negociados e relato da VSL. Confira a separação entre o acordo de projeto na t5 e a decisão da liderança na oferta. O contrato rejeita decisões de oferta em mensagens de agentes ou respostas.
 
 `settings-integrations.test.ts` cobre autorização do dono, opções disponíveis e planejadas, permissões do Slack, falha isolada de provedor, retorno ao catálogo e validação do estado fictício. Use apenas substitutos de sessão, credenciais e consultas.
+
+
+Os testes project-contacts autorizam o piloto na fixture após verificar o bloqueio inicial. Exercite restrições, pausa entre reserva e envio, resposta de thread e escopo divergente. Use Slack simulado. agent-operations verifica a rota administrativa.

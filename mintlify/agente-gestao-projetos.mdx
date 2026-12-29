@@ -7,6 +7,16 @@ description: "Especificação do acompanhamento de tarefas no Slack e atualizaç
 
 Esta página descreve o contato estruturado por tarefa. Para o próximo Beta, a [rotina diária da equipe](/beta-gestor-projetos#rotina-diaria-da-equipe) prevê dispensar contatos redundantes, registrar progresso espontâneo inequívoco sem confirmação, esclarecer ambiguidades na thread e respeitar o expediente e o modo Não perturbe. Essas regras ainda não estão implementadas no agendamento descrito abaixo.
 
+## Liberação e pausa por empresa
+
+**Implementado e testado localmente na DIR-21.** O piloto começa desligado. Em `/admin/empresas/[id]/operacao`, o superadmin da DirectScal define separadamente painel, leitura, escrita, contato e integração. A conta administrativa não recebe acesso ao painel do cliente.
+
+O dono acessa **Agentes → Gestor de projetos** para restringir as permissões concedidas. **Pausar Gestor** suspende a leitura das tarefas e interrompe os próximos contatos e confirmações. Para retomar, habilite a leitura e salve. As outras restrições permanecem em vigor. Se outra pessoa alterar a política, consulte novamente antes de salvar.
+
+O painel e a leitura permitem consultar as tarefas. Suspender uma série ou cancelar um contato também exige escrita. Agendar exige as cinco permissões. Desabilitar apenas o painel preserva a execução autorizada pela fila. Para interromper envios, pause o Gestor ou restrinja o contato. O catálogo de rotinas, a operação manual das esteiras e a demo continuam independentes.
+
+Uma mensagem cujo envio já começou pode chegar após a pausa. Um envio incerto exige conferência. Um item preparado e recusado antes do envio não é reenviado automaticamente. A retomada reavalia as tarefas ainda agendadas, sem criar um novo agendamento. Ver [contratos e controles](/implementacao-agentes-operacionais#liberacao-do-gestor).
+
 ## Agendar um contato
 
 O dono abre **Agentes → Gestor de projetos → Consultar tarefas** e escolhe uma tarefa com responsável. Informe a hora local a partir da qual o envio pode ocorrer e uma pergunta. Cada versão admite um contato avulso ou uma rotina ativa. Um avulso, mesmo cancelado, ocupa a versão. Opcionalmente, selecione uma rotina ativa e clique em **Usar rotina**. O formulário copia a pergunta inicial, inclui a pergunta sobre impedimentos quando marcada e sugere o próximo horário futuro dos dias selecionados em Brasília. Confira a equivalência com a hora do navegador e edite os campos se necessário. Se as perguntas somarem mais de 280 caracteres, encurte o texto para prosseguir.

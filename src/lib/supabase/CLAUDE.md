@@ -168,3 +168,6 @@ agent_provider_connections expõe revision ao servidor. admin_ai_catalog retorna
 evolution_guides recebe p_org e p_actor do servidor. Retorna JSON validado por evolutionGuides e somente metadados do vínculo editorial do dono.
 
 meet_sync_guard recebe a autorização original de Meet, ação check, save ou finish e o item JSON apenas para save. Trate erro e ausência de confirmação como interrupção.
+
+
+A RPC privada project_pilot exige p_org, p_actor e p_input. Consuma somente com cliente do servidor e contratos validados de agent-operations.

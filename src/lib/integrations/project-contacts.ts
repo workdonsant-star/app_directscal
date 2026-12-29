@@ -46,7 +46,9 @@ export async function prepareProjectReply(job: SlackDeliveryJob, installation: S
     if (error) throw new Error("Não foi possível verificar a conversa.");
     return data;
   }
-  if (await reply(false) === null) return null;
+  const match = await reply(false);
+  if (match === null) return null;
+  if (match === "paused") return false;
   if (!await getSlackWorkspaceUser(installation.botToken, job.question.userId)) return false;
   const text = await reply(true);
   return text ? { text: plain(text) } : false;

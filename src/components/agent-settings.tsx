@@ -7,6 +7,7 @@ import { ArrowLeft, Bot, CalendarCheck, ListChecks, MessageSquareText, Plus, X, 
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
 import { ProjectContacts } from "@/components/operations/project-contacts";
+import { ProjectPilotSettings } from "@/components/operations/project-pilot";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { blockerQuestion, agentRoutine as routine, agentRoutines as collection, legacyAgentSettings as settings, localAgentInput, localAgents, demoAgents, builtIns, defaults, type AgentChange, type AgentSnapshot, type LocalAgent, type DemoAgent, type DemoTemplateId, type AgentRoutine as Routine } from "@/lib/contracts/local-agents";
@@ -451,8 +452,10 @@ function AgentForm({ agent, storageKey, title, company }: {
         </SheetContent>
       </Sheet>
     </section>
-    {company && projects && <ProjectContacts context={company.context} deny={company.deny}
-      catalogRevision={company.snapshot.revision} routines={rows.filter(row => row.active)} />}
+    {company && projects && <ProjectPilotSettings key={company.context} context={company.context} deny={company.deny}>
+      {access => <ProjectContacts context={company.context} deny={company.deny} access={access}
+        catalogRevision={company.snapshot.revision} routines={rows.filter(row => row.active)} />}
+    </ProjectPilotSettings>}
     </>
   );
 }

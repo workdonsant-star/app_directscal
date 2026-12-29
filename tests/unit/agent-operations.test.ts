@@ -6,7 +6,7 @@ import { getCurrentAuthSession } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { agentGapInputSchema } from "@/lib/contracts/agent-operations";
 import { getAgentOperations, saveAgentGap } from "@/lib/data/agent-operations-data-source";
-import { POST } from "@/app/api/admin/companies/[id]/agent-operations/route";
+import { GET, PATCH, POST } from "@/app/api/admin/companies/[id]/agent-operations/route";
 import type { AuthSession } from "@/lib/contracts/auth";
 const id = "00000000-0000-4000-8000-000000000001", other = "00000000-0000-4000-8000-000000000002";
 const session: AuthSession = { token: "fixture", user: { id, role: "superadmin", name: "Operação", email: "op@fixture.invalid", company: "Fixture" }, createdAt: "2026-10-20T10:00:00Z", expiresAt: "2026-10-21T10:00:00Z" };
@@ -16,6 +16,26 @@ const context = { params: Promise.resolve({ id: `company_${other}` }) };
 const request = (body: unknown = input) => new Request("https://fixture.invalid", { method: "POST", body: JSON.stringify(body) });
 beforeEach(() => { vi.clearAllMocks(); vi.mocked(getCurrentAuthSession).mockResolvedValue(session); vi.mocked(createSupabaseAdminClient).mockReturnValue({ schema: () => ({ rpc }) } as unknown as ReturnType<typeof createSupabaseAdminClient>); rpc.mockResolvedValue({ data: id, error: null }); });
 describe("fila de lacunas com autoria e evidência", () => {
+ it("reserva a concessão do Gestor à operação com sessão definitiva e limita a empresa à rota", async () => {
+   const patch = (data: object) => PATCH(new Request("https://fixture.invalid", {
+     method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(data),
+   }),context);
+   const change = { revision:0, flags:["panel","read"] };
+   expect((await patch(change)).status).toBe(403);
+   vi.mocked(getCurrentAuthSession).mockResolvedValue({...session,token:"authjs:"+id});
+   expect((await patch({...change,mode:"owner"})).status).toBe(400);
+   expect((await patch({...change,organizationId:id})).status).toBe(400);
+   expect(rpc).not.toHaveBeenCalled();
+   const policy = {revision:1,granted:change.flags,blocked:[]};
+   rpc.mockResolvedValue({data:policy,error:null});
+   expect(await (await patch(change)).json()).toEqual(policy);
+   expect(rpc).toHaveBeenCalledWith("project_pilot",{p_org:other,p_actor:id,p_input:{mode:"admin",...change}});
+   expect((await GET(new Request("https://fixture.invalid"),context)).headers.get("cache-control")).toContain("no-store");
+   rpc.mockResolvedValueOnce({data:null,error:{code:"PT409"}});
+   expect((await patch(change)).status).toBe(409);
+   vi.mocked(getCurrentAuthSession).mockResolvedValue({...session,token:"authjs:"+id,user:{...session.user,role:"cliente"}});
+   expect((await patch(change)).status).toBe(403);
+ });
  it("rejeita resolução sem responsável/evidência e campos de autorização forjados", () => {
    for (const value of [{ ...input, status: "resolvida" }, { ...input, assigneeUserId: null }, { ...input, actorUserId: id }, { ...input, organizationId: id }, { ...input, evidenceUrl: "javascript:alert(1)" }]) expect(agentGapInputSchema.safeParse(value).success).toBe(false);
    expect(agentGapInputSchema.safeParse({ ...input, status: "resolvida", evidenceUrl: "https://example.invalid/evidencia" }).success).toBe(true);

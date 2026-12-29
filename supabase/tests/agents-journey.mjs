@@ -19,6 +19,8 @@ export async function prepareAgents(db, baseline, issue) {
       values('${peer}','Outra dona','dona@example.invalid'),('${member}','Membro','membro@example.invalid');
     insert into public.organization_members(organization_id,user_id,role)
       values('${org}','${peer}','cliente'),('${org}','${member}','admin');
+    insert into app_private.project_pilots(organization_id,revision,granted,updated_by)
+      values('${org}',1,array['panel','read'],'${owner}');
     update next_auth.users set name='Dona' where id in ('${owner}','${other.user_id}');
     insert into app_private.client_onboarding_completions(organization_id,completed_by)
       values('${org}','${owner}'),('${other.organization_id}','${other.user_id}');

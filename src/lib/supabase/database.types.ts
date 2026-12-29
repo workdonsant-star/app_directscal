@@ -387,6 +387,7 @@ export type Database = {
       monthly_costs: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       management_digest: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       digest_release: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      project_pilot: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       project_settings: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       schedule_projects: { Args: Record<string, never>; Returns: number }
       project_contact_context: { Args: { p_job: string; p_lease: string; p_reserve: boolean }; Returns: Json }

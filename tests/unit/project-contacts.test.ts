@@ -9,7 +9,9 @@ import { installDigest } from "./digest-database";
 import * as digest from "@/app/api/operations/digest/route";
 import { digestInsights } from "@/lib/contracts/management-digest";
 import { installProjectTest } from "./project-database";
-import { GET, POST } from "@/app/api/operations/project-contacts/route";
+import { GET, POST, PATCH } from "@/app/api/operations/project-contacts/route";
+import { squadScope } from "@/lib/data/work-pipelines";
+import { pilotCapabilities } from "@/lib/contracts/agent-operations";
 import { processSlackDelivery } from "@/lib/integrations/slack-delivery";
 import { scheduleProjects } from "@/lib/integrations/project-contacts";
 import { claimSlackDelivery, enqueueSlackDelivery, transitionSlackDelivery } from "@/lib/integrations/slack-delivery-store";
@@ -31,9 +33,13 @@ const db = new PGlite();
 const org = crypto.randomUUID(), owner = crypto.randomUUID(), member = crypto.randomUUID();
 const url = "http://localhost/api/operations/project-contacts";
 const read = () => GET(new Request(url));
-const write = (body: object) => POST(new Request(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
+let scope = "";
+const write = (body: object) => POST(new Request(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Agent-Scope":scope }, body: JSON.stringify(body) }));
+const restrict = (flags: string[], revision=1, expected=scope) => PATCH(new Request(url, { method: "PATCH",
+  headers: { "Content-Type":"application/json", "X-Agent-Scope":expected }, body: JSON.stringify({ revision, flags }) }));
 let fixture: Awaited<ReturnType<typeof installProjectTest>>;
 function login(id: string) {
+  scope = squadScope(org,id);
   const role = id === owner ? "cliente" : "admin";
   mocks.session.mockResolvedValue({ token: "authjs:" + id, user: { role, id } });
   mocks.snapshot.mockResolvedValue({ organization: { id: org }, user: { id }, memberships: [{ role, organization_id: org }] });
@@ -62,7 +68,14 @@ beforeAll(async () => {
     }));
   await installCosts(db,org,owner,fixture.ids[0]);
   await installDigest(db,org,owner,fixture.ids[1]);
+  await db.exec(readFileSync("supabase/migrations/20261229221000_project_pilot.sql","utf8"));
+  const operator = crypto.randomUUID();
+  await db.query("insert into next_auth.users(id) values($1)",[operator]);
+  await db.query("insert into public.organization_members(organization_id,user_id,role) values($1,$2,'superadmin')",[org,operator]);
   await db.exec("set role service_role");
+  await expect(db.query("select app_private.project_settings($1,$2,'{\"action\":\"list\"}')",[org,owner])).rejects.toMatchObject({code:"PT403"});
+  await db.query("select app_private.project_pilot($1,$2,$3)", [org,operator,
+    JSON.stringify({mode:"admin",revision:0,flags:pilotCapabilities})]);
   mocks.install.mockResolvedValue({ teamId: "T1", organizationId: org, botToken: "fixture" });
   mocks.post.mockImplementation(async () => ({ channel: "D1", ts: ++ts + ".0" }));
   mocks.rpc.mockImplementation(async (name, args = {}) => {
@@ -105,6 +118,49 @@ async function isolatedSeries(run: (setup:Awaited<ReturnType<typeof setupSeries>
     ts=initialTs;
   }
 }
+
+it("aplica a restrição de cada capacidade, sem permitir troca de empresa ou revisão antiga", async () => {
+  await isolatedSeries(async ({ command }) => {
+    const policy = async () => (await GET(new Request(url+"?pilot=1"))).json();
+    expect((await restrict(["read"],1,"outra")).status).toBe(409);
+    expect((await restrict(["admin"])).status).toBe(400);
+    expect((await restrict(["read","read"])).status).toBe(400);
+    expect(await policy()).toMatchObject({revision:1,blocked:[]});
+    let revision = 1;
+    for (const flag of pilotCapabilities) {
+      expect((await restrict([flag],revision++)).status).toBe(200);
+      expect((await read()).status).toBe(["panel","read"].includes(flag) ? 403 : 200);
+      expect((await write(command)).status).toBe(403);
+    }
+    expect((await restrict([])).status).toBe(409);
+    expect((await restrict([],revision)).status).toBe(200);
+    expect((await write(command)).status).toBe(200);
+    login(member);
+    expect((await restrict([],revision+1)).status).toBe(403);
+  });
+});
+
+it("interrompe a agenda e o envio já preparado se o dono pausar no último instante", async () => {
+  await isolatedSeries(async ({ command, jobs }) => {
+    expect((await write(command)).status).toBe(200);
+    await projectClock("2030-01-07 13:00:00+00");
+    expect((await restrict(["read"])).status).toBe(200);
+    expect(await scheduleProjects()).toBe(0);
+    expect((await restrict([],2)).status).toBe(200);
+    expect(await scheduleProjects()).toBe(1);
+    const [{ id }] = await jobs();
+    const installation = { teamId:"T1", organizationId:org, botToken:"fixture" };
+    mocks.install.mockResolvedValueOnce(installation).mockImplementationOnce(async () => {
+      expect((await restrict(["contact"],3)).status).toBe(200);
+      return installation;
+    });
+    expect(await processSlackDelivery(id)).toBe(true);
+    expect(await processSlackDelivery(id)).toBe(false);
+    expect(mocks.post).not.toHaveBeenCalled();
+    const result = await db.query("select status,reply is not null prepared,send_started_at,delivered_ts from app_private.slack_delivery_jobs where id=$1",[id]);
+    expect(result.rows).toEqual([{status:"concluido",prepared:true,send_started_at:null,delivered_ts:null}]);
+  });
+});
 
 it("não redireciona contato de projeto preparado para outra conversa após expiração do lease", async () => {
   await isolatedSeries(async ({ command, jobs }) => {
@@ -179,7 +235,7 @@ it("pergunta às 10h e às 16h mesmo sem resposta, sem duplicar e sem incluir fe
     expect(await scheduleProjects()).toBe(0);
   });
 });
-it.each(["comentários", "suspensão", "avanço"])("isola as confirmações das 10h e das 16h · %s", async scenario => {
+it.each(["comentários", "suspensão", "avanço", "pausa da empresa"])("isola as confirmações das 10h e das 16h · %s", async scenario => {
   await isolatedSeries(async ({ command, jobs }) => {
     const target = scenario === "avanço" ? fixture.stages[1].id : null;
     const series = await write({ ...command, target });
@@ -213,6 +269,14 @@ it.each(["comentários", "suspensão", "avanço"])("isola as confirmações das 
     const morning = await sendAt("13");
     await reply(morning, "REVISÃO https://example.invalid/manha");
     expect(mocks.post.mock.calls.at(-1)?.[1].text).toContain("CONFIRMO");
+    if (scenario === "pausa da empresa") {
+      const messages = mocks.post.mock.calls.length;
+      expect((await restrict(["read"])).status).toBe(200);
+      await reply(morning, "CONFIRMO", true);
+      expect(await comments()).toEqual([]);
+      expect(mocks.post).toHaveBeenCalledTimes(messages);
+      return;
+    }
     const afternoon = await sendAt("19");
     expect(afternoon).not.toBe(morning);
     await reply(afternoon, "CONFIRMO");

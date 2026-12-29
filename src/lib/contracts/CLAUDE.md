@@ -308,3 +308,6 @@ local-agents.ts compartilha agentSessionConflict e a resposta agentSessionChange
 slackDirectConversationSchema valida a resposta completa de conversations.open com return_im. O adaptador compara channel.user com o destinatário solicitado. O ID da DM usa a mesma regra de slackReplySchema.
 
 Em metaPublicationSchema da demo, offerId é o ID da oferta na publicação, nulo quando não há oferta e ausente apenas em registros legados. Preserve a compatibilidade ao ler o armazenamento local.
+
+
+agent-operations.ts define pilotCapabilities, pilotChange e projectPilot. O cliente envia revisão e flags distintas. A rota determina a camada que pode alterar.

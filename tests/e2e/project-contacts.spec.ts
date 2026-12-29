@@ -6,6 +6,50 @@ test.use({ storageState: owner || { cookies: [], origins: [] } });
 test.skip(!owner || process.env.DIRECTSCAL_E2E_PROJECTS !== "true" || process.env.DIRECTSCAL_E2E_DISPOSABLE !== "true",
   "Exige ambiente descartável sem transporte Slack externo.");
 
+test("piloto do Gestor limita o painel, a pausa e a retomada por empresa", async ({ page, browser, baseURL }, info) => {
+  const [org, other] = JSON.parse(process.env.DIRECTSCAL_E2E_COMPANIES!);
+  const admin = await browser.newContext({ baseURL, storageState:process.env.DIRECTSCAL_E2E_SUPERADMIN_STATE });
+  const peer = await browser.newContext({ baseURL, storageState:process.env.DIRECTSCAL_E2E_OTHER_ORG_STATE });
+  const policy = "/api/admin/companies/company_" + org + "/agent-operations";
+  const contacts = "/api/operations/project-contacts";
+  try {
+    expect((await page.request.get(policy)).status()).toBe(403);
+    expect((await admin.request.get(contacts)).status()).toBe(403);
+    expect((await peer.request.get(contacts)).status()).toBe(403);
+    const initial = await admin.request.get(policy);
+    expect(initial.status()).toBe(200);
+    const { granted, revision } = await initial.json();
+    expect(granted).toHaveLength(5);
+    const second = await admin.request.get(policy.replace(org, other));
+    expect(await second.json()).toEqual({ revision:0, granted:[], blocked:[] });
+    await page.setViewportSize({width:1440,height:1050});
+    await page.goto("/agentes?agente=projetos");
+    const controls = page.getByRole("region",{name:"Permissões do Gestor de projetos"});
+    const pause = controls.getByRole("button",{name:"Pausar Gestor"});
+    const list = page.getByRole("button",{name:"Consultar tarefas"});
+    await expect(list).toBeVisible();
+    const before = await page.request.get(contacts);
+    const headers = { "X-Agent-Scope":before.headers()["x-agent-scope"] };
+    expect((await peer.request.patch(contacts,{ headers,data:{revision,flags:["read"]} })).status()).toBe(409);
+    await controls.screenshot({path:info.outputPath("piloto-light.png"),animations:"disabled"});
+    await pause.click();
+    await expect(controls.getByText("Permissões salvas.")).toBeVisible();
+    await expect(list).toHaveCount(0);
+    expect((await page.request.get(contacts)).status()).toBe(403);
+    expect((await admin.request.patch(policy,{data:{revision,flags:granted}})).status()).toBe(409);
+    await page.emulateMedia({colorScheme:"dark"});
+    await page.reload();
+    const read = controls.getByRole("switch",{name:"Leitura de tarefas"});
+    await expect(read).not.toBeChecked();
+    await controls.screenshot({path:info.outputPath("piloto-dark.png"),animations:"disabled"});
+    await read.click();
+    await controls.getByRole("button",{name:"Salvar permissões"}).click();
+    await expect(list).toBeVisible();
+    expect((await page.request.get(contacts)).status()).toBe(200);
+    expect((await peer.request.get(contacts)).status()).toBe(403);
+  } finally { await admin.close(); await peer.close(); }
+});
+
 test("dono agenda e cancela contato de VSL", async ({ page },info) => {
   const browser = await page.context().newCDPSession(page);
   await browser.send("Emulation.setTimezoneOverride", { timezoneId: "America/Manaus" });

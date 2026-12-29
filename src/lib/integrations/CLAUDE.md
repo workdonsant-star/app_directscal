@@ -68,3 +68,6 @@ A fila consulta a instalação da equipe ao reservar e imediatamente antes de ma
 Para iniciar conversas, confira o ID de users.info e peça return_im em conversations.open. Aceite apenas DM confirmada para a pessoa solicitada. Na recuperação de contatos proativos, confira a DM salva antes de reservar cota. Divergência anterior à postagem falha sem retry. Recibo divergente depois da postagem permanece incerto.
 
 Meet exige checkAccess antes de cada operação Google. syncMeet usa meet_sync_guard antes de renovar ou resumir e nas transações de gravação e conclusão. Falha da verificação ou da gravação encerra a coleta. Nunca recupere a escrita direta se faltar a migração.
+
+
+project_reply retorna paused só na sondagem da thread desativada. Retorne false para impedir encaminhamento a outro agente. Se a transição enviar recusar com PT403, ignore a entrega antes da postagem. Preserve incerto para tentativas já iniciadas.

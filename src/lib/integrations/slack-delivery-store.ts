@@ -16,5 +16,7 @@ export async function claimSlackDelivery(id?: string) {
 }
 export async function transitionSlackDelivery(id: string, lease: string, operation: "preparar" | "enviar" | "concluir" | "ignorar" | "falhar" | "incerto", value: Json = {}) {
   const { error } = await createSupabaseAdminClient().schema("app_private").rpc("transition_slack_delivery", { p_id: id, p_lease_id: lease, p_operation: operation, p_value: value });
+  if (operation === "enviar" && error?.code === "PT403") return false;
   if (error) throw new Error("Não foi possível registrar o processamento do Slack.");
+  return true;
 }

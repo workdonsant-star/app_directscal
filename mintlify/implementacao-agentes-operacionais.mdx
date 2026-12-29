@@ -137,6 +137,27 @@ Os contratos relacionados estão em `src/lib/contracts/slack-delivery.ts` (`slac
 
 ## Projetos autenticados
 
+### Liberação do Gestor
+
+**DIR-21 · implementação local.** Instale `20261229221000_project_pilot.sql` depois da correção de REVISÃO e antes de ativar o app e os consumidores compatíveis. A migração não concede acesso a nenhuma empresa. `app_private.project_pilots` tem RLS, chave da organização, última autoria, revisão e duas listas independentes. O serviço revalida o papel e a revisão pela RPC privada `project_pilot`. A operação grava concessões e o dono grava restrições. O ID da pessoa sempre vem da sessão. A revisão começa em zero e aumenta por gravação aceita.
+
+Os contratos Zod `pilotChange` e `projectPilot` estão em `src/lib/contracts/agent-operations.ts`. As listas aceitam `panel`, `read`, `write`, `contact` e `integration`, sem repetição. As respostas 200 das quatro operações abaixo são privadas, sem cache. Exemplo fictício de estado após uma restrição: `{"revision":2,"granted":["panel","read","write"],"blocked":["write"]}`.
+
+| Operação | Acesso, parâmetros e efeito |
+| --- | --- |
+| `GET /api/admin/companies/[id]/agent-operations` | Superadmin Auth.js definitivo. `id` no formato `company_00000000-0000-4000-8000-000000000001`. Consulta a política sem ler tarefas. Sem corpo. |
+| `PATCH /api/admin/companies/[id]/agent-operations` | Mesma autorização e parâmetro. JSON `{"revision":0,"flags":["panel","read","write"]}` substitui somente as concessões. Lista vazia desliga o piloto. O POST de revisão de lacunas continua independente. |
+| `GET /api/operations/project-contacts?pilot=1` | Dono definitivo. Consulta as permissões da empresa da sessão mesmo durante a pausa. Sem corpo. |
+| `PATCH /api/operations/project-contacts` | Dono definitivo e `X-Agent-Scope` atual. JSON `{"revision":1,"flags":["write"]}` substitui somente as restrições. A pausa inclui `read` nas restrições. Remover restrições nunca ultrapassa o limite da DirectScal. |
+
+Erros retornam `message`. 400 indica formato inválido, 401 ausência de sessão, 403 falta de autorização, 404 empresa administrativa inexistente, 409 conflito de revisão ou escopo, 415 mídia de escrita diferente de JSON e 503 indisponibilidade. O GET comum de contatos verifica painel e leitura. O POST comum exige ainda escrita para cancelar ou suspender e todas as permissões para agendar.
+
+A agenda e o worker exigem leitura, escrita, contato e integração. A função `project_allowed` mantém uma trava de leitura da política durante a decisão SQL. O limite final de autorização é a gravação de `send_started_at`. A trigger `check_project_send` também alcança respostas preparadas de uma thread de Projetos. Em recusa, o worker encerra a entrega sem postagem. A função `project_reply` reconhece a thread pausada antes de interpretar o texto, impedindo a queda em outro agente. Janelas, cotas e autorização por tarefa continuam obrigatórias.
+
+No ensaio de 29/12 passaram 80 testes em sete suítes, a troca de conta e três cenários Chromium do painel, inclusive pausa e retomada. O PostgreSQL descartável verificou as onze migrações do lote, os corpos por etapa e a conversa com transporte simulado com e sem snapshot de acesso. A [regra do produto](/agente-gestao-projetos#liberacao-e-pausa-por-empresa) exige homologação antes de qualquer contato real.
+
+### Acompanhamento por tarefa
+
 A migração 20261223202000 reaproveita slack_delivery_jobs e amplia a FK de reservas diárias para os jobs da fila. A agenda, o preparo e o despacho verificam organização, pessoa vinculada, setor ativo, política, etapas e versões. O despacho usa a mesma trava e orçamento de rotinas. A resposta em DM exige lease, identidade, canal e thread do envio confirmado. project_reply usa comandos explícitos, exige confirmação posterior à entrega da proposta e bloqueia a tarefa. O comentário, evento, avanço opcional e recibo são atômicos. A identidade técnica do agente termina em 0008. Silêncio não registra execução. Instalação com users:read, im:write, im:history e chat:write. Aplicar o banco antes do worker. Sem cron ou Slack externo ativado nos testes.
 
 A migração `20261228005500_project_reply_accent.sql` corrige a leitura de REVISÃO no PostgreSQL com `LC_CTYPE=C`. A comparação sem distinção de caixa nesse ambiente não iguala Ã e ã. A função privada `project_reply` aceita ambos no reconhecimento e na classificação do comando. O texto original chega ao comentário após confirmação, com o link HTTPS preservado. Contratos Zod, operações HTTP e privilégios permanecem iguais.
@@ -149,7 +170,7 @@ Em `tests/unit/project-contacts.test.ts`, duas entregas da mesma série usam thr
 
 Contratos project-contacts.ts, slack-delivery.ts e slack-delivery-page.ts em src/lib/contracts. Testes project-contacts em unit e e2e. Implementação validada localmente.
 
-O painel envia `X-Agent-Scope` do catálogo no GET e no POST de `/api/operations/project-contacts`, inclusive para cancelar e suspender. O cabeçalho é opcional para clientes anteriores. O servidor deriva o escopo da empresa e do usuário autenticado, compara antes da RPC e devolve o valor nas respostas 200. Escopo divergente gera 409 antes de consultar ou modificar a agenda. O corpo segue `agentSessionConflict` em `src/lib/contracts/local-agents.ts`, por exemplo `{"code":"session_changed","message":"A sessão mudou. Recarregue a página."}`. A conferência complementa a autorização de dono. Validado com sessões locais de duas empresas, sem transporte externo.
+O painel envia `X-Agent-Scope` do catálogo em `/api/operations/project-contacts`. O cabeçalho é obrigatório no POST e PATCH e opcional no GET. O servidor deriva o escopo da empresa e do usuário autenticado, compara antes da RPC e devolve o valor nas respostas 200. Escopo divergente gera 409 antes de consultar ou modificar a agenda. O corpo segue `agentSessionConflict` em `src/lib/contracts/local-agents.ts`, por exemplo `{"code":"session_changed","message":"A sessão mudou. Recarregue a página."}`. A conferência complementa a autorização de dono. Validado com sessões locais de duas empresas, sem transporte externo.
 
 - `GET /api/operations/project-contacts` sem parâmetros, sessão definitiva de dono. Retorna 200 com tasks (tarefas atribuídas, abertas e disponíveis) e contacts (histórico, agenda e situação). Exemplo vazio `{"tasks":[],"contacts":[]}`.
 - `POST /api/operations/project-contacts` com mesma sessão e resposta. Para agendar, envie `{"action":"schedule","itemId":"00000000-0000-4000-8000-000000000001","version":1,"boardVersion":1,"target":null,"escalate":true,"scheduledAt":"2027-01-05T12:00:00Z","question":"Como está a entrega?"}`. target pode ser o UUID da próxima etapa não conclusiva. Para cancelar use `{"action":"cancel","id":"00000000-0000-4000-8000-000000000002"}`. Respostas privadas, falhas com message, 400 dados inválidos, 401 sem sessão, 403 sem vínculo ou elegibilidade, 409 conflito, 415 mídia e 503 indisponibilidade.

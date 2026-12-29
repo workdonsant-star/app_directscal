@@ -352,3 +352,6 @@ Após abrir a DM de uma rotina manual, releia a instalação por empresa. Se a l
 Falhas de indexação, leitura de conversa e análise de relato registram apenas a operação. O nome da exceção também pode conter dados externos.
 
 nextProjectContact aceita exclusões de datas ISO em Brasília. Ignore o dia inteiro, compare horários estritamente futuros e estenda a busca em uma semana por data distinta, como next_project_slot.
+
+
+manageProjectPilot em agent-operations-data-source.ts separa o superadmin da rota administrativa do contexto de empresa do dono obtido em getWorkContext. A RPC verifica os dois papéis e a revisão.

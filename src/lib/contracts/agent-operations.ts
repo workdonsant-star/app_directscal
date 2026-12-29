@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+export const pilotCapabilities = ["panel", "read", "write", "contact", "integration"] as const;
+const pilotFlags = z.array(z.enum(pilotCapabilities)).max(pilotCapabilities.length)
+  .refine(flags => new Set(flags).size === flags.length);
+export const pilotChange = z.strictObject({ revision: z.int().nonnegative(), flags: pilotFlags });
+export const projectPilot = z.strictObject({
+  revision: z.int().nonnegative(), granted: pilotFlags, blocked: pilotFlags,
+});
+export type ProjectPilot = z.infer<typeof projectPilot>;
+
 export const agentGapInputSchema = z.object({
   id: z.uuid(), auditId: z.uuid(), expectedEventId: z.uuid().nullable(),
   status: z.enum(["aberta", "em_andamento", "resolvida"]),

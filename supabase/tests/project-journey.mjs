@@ -148,7 +148,7 @@ export async function checkProjectContacts({ db, org, sector, owner, app, coowne
     assert.ok(evidence[0].body.includes("REVISÃO https://example.invalid/final"));
     assert.equal(evidence[0].authorId, changes[0].actorId);
     assert.equal((await list()).filter(c => c.scheduleId === toStop && c.state === "suspenso").length, 1);
-    assert.deepEqual((await json(await second.get(contacts))).contacts, []);
+    assert.equal((await second.get(contacts)).status(),403);
     await checkProjectViews(baseURL, coowner, pipelineId);
     console.log("✓ Às 16h só a série ativa avançou após confirmação. Outra sessão conferiu a evidência e a etapa. Versão antiga recusada");
 

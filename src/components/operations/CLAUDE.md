@@ -152,3 +152,6 @@ ProjectContacts recebe simulação local ou contexto e callback de recusa. Em ch
 Em /operacoes/esteiras?esteira=ID&tarefa=ID, abra apenas uma tarefa presente na esteira autorizada. readEditor carrega o mesmo detalhe, comentários, conversas relacionadas e anexos usados na abertura pela lista. Fechar remove tarefa da URL sem empilhar outra entrada. Não registre uma cópia no projeto.
 
 ProjectContacts é compartilhado com a demo. Em FirstSlot, confira datas completas e únicas antes de prever a série. Use Brasília para recorrência e hora local para avulso, com indicação explícita no histórico. A data persistida vem do servidor.
+
+
+ProjectPilotSettings separa permissões concedidas e bloqueadas, usa revisão e omite controles de escrita indisponíveis. Desmonte ProjectContacts ao perder leitura. Na demo, preserve simulate sem ler o piloto.

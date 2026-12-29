@@ -241,7 +241,7 @@ try {
     }
     if (fallback) await apply(restored, [access]);
     await verifyCatalog(restored);
-    await verifyMigrationState(restored, "20261228005500");
+    await verifyMigrationState(restored, migrations.at(-1).slice(0,14));
     console.log("✓ Corpos de 17 funções conferidos por etapa nas duas bases");
     const current = await snapshot(restored);
     if (journey || evolution) {

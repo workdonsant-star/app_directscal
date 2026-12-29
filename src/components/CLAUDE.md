@@ -287,3 +287,6 @@ AgentSettings mostra a lista de agentes e o detalhe lado a lado, na demo e no pa
 ## Cartões de decisão
 
 `DecisionEntry` compartilha avatar, autor e horário. Em Ofertas, preserve o fundo padrão e use `trigger` para abrir a tarefa pelo cartão inteiro. `DecisionThread` alinha a linha curva ao avatar em Ofertas. Em Sua vez, use `className` para o balão cinza e mantenha links e botões internos com foco independente.
+
+
+O formulário de Projetos autenticado usa ProjectPilotSettings com o escopo do catálogo. Mantenha a demo fora desse componente e não use o controle administrativo para consultar tarefas.

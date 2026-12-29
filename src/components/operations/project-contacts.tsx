@@ -34,8 +34,8 @@ type ContactSource =
   | { simulate: (command?: ProjectCommand) => ProjectSettings; context?: never; deny?: never }
   | { simulate?: never; context: string; deny: (message: string) => void };
 
-export function ProjectContacts({ routines, catalogRevision, simulate, context, deny }: ContactSource & {
-  routines: AgentRoutine[]; catalogRevision: number;
+export function ProjectContacts({ routines, catalogRevision, simulate, context, deny, access }: ContactSource & {
+  routines: AgentRoutine[]; catalogRevision: number; access?: { write: boolean; schedule: boolean };
 }) {
   const [data, setData] = useState<ProjectSettings>();
   const [selected, select] = useState("");
@@ -77,16 +77,16 @@ export function ProjectContacts({ routines, catalogRevision, simulate, context, 
     <p>Escolha um contato avulso ou uma rotina por versão da tarefa. A política da empresa limita os setores, os horários e a quantidade de mensagens.</p>
     {error && <p role="alert">{error}</p>}
     {data && <>
-      {data.tasks.length ? <Choice label="Tarefa para acompanhar" value={selected} change={select} disabled={busy}
+      {access && !access.schedule ? <p>O agendamento está desativado nesta empresa.</p> : data.tasks.length ? <Choice label="Tarefa para acompanhar" value={selected} change={select} disabled={busy}
         items={[{ id: "", title: "Selecionar tarefa" }, ...data.tasks.map(t => ({ id: t.id, title: t.board + " · " + t.title + " · " + t.stage }))]} />
         : <p>Nenhuma tarefa com responsável disponível para agendamento.</p>}
-      {task && <ScheduleForm key={task.id+":"+catalogRevision} catalogRevision={catalogRevision} task={task} routines={routines} busy={busy} submit={load} />}
+      {task && access?.schedule !== false && <ScheduleForm key={task.id+":"+catalogRevision} catalogRevision={catalogRevision} task={task} routines={routines} busy={busy} submit={load} />}
       {revision!==catalogRevision && !!data.contacts.length && <p role="status">Rotinas alteradas. Consulte as tarefas novamente para atualizar os acompanhamentos.</p>}
       {data.contacts.map((c,index) => <div className="flex flex-wrap items-center gap-2 border-b pb-2" key={c.id}>
         <span>{c.title} · {contactTime(new Date(c.scheduledAt), !!c.scheduleId)} · {c.state}{c.routine && " · "+c.routine}</span>
-        {c.scheduleId && c.active && revision===catalogRevision && data.contacts.findIndex(row=>row.scheduleId===c.scheduleId)===index &&
+        {access?.write !== false && c.scheduleId && c.active && revision===catalogRevision && data.contacts.findIndex(row=>row.scheduleId===c.scheduleId)===index &&
           <Button variant="ghost" disabled={busy} onClick={()=>load({action:"stop",id:c.scheduleId!})}>Suspender recorrência</Button>}
-        {!c.scheduleId && ["agendado","fila","esclarecer","confirmar","aguardando resposta","sem resposta","supervisão por silêncio","falhou","incerto"].includes(c.state) &&
+        {access?.write !== false && !c.scheduleId && ["agendado","fila","esclarecer","confirmar","aguardando resposta","sem resposta","supervisão por silêncio","falhou","incerto"].includes(c.state) &&
           <Button variant="ghost" disabled={busy} onClick={() => load({ action: "cancel", id: c.id })}>Cancelar acompanhamento</Button>}
       </div>)}
     </>}

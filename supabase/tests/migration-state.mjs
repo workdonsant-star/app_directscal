@@ -22,6 +22,17 @@ const schedule = "20261225160647_project_contact_schedules";
 const campaign = "20261225190000_atomic_campaign_editing";
 const catalog = "20261225220000_ai_catalog";
 const accent = "20261228005500_project_reply_accent";
+const pilot = "20261229221000_project_pilot";
+const guards = new Map(Array.from(migration(pilot).matchAll(
+  /\('([^']+)', \$old\$([\s\S]*?)\$old\$,\s+\$new\$([\s\S]*?)\$new\$\)/g,
+), ([, signature, anchor, replacement]) => [signature, { anchor, replacement }]));
+assert.equal(guards.size, 4);
+export function withPilotGuard(signature, definition) {
+  const guard = guards.get(signature);
+  if (!guard) return definition;
+  assert.equal(definition.split(guard.anchor).length, 2, signature);
+  return definition.replace(guard.anchor, guard.replacement);
+}
 const routines = [
   // A migração de ordenação renomeou write_editing_items sem mudar o corpo.
   ["20261224210511_work_mother_offers", "write_items_before_position(uuid,uuid,jsonb)",
@@ -55,10 +66,12 @@ const values = routines.map(([file, signature, previous]) => {
     : body(file, name);
   assert.notEqual(candidate, previous, signature);
   const prior = previous ? "'" + digest(previous) + "'" : "null";
-  return `('${file.slice(0, 14)}', '${signature}', ${prior}, '${digest(candidate)}')`;
+  const guard = guards.get(signature);
+  const final = withPilotGuard(signature, candidate);
+  return `('${(guard ? pilot : file).slice(0, 14)}', '${signature}', ${prior}, '${digest(candidate)}', '${digest(final)}')`;
 });
 
-export const migrationState = `with expected(version, name, prior, candidate) as (
+export const migrationState = `with expected(version, name, prior, base, candidate) as (
   values ${values.join(",\n         ")}
 ), inspected as (
   select e.*, pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p.prosrc, 'UTF8')), 'hex') as actual
@@ -69,6 +82,7 @@ select version, name, case
   when actual is null then 'ausente'
   when actual = prior then 'anterior'
   when actual = candidate then 'candidata'
+  when actual = base then 'sem controle do piloto'
   else 'divergente'
 end as result
 from inspected order by version, name`;
@@ -78,7 +92,8 @@ export async function verifyMigrationState(database, through = "") {
   const results = new Map(rows.map(row => [row.name, row.result]));
   assert.equal(results.size, routines.length);
   for (const [file, name, previous] of routines) {
-    const expected = file.slice(0, 14) <= through ? "candidata" : previous ? "anterior" : "ausente";
+    const expected = file.slice(0, 14) > through ? previous ? "anterior" : "ausente"
+      : guards.has(name) && through < pilot.slice(0,14) ? "sem controle do piloto" : "candidata";
     assert.equal(results.get(name), expected, name + " · etapa " + (through || "inicial"));
   }
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { getCurrentAuthSession } from "@/lib/auth/session";
-import { agentGapInputSchema, agentOperationsSchema, type AgentOperations } from "@/lib/contracts/agent-operations";
+import { agentGapInputSchema, agentOperationsSchema, pilotChange, projectPilot, type AgentOperations } from "@/lib/contracts/agent-operations";
 import { routineOrganizationId } from "@/lib/data/admin-adherence-data-source";
 import { AssetAdherenceError } from "@/lib/data/asset-adherence-data-source";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -11,6 +11,29 @@ export async function requireAgentOperator() {
   const session = await getCurrentAuthSession();
   if (!session || session.user.role !== "superadmin" || session.acquisition || session.leadershipInvitation) throw new AssetAdherenceError("Acesso restrito à operação DirectScal.", session ? 403 : 401);
   return session;
+}
+
+export async function manageProjectPilot(
+  actor: { companyId: string } | { p_org: string; p_actor: string },
+  change?: z.infer<typeof pilotChange>,
+) {
+  let args;
+  if ("companyId" in actor) {
+    const session = await requireAgentOperator();
+    if (session.token !== "authjs:" + session.user.id) throw new AssetAdherenceError("Sessão indisponível.", 403);
+    args = { p_org: routineOrganizationId(actor.companyId), p_actor: z.uuid().parse(session.user.id),
+      p_input: { mode: "admin", ...change } };
+  } else {
+    args = { ...actor, p_input: { mode: "owner", ...change } };
+  }
+  const { data, error } = await createSupabaseAdminClient().schema("app_private").rpc("project_pilot", args);
+  if (error) {
+    if (error.code === "PT403") throw new AssetAdherenceError("Acesso ao piloto indisponível.", 403);
+    if (error.code === "PT404") throw new AssetAdherenceError("Empresa não encontrada.", 404);
+    if (error.code === "PT409") throw new AssetAdherenceError("As permissões mudaram. Recarregue antes de salvar.", 409);
+    throw new AssetAdherenceError("Não foi possível consultar o piloto.", 503);
+  }
+  return projectPilot.parse(data);
 }
 function check(error: { code?: string } | null) {
   if (!error) return;
