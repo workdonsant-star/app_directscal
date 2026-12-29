@@ -339,7 +339,7 @@ Campanhas administrativas usam save_acquisition_campaign para gravar configuraç
 
 startManualActionPointFollowup compara o estado mostrado no painel antes de gerar a pergunta e chama reserve_manual_followup antes de abrir a conversa. Na agenda, passe a ocorrência como string e autor nulo. Ordene os ciclos por created_at e id decrescentes.
 
-adminAiCatalog gerencia apenas o planejamento global. changeAgentConnection confere a revisão de cada conexão antes de consultar o provedor e na gravação. A visão pública inclui revision, sem devolver credenciais.
+adminAiCatalog gerencia o catálogo global. getProjectClassifier usa a atribuição ativa de Classificação e a credencial técnica correspondente para Projetos. changeAgentConnection confere a revisão de cada conexão antes de consultar o provedor e na gravação. A visão pública inclui revision, sem devolver credenciais.
 
 routine-contact-data-source valida a revisão retornada pela RPC antes de confirmar a gravação e trata PT404 como recurso indisponível. A leitura usa routineContactPolicySchema.
 
@@ -361,3 +361,5 @@ project-readiness.ts separa a consulta do dono da verificação individual por u
 executeProjectRequest envia o ator da sessão e o UUID do pedido a project_execution, valida o recibo e conserva a lista de contatos para os comandos de gestão.
 
 readProjectWork usa project_work. resolveProjectWork filtra a leva, mantém a passagem, conta a peça uma vez e estima pela mediana com ao menos três conclusões comparáveis, sem alterar prazos.
+
+executeProjectIntent reserva antes de chamar o modelo, restringe ferramentas com Zod, resolve a oferta via readProjectWork e revalida a autoridade na gravação. Nem a sessão nem o classificador recebem a chave do provedor como dado de negócio.

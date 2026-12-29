@@ -5,6 +5,8 @@ with routines(name) as (
          ('project_readiness(uuid,uuid)'),
          ('project_execution(uuid,uuid,uuid,jsonb)'),
          ('project_work(uuid,uuid,jsonb)'),
+         ('project_intent(uuid,uuid,uuid,jsonb)'),
+         ('reserve_project_execution_id()'),
          ('record_project_response()'),
          ('recheck_project_response()'),
          ('project_worker_seen(text)'),
@@ -40,7 +42,7 @@ with routines(name) as (
          ('app_private.initiative_tasks'), ('app_private.initiative_events'),
          ('app_private.company_agent_profiles'), ('app_private.project_contact_schedules'),
          ('app_private.ai_catalog'), ('app_private.project_pilots'), ('app_private.project_worker_runs'),
-         ('app_private.project_executions')
+         ('app_private.project_executions'), ('app_private.project_intents')
 ), dependencies(name,columns_needed,privileges) as (
   values
     ('app_private.meet_connections','organization_id user_id connected_at ai_notes failed last_success','SELECT UPDATE'),

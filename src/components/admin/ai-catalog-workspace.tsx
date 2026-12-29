@@ -225,11 +225,10 @@ export function AiCatalogWorkspace({
       <section className="space-y-4" aria-labelledby="ai-routing-title">
         <div>
           <h2 id="ai-routing-title" className="text-ui-section">
-            Etapas do agente de Rotinas
+            {demo ? "Etapas do agente de Rotinas" : "Modelos por etapa"}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Selecione um modelo para cada etapa. Um mesmo modelo pode atender mais de uma etapa; só os
-            disponíveis aparecem na seleção.
+            Selecione um modelo disponível para cada etapa. O mesmo modelo pode atender a várias etapas.
           </p>
         </div>
         <div className="grid gap-4 lg:grid-cols-3">
@@ -279,7 +278,7 @@ export function AiCatalogWorkspace({
         <p className="text-xs text-muted-foreground">
           {demo
             ? "Essas escolhas não alteram os planos já aprovados nem os ciclos simulados. A conexão operacional exigirá configuração segura no servidor e validação de cada provedor."
-            : "Essas escolhas registram o planejamento das etapas. As rotinas em execução continuam usando a conexão geral até a homologação."}
+            : "Classificação interpreta os pedidos do Gestor de projetos nas empresas habilitadas. Sem modelo ou credencial do provedor, a interpretação fica indisponível. As rotinas continuam com a conexão geral."}
         </p>
       </section>
 

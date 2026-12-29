@@ -80,6 +80,8 @@ beforeAll(async () => {
     .replace("values(p_worker,clock_timestamp())", "values(p_worker,current_setting('test.project_time')::timestamptz)"));
   await db.exec(readFileSync("supabase/migrations/20261229230500_project_review_link.sql","utf8"));
   await db.exec(readFileSync("supabase/migrations/20261229233500_project_executions.sql","utf8"));
+  for (const migration of ["20261101165000_agent_provider_connections", "20261225220000_ai_catalog", "20261230003000_project_intents"])
+    await db.exec(readFileSync("supabase/migrations/" + migration + ".sql", "utf8"));
   const operator = crypto.randomUUID();
   await db.query("insert into next_auth.users(id) values($1)",[operator]);
   await db.query("insert into public.organization_members(organization_id,user_id,role) values($1,$2,'superadmin')",[org,operator]);
@@ -129,6 +131,38 @@ async function isolatedSeries(run: (setup:Awaited<ReturnType<typeof setupSeries>
     ts=initialTs;
   }
 }
+
+it("revalida a reserva do classificador, a revisão, o papel e a autorização de escrita", async () => {
+  await isolatedSeries(async () => {
+    const offerId = crypto.randomUUID();
+    await db.query(`insert into app_private.work_items(organization_id,id,pipeline_id,kind,stage_id,title,created_by)
+      values($1,$2,$3,'offer',$4,'Aurora',$5)`, [org, offerId, fixture.board, fixture.stages[0].id, owner]);
+    const digest = "b".repeat(64);
+    const outcome = { status: "prepared", offerId };
+    const run = (actor: string, requestId: string, extra = {}) => mocks.rpc("project_intent", {
+      p_org: org, p_actor: actor, p_request: requestId, p_input: { digest, ...extra },
+    });
+    const requestId = crypto.randomUUID();
+    const first = await run(owner, requestId);
+    expect(first.data.mode).toBe("classify");
+    expect((await run(owner, requestId)).data.mode).toBe("waiting");
+    expect((await run(member, requestId)).error.code).toBe("PT403");
+    const secondId = crypto.randomUUID();
+    const pending = await run(member, secondId);
+    expect((await run(member, secondId, { token: pending.data.token, outcome })).error.code).toBe("PT403");
+    const done = await run(owner, requestId, { token: first.data.token, outcome });
+    expect(done.data.mode).toBe("recorded");
+    expect((await run(owner, requestId)).data).toEqual(done.data);
+    const changed = crypto.randomUUID();
+    const previous = await run(owner, changed);
+    await db.exec("update app_private.ai_catalog set revision=gen_random_uuid()");
+    expect((await run(owner, changed, { token: previous.data.token, outcome })).error.code).toBe("PT409");
+    expect((await restrict(["write"])).status).toBe(200);
+    expect((await run(owner, requestId)).error.code).toBe("PT403");
+    expect((await restrict(["integration"], 2)).status).toBe(200);
+    expect((await run(owner, crypto.randomUUID())).error.code).toBe("PT403");
+  });
+});
 
 it("limita a origem à sessão, registra hipóteses sem trabalho e revalida a leitura do recibo", async () => {
   await isolatedSeries(async ({ command }) => {

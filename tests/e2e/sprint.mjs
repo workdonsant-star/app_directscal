@@ -159,6 +159,9 @@ async function seed() {
   await db.exec(sql("20261229230500_project_review_link"));
   await db.exec(sql("20261229233500_project_executions"));
   await db.exec(sql("20261230001000_project_work"));
+  await db.exec(sql("20261101165000_agent_provider_connections"));
+  await db.exec(sql("20261225220000_ai_catalog"));
+  await db.exec(sql("20261230003000_project_intents"));
   await db.query("select app_private.project_pilot($1,$2,$3)",[org,users[2].id,
     JSON.stringify({mode:"admin",revision:0,flags:["panel","read","write","contact","integration"]})]);
   const grants = await db.query(`select
@@ -228,8 +231,6 @@ async function seed() {
     await db.exec(policy.slice(policy.indexOf("create function app_private.save_routine_contact_policy"),policy.indexOf("create function app_private.get_routine_contact_schedule")));
     await db.exec("grant execute on function app_private.get_routine_contact_policy(uuid,uuid),app_private.save_routine_contact_policy(uuid,uuid,jsonb) to service_role");
     await db.query("insert into public.organization_sectors select gen_random_uuid(),$1,true from generate_series(1,4)",[secondOrg]);
-    await db.exec(sql("20261101165000_agent_provider_connections"));
-    await db.exec(sql("20261225220000_ai_catalog"));
     await db.exec(sql("20261104203000_admin_company_action_points"));
     const schedule = sql("20261105145200_scheduled_manual_action_points");
     await db.exec(schedule.slice(0,schedule.indexOf("alter table app_private.manual_action_point_followups")));
@@ -315,7 +316,7 @@ const tables = new Map(Object.entries({ acquisition_campaigns: "public.acquisiti
   organizations: "public.organizations", organization_members: "public.organization_members" }));
 const operations = new Set(["get_routine_contact_policy","save_routine_contact_policy","admin_ai_catalog","change_agent_connection","assign_organization_specialist","get_organization_operations","agent_profiles","save_admin_delivery_revision","get_admin_delivery_draft","submit_anonymous_likert_response","initiative_projects","save_management_asset_category","delete_management_asset_category","management_asset_category_document_count","save_asset_navigation_preferences","read_work_cover","read_editing_workspace","configure_work_pipeline","save_work_naming","work_files","work_collaboration",
   "read_work_items","write_editing_items","process_workspace","method_catalog","editorial_generation","management_digest","digest_release","memory_search",
-  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
+  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
 
 // A fronteira simulada é o transporte PostgREST. As funções SQL executam no PostgreSQL descartável.
 async function respond(req) {

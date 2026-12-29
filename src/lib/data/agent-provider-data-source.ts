@@ -80,6 +80,15 @@ async function resolveKey(provider: AgentProvider, current?: Row[]) {
   return row?.sealed_key ? openKey(provider, row.sealed_key) : envKey(provider);
 }
 
+export async function getProjectClassifier(catalog: CatalogSnapshot) {
+  const engine = catalog.engines.find(row => row.enabled && row.id === catalog.assignments.classifier);
+  if (!engine) return null;
+  const provider: AgentProvider = engine.provider === "google" ? "gemini" : engine.provider;
+  const connections = await rows();
+  const connectionRevision = connections.find(row => row.provider === provider)?.revision ?? null;
+  return { provider, model: engine.model, connectionRevision, apiKey: await resolveKey(provider, connections) } as const;
+}
+
 export async function getActiveAgentProvider() {
   const current = await rows();
   const selected = current.find(item => item.selected);

@@ -52,3 +52,5 @@ A17 final: hasExplicitResponsibilityGap reconhece ausência explícita de ator c
 Avaliações exigem uma identidade por vez, user_id no app ou external_user_id no Slack, e auditoria do canal e empresa correspondentes. Atualizar o voto existente sem exclusão. Se outra aba inserir primeiro, 23505 permite uma atualização com o mesmo filtro. Não expor detalhes de auditoria em erros. A resposta e o histórico usam getManagementAssetCitationHref.
 
 Falhas de busca vetorial, avaliação de repetição e geração de resposta usam mensagens fixas no console. Não encaminhe erros do provedor, perguntas ou trechos.
+
+O Gestor usa prompt próprio e o retorno opcional onModel dos adaptadores para conferir o identificador informado pelo provedor. project-command interpreta quantidades e datas no servidor. Uma hipótese só pode simular. Preserve o contrato e as fontes do Assistente.

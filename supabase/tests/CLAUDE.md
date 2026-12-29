@@ -167,3 +167,5 @@ migration-state distingue a versão de project_reply anterior à correção do a
 project-journey envia duas requisições simultâneas com o mesmo UUID, verifica isolamento por autor e empresa e confere a referência ao comentário da confirmação Slack no banco restaurado.
 
 A verificação de prontidão inclui project_work(uuid,uuid,jsonb) entre as rotinas privadas do Gestor. O ensaio Aurora verifica o conteúdo pela API.
+
+A prontidão confere a proteção da tabela project_intents, a RPC e o gatilho de exclusividade do UUID. A regressão nativa de Rotinas cobre a convivência com os recibos de contatos.

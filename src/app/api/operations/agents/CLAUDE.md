@@ -8,3 +8,5 @@ Para escopo divergente ou POST sem escopo, retorne 409 com agentSessionChanged. 
 executions usa o escopo da sessão e versões da tarefa para leituras e simulações. O recibo exige o autor e autorização atual. Veja executions/CLAUDE.md.
 
 work usa a sessão do participante e X-Agent-Scope. Consulte apenas ofertas visíveis, sem promover um vínculo de iniciativa a acesso de esteira.
+
+intents interpreta mensagens com escopo de sessão e o classificador da DirectScal. Separar pedidos preparados, respostas, simulações, falhas e pendências. Ver intents/CLAUDE.md.

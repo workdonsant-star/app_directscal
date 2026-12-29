@@ -466,3 +466,5 @@ release-database aplica project_review_link após project_readiness e confere co
 Aurora recupera o mesmo recibo de simulação como participante e exige recusa após revogação. Mantenha project_execution no servidor local de RPC e na sequência de migrações.
 
 Aurora em modo headless abre o link da leva, confere a visibilidade da narração, cria um projeto com nome igual antes de vinculá-lo e força uma oferta homônima no final. Não altere o cenário interativo com esses casos.
+
+Aurora verifica que uma empresa sem classificador registra a falha uma única vez. Em account-parity, confira o alinhamento à direita do grupo de ações de Motores de IA e o espaço adicional do controle exclusivo Demo.

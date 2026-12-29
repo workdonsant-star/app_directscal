@@ -163,3 +163,5 @@ O botão de teste de rotina envia a revisão e o último ciclo da linha exibida.
 AiCatalogWorkspace é compartilhado com a demo. AdminAiCatalog persiste o planejamento com PATCH. AdminAiProvidersWorkspace fica em ?conexoes=1 e exige as três revisões para trocar a seleção, salvar ou remover a conexão.
 
 MethodLibrary compartilha a lista, o editor e as versões com a apresentação. Com saveDemo, os comandos seguem para o catálogo local e EditorialGeneration usa request e href do AppRuntime para consultar a fila local e abrir o editor da demo. No painel, mantenha a gravação na API e a sessão definitiva.
+
+AiCatalogWorkspace informa no painel que Classificação atende aos pedidos do Gestor de projetos. Preserve o catálogo fictício da demo e a conexão geral das rotinas.

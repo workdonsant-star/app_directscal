@@ -122,3 +122,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 20261229233500_project_executions registra o recibo e a mudança em transação única, serializados por empresa e UUID. Preserve a verificação de acesso no reenvio, o gatilho sobre project_responses e a nova conferência antes de comunicar.
 
 20261230001000_project_work cruza work_role, vínculos ativos, passagens, histórico e participação em iniciativas. O serviço lê uma visão consistente e omite referências sem acesso.
+
+20261230003000_project_intents reserva a classificação por três minutos. Confira autor e escopo antes da execução e na gravação, revalide revisões e rejeite colisões de UUID com project_executions.

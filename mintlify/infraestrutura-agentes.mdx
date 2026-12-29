@@ -128,3 +128,9 @@ O compartilhamento das credenciais de fornecedor pela aplicação não compartil
 ## Autoria dos pedidos de Projetos
 
 Na candidata local, `project_execution` serializa o UUID por empresa e confere o autor, o piloto e o papel na esteira. A alteração e o recibo em `app_private.project_executions` pertencem à mesma transação. A impressão do pedido ignora os campos de rotina acrescentados pelo servidor. A tabela privada permite leitura e inserção pelo serviço. A exclusão física da tarefa remove os recibos associados. No Slack, `record_project_response` usa o identificador interno da entrega verificada. A resposta de saída revalida o responsável e o vínculo antes de iniciar o envio. O recibo contém referências e versões, sem copiar mensagens ou documentos. Consulte [o contrato HTTP](/implementacao-agentes-operacionais).
+
+## Classificador de Projetos na candidata local
+
+`project_intent` reserva o pedido por empresa e UUID durante três minutos. Confere sessão, política e revisão do catálogo ao concluir. O acesso ao provedor usa a chave técnica da DirectScal para o classificador habilitado em `ai_catalog`. Google corresponde a Gemini. A conexão geral do Assistente permanece independente. A falta de classificador, chave ou identificação do modelo impede o sucesso.
+
+A tabela privada `project_intents` registra o ator, resumo criptográfico do pedido, horários, revisões da política e do catálogo e o resultado estruturado. Quando disponíveis, registra provedor, modelo solicitado, identificador efetivo informado pelo adaptador e revisão da conexão. Uma chave configurada só no servidor não tem revisão de banco. Nenhuma chave, mensagem integral, resposta bruta ou anexo compõe esse registro. Apenas a mensagem direta segue ao provedor. Revisar a [operação HTTP](/implementacao-agentes-operacionais) antes de habilitar em homologação.

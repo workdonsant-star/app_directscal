@@ -437,3 +437,5 @@ project-contacts aplica a correção de acento antes da validação do link. Tes
 project-contacts testa a recusa de origem e alçada fornecidas pelo cliente, simulação sem agenda, repetição, conflito de ID e perda de acesso ao recibo.
 
 project-work cobre filtros, seleção sem inferência textual, mediana com evidência mínima, estimativa vencida e passagem entre esteiras sem dupla contagem.
+
+project-intent avalia mensagens fictícias em português com transporte OpenAI simulado. project-contacts cobre reserva, versão, papel e bloqueio da integração no PGlite. Nunca carregue credenciais reais nesses casos.

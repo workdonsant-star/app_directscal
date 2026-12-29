@@ -17,7 +17,7 @@ import { getOllamaBaseUrl } from "@/lib/agent/config";
 import { getRequiredServerEnv } from "@/lib/env";
 
 const REQUEST_TIMEOUT_MS = 45_000;
-type PromptOverride = { system: string; user: string };
+type PromptOverride = { system: string; user: string; onModel?: (model: string) => void };
 
 // Modelos que aceitam `effort` e o fallback do servidor em recusas. Para os
 // demais (por exemplo Haiku 4.5) a chamada segue sem esses parâmetros.
@@ -70,6 +70,7 @@ async function answerWithAnthropic(
       throw new Error(`Anthropic não retornou resposta estruturada (${response.stop_reason}).`);
     }
 
+    prompt?.onModel?.(response.model);
     return response.parsed_output;
   }
 
@@ -85,6 +86,7 @@ async function answerWithAnthropic(
     throw new Error(`Anthropic não retornou resposta estruturada (${response.stop_reason}).`);
   }
 
+  prompt?.onModel?.(response.model);
   return response.parsed_output;
 }
 
@@ -144,8 +146,10 @@ async function answerWithGemini(
   }
 
   const payload = (await response.json()) as {
+    modelVersion?: string;
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
   };
+  if (payload.modelVersion) prompt?.onModel?.(payload.modelVersion);
   const text = payload.candidates?.[0]?.content?.parts
     ?.map((part) => part.text ?? "")
     .join("");
@@ -179,9 +183,11 @@ async function answerWithOpenAI(
   });
   if (!response.ok) throw new Error(`OpenAI falhou com status ${response.status}.`);
   const payload = await response.json() as {
+    model?: string;
     status?: string;
     output?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }>;
   };
+  if (payload.model) prompt?.onModel?.(payload.model);
   if (payload.status !== "completed") throw new Error("OpenAI não concluiu a resposta.");
   const text = payload.output?.flatMap(item => item.content ?? [])
     .filter(item => item.type === "output_text")

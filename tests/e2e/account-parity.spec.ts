@@ -1520,11 +1520,26 @@ test("Motores de IA compartilham o catálogo visual e isolam as conexões", asyn
       }
       await surface.reload({ waitUntil: "networkidle" });
       await expect(surface.locator("#ai-role-planner")).toContainText("Modelo A");
+      await expect(surface.getByText(/Classificação interpreta os pedidos do Gestor/)).toHaveCount(demo ? 0 : 1);
       for (const theme of ["light", "dark"] as const) {
         await surface.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
         await expect(surface.locator("html")).toHaveClass(new RegExp(theme));
+        const header = surface.locator("header:has(h1)");
+        const action = await header.getByRole("button", { name: "Adicionar motor" }).boundingBox();
+        const utility = header.getByRole("button", { name: "Demo", exact: true });
+        await expect(utility).toHaveCount(demo ? 1 : 0);
+        const extra = demo ? await utility.boundingBox() : null;
+        expect(action).toBeTruthy();
+        if (demo) {
+          expect(extra).toBeTruthy();
+          expect(extra!.x - action!.x - action!.width).toBe(12);
+        }
+        const right = extra ?? action!;
+        const alignment = [right.x + right.width, action!.y, action!.width, action!.height];
+        if (demo) expect(alignment).toEqual(geometry.get(theme + "-action"));
+        else geometry.set(theme + "-action", alignment);
         const controls = await surface
-          .locator("header:has(h1) h1, #ai-providers-title, #ai-models-title, table, th, td, header:has(h1) button, [aria-labelledby=ai-providers-title] button, #ai-routing-title, [id^=ai-role-]")
+          .locator("header:has(h1) h1, #ai-providers-title, #ai-models-title, table, th, td, [aria-labelledby=ai-providers-title] button, #ai-routing-title, [id^=ai-role-]")
           .evaluateAll((nodes) =>
             nodes.map((node) => {
               const { x, y, width, height } = node.getBoundingClientRect();

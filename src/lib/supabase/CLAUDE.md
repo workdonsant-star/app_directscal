@@ -177,3 +177,5 @@ project_readiness e project_worker_seen exigem a migração 20261229224500 e o c
 project_execution recebe p_org, p_actor, p_request e p_input no esquema privado. Somente o servidor consome o retorno JSON validado.
 
 project_work recebe contexto da sessão e consulta JSON. Preserve a leitura agrupada por empresa e o filtro de esteiras antes da resolução de homônimos.
+
+project_intent recebe o UUID, o resumo do pedido e, na conclusão, o token interno e o resultado. O catálogo retornado na reserva e a identificação do provedor ficam no servidor.

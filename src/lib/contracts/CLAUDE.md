@@ -317,3 +317,5 @@ Em project-contacts.ts, readinessQuery e projectReadiness são públicos no pain
 Em agent-operations, projectInquiry só aceita referências e versões para inspect e simulate. projectReceipt discrimina leitura, gestão de contatos e resposta verificada. Nunca aceite identidade ou alçada do cliente.
 
 project-work separa seleção estrita, fontes privadas e resposta discriminada por found, clarify ou unavailable. Compromisso de projeto e prazo de tarefa permanecem distintos.
+
+project-intent valida a mensagem, o par intenção e ferramenta, o plano calculado pelo servidor e a reserva ou resultado da classificação. Rejeite IDs, autoridade e quantidades propostos pelo provedor.

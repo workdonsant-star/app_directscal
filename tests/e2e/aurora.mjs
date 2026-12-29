@@ -200,6 +200,19 @@ async function projectWork(page, query = "offer=aurora&batch=12", status = 200) 
 
 async function checkSources(owner, editor, member, team, batch, video) {
   const before = await workspace(owner);
+  const endpoint = "/api/operations/agents/intents";
+  const payload = { requestId: randomUUID(), message: "Quando sai a leva 12 da Aurora?" };
+  const headersFor = async page => ({ "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] });
+  const interpret = async (page, data = payload) => page.request.post(endpoint, { data, headers: await headersFor(page) });
+  const offline = await interpret(owner);
+  assert.equal(offline.status(), 503);
+  const unavailable = await offline.json();
+  assert.equal(unavailable.reason, "provider_unavailable");
+  assert.equal(unavailable.status, "failed");
+  assert.ok(unavailable.recordedAt && unavailable.catalogRevision);
+  assert.deepEqual(await (await interpret(owner)).json(), unavailable);
+  assert.equal((await interpret(owner, { ...payload, message: "Outra mensagem" })).status(), 409);
+  assert.equal((await interpret(member)).status(), 403);
   const answer = await projectWork(owner);
   assert.equal(answer.status, "found");
   assert.equal(answer.offer.id, batch.offerId);

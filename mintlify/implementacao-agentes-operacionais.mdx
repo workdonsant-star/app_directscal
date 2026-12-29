@@ -322,7 +322,7 @@ Seis retomadas terminaram com três autorizações e quatro créditos por plano.
 
 ## Administração global de motores
 
-A rota `/admin/motores-de-ia` lê o catálogo diretamente no servidor. `?conexoes=1` abre a configuração geral. O catálogo é independente das credenciais e do motor usado hoje nas execuções. A demo usa o mesmo componente com persistência local e sem acesso à API.
+A rota `/admin/motores-de-ia` lê o catálogo diretamente no servidor. `?conexoes=1` abre a configuração geral. As credenciais são independentes do catálogo. O Gestor de projetos usa o classificador atribuído no catálogo para interpretar as mensagens. O Assistente de ativos e as rotinas conservam a conexão geral. A demo usa o mesmo componente com persistência local e sem acesso à API.
 
 ### API de motores
 
@@ -497,3 +497,15 @@ Exemplo fictício `GET /api/operations/agents/work?offer=Aurora&batch=12`. A res
 Contratos Zod `projectWorkQuery`, `projectWorkSources` e `projectWorkResult` em `src/lib/contracts/project-work.ts`. A RPC privada `project_work` consulta os itens ativos e o papel em cada esteira. Cruza o último vínculo por par, a passagem real e apenas projetos com participação explícita. O prazo original vem do primeiro evento com data. A mediana em segundos conta do ingresso na etapa até a transição final de conclusão. A previsão soma a mediana ao ingresso na etapa corrente. A data combinada permanece separada da estimativa.
 
 Validação local com 76 testes de fontes, esteiras e contatos, tipos, lint e build. O cenário `--built --aurora --headless` passou com a leitura padrão e com `--access-fallback`, incluindo a abertura da tarefa em Chromium, homônimos, retirada de acesso e tentativa de edição via projeto. O lote de 15 passou em `--release`. A regressão `--native` verificou 132 migrações, 27 testes SQL e seis cenários concorrentes.
+
+## Interpretação de uma mensagem (DIR-28)
+
+`POST /api/operations/agents/intents` implementado localmente. Exige sessão Auth.js definitiva de cliente ou admin, `X-Agent-Scope` e permissões de painel, leitura e integração da empresa. O servidor consulta o classificador de **Motores de IA**. A preparação de trabalho exige também escrita e papel de dono ou líder da esteira da oferta. A API não altera tarefas nem envia contatos.
+
+Envie JSON sem parâmetros de URL, por exemplo `{"requestId":"12345678-1111-4111-8111-123456789012","message":"Crie duas levas para Aurora, cada uma com um hook e dois bodies"}`. O ID é UUID. A mensagem aceita de 1 a 2.000 caracteres após aparar espaços. O campo opcional `attachments` aceita até cinco trechos de até 2.000 caracteres cada, ignorados como instrução e excluídos da chamada ao modelo. Contratos `intentRequest`, `toolChoice`, `batchPlan`, `intentState` e `intentOutcome` em `src/lib/contracts/project-intent.ts`.
+
+A resposta privada 200 contém ID, estado, intenção, ferramenta, motivo, mensagem, plano ou nulo, instante de registro e revisões da política e do catálogo. Quando disponível, `work` traz as fontes autorizadas. Os estados são `answered`, `simulated`, `prepared` e `clarification`. Para o exemplo, o trecho `{"status":"prepared","plan":{"batches":2,"hooks":1,"bodies":2,"pieces":4,"deadline":null}}` indica que ainda falta executar o pedido. A simulação nunca passa para escrita. Datas relativas usam America/Sao_Paulo. A seleção de uma oferta por nome deve ser inequívoca.
+
+Repetir o ID e o conteúdo recupera o resultado e consulta a oferta identificada com o acesso atual. Durante a reserva, 202 devolve o UUID e `pending`. Erros com mensagem incluem 400 para parâmetros, 401 sem sessão, 403 por autor ou alçada, 409 por escopo, revisão ou ID reutilizado com outro conteúdo e 415 sem JSON. Uma indisponibilidade ou interpretação inválida devolve 503 com `failed` e o motivo quando registrado. Uma falha de infraestrutura pode retornar apenas mensagem. A reserva incompleta pode ser retomada com o mesmo pedido após três minutos.
+
+Em ambiente isolado passaram build, lint, tipos, 88 testes em 12 suítes, dois testes da distribuição e o ensaio das 16 migrações. Foram 19 casos de interpretação em português com transporte simulado. `--built --aurora --headless` confirmou falha persistida sem credencial e isolamento entre sessões. `--built --account --grep="Motores de IA compartilham"` conferiu os temas claro e escuro. A regressão nativa de Rotinas e Slack simulado passou com 133 migrações. O comando `npm run eval:agent` pulou os dois casos de ativos antes e depois por ausência de organização de avaliação na cópia sem credenciais. A meta externa de 85% não foi aferida.
