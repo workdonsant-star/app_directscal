@@ -1,6 +1,6 @@
-import { agentSessionChanged, blockerQuestion, defaults } from "@/lib/contracts/local-agents";
-import { pilotChange } from "@/lib/contracts/agent-operations";
-import { manageProjectPilot } from "@/lib/data/agent-operations-data-source";
+import { agentSessionChanged } from "@/lib/contracts/local-agents";
+import { executionId, pilotChange } from "@/lib/contracts/agent-operations";
+import { executeProjectRequest, manageProjectPilot } from "@/lib/data/agent-operations-data-source";
 import { AssetAdherenceError } from "@/lib/data/asset-adherence-data-source";
 import { projectCommand, projectSettings, readinessQuery } from "@/lib/contracts/project-contacts";
 import { readProjectReadiness } from "@/lib/data/project-readiness";
@@ -35,11 +35,16 @@ async function handle(request: Request) {
       const pilot = await manageProjectPilot(context, input?.data);
       return Response.json(pilot, { headers: { ...headers, "X-Agent-Scope": scope } });
     }
-    const result = request.method === "GET" ? null : projectCommand.safeParse(await request.json().catch(() => null));
-    if (result && !result.success) throw new WorkError(400, "Confira a tarefa e o horário.");
-    const input = result?.data ?? { action: "list" };
+    if (request.method === "POST") {
+      const result = projectCommand.safeParse(await request.json().catch(() => null));
+      const id = executionId.safeParse(request.headers.get("X-Request-Id") ?? crypto.randomUUID());
+      if (!result.success || !id.success) throw new WorkError(400, "Confira o pedido, a tarefa e o horário.");
+      const { workspace, receipt } = await executeProjectRequest(context, id.data, result.data);
+      if (!workspace) throw new WorkError(503, "Acompanhamento indisponível.");
+      return Response.json(workspace, { headers: { ...headers, "X-Agent-Scope": scope, "X-Request-Id": receipt.requestId } });
+    }
     const { data, error } = await createSupabaseAdminClient().schema("app_private")
-      .rpc("project_settings", { ...context, p_input: input.action === "repeat" ? { ...input, defaultRoutine: defaults(true), blockerQuestion } : input });
+      .rpc("project_settings", { ...context, p_input: { action: "list" } });
     checkWorkError(error);
     return Response.json(projectSettings.parse(data), { headers: { ...headers, "X-Agent-Scope": scope } });
   } catch (error) {

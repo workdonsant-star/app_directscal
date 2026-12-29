@@ -462,3 +462,5 @@ O ensaio Aurora começa sem conclusão de onboarding. A empresa B recebe somente
 Aurora confere as condições de contato por empresa, inclusive busca local, ausência de integração na segunda empresa e isolamento entre listas. A simulação não aciona uma conta real. release-database inclui project_readiness depois de project_pilot.
 
 release-database aplica project_review_link após project_readiness e confere corpo, privilégios e reversão da função. O percurso de contatos autenticados usa project-contacts.spec.ts. A simulação project-routines.spec.ts permanece independente.
+
+Aurora recupera o mesmo recibo de simulação como participante e exige recusa após revogação. Mantenha project_execution no servidor local de RPC e na sequência de migrações.

@@ -1,11 +1,32 @@
 import "server-only";
 import { z } from "zod";
 import { getCurrentAuthSession } from "@/lib/auth/session";
+import { projectReceipt, type projectInquiry } from "@/lib/contracts/agent-operations";
+import { projectSettings, type ProjectCommand } from "@/lib/contracts/project-contacts";
+import { blockerQuestion, defaults } from "@/lib/contracts/local-agents";
+import { checkWorkError, WorkError } from "@/lib/data/work-pipelines";
 import { agentGapInputSchema, agentOperationsSchema, pilotChange, projectPilot, type AgentOperations } from "@/lib/contracts/agent-operations";
 import { routineOrganizationId } from "@/lib/data/admin-adherence-data-source";
 import { AssetAdherenceError } from "@/lib/data/asset-adherence-data-source";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
+
+export async function executeProjectRequest(
+  context: { p_org: string; p_actor: string },
+  requestId: string,
+  command: ProjectCommand | Omit<z.infer<typeof projectInquiry>, "requestId"> | { action: "receipt" },
+) {
+  const input = command.action === "repeat" ? { ...command, defaultRoutine: defaults(true), blockerQuestion } : command;
+  const { data, error } = await createSupabaseAdminClient().schema("app_private").rpc("project_execution", {
+    ...context, p_request: requestId, p_input: input,
+  });
+  checkWorkError(error);
+  const result = z.strictObject({ receipt: projectReceipt, workspace: projectSettings.nullable() }).parse(data);
+  if (result.receipt.companyId !== context.p_org || result.receipt.actorId !== context.p_actor ||
+      result.receipt.requestId !== requestId || (command.action !== "receipt" && result.receipt.intent !== command.action))
+    throw new WorkError(503, "Recibo de execução indisponível.");
+  return result;
+}
 
 export async function requireAgentOperator() {
   const session = await getCurrentAuthSession();

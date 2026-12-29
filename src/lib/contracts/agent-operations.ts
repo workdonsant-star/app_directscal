@@ -9,6 +9,42 @@ export const projectPilot = z.strictObject({
 });
 export type ProjectPilot = z.infer<typeof projectPilot>;
 
+export const executionId = z.uuid().toLowerCase();
+const resourceVersion = z.int().positive().max(2147483647);
+const executionEvidence = z.strictObject({
+  itemId: executionId, pipelineId: executionId, version: resourceVersion, boardVersion: resourceVersion,
+});
+export const projectInquiry = executionEvidence.extend({
+  action: z.enum(["inspect", "simulate"]), requestId: executionId,
+});
+export const receiptQuery = z.strictObject({ requestId: executionId });
+const receiptBase = {
+  requestId: executionId, companyId: executionId, actorId: executionId,
+  agent: z.literal("projetos"), role: z.enum(["owner", "leader", "member"]),
+  policyVersion: resourceVersion, evidence: executionEvidence, recordedAt: z.iso.datetime({ offset: true }),
+};
+const panelReceipt = { ...receiptBase, channel: z.literal("panel"), origin: z.literal("authenticated_session") };
+const resultStage = { stageId: executionId, version: resourceVersion };
+export const projectReceipt = z.discriminatedUnion("authority", [
+  z.strictObject({
+    ...panelReceipt, authority: z.literal("read_item"), intent: z.enum(["inspect", "simulate"]),
+    result: z.strictObject({ ...resultStage, code: z.enum(["observed", "simulated"]) }),
+  }),
+  z.strictObject({
+    ...panelReceipt, role: z.literal("owner"), authority: z.literal("manage_contacts"),
+    intent: z.enum(["schedule", "repeat", "stop", "cancel"]),
+    result: z.strictObject({ code: z.enum(["scheduled", "stopped", "canceled"]),
+      contactId: executionId, scheduleId: executionId.nullable() }),
+  }),
+  z.strictObject({
+    ...receiptBase, channel: z.literal("slack"), origin: z.literal("verified_thread"), authority: z.literal("respond_to_contact"),
+    intent: z.enum(["confirm", "decline", "report", "clarify"]),
+    result: z.strictObject({ ...resultStage, code: z.enum(["recorded", "canceled", "pending", "clarification"]),
+      contactId: executionId, commentId: executionId.nullable() }),
+  }),
+]);
+export type ProjectReceipt = z.infer<typeof projectReceipt>;
+
 export const agentGapInputSchema = z.object({
   id: z.uuid(), auditId: z.uuid(), expectedEventId: z.uuid().nullable(),
   status: z.enum(["aberta", "em_andamento", "resolvida"]),

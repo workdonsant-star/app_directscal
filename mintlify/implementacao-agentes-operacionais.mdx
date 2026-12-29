@@ -474,3 +474,16 @@ Proposta de cálculo para validação com a operação. Agrupar por empresa e ID
 ## Infraestrutura e memória dos agentes
 
 O [plano de desenvolvimento](/infraestrutura-agentes) consolida armazenamento, busca híbrida, execução, integrações, autoria por trecho e critérios de liberação. A [divisão das responsabilidades](/agentes#escopo-dos-primeiros-agentes) mantém a interface única e separa a execução de tarefas da publicação de procedimentos.
+
+## Execuções do Gestor (DIR-27)
+
+Implementação local em `src/lib/contracts/agent-operations.ts` (`executionId`, `projectInquiry`, `receiptQuery`, `projectReceipt`). O serviço usa a sessão Auth.js definitiva de cliente ou admin. `GET /api/operations/pipelines` devolve `X-Agent-Scope` nas respostas JSON, inclusive para participantes. Nas duas operações seguintes, envie esse valor como cabeçalho e mantenha o piloto com painel e leitura habilitados. Os dados de autoria, papel, canal e resultado vêm do servidor. As respostas são privadas e sem cache.
+
+- `POST /api/operations/agents/executions` recebe JSON sem parâmetros na URL. Exemplo fictício `{"action":"simulate","requestId":"12345678-1111-4111-8111-123456789012","pipelineId":"12345678-2222-4222-8222-123456789012","itemId":"12345678-3333-4333-8333-123456789012","boardVersion":1,"version":2}`. `inspect` registra uma observação e `simulate` registra a hipótese. Ambos exigem acesso à tarefa e versões correntes na criação. Persistem apenas o recibo.
+- `GET /api/operations/agents/executions?requestId=12345678-1111-4111-8111-123456789012` recupera o recibo pelo único parâmetro UUID, sem corpo ou efeito de escrita. Revalida o autor e o acesso à esteira. Para gestão exige o dono, para Slack exige o vínculo com a instalação ativa.
+
+O retorno 200 segue `projectReceipt` com `requestId`, `companyId`, `actorId`, `agent`, `channel`, `origin`, `authority`, `role`, `policyVersion`, `recordedAt`, `intent`, `evidence` (IDs e versões) e `result`. Exemplo de resultado `{"code":"simulated","stageId":"12345678-4444-4444-8444-123456789012","version":2}`. Erros com mensagem incluem 400 para parâmetros inválidos, 401 sem sessão, 403 sem autorização ou referência visível, 409 por troca de escopo, versão divergente ou reutilização de ID com outro pedido, 415 para POST sem JSON e 503 por indisponibilidade.
+
+`POST /api/operations/project-contacts` mantém o contrato `projectCommand` e o retorno `projectSettings` do dono. Aceita e devolve `X-Request-Id`, por exemplo `12345678-5555-4555-8555-123456789012`. Um UUID inválido retorna 400. A ausência gera um UUID por chamada. Para retomar após falha, guarde o UUID antes de enviar. Um reenvio idêntico devolve a lista atual sem repetir a alteração. O GET de execuções acima recupera o resultado inicial, como `scheduled` com `contactId` e `scheduleId`. Um pedido diferente com o mesmo ID retorna 409.
+
+Passaram o build, lint, tipos, 190 testes direcionados e dois da distribuição da demo. `test:sprint` com `--release`, `--built --aurora --headless` e três cenários de Projetos em `--built --core-operations` verificou reversão, simulação, perda de acesso, pausa e agenda. `node supabase/tests/regression.mjs --native --routines` comprovou concorrência pelo mesmo ID e comentário confirmado em banco restaurado, com duas empresas, dois donos e Slack simulado.

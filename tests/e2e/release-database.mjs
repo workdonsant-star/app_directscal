@@ -16,6 +16,7 @@ const migrations = [
   "20261229221000_project_pilot",
   "20261229224500_project_readiness",
   "20261229230500_project_review_link",
+  "20261229233500_project_executions",
 ];
 
 export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {

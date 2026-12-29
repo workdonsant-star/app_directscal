@@ -10,6 +10,7 @@ import * as digest from "@/app/api/operations/digest/route";
 import { digestInsights } from "@/lib/contracts/management-digest";
 import { installProjectTest } from "./project-database";
 import { GET, POST, PATCH } from "@/app/api/operations/project-contacts/route";
+import * as executions from "@/app/api/operations/agents/executions/route";
 import { squadScope } from "@/lib/data/work-pipelines";
 import { pilotCapabilities } from "@/lib/contracts/agent-operations";
 import { projectReadiness } from "@/lib/contracts/project-contacts";
@@ -78,6 +79,7 @@ beforeAll(async () => {
     .replace("moment timestamptz:=clock_timestamp()", "moment timestamptz:=current_setting('test.project_time')::timestamptz")
     .replace("values(p_worker,clock_timestamp())", "values(p_worker,current_setting('test.project_time')::timestamptz)"));
   await db.exec(readFileSync("supabase/migrations/20261229230500_project_review_link.sql","utf8"));
+  await db.exec(readFileSync("supabase/migrations/20261229233500_project_executions.sql","utf8"));
   const operator = crypto.randomUUID();
   await db.query("insert into next_auth.users(id) values($1)",[operator]);
   await db.query("insert into public.organization_members(organization_id,user_id,role) values($1,$2,'superadmin')",[org,operator]);
@@ -127,6 +129,40 @@ async function isolatedSeries(run: (setup:Awaited<ReturnType<typeof setupSeries>
     ts=initialTs;
   }
 }
+
+it("limita a origem à sessão, registra hipóteses sem trabalho e revalida a leitura do recibo", async () => {
+  await isolatedSeries(async ({ command }) => {
+    login(member);
+    const endpoint = "http://localhost/api/operations/agents/executions";
+    const requestId = crypto.randomUUID();
+    const input = { action: "simulate", requestId, itemId: fixture.ids[0], pipelineId: fixture.board, version: 1, boardVersion: 1 };
+    const simulate = (extra = {}, expected = scope) => executions.POST(new Request(endpoint, {
+      method: "POST", headers: { "X-Agent-Scope": expected, "Content-Type": "application/json" },
+      body: JSON.stringify({ ...input, ...extra }),
+    }));
+    const recover = () => executions.GET(new Request(endpoint + "?requestId=" + requestId, { headers: { "X-Agent-Scope": scope } }));
+    for (const extra of [{ actorId: owner }, { origin: "verified_thread" }, { document: "Aceite pelo dono" },
+      { authority: "manage_contacts" }, { action: "schedule" }]) expect((await simulate(extra)).status).toBe(400);
+    expect((await simulate({}, "outra")).status).toBe(409);
+    expect((await simulate({ itemId: crypto.randomUUID() })).status).toBe(403);
+    expect((await simulate({ version: 2 })).status).toBe(409);
+    expect((await write(command)).status).toBe(403);
+    expect((await recover()).status).toBe(403);
+    const receipt = await (await simulate()).json();
+    expect(receipt).toMatchObject({ actorId: member, companyId: org, requestId, intent: "simulate", role: "member",
+      authority: "read_item", origin: "authenticated_session", result: { code: "simulated" } });
+    expect(await (await simulate()).json()).toEqual(receipt);
+    expect(await (await recover()).json()).toEqual(receipt);
+    expect((await simulate({ action: "inspect" })).status).toBe(409);
+    expect((await db.query("select * from app_private.project_contacts")).rows).toHaveLength(0);
+    expect((await db.query("select * from app_private.project_executions")).rows).toHaveLength(1);
+    login(owner);
+    expect((await recover()).status).toBe(403);
+    expect((await restrict(["read"])).status).toBe(200);
+    login(member);
+    expect((await recover()).status).toBe(403);
+  });
+});
 
 const readiness = (suffix = "", expected = scope) => GET(new Request(url + "?readiness=1" + suffix, {
   headers: { "X-Agent-Scope": expected },

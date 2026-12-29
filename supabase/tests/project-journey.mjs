@@ -78,7 +78,22 @@ export async function checkProjectContacts({ db, org, sector, owner, app, coowne
     const repeat = { ...command(edit), ...series };
     await save(repeat, 409, second);
     await save({ ...repeat, target: stages[2].id }, 409);
-    await save(repeat);
+    const execution = root + "agents/executions?requestId=";
+    const requestId = randomUUID();
+    const repeatRequest = () => app.post(contacts, { headers: { ...headers, "X-Request-Id": requestId }, data: repeat });
+    const [first, replay] = await Promise.all([repeatRequest(), repeatRequest()]);
+    for (const response of [first, replay]) {
+      assert.equal(response.headers()["x-request-id"], requestId);
+      assert.equal((await json(response)).contacts.filter(c => c.title === "Peça principal").length, 1);
+    }
+    const receipt = await json(await app.get(execution + requestId, { headers }));
+    assert.equal(receipt.actorId, owner);
+    assert.equal(receipt.result.code, "scheduled");
+    assert.equal(receipt.evidence.itemId, edit.id);
+    assert.equal(receipt.origin, "authenticated_session");
+    const otherHeaders = { "X-Agent-Scope": (await coowner.get(contacts)).headers()["x-agent-scope"] };
+    await json(await coowner.get(execution + requestId, { headers: otherHeaders }), 403);
+    await json(await second.get(execution + requestId, { headers }), 409);
     await save(repeat, 409);
     const paired = await save({ ...command(stop), ...series, target: null });
     const toStop = paired.contacts.find(c => c.title === "Peça suspensa").scheduleId;
@@ -113,6 +128,14 @@ export async function checkProjectContacts({ db, org, sector, owner, app, coowne
     await reply(main, "CONFIRMO", false);
     assert.equal((await comments(edit.id)).length, 1);
     assert.equal((await read(edit.id)).version, 1);
+    const confirmation = db.exec(`select request_id from app_private.project_executions
+      where organization_id='${org}' and item_id='${edit.id}' and receipt->>'intent'='confirm'`);
+    const confirmed = await json(await app.get(execution + confirmation, { headers }));
+    assert.equal(confirmed.actorId, owner);
+    assert.equal(confirmed.origin, "verified_thread");
+    assert.equal(confirmed.result.code, "recorded");
+    assert.equal(confirmed.result.commentId, (await comments(edit.id))[0].id);
+    assert.doesNotMatch(JSON.stringify(confirmed), /finalizando o corte/);
     await save({ action: "stop", id: toStop });
     console.log("✓ Projetos isolou duas conversas na mesma DM. Só a confirmação na origem registrou o andamento");
 

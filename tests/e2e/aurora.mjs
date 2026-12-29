@@ -167,7 +167,21 @@ async function revoke(page, member, team, copy, batch) {
   const command = reschedule((await detail.json())[0], "2027-01-11");
   await write(member, items, command, "patch");
   const [updated] = await (await member.request.get(url)).json();
+  const endpoint = "/api/operations/agents/executions";
+  const headers = { "X-Agent-Scope": (await member.request.get(pipelines)).headers()["x-agent-scope"] };
+  const data = { requestId: randomUUID(), action: "simulate", pipelineId: copy.id,
+    itemId: batch.id, version: updated.version, boardVersion: copy.version };
+  const simulate = () => member.request.post(endpoint, { headers, data });
+  const simulation = await simulate();
+  assert.equal(simulation.status(), 200);
+  const receipt = await simulation.json();
+  assert.equal(receipt.actorId, team[4].id);
+  assert.equal(receipt.result.code, "simulated");
+  assert.deepEqual(await (await simulate()).json(), receipt);
+  assert.deepEqual((await (await member.request.get(url)).json())[0], updated);
   await configure(page, team, [[4, "Sem acesso"]]);
+  assert.equal((await simulate()).status(), 403);
+  assert.equal((await member.request.get(endpoint + "?requestId=" + data.requestId, { headers })).status(), 403);
   assert.equal((await member.request.get(url)).status(), 403);
   assert.equal((await member.request.patch(items, { data: reschedule(updated, "2027-01-12") })).status(), 403);
   assert.ok(!(await workspace(member)).pipelines.some(p => p.id === copy.id));

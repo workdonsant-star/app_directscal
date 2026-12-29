@@ -357,3 +357,5 @@ nextProjectContact aceita exclusões de datas ISO em Brasília. Ignore o dia int
 manageProjectPilot em agent-operations-data-source.ts separa o superadmin da rota administrativa do contexto de empresa do dono obtido em getWorkContext. A RPC verifica os dois papéis e a revisão.
 
 project-readiness.ts separa a consulta do dono da verificação individual por users.info. Nunca devolva a instalação ou o ID Slack ao navegador. A marca de execução de worker é auxiliar e uma falha nela não pode repetir uma entrega.
+
+executeProjectRequest envia o ator da sessão e o UUID do pedido a project_execution, valida o recibo e conserva a lista de contatos para os comandos de gestão.

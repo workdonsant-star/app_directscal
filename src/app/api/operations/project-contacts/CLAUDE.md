@@ -11,3 +11,5 @@ Em GET e POST valide X-Agent-Scope quando informado antes da RPC e devolva o esc
 Para o piloto, GET ?pilot=1 consulta a política e PATCH altera só restrições do dono. X-Agent-Scope passa a ser obrigatório em toda escrita. O GET de tarefas exige painel e leitura. A RPC confere também a política por ação.
 
 GET com readiness=1 e X-Agent-Scope exige dono, painel e leitura. O person opcional confere uma identidade do workspace ativo apenas com integração liberada. Use projectReadiness na saída e preserve o isolamento entre status, consulta externa e entrega.
+
+POST usa project_execution e devolve X-Request-Id. Valide o UUID informado, gere um quando ausente e preserve projectSettings no corpo. Um reenvio precisa recuperar o resultado sem criar nova agenda.

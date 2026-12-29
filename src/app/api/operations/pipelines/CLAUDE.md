@@ -27,3 +27,5 @@ GET, POST create e PATCH update aceitam a categoria sem opções no catálogo. O
 GET com include=items traz valores efetivos da leva. A duplicação da esteira remapeia as exceções de criativos para os IDs das novas propriedades.
 
 GET, POST e PATCH com X-Agent-Scope comparam o contexto opaco da preparação ao squadScope do ator e da empresa antes da operação. Divergência retorna 409 session_changed. Sem o cabeçalho, preserve os mesmos controles de sessão e participação.
+
+Inclua X-Agent-Scope também no GET JSON de participantes para vincular as execuções do Gestor. A resposta binária de capa permanece independente.

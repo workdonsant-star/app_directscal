@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { agentSessionConflict, agentSessionChanged, blockerQuestion, type AgentRoutine } from "@/lib/contracts/local-agents";
@@ -42,6 +42,7 @@ export function ProjectContacts({ routines, catalogRevision, simulate, context, 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(catalogRevision);
+  const attempt = useRef<{ body: string; id: string } | null>(null);
   const task = data?.tasks.find(row => row.id === selected);
   async function load(command?: ProjectCommand) {
     setBusy(true); setError("");
@@ -49,9 +50,12 @@ export function ProjectContacts({ routines, catalogRevision, simulate, context, 
       if (simulate) {
         setData(simulate(command)); setRevision(catalogRevision); select(""); return;
       }
+      const payload = JSON.stringify(command);
+      if (command && attempt.current?.body !== payload) attempt.current = { body: payload, id: crypto.randomUUID() };
       const response = await fetch("/api/operations/project-contacts", {
-        method: command ? "POST" : "GET", cache: "no-store", body: JSON.stringify(command),
-        headers: { "Content-Type": "application/json", "X-Agent-Scope": context },
+        method: command ? "POST" : "GET", cache: "no-store", body: payload,
+        headers: { "Content-Type": "application/json", "X-Agent-Scope": context,
+          ...(command && attempt.current ? { "X-Request-Id": attempt.current.id } : {}) },
       });
       const body = await response.json().catch(() => null);
       if (response.status === 401 || (response.status === 403 && !command) ||
@@ -66,6 +70,7 @@ export function ProjectContacts({ routines, catalogRevision, simulate, context, 
         return;
       }
       setData(projectSettings.parse(body)); setRevision(catalogRevision); select("");
+      if (command) attempt.current = null;
     } catch { setError("Não foi possível consultar os acompanhamentos."); }
     finally { setBusy(false); }
   }

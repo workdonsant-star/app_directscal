@@ -838,3 +838,7 @@ Erros têm a forma `{"message":"Revise o perfil e as rotinas."}`. GET e POST pod
 ### Leitura mensal em Evolução
 
 O componente `MonthlyReader` usa o cabeçalho `MonthlyHeader` da demo. A verificação do destinatário na abertura continua usando a ação `access` de `POST /api/operations/digest`. O controle de leitura e a prévia respeitam a resposta de acesso. A consulta individual do dono permanece independente. Nenhuma alteração no contrato HTTP ou no agendamento.
+
+## Identificação de pedidos do Gestor
+
+Na candidata local, as respostas JSON 200 de `GET /api/operations/pipelines`, com ou sem `include=items`, trazem o cabeçalho `X-Agent-Scope` derivado da empresa e do usuário autenticado. O corpo, as permissões de leitura e os erros da operação permanecem iguais. Use esse escopo ao [consultar uma tarefa, simular ou recuperar um recibo](/implementacao-agentes-operacionais). O agendamento em `POST /api/operations/project-contacts` admite `X-Request-Id` para retomada.

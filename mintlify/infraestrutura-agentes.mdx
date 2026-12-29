@@ -124,3 +124,7 @@ A transcrição da reunião contém discussão de três ofertas, uma mudança pe
 - **A conexão compartilhada foi suspensa.** Manter disponíveis dados, consultas convencionais e histórico. Pausar as interpretações dependentes e informar a indisponibilidade. Ao restaurar a conexão, descartar pedidos que perderam a validade e continuar os demais sem duplicação.
 
 O compartilhamento das credenciais de fornecedor pela aplicação não compartilha históricos entre empresas. A autorização para ler Slack, Agenda, Meet ou documentos de uma empresa continua independente. O campo de hiperpersonalização não altera as credenciais nem os limites de permissão.
+
+## Autoria dos pedidos de Projetos
+
+Na candidata local, `project_execution` serializa o UUID por empresa e confere o autor, o piloto e o papel na esteira. A alteração e o recibo em `app_private.project_executions` pertencem à mesma transação. A impressão do pedido ignora os campos de rotina acrescentados pelo servidor. A tabela privada permite leitura e inserção pelo serviço. A exclusão física da tarefa remove os recibos associados. No Slack, `record_project_response` usa o identificador interno da entrega verificada. A resposta de saída revalida o responsável e o vínculo antes de iniciar o envio. O recibo contém referências e versões, sem copiar mensagens ou documentos. Consulte [o contrato HTTP](/implementacao-agentes-operacionais).

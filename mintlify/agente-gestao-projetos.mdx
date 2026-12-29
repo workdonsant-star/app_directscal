@@ -124,3 +124,9 @@ Os efeitos ficam somente na tarefa fictícia deste navegador. Reiniciar a demo r
 ### Retomada de um contato preparado
 
 Se o processamento parar antes do envio, o agente confere novamente a pessoa e a conversa privada. Uma conversa diferente da original impede a postagem e a repetição automática daquele contato. O teste local usou fila em PostgreSQL descartável e respostas simuladas do Slack. A homologação externa segue pendente.
+
+## Recibos de consultas e contatos (DIR-27)
+
+Na candidata local, o Gestor registra quem pediu, por qual canal, qual tarefa estava em questão e qual foi o resultado. Uma simulação registra a etapa observada sem agendar contatos, criar tarefas ou mudar a esteira. O dono pode agendar, repetir, cancelar e interromper contatos. Reenviar o mesmo pedido com o mesmo identificador mantém uma única execução. Um relato no Slack aguarda a confirmação na conversa de origem. O recibo da confirmação referencia o comentário gravado.
+
+Só o autor com acesso atual pode consultar o recibo pela API. O painel reutiliza o identificador na tentativa de reenvio. A visualização dos recibos na conversa ainda está planejada. A prova local usa Slack simulado.

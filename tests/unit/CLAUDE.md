@@ -433,3 +433,5 @@ Para o ensaio sem Slack, client-onboarding-data-source cobre concessão, pausa, 
 project-contacts verifica as condições da fila com relógio controlado. Cubra troca de workspace, reconexão, pessoa desligada, cota, acesso e expiração de sinais. Nos handlers internos simule recordProjectWorker e confira que apenas a operação autenticada e concluída grava o sinal.
 
 project-contacts aplica a correção de acento antes da validação do link. Teste URL simples, formato Slack, porta inválida e confirmação de proposta anterior malformada sem gravação.
+
+project-contacts testa a recusa de origem e alçada fornecidas pelo cliente, simulação sem agenda, repetição, conflito de ID e perda de acesso ao recibo.

@@ -313,3 +313,5 @@ Em metaPublicationSchema da demo, offerId é o ID da oferta na publicação, nul
 agent-operations.ts define pilotCapabilities, pilotChange e projectPilot. O cliente envia revisão e flags distintas. A rota determina a camada que pode alterar.
 
 Em project-contacts.ts, readinessQuery e projectReadiness são públicos no painel. privateReadiness descreve dados internos da RPC, inclusive os identificadores Slack que não devem ser repassados.
+
+Em agent-operations, projectInquiry só aceita referências e versões para inspect e simulate. projectReceipt discrimina leitura, gestão de contatos e resposta verificada. Nunca aceite identidade ou alçada do cliente.

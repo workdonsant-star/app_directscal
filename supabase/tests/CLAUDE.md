@@ -163,3 +163,5 @@ A conferência de 17 corpos agora distingue a base sem controle do piloto das qu
 project-journey.mjs confere as marcas das duas rotas internas após processamento e o último contato entregue, com recusa da sessão de outra empresa. beta-release-readiness.sql inclui as duas novas RPCs e RLS da tabela de sinais.
 
 migration-state distingue a versão de project_reply anterior à correção do acento, a anterior ao piloto, a anterior à validação do link e a candidata. O percurso nativo simula URL sem host e cancelamento de resposta tardia.
+
+project-journey envia duas requisições simultâneas com o mesmo UUID, verifica isolamento por autor e empresa e confere a referência ao comentário da confirmação Slack no banco restaurado.

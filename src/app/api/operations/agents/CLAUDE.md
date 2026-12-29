@@ -4,3 +4,5 @@
 GET e POST são exclusivos de dono com sessão definitiva. Revalidar empresa e ator em agent_profiles, comparar X-Agent-Scope e usar agentRequest e agentSnapshot. Gravar somente alterações autorizadas no servidor. Não expor chaves de importação de terceiros nem criar contatos.
 
 Para escopo divergente ou POST sem escopo, retorne 409 com agentSessionChanged. Conflitos de versão e nome mantêm a resposta sem esse código.
+
+executions usa o escopo da sessão e versões da tarefa para leituras e simulações. O recibo exige o autor e autorização atual. Veja executions/CLAUDE.md.
