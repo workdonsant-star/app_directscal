@@ -10,3 +10,5 @@ A07: resposta inclui reminders com checked/ensured/failed. Segundo lote justo li
 /agentes?agente=projetos usa GET/POST /api/operations/project-contacts para o dono. O agendador de rotinas e a fila Slack compartilham as cotas. A migração 20261223202000 exige confirmação na thread e valida versão e permissão. Não ligar os testes a um Slack real. Ver mintlify/implementacao-agentes-operacionais.mdx e testes project-contacts.
 
 Após as três varreduras bem-sucedidas registre project_worker_seen com schedule, inclusive sem contatos. O registro é auxiliar e não autoriza reexecução do lote.
+
+Com project_conversations, o registro do sinal schedule também remove até mil interações vencidas do Gestor por execução. A limpeza não altera a resposta nem a fila.

@@ -158,3 +158,11 @@ Rodar casos com duas Auroras, datas relativas, uma decisão revogada, nota sem t
 O dono e a liderança de cada esteira podem incluir, consultar, alterar e retirar instruções explícitas pela API. A orientação pode valer na esteira inteira ou se limitar a uma oferta, uma leva identificada e um tipo de tarefa. A regra termina na data indicada, na retirada ou no encerramento ou arquivamento da leva. Reabrir uma leva concluída não reativa a orientação antiga.
 
 Uma exclusão impede a atribuição. A preferência só vale entre pessoas elegíveis. Para linguagem, a orientação mais específica de leva, oferta e tipo de tarefa prevalece. Em empate vale a mais recente. O Gestor aplica a forma concisa ou formal na próxima resposta com oferta resolvida. Membros podem receber o texto ajustado sem acesso ao histórico de regras. Reportes e falas de terceiros ficam fora da gravação. O formulário do cliente e o recebimento de instruções pelo Slack estão planejados.
+
+## Retomada de conversas de Projetos (DIR-31)
+
+Na API local do Gestor, o assunto é a oferta e, quando indicada, a leva daquela empresa. Uma pergunta de continuidade como “E agora?” consulta outra vez a fonte autorizada. Com um único assunto visível, o Gestor pode retomá-lo diretamente. Com mais de um, ou sem histórico, pede que a pessoa indique o assunto. Uma nova sessão da mesma pessoa recupera as referências permitidas. Outra pessoa ou empresa não recebe a conversa.
+
+O histórico conserva por até 30 dias as referências, o tipo da interação, o horário e os dados mínimos para comparar versões. A API mostra até 50 interações por assunto. A comparação indica alteração de prazo, pessoa, etapa ou versão e a entrada de uma tarefa. A resposta inclui apenas itens ainda visíveis. A conversa omite a transcrição original e os anexos. Retomar consulta o trabalho sem refazer ordens.
+
+É possível remover os dados da conversa pela API. A remoção preserva tarefas e os registros técnicos de execução que impedem a duplicação de pedidos. A apresentação no painel ainda está planejada.

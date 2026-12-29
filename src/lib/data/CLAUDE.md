@@ -365,3 +365,5 @@ readProjectWork usa project_work. resolveProjectWork filtra a leva, mantém a pa
 executeProjectIntent reserva antes de chamar o modelo, restringe ferramentas com Zod, resolve a oferta via readProjectWork e revalida a autoridade na gravação. Nem a sessão nem o classificador recebem a chave do provedor como dado de negócio.
 
 manageGuidance devolve o histórico a donos e líderes da esteira. assignmentGuidance prioriza exclusões. projectLanguage devolve só a forma de linguagem vigente ao participante da oferta.
+
+project-conversation retoma por empresa, ator e assunto. Na continuidade, consulte a oferta e a leva atuais sem reexecutar ordens. changedSources retorna só campos alterados ou novos em itens ainda autorizados.

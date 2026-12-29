@@ -116,5 +116,5 @@ export async function executeProjectIntent(context: Context, input: IntentReques
     if (style === "concise") response = status === "prepared" ? "Criação pendente." :
       status === "simulated" ? "Simulação sem criação." : "Dados atualizados.";
   }
-  return { requestId, status, tool, intent, reason, plan, recordedAt, policyVersion, catalogRevision, work, message: response };
+  return { requestId, status, tool, intent, reason, plan, batch: outcome.batch, recordedAt, policyVersion, catalogRevision, work, message: response };
 }

@@ -12,3 +12,5 @@ work usa a sessão do participante e X-Agent-Scope. Consulte apenas ofertas vis�
 intents interpreta mensagens com escopo de sessão e o classificador da DirectScal. Separar pedidos preparados, respostas, simulações, falhas e pendências. Ver intents/CLAUDE.md.
 
 guidance recebe instruções explícitas de um dono ou líder no escopo da esteira. Não exponha resolve, style ou assign como comandos HTTP de escrita. Ver guidance/CLAUDE.md.
+
+conversations lista, lê, retoma e apaga assuntos do próprio usuário. A continuidade sem assunto definido exige exatamente uma conversa visível. Nunca reutilize o histórico da demo.

@@ -85,6 +85,7 @@ beforeAll(async () => {
   for (const migration of ["20261101165000_agent_provider_connections", "20261225220000_ai_catalog", "20261230003000_project_intents"])
     await db.exec(readFileSync("supabase/migrations/" + migration + ".sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/20261230005500_project_guidance.sql","utf8"));
+  await db.exec(readFileSync("supabase/migrations/20261230012000_project_conversations.sql","utf8"));
   const operator = crypto.randomUUID();
   await db.query("insert into next_auth.users(id) values($1)",[operator]);
   await db.query("insert into public.organization_members(organization_id,user_id,role) values($1,$2,'superadmin')",[org,operator]);
@@ -134,6 +135,28 @@ async function isolatedSeries(run: (setup:Awaited<ReturnType<typeof setupSeries>
     ts=initialTs;
   }
 }
+
+it("limpa conversas vencidas ao registrar o agendador e restringe a exclusão ao autor", async () => {
+  await isolatedSeries(async () => {
+    const offerId = crypto.randomUUID(), threadId = crypto.randomUUID();
+    await db.query(`insert into app_private.work_items(organization_id,id,pipeline_id,kind,stage_id,title,created_by)
+      values($1,$2,$3,'offer',$4,'Aurora',$5)`, [org, offerId, fixture.board, fixture.stages[0].id, owner]);
+    await db.query(`insert into app_private.project_turns(organization_id,actor_id,thread_id,request_id,offer_id,kind,versions,read_at,stored_at)
+      values($1,$2,$3,gen_random_uuid(),$4,'open','[]',now(),now()-interval '31 days'),
+        ($1,$2,$3,gen_random_uuid(),$4,'refresh','[]',now(),now())`,[org,owner,threadId,offerId]);
+    const count = async () => (await db.query("select request_id from app_private.project_turns")).rows.length;
+    const remove = (actor: string) => mocks.rpc("project_conversation", { p_org: org, p_actor: actor, p_input: { action: "forget", threadId } });
+    await projectClock("2030-01-07 11:00:00+00");
+    await db.exec("select app_private.project_worker_seen('delivery')");
+    expect(await count()).toBe(2);
+    await db.exec("select app_private.project_worker_seen('schedule')");
+    expect(await count()).toBe(1);
+    await remove(member);
+    expect(await count()).toBe(1);
+    await remove(owner);
+    expect(await count()).toBe(0);
+  });
+});
 
 it("aplica orientações explícitas da esteira e separa a linguagem da distribuição", async () => {
   await isolatedSeries(async () => {

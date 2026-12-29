@@ -321,3 +321,5 @@ project-work separa seleção estrita, fontes privadas e resposta discriminada p
 project-intent valida a mensagem, o par intenção e ferramenta, o plano calculado pelo servidor e a reserva ou resultado da classificação. Rejeite IDs, autoridade e quantidades propostos pelo provedor.
 
 project-guidance distingue inclusão, alteração e retirada explícitas. Escopo imutável por regra, valores estruturados, validade e eventos versionados. A revisão da atribuição é o conjunto ordenado de eventos aplicáveis.
+
+project-conversation separa perguntas, abertura por ID, continuidade e remoção. O navegador não fornece versões históricas nem identidade. A resposta técnica do banco contém previous apenas para a comparação interna.

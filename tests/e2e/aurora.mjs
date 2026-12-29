@@ -179,7 +179,11 @@ async function revoke(page, member, team, copy, batch) {
   assert.equal(receipt.result.code, "simulated");
   assert.deepEqual(await (await simulate()).json(), receipt);
   assert.deepEqual((await (await member.request.get(url)).json())[0], updated);
+  const open = await conversation(member, { action: "open", requestId: randomUUID(), offerId: batch.offerId, batch: 12 });
+  assert.ok(open.threadId);
   await configure(page, team, [[4, "Sem acesso"]]);
+  assert.deepEqual((await conversation(member)).topics, []);
+  await conversation(member, { action: "refresh", requestId: randomUUID(), threadId: open.threadId }, 403);
   assert.equal((await simulate()).status(), 403);
   assert.equal((await member.request.get(endpoint + "?requestId=" + data.requestId, { headers })).status(), 403);
   assert.equal((await member.request.get(url)).status(), 403);
@@ -334,7 +338,16 @@ async function checkGuidance(owner, leader, member, videoLeader, outsider, team,
   assert.equal((await action(owner)).find(row => row.eventId === local.eventId).active, false);
 }
 
-export async function reviewAurora(baseURL, teams, headless, invoke) {
+async function conversation(page, data, expected = 200) {
+  const api = "/api/operations/agents/conversations";
+  const headers = { "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] };
+  const response = data?.method ? await page.request.fetch(api + "?threadId=" + data.threadId, { headers, method: data.method })
+    : data ? await page.request.post(api, { headers, data }) : await page.request.get(api, { headers });
+  assert.equal(response.status(), expected, await response.text());
+  return response.json();
+}
+
+export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
   try {
@@ -368,7 +381,43 @@ export async function reviewAurora(baseURL, teams, headless, invoke) {
       assert.equal((await other.request.get(detail)).status(), 403);
       assert.equal((await other.request.patch(items, { data: reschedule(batch, "2027-01-15") })).status(), 403);
       assert.ok(!(await workspace(other)).rows.some(row => row.id === batch.id));
+      const ask = message => ({ action: "ask", requestId: randomUUID(), message });
+      const question = ask("Quando sai a leva 12 da Aurora?");
+      let threadId;
+      if (i === 0 && headless) {
+        await setClassifier(true);
+        assert.deepEqual((await conversation(owner)).topics, []);
+        assert.equal((await conversation(owner, ask("E agora?"))).status, "clarification");
+        const first = await conversation(owner, question);
+        threadId = first.threadId;
+        assert.ok(threadId);
+        assert.equal(first.work.tasks.find(row => row.id === batch.id).deadline, "2027-01-08");
+        assert.equal((await conversation(owner, question)).history.length, 1);
+        await conversation(other, { method: "GET", threadId }, 403);
+        assert.deepEqual((await conversation(other)).topics, []);
+        await setClassifier(false);
+      }
       await write(owner, items, reschedule(batch, "2027-01-09"), "patch");
+      if (threadId) {
+        const reopened = await open(teams[i][0], "dark");
+        assert.equal((await conversation(reopened)).topics[0].threadId, threadId);
+        const detail = await conversation(reopened, { method: "GET", threadId });
+        assert.deepEqual(detail.changes, [{ id: batch.id, fields: ["deadline"] }]);
+        const follow = ask("E agora?");
+        const refreshed = await conversation(reopened, follow);
+        assert.equal(refreshed.threadId, threadId);
+        assert.equal(refreshed.work.tasks.find(row => row.id === batch.id).deadline, "2027-01-09");
+        assert.deepEqual(refreshed.changes, detail.changes);
+        assert.equal((await conversation(owner, follow)).history.length, 2);
+        assert.deepEqual((await conversation(owner, { method: "GET", threadId })).changes, []);
+        await conversation(owner, { action: "open", requestId: randomUUID(), offerId: batch.offerId });
+        assert.equal((await conversation(owner, ask("E agora?"))).status, "clarification");
+        assert.deepEqual(await conversation(owner, { method: "DELETE", threadId }), { removed: true });
+        await conversation(reopened, { method: "GET", threadId }, 403);
+        await conversation(owner, question, 409);
+        await reopened.context().close();
+        console.log("Conversa retomada em outra sessão com prazo atual. Remoção e ambiguidade conferidas.");
+      }
       const restored = await prepare(owner, teams[i], company);
       assert.equal(restored.batch.deadline, "2027-01-09");
       assert.equal((await projectWork(other, "offerId=" + batch.offerId)).status, "unavailable");
@@ -411,6 +460,7 @@ export async function reviewAurora(baseURL, teams, headless, invoke) {
       await checkSources(owners[0], editor, member, teams[0], unique(sample.rows, "Aurora · Leva 12"), video);
       await checkGuidance(owners[0], await open(teams[0][1], "light"), member, await open(teams[0][2], "dark"),
         owners[1], teams[0], unique(sample.rows, "Aurora · Leva 12"), invoke);
+      assert.deepEqual((await conversation(member)).topics, []);
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
       return;

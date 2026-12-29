@@ -470,3 +470,5 @@ Aurora em modo headless abre o link da leva, confere a visibilidade da narraçã
 Aurora verifica que uma empresa sem classificador registra a falha uma única vez. Em account-parity, confira o alinhamento à direita do grupo de ações de Motores de IA e o espaço adicional do controle exclusivo Demo.
 
 No ensaio Aurora headless, a API de orientações verifica perfis e histórico. A chamada interna de atribuição no banco descartável precisa recusar o plano antigo e a pessoa excluída, sem publicar uma nova API de edição.
+
+Aurora usa classificador fictício em loopback apenas para a pergunta inicial. Desative a atribuição antes da continuidade e valide a edição em outra sessão, a ambiguidade e a remoção da fonte.

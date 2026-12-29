@@ -163,6 +163,7 @@ async function seed() {
   await db.exec(sql("20261225220000_ai_catalog"));
   await db.exec(sql("20261230003000_project_intents"));
   await db.exec(sql("20261230005500_project_guidance"));
+  await db.exec(sql("20261230012000_project_conversations"));
   await db.query("select app_private.project_pilot($1,$2,$3)",[org,users[2].id,
     JSON.stringify({mode:"admin",revision:0,flags:["panel","read","write","contact","integration"]})]);
   const grants = await db.query(`select
@@ -317,12 +318,22 @@ const tables = new Map(Object.entries({ acquisition_campaigns: "public.acquisiti
   organizations: "public.organizations", organization_members: "public.organization_members" }));
 const operations = new Set(["get_routine_contact_policy","save_routine_contact_policy","admin_ai_catalog","change_agent_connection","assign_organization_specialist","get_organization_operations","agent_profiles","save_admin_delivery_revision","get_admin_delivery_draft","submit_anonymous_likert_response","initiative_projects","save_management_asset_category","delete_management_asset_category","management_asset_category_document_count","save_asset_navigation_preferences","read_work_cover","read_editing_workspace","configure_work_pipeline","save_work_naming","work_files","work_collaboration",
   "read_work_items","write_editing_items","process_workspace","method_catalog","editorial_generation","management_digest","digest_release","memory_search",
-  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
+  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
 
 // A fronteira simulada é o transporte PostgREST. As funções SQL executam no PostgreSQL descartável.
 async function respond(req) {
   const url = new URL(req.url,"http://localhost");
   if (url.pathname.startsWith("/registro/")) return { cnpj: "12345678000195", razao_social: "Empresa Fictícia" };
+  if (aurora && url.pathname === "/mock-ai/v1/responses" && req.headers.authorization === "Bearer aurora-local") {
+    let raw = "";
+    for await (const part of req) raw += part;
+    const body = JSON.parse(raw);
+    if (body.model !== "aurora-local" || body.store !== false ||
+      JSON.parse(body.input).message !== "Quando sai a leva 12 da Aurora?") throw new Error("Classificação inesperada");
+    const answer = JSON.stringify({ intent: "question", tool: "read_work", offer: "Aurora" });
+    return { status: "completed", model: "aurora-local", output: [{ content: [{ type: "output_text",
+      text: JSON.stringify({ status: "answered", answer, confidence: "alta", sources: [] }) }] }] };
+  }
   if (accountCheck && req.headers.authorization === "Bearer chave-ficticia-local") {
     if (url.pathname === "/mock-ai/v1/models/modelo-local") return { id:"modelo-local" };
     if (url.pathname === "/mock-ai/v1/responses") {
@@ -366,7 +377,7 @@ async function respond(req) {
     }
     throw new Error("Gravação antiga indevida");
   }
-  if ((accountCheck || rollback) && key === "agent_provider_connections" && req.method === "GET")
+  if ((accountCheck || rollback || aurora) && key === "agent_provider_connections" && req.method === "GET")
     return (await db.query("select * from app_private.agent_provider_connections")).rows;
   if (accountCheck && [org,secondOrg].includes(args.p_organization_id) && args.p_actor_user_id === users[2].id) {
     if (key === "get_admin_adherence_workspace") {
@@ -688,7 +699,7 @@ async function runBrowserSuite() {
     const original = readFileSync(registry,"utf8");
     if (!original.includes("https://minhareceita.org/")) throw new Error("Revise o isolamento da consulta de CNPJ.");
     writeFileSync(registry,original.replaceAll("https://minhareceita.org/",apiUrl + "/registro/"));
-    if (accountCheck) for (const file of ["data/agent-provider-data-source.ts","agent/answer-providers.ts"]) {
+    if (accountCheck || aurora) for (const file of ["data/agent-provider-data-source.ts","agent/answer-providers.ts"]) {
       const target = join(app,"src/lib",file);
       const source = readFileSync(target,"utf8");
       if (!source.includes("https://api.openai.com/")) throw new Error("Revise o isolamento do provedor");
@@ -708,6 +719,7 @@ async function runBrowserSuite() {
   child = spawn(process.execPath,[...launch,"--hostname","127.0.0.1","--port",String(port)],
     { cwd: app, stdio: "inherit", env: { ...env, ...(!built ? { NEXT_FONT_GOOGLE_MOCKED_RESPONSES: join(root,"fonts.cjs") } : {}), AUTH_SECRET: secret,
       ...(process.argv.includes("--memory-local") ? { GROQ_API_KEY:"test-only" } : {}),
+      ...(aurora ? { OPENAI_API_KEY: "aurora-local" } : {}),
       ...(process.argv.includes("--meta-local") ? {PUBLIC_APP_URL:url,META_APP_ID:"123",META_APP_SECRET:"ficticio"} : {}),
       ...(assistantCheck ? {SUPABASE_JWT_SECRET:randomUUID()+randomUUID()} : {}),
       AUTH_URL: url, AUTH_TRUST_HOST: "true", SUPABASE_URL: apiUrl, SUPABASE_SERVICE_ROLE_KEY: credentials,
@@ -735,6 +747,13 @@ async function runBrowserSuite() {
       const fn = input.action === "assign" ? "apply_project_assignment" : "project_guidance";
       return (await db.query("select app_private." + fn + "($1,$2,$3) as data",
         [org, actor, JSON.stringify(input)])).rows[0].data;
+    }, async enabled => {
+      const catalog = async payload => (await db.query("select app_private.admin_ai_catalog($1,$2) as data",
+        [users[2].id, payload && JSON.stringify(payload)])).rows[0].data;
+      const current = await catalog(null);
+      const engine = { id: randomUUID(), name: "Teste", model: "aurora-local", provider: "openai", enabled: true };
+      await catalog({ ...current, engines: enabled ? [engine] : [],
+        assignments: { ...current.assignments, classifier: enabled ? engine.id : null } });
     });
     const messages = await db.query(`select 1 from app_private.project_contacts
       union all select 1 from app_private.slack_delivery_jobs limit 1`);

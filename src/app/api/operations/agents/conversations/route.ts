@@ -1,0 +1,33 @@
+import { agentSessionChanged } from "@/lib/contracts/local-agents";
+import { conversationRequest, threadQuery } from "@/lib/contracts/project-conversation";
+import { continueConversation, forgetConversation, listConversations, readConversation } from "@/lib/data/project-conversation";
+import { getWorkContext, squadScope, WorkError } from "@/lib/data/work-pipelines";
+
+const headers = { "Cache-Control": "private, no-store" };
+async function handle(request: Request) {
+  try {
+    const context = await getWorkContext();
+    const scope = squadScope(context.p_org, context.p_actor);
+    if (request.headers.get("X-Agent-Scope") !== scope)
+      return Response.json(agentSessionChanged, { status: 409, headers });
+    const params = new URL(request.url).searchParams;
+    const respond = (data: unknown, status = 200) => Response.json(data, { status, headers: { ...headers, "X-Agent-Scope": scope } });
+    if (request.method === "POST") {
+      if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json")
+        throw new WorkError(415, "Envie os dados em JSON.");
+      const input = conversationRequest.safeParse(await request.json().catch(() => null));
+      if (!input.success || params.size) throw new WorkError(400, "Confira a pergunta e o assunto.");
+      const reply = await continueConversation(context, input.data);
+      return respond(reply, reply.status === "failed" ? 503 : reply.status === "pending" ? 202 : 200);
+    }
+    if (request.method === "GET" && !params.size) return respond(await listConversations(context));
+    const query = threadQuery.safeParse(Object.fromEntries(params));
+    if (!query.success || params.size !== 1) throw new WorkError(400, "Indique uma conversa.");
+    const { threadId } = query.data;
+    return respond(request.method === "DELETE" ? await forgetConversation(context, threadId) : await readConversation(context, threadId));
+  } catch (error) {
+    const failure = error instanceof WorkError ? error : new WorkError(503, "Conversa indisponível.");
+    return Response.json({ message: failure.message }, { status: failure.status, headers });
+  }
+}
+export { handle as GET, handle as POST, handle as DELETE };
