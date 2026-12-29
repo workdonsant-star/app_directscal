@@ -427,3 +427,5 @@ demo-agent-gallery.test.ts verifica as iniciativas de Hoje usadas nos exemplos, 
 
 
 Os testes project-contacts autorizam o piloto na fixture após verificar o bloqueio inicial. Exercite restrições, pausa entre reserva e envio, resposta de thread e escopo divergente. Use Slack simulado. agent-operations verifica a rota administrativa.
+
+Para o ensaio sem Slack, client-onboarding-data-source cobre concessão, pausa, ausência de vínculo e falha de consulta. work-pipelines recusa troca de sessão com X-Agent-Scope antes de ler ou alterar as esteiras.

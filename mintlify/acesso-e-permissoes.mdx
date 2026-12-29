@@ -22,6 +22,17 @@ O dono define o nível Líder por esteira. Ele permite registrar decisões sobre
 - A sessão Google exige o vínculo ou um fluxo autorizado de entrada. A recuperação de senha atende contas com credencial local existente. Contas exclusivamente Google usam a recuperação do provedor.
 - Vincular identidades no app e no Slack exige prova de posse dos dois canais. A associação serve para identificar a pessoa dentro da empresa.
 
+## Preparação do Gestor de projetos
+
+Na versão local do piloto, o dono pode entrar sem conectar o Slack quando a DirectScal libera o painel para a empresa. Essa entrada dispensa a tela inicial enquanto durar a concessão. Ela preserva a configuração pendente. Pausar o Gestor mantém o acesso do dono aos controles para retomar o ensaio.
+
+1. Em **Agentes → Gestor de projetos**, confira a empresa ativa e as permissões. Para visualizar a equipe, o painel e a leitura precisam estar ativos.
+2. Em **Equipe**, crie ou configure **Copywriting** e **Vídeo**. Em **Participantes**, defina quem será **Líder** e quem será **Membro** em cada esteira. Salve. Somente quem já tem conta nessa empresa aparece na lista. Uma liderança cadastrada pelo Slack atua nesse canal até receber acesso ao app por um processo próprio.
+3. Abra a esteira e crie uma tarefa. Volte ao Gestor e escolha **Atualizar**. O progresso conta uma esteira quando ela tem líder, membro e ao menos uma tarefa não arquivada. Ao sair e retornar, o painel consulta de novo as informações salvas.
+4. Para retirar alguém de uma esteira, selecione **Sem acesso** e salve. A próxima consulta ou gravação dessa pessoa será recusada, inclusive em outra sessão já aberta. A conta continua na empresa e os papéis nas demais esteiras permanecem válidos.
+
+O ensaio pode ficar pronto sem uma conexão Slack. A conversa externa depende da integração, da identidade da pessoa e da política de contato. Veja o [ensaio da Aurora](/beta-gestor-projetos#ensaio-local-da-aurora).
+
 ## Empresa e perfil na navegação
 
 A aba do navegador exibe o mesmo ícone azul do site da DirectScal no login, no painel e na demo, tanto no tema claro quanto no escuro.

@@ -240,11 +240,11 @@ A sidebar concentra os ativos em Ativos de gestão, sem Bibliotecas por tipo. `/
 
 ## Configuração inicial do cliente
 
-`/onboarding` é uma rota autenticada fora do shell `(app)`. Donos cuja empresa não possui conclusão inicial nem instalação Slack ativa passam pela preparação antes da navegação normal. `/api/settings/onboarding` revalida dados reais e grava conclusão idempotente por empresa. OAuth Slack volta ao onboarding enquanto pendente, e a Configurações depois de concluído. O cadastro anterior do Herbert será capturado sem alterar sua conta.
+`/onboarding` é uma rota autenticada fora do shell `(app)`. A regra de entrada está abaixo. `/api/settings/onboarding` revalida dados reais e grava conclusão idempotente por empresa. OAuth Slack volta ao onboarding enquanto a preparação é obrigatória e a Configurações nos demais casos. O cadastro anterior do Herbert será capturado sem alterar sua conta.
 
 Na configuração inicial, novas lideranças vêm da listagem ao vivo do Slack. `/api/settings/slack-users` é exclusivo do dono; `/api/settings/sectors` recebe setor, ID Slack e cargo opcional. Não envia convites nem concede acesso ao painel. A conexão OAuth continua separada e depende da Redirect URL cadastrada no Slack.
 
-A decisão de entrada usa `requiresOnboarding`, derivada no servidor: conclusão persistida ou instalação Slack ativa da própria empresa dispensam o onboarding inteiro. Sem ambos, a preparação é obrigatória. Conexão de outra empresa não libera acesso. A conclusão explícita continua revalidando setores e lideranças; dispensar a tela não grava conclusão nem transfere workspace.
+A decisão de entrada usa `requiresOnboarding`. A conclusão persistida ou a instalação Slack ativa da própria empresa dispensam essa etapa. Sem ambas, apenas o dono com concessão `panel` da DirectScal na empresa principal pode ensaiar o piloto. A pausa feita pelo dono preserva o acesso à configuração. Falha na consulta do piloto mantém o bloqueio. O ensaio não grava conclusão, transfere workspace ou libera contato. A conclusão explícita continua revalidando setores e lideranças.
 
 Superfícies seguem uma escala única nos dois temas, documentada em `docs/tokens-de-cor.md`: shell, canvas, card, control e popover opacos; field e selected translúcidos. O escuro mantém o frame Figma `272:2` (canvas `#0B0B0B`, cards `#181818`, shell `#161616`). Cards usam apenas `bg-card`, sem `dark:` e sem borda.
 

@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium, expect } from "@playwright/test";
 
 const pipelines = "/api/operations/pipelines";
@@ -62,9 +65,10 @@ async function prepare(page, team, company) {
   for (const [board, experienced, available] of [[copy, 4, 5], [video, 6, 7]]) {
     const approved = { ...task, title: "Aurora · Piloto aprovado", assigneeId: team[experienced].id };
     const previous = await ensure(board, 0, approved);
-    if (previous.stageId !== board.stages[2].id) {
+    const done = board.stages.find(stage => stage.completed);
+    if (previous.stageId !== done.id) {
       await write(page, items, [{ ...approved, action: "update", id: previous.id, version: previous.version,
-        pipelineId: board.id, stageId: board.stages[2].id }], "patch");
+        pipelineId: board.id, stageId: done.id }], "patch");
     }
     for (const [i, n] of [experienced, experienced, available].entries()) {
       await ensure(board, 0, { ...task, title: "Fila · Ajuste " + (i + 1), assigneeId: team[n].id });
@@ -111,6 +115,68 @@ async function search(page, board, company) {
   await expect(page.getByText("Fila · Ajuste 1", { exact: true })).toHaveCount(0);
 }
 
+const panel = "/agentes?agente=projetos";
+const section = page => page.getByRole("region", { name: "Preparação da equipe" });
+
+async function configure(page, team, roles, create = false) {
+  const label = create ? "Criar Copywriting" : "Configurar Copywriting";
+  await section(page).getByRole("button", { name: label }).click();
+  for (const [n, role] of roles) {
+    await page.getByRole("combobox", { name: "Papel de " + team[n].name, exact: true }).click();
+    await page.getByRole("option", { name: role, exact: true }).click();
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+  }
+  const saved = page.waitForResponse(r => r.url().endsWith(pipelines) && r.request().method() === (create ? "POST" : "PATCH"));
+  await page.getByRole("button", { name: "Salvar esteira" }).click();
+  const result = await saved;
+  assert.equal(result.status(), create ? 201 : 200);
+  await expect(section(page).getByRole("button", { name: "Configurar Copywriting" })).toBeVisible();
+}
+
+async function enter(page, team, company) {
+  await page.goto(panel, { timeout: 90000 });
+  const area = section(page);
+  await expect(area).toContainText(company === "A" ? "Empresa Teste" : "Empresa B", { timeout: 20000 });
+  await expect(area).toContainText("0 de 2");
+  if (company === "B") await expect(area).toContainText("Slack desconectado");
+  const { people } = await workspace(page);
+  assert.ok(!JSON.stringify(people).includes("USLACKONLY"));
+  const unauthorized = await page.request.post(pipelines, { data: {
+    action: "create", title: "Sem vínculo", stages: [{ id: randomUUID(), title: "Entrada" }],
+    participants: { USLACKONLY: "leader" },
+  } });
+  assert.equal(unauthorized.status(), 400);
+  const unknown = await page.request.post(pipelines, { data: {
+    action: "create", title: "Sem vínculo", stages: [{ id: randomUUID(), title: "Entrada" }],
+    participants: { [randomUUID()]: "leader" },
+  } });
+  assert.equal(unknown.status(), 403);
+  assert.ok(!unique((await workspace(page)).pipelines, "Sem vínculo"));
+  await configure(page, team, [[1, "Líder"]], true);
+  await expect(area).toContainText("Adicione um membro");
+  await page.reload();
+  await expect(area).toContainText("Adicione um membro");
+  await configure(page, team, [[3, "Membro"], [4, "Membro"], [5, "Membro"]]);
+  await expect(area).toContainText("crie a primeira tarefa");
+}
+
+async function revoke(page, member, team, copy, batch) {
+  const url = items + "?pipelineId=" + copy.id + "&id=" + batch.id;
+  const detail = await member.request.get(url);
+  assert.equal(detail.status(), 200);
+  const command = reschedule((await detail.json())[0], "2027-01-11");
+  await write(member, items, command, "patch");
+  const [updated] = await (await member.request.get(url)).json();
+  await configure(page, team, [[4, "Sem acesso"]]);
+  assert.equal((await member.request.get(url)).status(), 403);
+  assert.equal((await member.request.patch(items, { data: reschedule(updated, "2027-01-12") })).status(), 403);
+  assert.ok(!(await workspace(member)).pipelines.some(p => p.id === copy.id));
+  await configure(page, team, [[4, "Membro"]]);
+  const [resumed] = await (await member.request.get(url)).json();
+  assert.equal(resumed.deadline, "2027-01-11");
+  await write(page, items, reschedule(resumed, batch.deadline), "patch");
+}
+
 export async function reviewAurora(baseURL, teams, headless) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
@@ -122,12 +188,19 @@ export async function reviewAurora(baseURL, teams, headless) {
       await context.route("**/*", route =>
         new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
       const page = await context.newPage();
+      page.setDefaultTimeout(12000);
       pages.push(page);
       return page;
     }
+    const evidence = mkdtempSync(join(tmpdir(), "symbach-aurora-"));
     const owners = [await open(teams[0][0], "light"), await open(teams[1][0], "dark")];
     for (const [i, owner] of owners.entries()) {
       const company = i ? "B" : "A";
+      await enter(owner, teams[i], company).catch(async error => {
+        await owner.screenshot({ path: join(evidence, "entrada.png") });
+        console.log("Captura da preparação em", evidence);
+        throw error;
+      });
       const first = await prepare(owner, teams[i], company);
       const second = await prepare(owner, teams[i], company);
       assert.deepEqual(second.versions, first.versions);
@@ -141,6 +214,12 @@ export async function reviewAurora(baseURL, teams, headless) {
       await write(owner, items, reschedule(batch, "2027-01-09"), "patch");
       const restored = await prepare(owner, teams[i], company);
       assert.equal(restored.batch.deadline, "2027-01-09");
+      await owner.reload();
+      await expect(section(owner)).toContainText("2 de 2");
+      await section(owner).screenshot({ path: join(evidence, company + ".png"), animations: "disabled" });
+      const member = await open(teams[i][4], "light");
+      await revoke(owner, member, teams[i], copy, restored.batch);
+      await member.context().close();
     }
     for (const [i, owner] of owners.entries()) {
       const { pipelines: boards } = await workspace(owner);
@@ -153,6 +232,7 @@ export async function reviewAurora(baseURL, teams, headless) {
     await editor.goto("/operacoes/esteiras?esteira=" + video.id);
     await expect(editor.getByText("Aurora · Narração da leva 12", { exact: true }).first()).toBeVisible();
     console.log("Aurora nas empresas A e B. Leva 12 e quatro peças por empresa, prazo preservado e acesso cruzado negado.");
+    console.log("Entrada, retomada e revogação imediata verificadas. Capturas em", evidence);
     if (headless) return;
     console.log("Ana e Caio em Copywriting, Marina em Vídeo de A. Feche as janelas para encerrar.");
     await Promise.all(pages.map(page => page.isClosed() ? undefined : page.waitForEvent("close", { timeout: 0 })));

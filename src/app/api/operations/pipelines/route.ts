@@ -1,8 +1,9 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { dbWorkItemsSchema } from "@/lib/contracts/work-items";
+import { agentSessionChanged } from "@/lib/contracts/local-agents";
 import { mapWorkItem } from "@/lib/contracts/mappers";
 import { coverQuerySchema, pipelineCommandSchema, pipelineWorkspaceSchema, pipelineQuerySchema } from "@/lib/contracts/work-pipelines";
-import { checkWorkError, getWorkContext, readWorkCover, readPipelines, writePipeline, WorkError } from "@/lib/data/work-pipelines";
+import { checkWorkError, getWorkContext, readWorkCover, readPipelines, squadScope, writePipeline, WorkError } from "@/lib/data/work-pipelines";
 
 const workspace = pipelineWorkspaceSchema.extend({ rows: dbWorkItemsSchema });
 const headers = { "Cache-Control": "private, no-store" };
@@ -10,6 +11,9 @@ const headers = { "Cache-Control": "private, no-store" };
 async function handle(request: Request) {
   try {
     const context = await getWorkContext();
+    const expected = request.headers.get("X-Agent-Scope");
+    if (expected !== null && expected !== squadScope(context.p_org, context.p_actor))
+      return Response.json(agentSessionChanged, { status: 409, headers });
     if (request.method === "GET") {
       const query = new URL(request.url).searchParams;
       if (query.has("cover")) {

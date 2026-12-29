@@ -9,6 +9,12 @@ O app local usa o esquema de operações aplicado ao OMDx. A sidebar reutiliza a
 
 A migração `20261223190000_shared_pipelines.sql` cria as tabelas privadas de esteiras, participantes e preferências. As RPCs `read_work_pipelines` e `write_work_pipeline` são exclusivas do serviço. A remoção do vínculo empresarial exclui as participações e preferências dessa conta. Remover apenas da esteira bloqueia a leitura e conserva a preferência pessoal para uma eventual reinclusão.
 
+### Escopo da preparação no piloto
+
+Na implementação local, `GET`, `POST` e `PATCH` em `/api/operations/pipelines` aceitam o cabeçalho opcional `X-Agent-Scope`. A [preparação da equipe](/acesso-e-permissoes#preparacao-do-gestor-de-projetos) usa o valor opaco recebido do catálogo de Agentes. O servidor compara o valor a `squadScope` da sessão definitiva antes de ler dados ou aplicar o comando. O cabeçalho não concede acesso. Os parâmetros, corpos, contratos Zod, efeitos e respostas de sucesso de cada método seguem abaixo.
+
+Por exemplo, ao enviar `GET /api/operations/pipelines?include=items` com `X-Agent-Scope: empresa-anterior` após uma troca de conta, a resposta é `409` com `{"code":"session_changed","message":"A sessão mudou. Recarregue a página."}`. O mesmo vale para criar ou configurar uma esteira. Descarte a seleção e entre novamente. Uma divergência de versão da esteira continua retornando conflito sem esse código. Sem o cabeçalho, valem as verificações normais de sessão, empresa e papel.
+
 ### GET /api/operations/pipelines
 
 Sem parâmetros, retorna as esteiras visíveis. O filtro opcional aceita até 100 parâmetros `id` com UUIDs distintos. Uma seleção com qualquer item inacessível falha por inteiro. A consulta não grava dados.

@@ -6,6 +6,7 @@ import { getAccessibleOrganizationIdsForUser } from "@/lib/auth/authorization";
 import type { AuthSession } from "@/lib/contracts";
 import { getOrganizationStructure } from "@/lib/data/organization-structure-data-source";
 import { getClientOnboardingProgress } from "@/lib/data/client-onboarding";
+import { manageProjectPilot } from "@/lib/data/agent-operations-data-source";
 import { getSlackInstallationForOrganization } from "@/lib/integrations/slack";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -14,10 +15,15 @@ export const getClientOnboardingForUser = cache(async (userId: string) => {
   if (access.isSuperadmin || !access.primaryOrganizationId) return null;
   const organizationId = access.primaryOrganizationId;
   const { completed, slackConnected } = await getOnboardingState(userId, organizationId);
+  // A autorização da empresa permite configurar o piloto mesmo com o Gestor pausado.
+  const panelGranted = !completed && !slackConnected &&
+    await manageProjectPilot({ p_org: organizationId, p_actor: userId })
+      .then(policy => policy.granted.includes("panel"))
+      .catch(() => false);
   return {
     organizationId,
     completed,
-    requiresOnboarding: !completed && !slackConnected,
+    requiresOnboarding: !completed && !slackConnected && !panelGranted,
   };
 });
 

@@ -53,6 +53,7 @@ export function parseCatalog(raw: string, demo = false): DemoAgent[] | null {
 
 type CompanyAgents = {
   context: string;
+  preparation: ReactNode;
   deny: (message: string) => void;
   snapshot: AgentSnapshot;
   save: (change: AgentChange) => Promise<void>;
@@ -453,8 +454,11 @@ function AgentForm({ agent, storageKey, title, company }: {
       </Sheet>
     </section>
     {company && projects && <ProjectPilotSettings key={company.context} context={company.context} deny={company.deny}>
-      {access => <ProjectContacts context={company.context} deny={company.deny} access={access}
-        catalogRevision={company.snapshot.revision} routines={rows.filter(row => row.active)} />}
+      {access => <>
+        {company.preparation}
+        <ProjectContacts context={company.context} deny={company.deny} access={access}
+          catalogRevision={company.snapshot.revision} routines={rows.filter(row => row.active)} />
+      </>}
     </ProjectPilotSettings>}
     </>
   );

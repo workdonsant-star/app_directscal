@@ -10,7 +10,7 @@ A Visão geral `/inicio` abre Operação e conserva rotinas e consultas aos ativ
 
 A navegação principal de cliente e admin da empresa reúne Biblioteca, Playbooks e Nomenclaturas em Ativos de gestão. Para o dono, Coletas e Relatórios ficam em Configurações; a sidebar mantém essa navegação ao abrir seus destinos e detalhes. Admins da empresa conservam esses dois atalhos na navegação principal, conforme as permissões existentes. Resultados conserva a navegação principal. A lista rola acima do perfil, sem degradê. Voltar fica no início da navegação de Configurações. Esteiras abre /operacoes/esteiras para contas de cliente. Sessões definitivas usam /api/operations. A apresentação permanece isolada.
 
-O layout redireciona donos (`cliente`) com empresa e configuração inicial pendente para `/onboarding`, antes de ler ativos ou renderizar navegação. A dispensa vem da conclusão privada ou instalação Slack ativa da empresa. Admin convidado, superadmin global e sessão demo sem empresa preservam seus fluxos.
+O layout redireciona donos (`cliente`) com empresa e configuração inicial pendente para `/onboarding`, antes de ler ativos ou renderizar navegação. A conclusão privada, a instalação Slack ativa da empresa ou a concessão do painel do piloto dispensam a preparação obrigatória. Admin convidado, superadmin global e sessão demo sem empresa preservam seus fluxos.
 
 O gate usa `requiresOnboarding`: conclusão persistida ou Slack ativo da própria empresa dispensam a preparação. O vínculo de workspace de outra empresa nunca é reaproveitado.
 

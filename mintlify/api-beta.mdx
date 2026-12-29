@@ -41,7 +41,7 @@ A operação consome a intenção e limpa o cookie do cadastro. 400 indica erro 
 
 Em 375 e 1440 px, o Playwright deixa uma inscrição entrar automaticamente e bloqueia no navegador a primeira chamada de credenciais da outra. Após o 201, a sessão da segunda inscrição continua anônima até a entrada manual em `/entrar`. No cenário de `--acquisition`, o simulador de sessão informa `onboarding_completed: true`. Nesse caso o teste de entrada manual confere a Visão geral e a aba de rotinas.
 
-O cenário `node supabase/tests/regression.mjs --native --account` usa o PostgREST local e a configuração inicial efetiva do banco restaurado. Após o 201, uma empresa sem conclusão nem instalação ativa do Slack chega a `/onboarding` pelos dois caminhos. Sem a integração, o botão fica indisponível e `POST /api/settings/onboarding` responde 409. Essa etapa controla a navegação do painel. Cada API mantém a própria verificação de acesso. A disputa entre duas inscrições simultâneas com o mesmo e-mail gerou um 201 e um 409 e preservou uma única conta. Sem alteração dos contratos Zod ou das operações HTTP.
+O cenário `node supabase/tests/regression.mjs --native --account` usa o PostgREST local e a configuração inicial efetiva do banco restaurado. Após o 201, uma empresa sem conclusão, concessão do painel do piloto ou instalação ativa do Slack chega a `/onboarding` pelos dois caminhos. Sem a integração, o botão fica indisponível e `POST /api/settings/onboarding` responde 409. Essa etapa controla a navegação do painel. Cada API mantém a própria verificação de acesso. A disputa entre duas inscrições simultâneas com o mesmo e-mail gerou um 201 e um 409 e preservou uma única conta. Sem alteração dos contratos Zod ou das operações HTTP.
 
 ## Verificação de captação
 

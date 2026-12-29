@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AgentSettings, parseCatalog, parseRoutines, RoutineSaveError } from "@/components/agent-settings";
 import { AppPage } from "@/components/app-page";
+import { ProjectPreparation } from "@/components/operations/project-preparation";
 import { AppPageHeader } from "@/components/app-page-header";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -67,9 +68,13 @@ async function request(
 
 export function CompanyAgentSettings({
   context,
+  companyName,
+  slackConnected,
   scope,
 }: {
   context: string;
+  companyName: string;
+  slackConnected: boolean;
   scope: string;
 }) {
   const [snapshot, setSnapshot] = useState<AgentSnapshot>();
@@ -176,5 +181,7 @@ export function CompanyAgentSettings({
       </DialogContent>
     </Dialog>
   ) : null;
-  return <AgentSettings scope={scope} company={{ snapshot, save, importer, context, deny }} />;
+  const preparation = <ProjectPreparation context={context} companyName={companyName}
+    slackConnected={slackConnected} deny={deny} />;
+  return <AgentSettings scope={scope} company={{ snapshot, save, importer, context, deny, preparation }} />;
 }

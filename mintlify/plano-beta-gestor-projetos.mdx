@@ -62,11 +62,17 @@ O teste prepara cada empresa duas vezes e compara identificadores e versões de 
 
 Na execução local, o ensaio, `npm run lint` e `npx tsc --noEmit` passaram. As operações HTTP e os contratos existentes de esteiras e itens foram reutilizados sem alteração.
 
+### Preparação autenticada
+
+Em DIR-23, `getClientOnboardingForUser` consulta a concessão do painel na empresa principal quando faltam conclusão e instalação ativa. A RPC `project_pilot` exige o dono. Se a leitura falhar ou a concessão faltar, mantém a preparação obrigatória. A pausa do dono bloqueia as capacidades selecionadas e preserva a entrada para configuração. A interface reutiliza o editor e o [escopo das esteiras](/api-operacoes#escopo-da-preparacao-no-piloto).
+
+O ensaio Aurora passou com a leitura consolidada e com `--access-fallback`. Em ambas as empresas, a equipe incompleta sobreviveu à recarga. A retirada interrompeu leitura e escrita de outra sessão. A reinclusão recuperou a tarefa sem a alteração recusada. As duas empresas permaneceram sem conclusão gravada. A segunda não tinha Slack. Passaram 100 testes em seis suítes direcionadas de onboarding, operações, esteiras e contatos, a regressão nativa `--agents`, o build, o lint e a checagem de tipos.
+
 ## Inventário de implementação
 
 | Área | Reutilizar | Desenvolver ou conferir |
 | --- | --- | --- |
-| Conta e acesso | Sessão, empresa, papel, perfil, onboarding, participantes e líder por esteira. | Jornada para incluir o time, distinguir acesso ao app de vínculo Slack e verificar elegibilidade antes da ativação. O dono pode ficar na configuração inicial sem Slack ativo. |
+| Conta e acesso | Sessão, empresa, papel, perfil, onboarding e preparação do piloto por esteira para contas existentes. | Conferir elegibilidade individual antes do contato e validar o fluxo no ambiente de teste autorizado. |
 | Trabalho compartilhado | Ofertas, tarefas, levas, peças, campos, arquivos, atividade, Lista, Kanban, comentários, decisões registradas, transferência Copywriting → Vídeo e devolução. | Autorização delegada, responsáveis por especialidade, numeração concorrente, revisão humana obrigatória na cadeia piloto e acompanhamento do resultado. |
 | Projetos e combinados | `initiative-projects.ts` separa projetos compartilhados de cópias locais. Há tarefas próprias, critérios, bloqueios, aprovações e vínculo com itens das esteiras. | O vínculo com um item não autoriza editá-lo pelo projeto. Acompanhar primeiro `work_items`. Resolver vínculo com oferta e marcos sem criar uma segunda tarefa para o mesmo trabalho. |
 | Gestor atual | `/agentes?agente=projetos`, disponível ao dono no código local. Contato avulso ou recorrente por versão, janela, cotas, confirmação em conversa privada e avanço restrito. | A pergunta depende de autorização por tarefa. A resposta usa comandos. Faltam interpretação livre, início pelo solicitante, cobertura por escopo, negociação e encerramento do acompanhamento. |

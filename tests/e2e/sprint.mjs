@@ -291,7 +291,11 @@ async function seed() {
       grant select on public.account_profiles,public.organization_module_access,app_private.client_onboarding_completions to service_role;
       create or replace function app_private.get_user_session_version(p_user_id uuid) returns text language sql as $$select 'initial'::text$$;
     `);
-    await db.query("insert into app_private.client_onboarding_completions(organization_id) values ($1),($2)",[org,secondOrg]);
+    if (aurora) {
+      await db.query("select app_private.project_pilot($1,$2,$3)",[secondOrg,users[2].id,
+        JSON.stringify({mode:"admin",revision:0,flags:["panel","read"]})]);
+      await db.query("insert into app_private.organization_sector_slack_leaders select organization_id,id,'T1','USLACKONLY' from public.organization_sectors where organization_id=$1",[org]);
+    } else await db.query("insert into app_private.client_onboarding_completions(organization_id) values ($1),($2)",[org,secondOrg]);
     if (!accessFallback) await db.exec(sql("20261102230000_user_access_snapshot"));
   }
   if (assistantCheck) {
@@ -720,11 +724,15 @@ async function runBrowserSuite() {
   if (aurora) {
     const { reviewAurora } = await import("./aurora.mjs");
     await reviewAurora(url, teams.map(team => team.map(person => ({
-      id: person.id, path: paths[users.indexOf(person)],
+      id: person.id, name: person.name, path: paths[users.indexOf(person)],
     }))), process.argv.includes("--headless"));
     const messages = await db.query(`select 1 from app_private.project_contacts
       union all select 1 from app_private.slack_delivery_jobs limit 1`);
     if (messages.rows.length) throw new Error("O ensaio não pode gerar contatos ou mensagens.");
+    const completion = await db.query("select 1 from app_private.client_onboarding_completions");
+    if (completion.rows.length) throw new Error("A entrada no painel não conclui o onboarding.");
+    const accounts = await db.query("select count(*)::int as total from public.organization_members");
+    if (accounts.rows[0].total !== users.length) throw new Error("A preparação não pode criar contas.");
     return;
   }
   if (review) {

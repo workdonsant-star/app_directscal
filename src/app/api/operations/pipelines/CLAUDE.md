@@ -25,3 +25,5 @@ GET com cover e version exige esses dois parâmetros sem repetição e devolve J
 GET, POST create e PATCH update aceitam a categoria sem opções no catálogo. Os seis padrões são montados no cliente. Não injete campos na leitura nem em criações que omitem properties.
 
 GET com include=items traz valores efetivos da leva. A duplicação da esteira remapeia as exceções de criativos para os IDs das novas propriedades.
+
+GET, POST e PATCH com X-Agent-Scope comparam o contexto opaco da preparação ao squadScope do ator e da empresa antes da operação. Divergência retorna 409 session_changed. Sem o cabeçalho, preserve os mesmos controles de sessão e participação.

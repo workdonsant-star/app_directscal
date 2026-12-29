@@ -3,11 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/authorization", () => ({ getAccessibleOrganizationIdsForUser: vi.fn() }));
 vi.mock("@/lib/data/organization-structure-data-source", () => ({ getOrganizationStructure: vi.fn() }));
+vi.mock("@/lib/data/agent-operations-data-source", () => ({ manageProjectPilot: vi.fn() }));
 vi.mock("@/lib/integrations/slack", () => ({ getSlackInstallationForOrganization: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseAdminClient: vi.fn() }));
 
 import { getAccessibleOrganizationIdsForUser } from "@/lib/auth/authorization";
 import { getOrganizationStructure } from "@/lib/data/organization-structure-data-source";
+import { manageProjectPilot } from "@/lib/data/agent-operations-data-source";
 import { getSlackInstallationForOrganization } from "@/lib/integrations/slack";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { completeClientOnboarding, getClientOnboardingForUser } from "@/lib/data/client-onboarding-data-source";
@@ -22,6 +24,7 @@ const filters = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(manageProjectPilot).mockResolvedValue({ revision: 0, granted: [], blocked: [] });
   completed = false;
   writeError = null;
   vi.mocked(getAccessibleOrganizationIdsForUser).mockResolvedValue({ isSuperadmin: false, organizationIds: ["organization-test"], primaryOrganizationId: "organization-test" });
@@ -79,6 +82,26 @@ describe("persistência do onboarding", () => {
 
 
 describe("entrada de empresas já conectadas", () => {
+  it("libera o dono no piloto sem marcar a configuração como concluída ou habilitar contatos", async () => {
+    vi.mocked(getSlackInstallationForOrganization).mockResolvedValue(null);
+    vi.mocked(manageProjectPilot).mockResolvedValue({ revision: 1, granted: ["panel"], blocked: ["panel"] });
+    expect(await getClientOnboardingForUser("owner-test")).toMatchObject({ completed: false, requiresOnboarding: false });
+    expect(manageProjectPilot).toHaveBeenCalledWith({ p_org: "organization-test", p_actor: "owner-test" });
+    expect((await completeClientOnboarding(session)).ok).toBe(false);
+    expect(writes).not.toHaveBeenCalled();
+  });
+  it("mantém a configuração obrigatória sem concessão do painel ou se a leitura falhar", async () => {
+    vi.mocked(getSlackInstallationForOrganization).mockResolvedValue(null);
+    vi.mocked(manageProjectPilot).mockResolvedValueOnce({ revision: 1, granted: ["read"], blocked: [] })
+      .mockRejectedValueOnce(new Error("indisponível"));
+    for (let i = 0; i < 2; i++)
+      expect(await getClientOnboardingForUser("owner-test")).toMatchObject({ requiresOnboarding: true });
+  });
+  it("sem vínculo não há empresa para consultar ou liberar", async () => {
+    vi.mocked(getAccessibleOrganizationIdsForUser).mockResolvedValue({ isSuperadmin: false, organizationIds: [], primaryOrganizationId: null });
+    expect(await getClientOnboardingForUser("owner-test")).toBeNull();
+    expect(manageProjectPilot).not.toHaveBeenCalled();
+  });
   it("dispensa onboarding com Slack ativo da empresa sem conclusão anterior", async () => {
     expect(await getClientOnboardingForUser("owner-test")).toEqual({ organizationId: "organization-test", completed: false, requiresOnboarding: false });
     expect(getSlackInstallationForOrganization).toHaveBeenCalledWith("organization-test");

@@ -8,6 +8,6 @@ O progresso intermediário vem das instalações e setores persistidos, sem cook
 
 Sessões temporárias de aquisição e convite são promovidas pelo callback JWT para sessão regular assim que existe membership no banco. A promoção limpa ambos os flags antes de acessar o onboarding, evitando o ciclo `/omdx` → `/onboarding` → `/entrar` → `/omdx`; sessões ainda sem membership mantêm o intent temporário.
 
-A decisão de entrada usa `requiresOnboarding`, derivada no servidor: conclusão persistida ou instalação Slack ativa da própria empresa dispensam o onboarding inteiro. Sem ambos, a preparação é obrigatória. Conexão de outra empresa não libera acesso. A conclusão explícita continua revalidando setores e lideranças; dispensar a tela não grava conclusão nem transfere workspace.
+A decisão de entrada usa `requiresOnboarding`. A conclusão persistida ou a instalação Slack ativa da própria empresa dispensam essa etapa. Sem ambas, apenas o dono com concessão `panel` da DirectScal na empresa principal pode ensaiar o piloto. A pausa feita pelo dono preserva o acesso à configuração. Falha na consulta do piloto mantém o bloqueio. O ensaio não grava conclusão, transfere workspace ou libera contato. A conclusão explícita continua revalidando setores e lideranças.
 
 A conclusão da configuração abre `/inicio`.

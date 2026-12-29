@@ -9,3 +9,5 @@ A página /agentes exige sessão e canManageOrganization. AgentSettings lista os
 A página exige sessão definitiva de dono. A seleção de uma rotina ativa serve para preencher um contato individual. Só o envio explícito do formulário agenda.
 
 CompanyAgentSettings passa o escopo autenticado aos contatos. Ao perder acesso ao catálogo ou detectar session_changed, descarte a leitura e a prévia de importação. Não confunda uma revisão antiga com uma mudança de identidade.
+
+O painel de Projetos mostra a empresa e a instalação Slack do snapshot da sessão. ProjectPreparation reutiliza PipelineEditor com o escopo do catálogo. Exiba a equipe apenas com painel e leitura ativos e papel cliente vigente.

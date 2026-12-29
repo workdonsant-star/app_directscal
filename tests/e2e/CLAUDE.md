@@ -456,3 +456,5 @@ Em `demo-costs.spec.ts` e `settings-integrations.spec.ts`, verifique nos temas c
 
 
 A sprint habilita o Gestor só na empresa A fictícia. O teste de piloto em project-contacts.spec.ts verifica bloqueio na outra empresa, pausa, revisão obsoleta e retomada. Em --release confira também a décima primeira migração e o estado desligado por padrão.
+
+O ensaio Aurora começa sem conclusão de onboarding. A empresa B recebe somente painel e leitura, sem Slack. Verifique o assistente de preparação, a negação de conta sem vínculo, a equipe incompleta, a retomada, o corte de leitura e escrita em outra sessão e a reinclusão. Repita com --access-fallback. Preserve a contagem de contas e o onboarding pendente.

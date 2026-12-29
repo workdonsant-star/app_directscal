@@ -14,7 +14,7 @@ URLs a configurar no app do Slack: Event Subscriptions → `/api/integrations/sl
 
 Install e callback OAuth consultam a conclusão inicial da empresa: enquanto pendente, sucesso/cancelamento/erro retornam a `/onboarding`; após concluir, retornam a `/configuracoes`. Destino é fixo e derivado no servidor, sem return URL arbitrária.
 
-A decisão de entrada usa `requiresOnboarding`, derivada no servidor: conclusão persistida ou instalação Slack ativa da própria empresa dispensam o onboarding inteiro. Sem ambos, a preparação é obrigatória. Conexão de outra empresa não libera acesso. A conclusão explícita continua revalidando setores e lideranças; dispensar a tela não grava conclusão nem transfere workspace.
+A decisão de entrada usa `requiresOnboarding`. A conclusão persistida ou a instalação Slack ativa da própria empresa dispensam essa etapa. Sem ambas, apenas o dono com concessão `panel` da DirectScal na empresa principal pode ensaiar o piloto. A pausa feita pelo dono preserva o acesso à configuração. Falha na consulta do piloto mantém o bloqueio. O ensaio não grava conclusão, transfere workspace ou libera contato. A conclusão explícita continua revalidando setores e lideranças.
 
 A15 substitui o descarte por recibo no handler de eventos: persiste pergunta elegível em slack_delivery_jobs antes do 200, retorna 503 se falhar e agenda processSlackDelivery em after(). Assinatura continua antes do parse. Recibos legados não reexecutam. Processamento, falha e confirmação ficam persistidos; recuperação usa consumidor interno autenticado. Falha de contexto não vira histórico vazio. A fila exige instalação persistida ativa; fallback de ambiente não autoriza recebimento durável. Nenhuma mensagem foi enviada pelos testes.
 

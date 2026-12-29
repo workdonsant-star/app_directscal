@@ -100,6 +100,19 @@ beforeAll(async () => {
 afterAll(async () => { await db.close(); });
 
 describe("Esteiras autenticadas", () => {
+  it("recusa consulta e gravações da preparação após troca de sessão antes da RPC", async () => {
+    login(owner);
+    const calls = state.rpc.mock.calls.length;
+    for (const [method, handle] of Object.entries({ GET, POST, PATCH })) {
+      const response = await handle(new Request(url, {
+        method, headers: { "X-Agent-Scope": "outra-sessao", "Content-Type": "application/json" },
+        body: method === "GET" ? undefined : JSON.stringify(config),
+      }));
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ code: "session_changed" });
+    }
+    expect(state.rpc).toHaveBeenCalledTimes(calls);
+  });
   it("rejeita capa truncada, alterações ambíguas e versões inválidas antes da RPC", async () => {
     login(owner);
     const calls = state.rpc.mock.calls.length;
