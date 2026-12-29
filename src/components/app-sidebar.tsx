@@ -94,6 +94,7 @@ export function AppSidebar({
   demoMode = false,
   hideDemoCosts = false,
   operationsNavigation,
+  workspaceAction,
   headerTools = <SidebarTools />,
   acquisitionEnabled = false,
   enabledModuleIds,
@@ -102,6 +103,7 @@ export function AppSidebar({
   demoMode?: boolean;
   hideDemoCosts?: boolean;
   operationsNavigation?: ReactNode;
+  workspaceAction?: ReactNode;
   // Ações à direita do logo no desktop expandido e controle na borda da sidebar.
   headerTools?: ReactNode;
   acquisitionEnabled?: boolean;
@@ -272,6 +274,7 @@ export function AppSidebar({
         </SidebarNavigation>
       )}
       <SidebarFooter className="gap-1 px-3 pt-1 pb-4 [&>[data-sidebar=group]]:py-0">
+        {workspaceAction}
         <div className="symbach-sidebar-profile flex items-center gap-2 px-2 group-data-[collapsible=icon]:flex-col">
           <div className="min-w-0 flex-1 group-data-[collapsible=icon]:w-full">
             <NavUser user={sidebarUser} />

@@ -2,10 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUp, ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight, Check } from "lucide-react";
 import { BoardIcon } from "@/components/board-icon";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ConversationFilters, ConversationInput } from "@/components/conversation-controls";
 import type { DemoSpecialist } from "@/lib/contracts/local-agents";
 import { demoAssets } from "@/lib/data/demo/demo-data";
 import { cn } from "@/lib/utils";
@@ -23,7 +22,6 @@ const icons = {
   operacoes: { icon: "chart-no-axes-combined", color: "teal" },
   processos: { icon: "book-open", color: "purple" },
 } as const;
-const filters = ["Tudo", "Conversas", "Ações"];
 
 export function AgentMark({ agent, large }: { agent: DemoSpecialist; large?: boolean }) {
   return (
@@ -115,18 +113,11 @@ export function AgentConversation({ agent, compact }: { agent: DemoSpecialist; c
 
   return (
     <>
-      <Tabs value={filter} onValueChange={value => setFilter(String(value))} className="min-h-0 flex-1 gap-2">
-        <TabsList variant="selector" aria-label="Filtrar histórico" className="max-[400px]:gap-4">
-          {filters.map(item => <TabsTrigger value={item} key={item}>{item}</TabsTrigger>)}
-        </TabsList>
-        {filters.map(item => (
-          <TabsContent key={item} value={item} className="rule-fade-t -mx-1 flex min-h-0 flex-1 flex-col overflow-hidden hidden:hidden">
-            <Timeline agent={agent} compact={compact} events={events.filter(event =>
-              item === "Tudo" || (item === "Ações" ? !!event.action : !event.action)
-            )} />
-          </TabsContent>
-        ))}
-      </Tabs>
+      <ConversationFilters value={filter} change={setFilter}>
+        {item => <Timeline agent={agent} compact={compact} events={events.filter(event =>
+          item === "Tudo" || (item === "Ações" ? !!event.action : !event.action)
+        )} />}
+      </ConversationFilters>
       <form className="shrink-0 space-y-2.5 pt-2" onSubmit={event => { event.preventDefault(); void send(); }}>
         {!history.length && !draft && (
           <button type="button" onClick={() => { changeDraft(suggestedQuestions[agent]); field.current?.focus(); }}
@@ -135,28 +126,8 @@ export function AgentConversation({ agent, compact }: { agent: DemoSpecialist; c
           </button>
         )}
         {failed && <p role="alert" className="text-xs text-destructive">Não foi possível responder. Tente enviar novamente.</p>}
-        <div className="flex items-end gap-1 rounded-xl border border-transparent bg-input p-2 focus-within:border-foreground/60">
-          <textarea
-            ref={field}
-            rows={1}
-            maxLength={2000}
-            readOnly={saving}
-            aria-label={`Mensagem para ${specialistNames[agent]}`}
-            placeholder="Escreva uma mensagem"
-            value={draft}
-            onChange={event => changeDraft(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                void send();
-              }
-            }}
-            className="max-h-32 min-h-8 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-1.5 text-base leading-5 outline-none [field-sizing:content] placeholder:text-muted-foreground md:text-sm"
-          />
-          <Button type="submit" size="icon" variant={draft.trim() ? "default" : "secondary"} disabled={!draft.trim() || saving} aria-label="Enviar mensagem">
-            <ArrowUp aria-hidden />
-          </Button>
-        </div>
+        <ConversationInput field={field} name={specialistNames[agent]} draft={draft}
+          saving={saving} change={changeDraft} send={send} />
         <p className="text-center text-xs text-muted-foreground">Simulação local · Sem envios ao Slack</p>
       </form>
     </>

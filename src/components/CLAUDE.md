@@ -292,3 +292,5 @@ AgentSettings mostra a lista de agentes e o detalhe lado a lado, na demo e no pa
 O formulário de Projetos autenticado usa ProjectPilotSettings com o escopo do catálogo. Mantenha a demo fora desse componente e não use o controle administrativo para consultar tarefas.
 
 AgentSettings recebe a preparação de equipe pela página autenticada de Agentes. Somente o dono com painel e leitura habilitados recebe os controles. Preserve a demonstração sem leituras autenticadas.
+
+`AppSidebar.workspaceAction` recebe o atalho da conversa acima do perfil. `AppShell.panel` recebe a lateral no mesmo nível da página. `conversation-controls.tsx` compartilha filtros, envio por Enter e quebra de linha sem importar dados, serviços ou contexto da demo.

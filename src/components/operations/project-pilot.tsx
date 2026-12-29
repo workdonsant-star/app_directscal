@@ -63,6 +63,7 @@ export function ProjectPilotSettings({ companyId, context, deny, children }: Pro
       setPolicy(result);
       setDraft(result[key]);
       setNotice("Permissões salvas.");
+      if (context) window.dispatchEvent(new Event("symbach:project-pilot"));
     } catch {
       setPolicy(undefined);
       setNotice("Não foi possível confirmar a alteração. Consulte as permissões novamente.");

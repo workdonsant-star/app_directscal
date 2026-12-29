@@ -408,6 +408,71 @@ async function checkDistribution(owner, member, outsider, team, offerId) {
   console.log("Distribuição de copy e vídeo, mudança de disponibilidade, orientação e acesso atual conferidos.");
 }
 
+async function checkPanel(owner, reopened, batch, evidence) {
+  const name = "Gestor de projetos";
+  const button = page => page.getByRole("button", { name, exact: true });
+  const drawer = page => page.getByRole("complementary", { name });
+  const field = page => page.getByRole("textbox", { name: "Mensagem para " + name });
+  const source = page => page.getByRole("link", { name: batch.title, exact: true });
+  await button(owner).click();
+  await expect(field(owner)).toBeFocused();
+  await expect(drawer(owner)).toContainText("09/01/2027");
+  await field(owner).fill("Rascunho");
+  await field(owner).press("Shift+Enter");
+  await field(owner).pressSequentially("privado");
+  await field(owner).press("Escape");
+  await expect(button(owner)).toBeFocused();
+  await button(owner).press("Enter");
+  await expect(field(owner)).toHaveValue("Rascunho\nprivado");
+  await drawer(owner).screenshot({ path: join(evidence, "conversa-clara.png"), animations: "disabled" });
+  await reopened.goto(panel);
+  await button(reopened).click();
+  const current = drawer(reopened);
+  await expect(field(reopened)).toHaveValue("");
+  await expect(current).toContainText("Mudou · prazo");
+  await current.getByRole("tab", { name: "Conversas" }).click();
+  await expect(source(reopened)).toHaveCount(0);
+  await current.getByRole("tab", { name: "Ações" }).click();
+  await expect(source(reopened)).toBeVisible();
+  await current.getByRole("tab", { name: "Tudo" }).click();
+  const sent = [];
+  const pattern = "**/api/operations/agents/conversations";
+  await reopened.route(pattern, async route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    sent.push(route.request().postDataJSON());
+    if (sent.length !== 1) return route.fallback();
+    const response = await route.fetch();
+    assert.equal(response.status(), 200);
+    await route.abort();
+  });
+  await field(reopened).fill("E agora?");
+  await field(reopened).press("Enter");
+  await expect(current.getByRole("alert")).toContainText("Falha");
+  await current.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(current.getByRole("status")).toContainText("Concluído");
+  assert.equal(sent.length, 2);
+  assert.deepEqual(sent[0], sent[1]);
+  await reopened.unroute(pattern);
+  await expect(field(reopened)).toBeFocused();
+  await current.screenshot({ path: join(evidence, "conversa-escura.png"), animations: "disabled" });
+  await source(reopened).click();
+  await expect(reopened).toHaveURL(new RegExp("tarefa=" + batch.id));
+  await expect(reopened.getByRole("dialog").getByRole("button", { name: batch.title + ". Editar título", exact: true })).toBeVisible();
+  await expect(reopened.locator('aside[aria-label="Gestor de projetos"]')).toBeAttached();
+  await owner.setViewportSize({ width: 375, height: 812 });
+  const mobile = owner.getByRole("dialog", { name });
+  await expect(mobile).toBeVisible();
+  await expect(field(owner)).toHaveValue("Rascunho\nprivado");
+  await owner.screenshot({ path: join(evidence, "conversa-movel.png"), animations: "disabled" });
+  await source(owner).click();
+  await expect(mobile).toHaveCount(0);
+  await expect(owner).toHaveURL(new RegExp("tarefa=" + batch.id));
+  await owner.setViewportSize({ width: 1440, height: 900 });
+  await owner.goto(panel);
+  console.log("Conversa no shell, rascunho, retomada, repetição após resposta perdida e fontes em celular e desktop em", evidence);
+  return sent[0];
+}
+
 async function conversation(page, data, expected = 200) {
   const api = "/api/operations/agents/conversations";
   const headers = { "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] };
@@ -457,6 +522,14 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
       if (i === 0 && headless) {
         await setClassifier(true);
         assert.deepEqual((await conversation(owner)).topics, []);
+        const side = owner.getByRole("complementary", { name: "Gestor de projetos" });
+        await owner.getByRole("button", { name: "Gestor de projetos", exact: true }).click();
+        const prompt = side.getByRole("textbox");
+        await prompt.fill("E agora?");
+        await prompt.press("Enter");
+        await expect(side.getByRole("status")).toContainText("Aguardando pessoa");
+        await prompt.fill("");
+        await prompt.press("Escape");
         assert.equal((await conversation(owner, ask("E agora?"))).status, "clarification");
         const first = await conversation(owner, question);
         threadId = first.threadId;
@@ -473,7 +546,12 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
         assert.equal((await conversation(reopened)).topics[0].threadId, threadId);
         const detail = await conversation(reopened, { method: "GET", threadId });
         assert.deepEqual(detail.changes, [{ id: batch.id, fields: ["deadline"] }]);
-        const follow = ask("E agora?");
+        const follow = await checkPanel(owner, reopened, batch, evidence).catch(async error => {
+          await owner.screenshot({ path: join(evidence, "painel-a.png") });
+          await reopened.screenshot({ path: join(evidence, "painel-b.png") });
+          console.log("Falha na conversa em", evidence);
+          throw error;
+        });
         const refreshed = await conversation(reopened, follow);
         assert.equal(refreshed.threadId, threadId);
         assert.equal(refreshed.work.tasks.find(row => row.id === batch.id).deadline, "2027-01-09");

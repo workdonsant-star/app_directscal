@@ -325,3 +325,5 @@ project-guidance distingue inclusão, alteração e retirada explícitas. Escopo
 project-conversation separa perguntas, abertura por ID, continuidade e remoção. O navegador não fornece versões históricas nem identidade. A resposta técnica do banco contém previous apenas para a comparação interna.
 
 `project-distribution.ts` valida plano, indisponibilidade, atribuição e resultado. Não permita que o solicitante informe pontuação, vínculo ou decisão calculada.
+
+`conversationView` aplica `resolvedProjectWork` a uma conversa autorizada. `conversationReply` valida a situação da tentativa. A interface recupera respostas gravadas sem transcrição do texto privado.

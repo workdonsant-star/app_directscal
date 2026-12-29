@@ -36,9 +36,12 @@ it("gera a apresentação sem serviços de desenvolvimento ou rotas operacionais
       "app/page.tsx",
     ]);
     expect(existsSync(join(output, "src/app/api"))).toBe(false);
+    expect(paths).toContain("components/conversation-controls.tsx");
+    expect(paths).not.toContain("components/operations/project-conversation.tsx");
     for (const path of paths.filter(p => /\.tsx?$/.test(p))) {
       const source = readFileSync(join(output, "src", path), "utf8");
       expect(source, path).not.toMatch(/process\.env\.(?!NODE_ENV\b)|\/api\/internal\/demo-task-followup/);
+      expect(source, path).not.toContain("/api/operations/agents/conversations");
     }
   } finally {
     rmSync(temp, { recursive: true, force: true });

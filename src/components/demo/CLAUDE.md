@@ -401,3 +401,5 @@ Em /demo/estudos/agentes?aba=galeria, pesquise o nome ou a tarefa e filtre por �
 `TodayNavigation` começa com Voltar, usa os links de Organização compartilhados e agrupa os atalhos operacionais. Dentro de Configurações, o atalho Sua vez fica na navegação, sem sobrepor o conteúdo móvel. A busca do dono por aplicativo abre `/demo/configuracoes?secao=integracoes&app=<id>` com a busca inicial pelo nome. A prévia de pessoa bloqueia o catálogo e os detalhes dos provedores.
 
 `DemoIntegrations` usa `IntegrationCatalog` e `updateDemo`. Slack altera o sinal existente e as outras simulações guardam somente a seleção local. A Meta usa `MetaProfiles` ou, com origem local configurada, `LocalMetaSettings` após ação explícita. Não consulte contas ao listar o catálogo. Preserve os links diretos de Meta e Slack e o reinício da demo.
+
+AgentConversation consome os controles visuais de `@/components/conversation-controls`. Timeline, histórico, sugestão e envio continuam exclusivamente na demo. Não importe o painel de operações.

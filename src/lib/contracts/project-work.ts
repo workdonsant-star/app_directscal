@@ -35,13 +35,14 @@ const resultTask = task.omit({ median: true }).extend({
     explanation: z.string(),
   }),
 });
+export const resolvedProjectWork = z.strictObject({
+  status: z.literal("found"), readAt: timestamp, offer, tasks: resultTask.array(),
+  transfers: transfer.array(), commitments: commitment.array(),
+  progress: z.strictObject({ pieces: z.int().nonnegative(), completed: z.int().nonnegative() }),
+});
 export const projectWorkResult = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("unavailable"), readAt: timestamp, message: z.string() }),
   z.strictObject({ status: z.literal("clarify"), readAt: timestamp, message: z.string(), choices: offer.array() }),
-  z.strictObject({
-    status: z.literal("found"), readAt: timestamp, offer, tasks: resultTask.array(),
-    transfers: transfer.array(), commitments: commitment.array(),
-    progress: z.strictObject({ pieces: z.int().nonnegative(), completed: z.int().nonnegative() }),
-  }),
+  resolvedProjectWork,
 ]);
 export type ProjectWorkResult = z.infer<typeof projectWorkResult>;

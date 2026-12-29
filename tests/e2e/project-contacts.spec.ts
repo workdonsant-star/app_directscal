@@ -27,14 +27,20 @@ test("piloto do Gestor limita o painel, a pausa e a retomada por empresa", async
     const controls = page.getByRole("region",{name:"Permissões do Gestor de projetos"});
     const pause = controls.getByRole("button",{name:"Pausar Gestor"});
     const list = page.getByRole("button",{name:"Consultar tarefas"});
+    const conversation = page.getByRole("button", { name: "Gestor de projetos", exact: true });
+    await expect(conversation).toBeVisible();
     await expect(list).toBeVisible();
     const before = await page.request.get(contacts);
     const headers = { "X-Agent-Scope":before.headers()["x-agent-scope"] };
     expect((await peer.request.patch(contacts,{ headers,data:{revision,flags:["read"]} })).status()).toBe(409);
     await controls.screenshot({path:info.outputPath("piloto-light.png"),animations:"disabled"});
+    await conversation.click();
+    await expect(page.getByRole("textbox", { name: "Mensagem para Gestor de projetos" })).toBeVisible();
     await pause.click();
     await expect(controls.getByText("Permissões salvas.")).toBeVisible();
     await expect(list).toHaveCount(0);
+    await expect(conversation).toHaveCount(0);
+    await expect(page.getByRole("complementary", { name: "Gestor de projetos" })).toHaveCount(0);
     expect((await page.request.get(contacts)).status()).toBe(403);
     expect((await admin.request.patch(policy,{data:{revision,flags:granted}})).status()).toBe(409);
     await page.emulateMedia({colorScheme:"dark"});
@@ -45,6 +51,7 @@ test("piloto do Gestor limita o painel, a pausa e a retomada por empresa", async
     await read.click();
     await controls.getByRole("button",{name:"Salvar permissões"}).click();
     await expect(list).toBeVisible();
+    await expect(conversation).toBeVisible();
     expect((await page.request.get(contacts)).status()).toBe(200);
     expect((await peer.request.get(contacts)).status()).toBe(403);
   } finally { await admin.close(); await peer.close(); }

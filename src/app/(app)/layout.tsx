@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 
 import { AppSidebar } from "@/components/app-sidebar";
 import { AppShell } from "@/components/app-shell";
+import { ProjectConversation, ProjectConversationButton, WorkPanels } from "@/components/operations/project-conversation";
+import { getWorkContext, squadScope } from "@/lib/data/work-pipelines";
 import { ProfileConfirmationProvider } from "@/components/profile/profile-confirmation";
 import { SymbachLogo } from "@/components/symbach-logo";
 import { getCurrentAppAccessContext } from "@/lib/auth/authorization";
@@ -66,18 +68,23 @@ async function AuthenticatedAppLayout({
 
   const sidebarUser = accessContext.session.user;
   const scope = profileScope(sidebarUser);
+  const work = await getWorkContext().catch(() => null);
+  const agentScope = work ? squadScope(work.p_org, work.p_actor) : null;
 
   return (
     <ProfileConfirmationProvider key={scope} scope={scope} name={sidebarUser.name} avatarUrl={sidebarUser.avatarUrl ?? null}>
-      <AppShell sidebar={(
-        <AppSidebar
-          acquisitionEnabled={isFeatureAcquisitionEnabled()}
-          enabledModuleIds={accessContext.enabledModuleIds}
-          user={sidebarUser}
-        />
-      )}>
-        {children}
-      </AppShell>
+      <WorkPanels key={agentScope} scope={agentScope}>
+        <AppShell panel={agentScope && <ProjectConversation />} sidebar={(
+          <AppSidebar
+            acquisitionEnabled={isFeatureAcquisitionEnabled()}
+            enabledModuleIds={accessContext.enabledModuleIds}
+            user={sidebarUser}
+            workspaceAction={agentScope && <ProjectConversationButton />}
+          />
+        )}>
+          {children}
+        </AppShell>
+      </WorkPanels>
     </ProfileConfirmationProvider>
   );
 }
