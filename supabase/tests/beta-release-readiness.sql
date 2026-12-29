@@ -48,6 +48,10 @@ with routines(name) as (
     ('app_private.manual_action_point_followups','id action_point_id organization_id asset_version_id slack_team_id slack_user_id title action question status scheduled_slot started_by created_at','SELECT INSERT'),
     ('app_private.routine_contact_reservations','job_id organization_id local_date team_id user_id','SELECT INSERT'),
     ('app_private.slack_delivery_jobs','id event_id organization_id team_id question lease_id status lease_until','SELECT UPDATE INSERT')
+), project_keys(relation, keys, predicate) as (
+  values ('app_private.project_contacts','organization_id,item_id,item_version','(schedule_id IS NULL)'),
+         ('app_private.project_contacts','organization_id,schedule_id,scheduled_at','(schedule_id IS NOT NULL)'),
+         ('app_private.project_contact_schedules','organization_id,item_id,item_version','active')
 ), checks as (
   select name,
     case when to_regclass(name) is null then 'ausente'
@@ -86,9 +90,31 @@ with routines(name) as (
   union all
   select 'project_contacts.schedule_id',
     case when exists (select from pg_attribute where attrelid=to_regclass('app_private.project_contacts')
-                        and attname='schedule_id' and not attisdropped) then 'presente'
+                        and attname='schedule_id' and not attisdropped) then
+           case when exists (
+             select from project_keys k where not exists (
+               select from pg_index i where i.indrelid=to_regclass(k.relation)
+                 and i.indisunique and i.indisvalid and i.indisready
+                 and pg_get_expr(i.indpred,i.indrelid)=k.predicate
+                 and array(select pg_get_indexdef(i.indexrelid,n,false)
+                           from generate_series(1,i.indnkeyatts) n)=string_to_array(k.keys,',')
+             )
+           ) then 'revisar unicidade de contatos'
+           when not exists (
+             select from pg_constraint c where c.conrelid=to_regclass('app_private.project_contacts')
+               and c.confrelid=to_regclass('app_private.project_contact_schedules')
+               and c.contype='f' and c.convalidated and c.confdeltype='c'
+               and array(select attname::text from unnest(c.conkey) with ordinality as k(num,pos)
+                         join pg_attribute a on a.attrelid=c.conrelid and a.attnum=k.num order by k.pos)
+                 =array['organization_id','schedule_id']
+               and array(select attname::text from unnest(c.confkey) with ordinality as k(num,pos)
+                         join pg_attribute a on a.attrelid=c.confrelid and a.attnum=k.num order by k.pos)
+                 =array['organization_id','id']
+           ) then 'revisar vínculo da série' else 'presente' end
          when exists (select from pg_constraint where conrelid=to_regclass('app_private.project_contacts')
-                        and conname='project_contacts_organization_id_item_id_item_version_key')
+                        and conname='project_contacts_organization_id_item_id_item_version_key'
+                        and contype='u' and convalidated
+                        and pg_get_constraintdef(oid)='UNIQUE (organization_id, item_id, item_version)')
            then 'chave anterior presente' else 'revisar pré-requisito' end
   union all
   select 'directscal-manual-action-points', count(*) filter (where active)::text || ' job(s) ativo(s)'

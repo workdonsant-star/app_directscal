@@ -243,6 +243,20 @@ Use `--review --headless` para executar e encerrar automaticamente. A verificaç
 
 ## Verificação de versão do Beta
 
+### Ensaio do Gestor em 29/12/2026
+
+**DIR-20 · somente local.** Usamos o build da [base do Gestor](/plano-beta-gestor-projetos#base-local-reproduzivel-do-gestor) `4f3203c`. A verificação de contatos foi reforçada no SQL de diagnóstico e no teste de regressão. Não houve alteração de contrato HTTP, aplicação remota ou ativação de contato.
+
+1. Compare o histórico do destino com a base até `20261224210209`. Confira os objetos antes de considerar equivalentes o lote remoto `20261223213502` e as onze migrações de operações. Gere a consulta com `node supabase/tests/migration-state.mjs` e use também `supabase/tests/beta-release-readiness.sql` em uma cópia com catálogo do cron. As consultas só leem metadados. A comparação de corpos cobre 17 assinaturas. Antes do lote esperam-se cinco anteriores e doze ausentes. Uma definição divergente exige investigação. Confirme os privilégios, RLS e a unicidade de e-mail normalizado separadamente.
+2. Confirme backup restaurável, duas empresas isoladas, snapshot de acesso ou caminho alternativo ensaiado, agenda de Projetos desligada e fila conciliada. A contagem de cron para Action Points manuais não verifica o disparador externo de Projetos. Pare se houver colisão de e-mails, contato incerto sem conciliação ou chave divergente.
+3. A ordem do lote ensaiado está em `tests/e2e/release-database.mjs`. Após Ofertas (`20261224210511`) vêm Projetos compartilhados, perfis, recorrência de contatos, campanhas, reserva manual, catálogo de IA, guias, guarda do Meet e correção de REVISÃO (`20261228005500`). Reconfira `write_items_before_position`, `project_settings`, `project_contact_context`, `schedule_projects` e `project_reply`. Não reaplique corpos já equivalentes. Uma candidata posterior precisa qualificar as migrações adicionais.
+4. Exija o vínculo de recorrência composto por empresa e série. A consulta confere unicidade de avulso por empresa, item e versão, de ocorrência por empresa, série e horário, e de série ativa por empresa, item e versão. O ensaio nativo aceita um índice equivalente renomeado, detecta predicado incorreto e recusa a falta da chave estrangeira.
+5. Antes do commit, reverta a transação em caso de divergência. Após gravações novas, pause consumidores e escritas, preserve o banco atualizado e os recibos. Teste a revisão anterior em réplica somente leitura. Confira os dados e retome a candidata compatível antes de liberar gravações. Não repita envios incertos.
+
+`npm run test:sprint -- --release` passou no PGlite com o lote de dez, reversão e preservação de contato avulso. `node supabase/tests/regression.mjs` e a variante `--native` validaram 127 migrações, 27 testes SQL e os 17 corpos em base nova e restaurada. O PostgreSQL 17.12 passou também nos seis cenários concorrentes. Ficaram de fora duas agendas HTTP e um ajuste cadastral. O catálogo local do cron é simulado.
+
+Para repetir o retorno, disponibilize no PATH o PostgreSQL 17 com vector, pgcrypto e unaccent, os utilitários de backup e o PostgREST. Na cópia limpa compilada com Chromium do Playwright, indique em `SYMBACH_ROLLBACK_DIR` um checkout descartável limpo de `12da188` com `npm ci` e rode `node supabase/tests/regression.mjs --native --rollback`. Com PostgREST 18.0, a réplica recusou escritas de ambas as camadas. A candidata retomou com 17 visitas preservadas, conflito 409 em edição antiga e nenhuma reserva duplicada. O ensaio usa dados fictícios.
+
 ### Versão observada em 28/12/2026
 
 Às 10h40 de Brasília, uma consulta pública a `GET /entrar` no domínio da aplicação retornou HTML com status 200. A inspeção do domínio na Vercel e a lista de implantações de produção apontaram para a mesma implantação pronta de 06/11/2026, associada a `12da188`. Na janela de cinco segundos, o único registro com aquele domínio, método, caminho e status correspondia à mesma implantação. A verificação terminou antes do login e não comprova o funcionamento das integrações ou a distribuição de todo o tráfego.

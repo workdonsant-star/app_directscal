@@ -1,5 +1,7 @@
 # Verificação transacional do banco
 
+DIR-20. A linha `project_contacts.schedule_id` em `beta-release-readiness.sql` verifica a chave anterior pela definição e a nova pela FK composta validada e pelas três unicidades parciais, inclusive os predicados. Preserve o teste de equivalência por renomeação e as duas falhas induzidas em `regression.mjs --native`. Envie toda a transação em uma chamada de `db.exec`, pois o adaptador nativo cria um psql por chamada. Veja o ensaio em `mintlify/producao-symbach.mdx`.
+
 Scripts SQL usam fixtures fictícias em uma transação seguida de ROLLBACK. Não chamam Slack, não enviam convites e não mudam contas reais. Uma exceção interrompe o teste; sucesso exige chegar ao SELECT final. Rodar somente após aplicar a migração correspondente. Asserções cobrem autorização, atomicidade, isolamento por empresa e compatibilidade dos diagnósticos.
 
 `management-asset-direct-publish.sql` verifica publicação direta de rascunho, atualização administrativa sem periodicidade, compatibilidade de versão legada aberta, publicação pelo dono sem aprovação, índice vigente e grants. Usa apenas fixtures fictícias e ROLLBACK; executar após `20261029210000_direct_management_asset_publishing.sql`.

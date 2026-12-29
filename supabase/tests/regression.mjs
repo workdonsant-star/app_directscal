@@ -200,6 +200,26 @@ try {
   if (native) await checkUpgrade(db, upgrade, baseline);
   await apply(db, upgrade);
   await verifyCatalog(db);
+  // Uma coluna existente não garante que o contato seja único e da mesma empresa.
+  // Cada chamada nativa abre uma nova sessão psql. A transação precisa ser única.
+  if (native) {
+    const contactKey = `select result from (${audit.trim().replace(/;$/, "")}) checks
+      where name='project_contacts.schedule_id';`;
+    assert.equal(db.exec(`begin;
+      alter index app_private.project_slot rename to slot_equivalente;
+      ${contactKey}
+      savepoint equivalente;
+      drop index app_private.slot_equivalente;
+      create unique index project_slot on app_private.project_contacts
+        (organization_id,schedule_id,scheduled_at) where schedule_id is null;
+      ${contactKey}
+      rollback to equivalente;
+      alter table app_private.project_contacts drop constraint project_contacts_organization_id_schedule_id_fkey;
+      ${contactKey}
+      rollback;`), "presente\nrevisar unicidade de contatos\nrevisar vínculo da série");
+    await verifyCatalog(db);
+    console.log("✓ Índice equivalente aceito, predicado divergente e vínculo de empresa ausente detectados");
+  }
   assert.deepEqual(await snapshot(db), baseline);
   console.log(migrations.length, "migrações aplicadas localmente, sem agendas");
 
