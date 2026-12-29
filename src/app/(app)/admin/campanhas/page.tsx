@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 
 import { AdminCampaignsWorkspace } from "@/components/admin/admin-campaigns-workspace";
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 import { getAdminPageSnapshot } from "@/lib/data/admin-page-data";
 import { isFeatureAcquisitionEnabled } from "@/lib/env";
 
@@ -19,14 +18,10 @@ export default async function AdminCampaignsPage() {
   const initialSnapshot = await getAdminPageSnapshot();
 
   return (
-    <>
-      <AppTopbar />
-
-      <AppPage>
-        <div className="w-full">
-          <AdminCampaignsWorkspace initialSnapshot={initialSnapshot} />
-        </div>
-      </AppPage>
-    </>
+    <AppPage>
+      <div className="w-full">
+        <AdminCampaignsWorkspace initialSnapshot={initialSnapshot} />
+      </div>
+    </AppPage>
   );
 }

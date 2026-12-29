@@ -6,7 +6,6 @@ import { getCurrentAuthSession } from "@/lib/auth/session";
 
 import { AdminSpecialistsWorkspace } from "@/components/admin/admin-specialists-workspace";
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 
 export const metadata: Metadata = {
   title: "Especialistas — Admin Directscal",
@@ -19,11 +18,8 @@ export default async function AdminSpecialistsPage() {
   if (session.user.role !== "superadmin") redirect("/omdx");
   const specialists = (await getSpecialists()).filter((item) => !item.deleted);
   return (
-    <>
-      <AppTopbar />
-      <AppPage>
-        <AdminSpecialistsWorkspace initialSpecialists={specialists} />
-      </AppPage>
-    </>
+    <AppPage>
+      <AdminSpecialistsWorkspace initialSpecialists={specialists} />
+    </AppPage>
   );
 }

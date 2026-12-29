@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { DeliveryDraftProvider } from "@/components/admin/delivery/delivery-draft-provider";
 import { DeliveryShell } from "@/components/admin/delivery/delivery-shell";
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 import { loadAdminDeliveryContext } from "@/lib/data/admin-delivery-workspace-data";
 import { SpecialistsProvider } from "@/components/admin/use-specialists";
 
@@ -26,26 +25,18 @@ export default async function AdminDeliveryLayout({
   if (!context) notFound();
 
   return (
-    <>
-      <AppTopbar
-        breadcrumb={[
-          { label: "Empresas", href: "/admin/empresas" },
-          { label: context.delivery.companyName },
-        ]}
-      />
-      <AppPage>
-        <SpecialistsProvider initialSpecialists={context.specialistDirectory}>
-          <DeliveryDraftProvider
-            key={id}
-            analysis={context.analysis}
-            delivery={context.delivery}
-            deliveryOptions={context.deliveryOptions}
-            publication={context.publication}
-          >
-            <DeliveryShell>{children}</DeliveryShell>
-          </DeliveryDraftProvider>
-        </SpecialistsProvider>
-      </AppPage>
-    </>
+    <AppPage>
+      <SpecialistsProvider initialSpecialists={context.specialistDirectory}>
+        <DeliveryDraftProvider
+          key={id}
+          analysis={context.analysis}
+          delivery={context.delivery}
+          deliveryOptions={context.deliveryOptions}
+          publication={context.publication}
+        >
+          <DeliveryShell>{children}</DeliveryShell>
+        </DeliveryDraftProvider>
+      </SpecialistsProvider>
+    </AppPage>
   );
 }

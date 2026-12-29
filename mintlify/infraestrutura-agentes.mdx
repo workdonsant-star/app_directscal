@@ -1,0 +1,126 @@
+---
+title: "Infraestrutura e memória dos agentes"
+description: "Plano de desenvolvimento para coordenação da produção, gestão de rotinas e atualização de procedimentos."
+---
+
+**Planejado para desenvolvimento.** Referência de 29/12/2026. As capacidades existentes estão identificadas abaixo. A proposta não ativa integrações nem altera contratos HTTP. Ver [escopo funcional](/agentes#escopo-dos-primeiros-agentes), [regras de execução](/implementacao-agentes-operacionais#coordenacao-da-producao-de-ofertas) e [edições do Simba](/ativos-de-gestao#atualizacoes-do-simba).
+
+## Decisão de infraestrutura
+
+Manter uma aplicação Next.js na Vercel, com serviços de domínio no servidor e um projeto Supabase de produção compartilhado entre empresas com isolamento por organização. Usar ambiente independente de homologação com dados fictícios. PostgreSQL guarda fatos e textos. A extensão pgvector permite buscar por significado no mesmo banco. Supabase Storage guarda arquivos privados quando for necessário copiá-los. Preferir referências aos originais autorizados para vídeos e outros arquivos grandes.
+
+O repositório já contém filas de Slack, agendamentos, versões de ativos e [consulta de ativos publicados](/implementacao-agente) com busca textual e vetores opcionais de 768 dimensões. A recuperação de contexto operacional e a publicação autônoma exigem desenvolvimento. Medir antes de contratar outro banco vetorial, servidor de GPU ou serviço de filas. Separar o consumidor da fila em um processo dedicado se o acúmulo persistir após ajustar lotes e concorrência ou se o tempo das funções impedir a conclusão de tarefas.
+
+## O que guardar
+
+| Categoria | Exemplos e destino | Como consultar |
+| --- | --- | --- |
+| Dados estruturados | Empresa, produto, oferta/VSL, versão estratégica, leva, peça, passagem de esteira, tarefa, responsável, prazos, rotina e evento de teste em tabelas relacionais | Consultas SQL e serviços de domínio calculam volumes, lead time, elegibilidade, prioridade e estado atual. |
+| Dados semiestruturados | Campos específicos do ClickUp, eventos do Slack, metadados do Meet e conteúdo do editor Tiptap em JSONB validado | Extrair IDs, datas, estados e vínculos consultados com frequência para colunas. Conservar apenas os campos necessários da origem. |
+| Texto livre | Decisões, justificativas, comentários, threads autorizadas, transcrições, estratégia e seções dos playbooks | Guardar texto, origem, escopo, versão, vigência e visibilidade. Indexar apenas o que puder ser recuperado no mesmo nível de acesso. |
+| Arquivos | PDF, DOCX, anexos e links de entregáveis | Verificar autorização de leitura. Indexar texto extraído somente quando permitido. Não enviar vídeos inteiros ao modelo para verificar prazos. |
+| Dados derivados | Trechos, vetores, resumos, indicadores e projeções | Recalcular a partir dos originais. Um resumo nunca substitui a evidência ou amplia sua audiência. |
+
+A chave de empresa acompanha cada relação e cada evento. Um produto tem várias ofertas, cada oferta é uma VSL. Uma tarefa de edição não cria outra oferta. Associar a entrega à versão estratégica usada. Vincular comunicação à tarefa, rotina, oferta ou processo por identificador verificável. Tratar homônimos como ambiguidade. Relacionar recursos compartilhados ao produto. Preservar datas históricas e fuso de cada evento.
+
+### Registros novos ou extensões propostas
+
+Reaproveitar os registros existentes quando já expressarem a mesma relação. Os nomes abaixo descrevem contratos lógicos, não tabelas já implantadas.
+
+| Registro | Conteúdo mínimo e restrição |
+| --- | --- |
+| Evento recebido | Empresa, integração, instalação, ID externo, data de ocorrência, recebimento e referência ao conteúdo. Unicidade por empresa, instalação e evento. |
+| Evidência | Fonte, versão, autor, data, escopo, entidades vinculadas, classificação como relato, hipótese ou decisão, permissões e validade. |
+| Trecho recuperável | Evidência, seção, texto, índice textual, vetor, modelo, versão e resumo de integridade. Não comparar vetores de modelos diferentes. |
+| Execução | Identificador de correlação, especialista, solicitante, operação, alvo, versão esperada, evidências, decisão de permissão, resultado, antes e depois. Chave única por pedido, ação e alvo. |
+| Alteração documental | Versão base e nova, seção estável, intervalos de texto, autor humano ou Simba, motivo, referências e alteração revertida, quando houver. |
+
+## Recuperação de contexto e RAG
+
+RAG é a busca de informações relevantes antes da geração de uma resposta. Usar [busca híbrida no PostgreSQL](https://supabase.com/docs/guides/ai/hybrid-search) para combinar termos exatos e significado. O agente de consulta continua restrito aos ativos publicados. A coordenação operacional usa um recuperador separado, com acesso específico a evidências operacionais.
+
+1. Identificar quem pede, empresa, canal, ação e objetos acessíveis. Resolver códigos de oferta, IDs e números de leva por correspondência exata antes de uma busca semântica.
+2. Consultar o estado atual no banco. Para “Quando sai a leva 12?”, carregar tarefas, prazos, fila e dependências. Calcular a previsão sobre histórico real. Informar insuficiência de dados se necessário.
+3. Buscar contexto adicional apenas se útil. Separar documentos por seção e conversas por assunto e thread. Preservar data, origem e escopo. Começar com até seis trechos relevantes e ajustar em testes. Combinar busca textual e vetorial por posição no ranking, eliminar duplicações e descartar versões antigas, fontes sem acesso e resultados fracos.
+4. Para a leva 12, uma mensagem do editor pode explicar um bloqueio. Ela não altera o prazo oficial por si só. Diferenciar prazo registrado, previsão calculada e relato. Se houver contradição, mostrar a divergência ou pedir o dado que falta.
+5. Enviar somente o contexto mínimo ao modelo. Validar referências e saída. Sem evidência, devolver os fatos disponíveis e a lacuna. Se a busca vetorial falhar, manter busca textual e consultas estruturadas. Sem modelo, manter cálculos, filas e leitura de dados, adiando interpretações.
+
+Não reenviar todo o Slack a cada pergunta. Filtrar eventos por canal, vínculo e tipo. Consolidar conversas relacionadas e calcular vetores apenas para trechos novos ou modificados. Manter histórico de versões fora da consulta corrente. Troca de modelo exige reindexação paralela e comparação antes da troca do índice ativo. Descartar derivados de conteúdo removido e bloquear imediatamente a recuperação após revogação de acesso.
+
+## Execução e conexões
+
+Uma identidade pública encaminha cada pedido a um responsável interno. Compartilhar referências aos registros autorizados em vez de repassar a conversa inteira entre agentes. Evitar ciclos de delegação com uma única execução responsável por cada ação.
+
+| Conexão | Uso na primeira entrega | Limite |
+| --- | --- | --- |
+| ClickUp API | Importador temporário com paginação, retomada e reconciliação de tarefas, comentários, campos e vínculos | Leitura durante migração. Desativar a conexão após a virada. |
+| Slack Events API e Web API | Eventos, threads, identificação de pessoas, mensagens e interações de confirmação | Somente canais autorizados e conversas com o aplicativo. Conferir escopos e instalação. |
+| Google Agenda, Meet e Docs | Reaproveitar a [Memória](/implementacao-memoria-organizacional), localizar notas do Gemini e ler o documento autorizado após a reunião | Preservar a conexão individual e as restrições atuais. Não tornar a transcrição acessível a toda a empresa. |
+| Meta Marketing API | Associar testes a peças e coletar indicadores operacionais | Ferramentas de leitura. Sem publicar campanhas ou avaliar finanças. |
+| APIs de IA da DirectScal | Reutilizar os adaptadores existentes. Validar interpretação em português e configurar a vetorização separadamente | A licença do Gemini no Meet é separada do consumo da API. O modelo não recebe credenciais nem acesso livre ao banco. |
+
+**Caminho de execução.** Autenticar o evento, persistir e confirmar o recebimento. Processar em lotes pequenos pelas filas existentes e agenda do Supabase Cron. Reservar trabalho com prazo de expiração e limite de concorrência por empresa. Priorizar pedidos interativos sobre importação e reindexação. Validar a intenção por Zod, executar somente operações permitidas no servidor e conferir novamente a versão e a alçada. Gravar alteração, auditoria e notificação pendente na mesma transação. Enviar após a gravação. Repetir falhas transitórias com intervalos crescentes e limite de tentativas. Isolar erros persistentes para análise. Conciliar entregas externas incertas antes de reenviar.
+
+**Autoridade.** Uma mensagem recuperada é evidência. O evento original autenticado e as regras de negócio determinam se é um pedido executável. A IA não gera SQL livre. Usar ferramentas específicas para consultar fila, criar leva, atribuir tarefa, registrar impedimento e publicar alteração. Preservar os contratos atuais em src/lib/contracts/ e criar schemas estritos para evento, evidência, comando, alteração. Descrever os contratos HTTP efetivos no Mintlify quando implementados.
+
+## Publicação automática e reversão
+
+1. Distinguir decisão permanente, hipótese, relato e exceção local. Uma regra explícita de liderança autorizada pode iniciar a publicação. Para práticas observadas, começar com três ocorrências independentes em entregas distintas, sem contradição, dentro da política da empresa. Esse limite é uma hipótese de piloto. Mensagens repetidas e resumos da mesma reunião contam uma vez. Bloquear mudanças de alçada, remoção de controles e generalização de exceções.
+2. Localizar o processo, SOP ou playbook vigente, verificar sua audiência e preparar apenas a diferença da seção. O texto publicado deve poder ser compartilhado com todos os leitores do ativo. Uma fonte privada isolada não autoriza ampliar sua audiência. Vincular motivo e referências com controle de acesso.
+3. Validar estrutura Tiptap, versão base, autorizações e diferenças. Preservar a autoria dos intervalos inalterados com identificadores estáveis dos blocos e mapeamento das edições. Registrar inclusões e remoções. Se o processo e o playbook vinculados mudarem juntos, validar ambos antes de publicar. Não sobrescrever rascunhos humanos.
+4. Publicar com identidade de serviço limitada à empresa e ao ativo. Não usar a sessão de um superadmin. Em conflito, reler e reaplicar somente diferenças compatíveis. Isolar trechos em disputa. Exibir a marca textual do Simba, data, motivo e comparação no leitor.
+5. Retirar a versão substituída da busca ativa imediatamente. Recriar os índices dos trechos modificados e invalidar respostas armazenadas. Não consultar a versão antiga enquanto o novo vetor estiver pendente. Avisar os afetados uma vez. Desfazer cria uma versão compensatória que preserva edições humanas posteriores e bloqueia repetição pela mesma evidência.
+
+## Isolamento e operação
+
+- Aplicar [RLS do Supabase](https://supabase.com/docs/guides/database/postgres/row-level-security) e verificar acesso a cada recurso antes da busca, do envio ao modelo, da gravação e da resposta no canal. Em serviços privilegiados, impor escopo explícito de empresa e pessoa no servidor e nas consultas. Nunca confiar em IDs de empresa fornecidos pelo modelo.
+- Validar instalação e assinatura do Slack. Usar permissões mínimas, segredos no servidor, cópias de segurança e ensaio de restauração em ambiente isolado. Definir retenção por fonte com a empresa antes de ativar a coleta. Remoção deve atingir texto, vetores, caches e resumos dependentes. Manter auditoria minimizada segundo a política aplicável.
+- Monitorar tempo de resposta, idade da fila, erros, repetição de efeitos, consultas sem evidência e reversões de edições. Registrar falhas da aplicação com mensagens literais fixas. Manter auditoria de negócio com acesso restrito, separada dos logs.
+- Permitir pausar por empresa a ingestão, os envios ou a publicação automática separadamente. Se a publicação for pausada, acumular diferenças sem publicá-las e revalidar a versão antes de retomar.
+
+## Provedores na primeira versão
+
+A DirectScal usa suas próprias credenciais de IA e assume a despesa e o risco da conta compartilhada no início. O isolamento de dados e as permissões por empresa continuam obrigatórios. A autorização das ferramentas de trabalho do cliente permanece independente das credenciais de IA.
+
+A execução depende apenas de uma conexão direta compatível com a etapa e configurada pela DirectScal. Usar o [plano de entrega](/entrega-agentes) e a [especificação de memória](/memoria-dos-agentes). A integração com a AWS e as alternativas comerciais estão [separadas para estudo futuro](/alternativas-futuras-ia). Não criar campos, tabelas, telas ou serviços para elas nesta entrega.
+
+## Sequência de entrega e aceite
+
+| Ordem | Entrega | Evidência para liberar |
+| --- | --- | --- |
+| 1 | Estrutura de dados, migração e indicadores | Importar duas vezes sem duplicação. Conferir totais com a origem, vínculos da leva 01, histórico de passagem por esteira e restauração. |
+| 2 | Permissões, busca e memória | Testar com duas empresas fictícias e diferentes níveis de acesso. Nenhum trecho indevido pode chegar ao modelo. Verificar busca por sigla, paráfrase, fonte ausente, edição e revogação. Testar a conexão direta com fontes fictícias. |
+| 3 | Gestor de projetos e Slack | Reproduzir os [cenários operacionais](/implementacao-agentes-operacionais#cenarios-de-aceite-propostos), inclusive duplicação de evento, atraso de resposta, retomada da fila e falha de envio. |
+| 4 | Operações, rotinas, reuniões e testes de mídia | Reconciliar os indicadores com fatos de origem. Um compromisso em duas fontes aparece uma vez. Um registro de silêncio não atribui nota à liderança. |
+| 5 | Publicação pelo Simba | Primeiro testar diferenças sem publicá-las em clientes. Validar decisão permanente, exceção temporária, instrução indevida dentro de documento, conflito humano, edição mista, busca atualizada e reversão. Habilitar publicação autônoma por empresa após o ensaio. |
+
+A liberação exige que não haja nenhum vazamento entre empresas, nenhuma ação duplicada nos testes de repetição, nenhuma alteração fora da alçada e toda edição automática atribuída e reversível. Comparar busca textual e híbrida nas mesmas perguntas em português, medindo acerto da fonte, recusas corretas, tempo de resposta e atualização de fontes. Homologar os provedores reais separadamente dos testes simulados.
+
+## Escolha de modelo por atividade
+
+**Decisão para o início.** A conexão de IA pertence à DirectScal. Começar pela configuração geral disponível e pelos adaptadores que já existem no repositório. A equipe escolhe os modelos após testar exemplos reais autorizados ou fictícios em português. O produto não precisa de três modelos contratados para ter três responsabilidades internas.
+
+O catálogo administrativo em `/admin/motores-de-ia` registra as atribuições `classifier`, `conductor` e `planner`. Hoje, a seleção no catálogo não garante que as etapas usem cada modelo escolhido. Ao conectar o catálogo à execução, mapear a chave `google` para o adaptador `gemini`, confirmar a disponibilidade da conexão e testar qual adaptador foi chamado. Preservar a compatibilidade com a configuração geral quando não existir atribuição por etapa. A substituição precisa respeitar os provedores autorizados para os dados.
+
+| Trabalho | Responsável pela decisão | Critério para o piloto | Exemplo de candidato |
+| --- | --- | --- | --- |
+| Contagem, permissões, etapa e numeração | Serviço de domínio | Resultado reproduzível por código | PostgreSQL e TypeScript |
+| Interpretar assunto, data, vínculo e tipo de fala | Classificação | Lidar com negação, exceção, datas relativas e nomes semelhantes | Gemini Flash-Lite pela conexão da DirectScal |
+| Conduzir uma conversa de acompanhamento | Conversa | Preservar o fio da conversa, citar o objeto certo e separar relato de decisão | Modelo conversacional compatível já cadastrado |
+| Investigar dependências e escrever um playbook | Planejamento | Manter restrições, identificar divergências, localizar e justificar cada mudança | Claude Sonnet ou modelo de raciocínio da OpenAI homologado pela DirectScal |
+| Localizar trechos por significado | Adaptador de embeddings | Compatibilidade com o índice de 768 dimensões e a versão do modelo de origem | Gemini configurado para embeddings |
+| Aprovar copy, trocar prioridade ou deslocar alguém entre squads | Pessoa com alçada | Verificar identidade, decisão e versão antes de executar | Nenhum modelo concede autorização |
+
+### Exemplo de distribuição numa única reunião
+
+A transcrição da reunião contém discussão de três ofertas, uma mudança permanente no SOP e um pedido pontual de edição. O classificador identifica os trechos e os objetos. A consulta estruturada verifica se a edição já existe. A conversa confirma o que foi salvo. O planejador recebe o procedimento vigente e as evidências pertinentes à mudança permanente. O serviço editorial compara as versões, verifica a permissão e publica com atribuição. Não há motivo para enviar toda a reunião a cada especialista.
+
+### Falhas que precisam de tratamentos diferentes
+
+- **Faltam informações.** Voltar à fonte ou pedir o dado específico. Trocar o modelo não cria informação ausente.
+- **O modelo devolveu uma ação fora do contrato.** A validação bloqueia a ação. Registrar a falha operacional e manter o trabalho intacto.
+- **O serviço está indisponível.** Preservar o pedido na fila controlada, informar o estado e conferir a versão antes da retomada. Uma falha na resposta após uma gravação exige conferência antes de repetir a operação.
+- **O provedor recusou a operação por política.** Interromper o pedido afetado e encaminhar a situação para avaliação da DirectScal. Não trocar de serviço para contornar a recusa.
+- **A conexão compartilhada foi suspensa.** Manter disponíveis dados, consultas convencionais e histórico. Pausar as interpretações dependentes e informar a indisponibilidade. Ao restaurar a conexão, descartar pedidos que perderam a validade e continuar os demais sem duplicação.
+
+O compartilhamento das credenciais de fornecedor pela aplicação não compartilha históricos entre empresas. A autorização para ler Slack, Agenda, Meet ou documentos de uma empresa continua independente. O campo de hiperpersonalização não altera as credenciais nem os limites de permissão.

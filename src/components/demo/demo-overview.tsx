@@ -1,17 +1,33 @@
+"use client";
+
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { FounderToday } from "./founder-today";
+import { Today } from "./today";
+import { useToday } from "./today-context";
 import { OperationsOverview } from "@/components/operations-overview";
 import { buildDemoUsage, demoBoard } from "@/lib/data/demo/demo-data";
-import { DemoHeaderControls } from "./demo-shell";
 import { DemoPerformance } from "./demo-performance";
-import { DemoGreeting } from "./demo-greeting";
+import { PeopleResults } from "./work-results";
 
 export function DemoOverview() {
+  return <Suspense><OverviewContent /></Suspense>;
+}
+
+function OverviewContent() {
+  const params = useSearchParams();
+  const { person, founder } = useToday();
+  if (founder) return <FounderToday />;
+  const panel = params.get("painel");
+  const selected = params.get("iniciativa");
+  if (person || panel !== "analytics") return <Today key={JSON.stringify([person, selected, panel])} selected={selected} work={!!person && panel === "trabalho"} />;
   return (
     <OperationsOverview
-      greeting={<DemoGreeting />}
+      greeting="Analytics"
+      people={<PeopleResults />}
       board={demoBoard}
       usage={buildDemoUsage()}
       routinesHref="/demo/action-points"
-      coverControls={<DemoHeaderControls />}
       illustrative
     >
       <DemoPerformance />

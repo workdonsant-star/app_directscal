@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { useAppRuntime } from "@/components/app-runtime";
 
 import { useSpecialists } from "@/components/admin/use-specialists";
@@ -123,7 +124,11 @@ export function DeliveryShell({ children }: { children: ReactNode }) {
     return null;
   }
 
-  if (inReport) return <div className="min-w-0">{children}</div>;
+  const breadcrumb = [{ label: "Empresas", href: "/admin/empresas" }, { label: delivery.companyName }];
+  if (inReport) return <div className="min-w-0">
+    <AppPageHeader title={delivery.companyName} breadcrumb={breadcrumb} />
+    {children}
+  </div>;
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -156,18 +161,17 @@ export function DeliveryShell({ children }: { children: ReactNode }) {
         </AppTopbarActionsPortal>
       ) : null}
 
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-ui-page">{delivery.companyName}</h1>
+      <AppPageHeader
+        breadcrumb={breadcrumb} title={delivery.companyName}
+        description={<p>
+          {delivery.diagnosticName} · {delivery.responseCount.toLocaleString("pt-BR")} respostas · Maturidade {formatScore(delivery.generalScore)}/5 · Gap {formatScore(averageGap)}/5
+        </p>}
+      >
+        <div className="mt-4 flex flex-wrap items-end gap-2">
+          <div className="mr-auto flex flex-wrap items-center gap-2">
             <AdminDeliveryStatusBadge status={draft.status} />
             {draft.hasUnsavedChanges ? <span className="text-xs text-muted-foreground">Alterações não salvas</span> : null}
           </div>
-          <p className="text-sm text-muted-foreground">
-            {delivery.diagnosticName} · {delivery.responseCount.toLocaleString("pt-BR")} respostas · Maturidade {formatScore(delivery.generalScore)}/5 · Gap {formatScore(averageGap)}/5
-          </p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="grid min-w-0 gap-1.5 sm:w-72">
             <label htmlFor="delivery-report-selector" className="text-xs font-medium text-muted-foreground">
               Diagnóstico
@@ -202,7 +206,7 @@ export function DeliveryShell({ children }: { children: ReactNode }) {
             Baixar relatório
           </Button>
         </div>
-      </header>
+      </AppPageHeader>
 
       {draft.feedback ? (
         <p role={draft.feedbackKind === "error" ? "alert" : "status"} className={cn("rounded-lg bg-muted px-3 py-2 text-sm", draft.feedbackKind === "error" ? "text-destructive" : "text-foreground")}>

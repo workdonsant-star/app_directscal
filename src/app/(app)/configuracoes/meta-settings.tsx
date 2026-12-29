@@ -1,5 +1,6 @@
 import { MetaReadyAds } from "./meta-ready-ads";
 import { cookies } from "next/headers";
+import { integrationBreadcrumb } from "@/components/settings/settings-navigation";
 import { AppPageHeader } from "@/components/app-page-header";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -29,7 +30,7 @@ export async function MetaSettings({ result, accountId }: { result?: string; acc
   const additional = local && owner && await openMeta(owner,additionalMetaCookie,(await cookies()).get(additionalMetaCookie)?.value);
   const message = messages.get(result ?? "");
   return <>
-    <AppPageHeader title="Meta Ads" description="Consulte suas contas de anúncios no Symbach. Nenhum anúncio será criado ou alterado." />
+    <AppPageHeader breadcrumb={integrationBreadcrumb("Meta Ads")} title="Meta Ads" description="Consulte suas contas de anúncios no Symbach. Nenhum anúncio será criado ou alterado." />
     {!owner ? <p>Somente o dono da empresa pode conectar a Meta.</p> : <>
       {accountId && <p role="alert">Conta indisponível. Confira a conexão e escolha uma conta autorizada.</p>}
       {message && <p role="status" className="text-sm">{message}</p>}
@@ -62,15 +63,19 @@ export async function MetaSettings({ result, accountId }: { result?: string; acc
           <a className="underline" href="/operacoes/esteiras?quadro=ads-prontos">Abrir Ads prontos</a>
         </form>
       </section>}
-      {configured ? <form action={metaPath} method="post" className="space-y-3 text-sm">
-        {!token && <p>Entre na Meta e confirme o acesso. Você voltará ao Symbach automaticamente.</p>}
-        <Button type="submit" variant={accounts?.length ? "outline" : "default"} name="action" value="connect">
-          {accounts?.length ? "Trocar conta da Meta" : token ? "Reconectar com a Meta" : "Conectar com a Meta"}
-        </Button>
-        <p className="text-muted-foreground">A conexão dura até uma hora neste navegador.</p>
-      </form> : <p role="status" className="text-sm text-muted-foreground">
+      {configured ? <MetaConnect authorized={!!token} hasAccounts={!!accounts?.length} /> : <p role="status" className="text-sm text-muted-foreground">
         A conexão com a Meta ainda não está disponível. A equipe da DirectScal precisa ativar a integração.
       </p>}
     </>}
   </>;
+}
+
+export function MetaConnect({ authorized = false, hasAccounts = false }: { authorized?: boolean; hasAccounts?: boolean }) {
+  return <form action={metaPath} method="post" className="space-y-3 text-sm">
+        {!authorized && <p>Entre na Meta e confirme o acesso. Você voltará ao Symbach automaticamente.</p>}
+        <Button type="submit" variant={hasAccounts ? "outline" : "default"} name="action" value="connect">
+          {hasAccounts ? "Trocar conta da Meta" : authorized ? "Reconectar com a Meta" : "Conectar com a Meta"}
+        </Button>
+        <p className="text-muted-foreground">A conexão dura até uma hora neste navegador.</p>
+      </form>;
 }

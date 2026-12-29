@@ -22,6 +22,7 @@ export function applyDemoTaskFollowupTest(state: DemoState, receipt: z.infer<typ
   const entry = {
     id: receipt.id,
     author: "Agente DirectScal",
+    agent: { id: "projetos" } as const,
     createdAt: receipt.repliedAt,
     text: `Em ${date.format(new Date(receipt.askedAt))}, solicitei a Don pelo Slack uma atualização do andamento desta tarefa. Em ${date.format(new Date(receipt.repliedAt))}, Don confirmou que a VSL está em revisão. Status atualizado para Em revisão com base no relato recebido.`,
   };

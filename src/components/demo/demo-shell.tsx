@@ -1,17 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { AppRuntimeProvider, useAppRuntime } from "@/components/app-runtime";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { AppRuntimeProvider } from "@/components/app-runtime";
 import { AppSidebar } from "@/components/app-sidebar";
 import { DemoSidebarTools } from "./demo-sidebar-tools";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { DemoDrNavigation } from "./demo-dr-navigation";
+import { TodayProvider, useToday } from "./today-context";
+import { TodayNavigation } from "./today-navigation";
 import { canOpenDemoMethods, rememberDemoView, getDemoState, updateDemo, updateDemoPublication, resetDemo, useDemo } from "./demo-store";
 import { CostWorkspace } from "@/components/operations/cost-workspace";
 import { demoMonthlyCosts } from "@/lib/data/demo/demo-monthly-costs";
@@ -25,6 +25,7 @@ import { useDemoFollowup } from "./use-demo-followup";
 const subscribeView = () => () => {};
 
 function DemoUtilities() {
+ const {reset} = useToday();
  const [confirm, setConfirm] = useState(false);
  const router = useRouter();
  const pathname = usePathname();
@@ -36,7 +37,7 @@ function DemoUtilities() {
   <DropdownMenuSeparator />
   <DropdownMenuItem onClick={() => setConfirm(true)}>Reiniciar demo</DropdownMenuItem>
  </DropdownMenuContent></DropdownMenu>
- <Dialog open={confirm} onOpenChange={setConfirm}><DialogContent><DialogTitle>Reiniciar demo?</DialogTitle><DialogDescription>As alterações desta apresentação serão removidas deste navegador.</DialogDescription><DialogFooter><Button variant="secondary" onClick={() => setConfirm(false)}>Cancelar</Button><Button onClick={() => { resetDemo(); setConfirm(false); router.push(isAdminDemo ? "/demo/admin" : "/demo"); router.refresh(); }}>Reiniciar demo</Button></DialogFooter></DialogContent></Dialog></>;
+ <Dialog open={confirm} onOpenChange={setConfirm}><DialogContent><DialogTitle>Reiniciar demo?</DialogTitle><DialogDescription>As alterações desta apresentação serão removidas deste navegador.</DialogDescription><DialogFooter><Button variant="secondary" onClick={() => setConfirm(false)}>Cancelar</Button><Button onClick={() => { resetDemo(); reset(); setConfirm(false); router.push(isAdminDemo ? "/demo/admin" : "/demo"); router.refresh(); }}>Reiniciar demo</Button></DialogFooter></DialogContent></Dialog></>;
 }
 const runtime = {
  href: demoHref, pathname: demoPathname,
@@ -103,22 +104,9 @@ export function DemoCosts() {
  return <CostWorkspace demo />;
 }
 
-export function DemoHeaderControls({ inline = false }: { inline?: boolean } = {}) {
- const { utilities } = useAppRuntime();
- if (inline) return <>
-  <SidebarTrigger aria-label="Abrir navegação" className="order-first -ml-1 md:hidden" />
-  {utilities}
- </>;
- return (
-  <>
-   <SidebarTrigger aria-label="Abrir navegação" className="-ml-1 mb-2 md:hidden" />
-   <div className="absolute right-6 top-[26px] lg:right-10">{utilities}</div>
-  </>
- );
-}
-
 export function DemoShell({ children }: { children: ReactNode }) {
  const pathname = usePathname();
+ const params = useSearchParams();
  useDemoFollowup();
  const { state, persistent } = useDemo();
  const profile = state.profile;
@@ -139,15 +127,14 @@ export function DemoShell({ children }: { children: ReactNode }) {
  const storageNotice = !persistent && <p role="status" className="px-6 py-2 text-xs text-muted-foreground">As alterações duram somente nesta aba porque o armazenamento está indisponível.</p>;
  const isPublic = pathname.startsWith("/demo/r/") || pathname.startsWith("/demo/a/") || ["/demo/responder", "/demo/entrar", "/demo/criar-conta", "/demo/recuperar-senha"].includes(pathname);
  return (
-  <AppRuntimeProvider value={runtime}>
+  <TodayProvider home={pathname === "/demo/hoje" || (pathname === "/demo" && params.get("painel") !== "analytics")} selected={params.get("iniciativa")}><AppRuntimeProvider value={runtime}>
    {isPublic ? children : (
-    <AppShell sidebar={<AppSidebar user={user} demoMode hideDemoCosts={!!state.previewPersonId} acquisitionEnabled
-      headerTools={<DemoSidebarTools />}
-      operationsNavigation={!isAdminDemo ? <Suspense fallback={null}><DemoDrNavigation pathname={pathname} /></Suspense> : undefined} />}>
+    <AppShell sidebar={isAdminDemo ? <AppSidebar user={user} demoMode acquisitionEnabled headerTools={<DemoSidebarTools />} />
+      : <TodayNavigation pathname={pathname} user={clientUser} />}>
      {storageNotice}
      {children}
     </AppShell>
    )}
-  </AppRuntimeProvider>
+  </AppRuntimeProvider></TodayProvider>
  );
 }

@@ -49,7 +49,7 @@ Subtarefas abertas como tarefa usam a chave composta `tarefa~subtarefa` em `drTa
 
 Em drBoardViews[quadro], preferredTab aceita todas ou UUID de aba. Valores antigos kanban/lista indicam o formato de Todas. boardPreferences valida os campos de Todas na raiz, tabs[].preferences nas abas criadas e archivedPreferences em Arquivadas. Campos opcionais preservam snapshots anteriores. A capa, descrição, nome e ícone pertencem exclusivamente à raiz. IDs e nomes das abas são únicos por quadro.
 
-`drBoardViews[quadro]` guarda nome (até 60 caracteres), ícone Lucide e cor como campos opcionais. `demoDrBoardIdentity` aplica os padrões do quadro aos campos ausentes. As preferências são locais, reiniciáveis e identificadas pelo ID estável da esteira, inclusive `all`.
+`drBoardViews[quadro]` guarda nome (até 60 caracteres), ícone Lucide e cor como campos opcionais. `demoDrBoardIdentity` aplica os padrões do quadro aos campos ausentes. Copywriting usa `copywritingIcon`, compartilhado com o painel. As preferências são locais, reiniciáveis e identificadas pelo ID estável da esteira, inclusive `all`.
 
 Esteiras criadas usam IDs locais estáveis `est-…`, registrados nas chaves de `drBoardViews`. O schema aceita esses IDs na visão, nas tarefas e nas configurações de cada esteira. Quadros novos começam sem tarefas, com o ícone padrão e as configurações padrão. A visão consolidada inclui tarefas, status personalizados e propriedades das esteiras criadas.
 
@@ -86,9 +86,15 @@ O logo da empresa é um campo opcional de `profile.companyDetails.logoUrl`; PATC
 
 `createDemoDrTask` valida o tipo, responsável e oferta; numa tarefa mãe existente, reúne tags efetivas e válidas da oferta na mesma esteira em tarefas ativas. Prioriza tarefas mãe nas propriedades de escolha única. Para criação de oferta, grava catálogo, tarefa e registro em Ofertas na mesma atualização local. Leva de criativos tem tags vazias e Operacional mantém os filtros vigentes. `taskType` opcional em tarefas anteriores conserva a compatibilidade. Duplicar tarefa preserva o tipo; subtarefas não herdam o tipo da tarefa principal.
 
-`demo-task-followup-test.ts` aplica um recibo explícito do teste pontual de revisão da tarefa t6. Conserva os comentários anteriores, registra autoria e horários do acompanhamento no comentário e movimento em Atividade, evita repetição e respeita tarefas arquivadas ou excluídas. O estado permanece local.
+`demo-specialists.ts` centraliza os nomes e a atividade fictícia por ID e etapa. O Gestor de Projetos coordena o ajuste para a gravação (t13), remarca os hooks (t5) e esclarece o prazo da abertura da VSL (t1). `hooksReschedule` define o prazo negociado da t5 e `demoDrDeadlineChange` projeta o acordo na conversa e em Atividade sem escrita adicional. Preserve o histórico de `demoDrCommentSeeds` ao mudar de etapa ou arquivar.
+
+O contrato valida `agent.id` com `demoSpecialist`, ignora o antigo `agent.kind` e rejeita `decision.offerId` em mensagens de agentes ou respostas. O agente decide sobre o cronograma dentro da sua autonomia. Somente a liderança decide sobre a oferta. Para cópias salvas com a mensagem de agente do exemplo, `demoDrTaskComments` reconcilia os tópicos e os autores fictícios pelos IDs. Preserve decisões, textos editados, exclusões, reações e mensagens do usuário.
+
+`demo-task-followup-test.ts` aplica um recibo explícito do teste pontual de revisão da tarefa t6. Conserva os comentários anteriores, registra autoria e horários do acompanhamento no comentário e movimento em Atividade, evita repetição e respeita tarefas arquivadas ou excluídas. O comentário recebe o ícone de Projetos sem ativar o indicador de trabalho. O estado permanece local.
 
 ## Versões do estado
+
+`agentThreads` é opcional no estado v2. Preserve a leitura de demos anteriores sem essa chave. As últimas 50 trocas de cada agente ficam separadas das mensagens do Assistente e dos exemplos de abertura. Reiniciar remove as trocas locais. A prévia de colaborador não grava conversas.
 
 Mantenha DEMO_STORAGE_KEY estável. DEMO_STATE_VERSION identifica o conteúdo. loadDemoState valida a origem e o destino com Zod. Ao alterar padrões persistidos, incremente a versão, preserve o contrato anterior e encadeie uma transição pura por versão. Teste personalizações, reabertura e versões desconhecidas. A passagem 1 → 2 substitui o exemplo exato VSL - Nome da oferta pela regra ativa e mantém os marcadores anteriores de cores e arquivos.
 
@@ -184,6 +190,10 @@ demo-editorial usa processCommand e editorialCommand. Guarde apenas a intervenç
 
 Na fila da demo, editorialRevision soma ao updatedAt do ativo 1 ms por alteração de esforço. reviewRevision ausente conta como zero. Confira a versão dentro de updateDemoPublication antes de registrar ou rejeitar, inclusive ao repetir os mesmos valores. Não altere o documento ao registrar horas e correções.
 
+A primeira leitura de dezembro de 2026 pelo dono em demo-monthly-costs cria a versão 1 apenas se não houver histórico. Os 17 custos somam 12.000.000 centavos para 360 horas de capacidade, como na estimativa inicial das ofertas. Vincule a folha aos IDs de costLinks. Preserve meses salvos, inclusive quando o dono removeu todos os lançamentos.
+
 O catálogo de horas inclui arquivadas, ao contrário da contagem de tarefas ativas da oferta. Compare planilha e fontes normalizadas antes de recusar revisão antiga. Repetir conteúdo idêntico conserva a versão, o motivo e o instante originais. demo-monthly-costs cria costLinks para IDs estáveis e costMonths para as versões. Use apenas pessoas, produtos, tarefas e ofertas locais. Não copie conteúdo editorial. O instante generatedAt da primeira geração determina a competência da revisão. Não invente uma data para gerações legadas.
 
 publicationResults verifica a conexão de leitura do perfil, BM e conta original. Agrupe por criativo e oferta, deduplique conta e publicação, preserve vendas fictícias e suprima mídia incompleta. Registros sem offerId ficam separados e não alimentam a lista.
+
+`demoStateSchema` v2 aceita `simulatedConnections` opcional com booleanos opcionais `notion`, `clickup`, `meet` e `drive`. Ausência equivale a desconectado. Nenhuma credencial, conta real ou conteúdo externo é armazenado. Slack conserva `slackConnected` e a simulação da Meta usa `metaAds`. Reiniciar descarta essas alterações.

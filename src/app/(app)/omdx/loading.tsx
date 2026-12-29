@@ -1,5 +1,5 @@
+import { AppPageHeaderSkeleton } from "@/components/app-page-header";
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function ChartPlaceholder({ bars }: { bars: number }) {
@@ -41,26 +41,17 @@ function TablePlaceholder({ rows }: { rows: number }) {
 
 export default function OmdxLoading() {
   return (
-    <>
-      <AppTopbar />
-      <AppPage>
-        <div role="status" aria-label="Carregando Analytics" className="flex w-full flex-col gap-10">
-          <div aria-hidden="true" className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex flex-col gap-2">
-              <Skeleton className="h-7 w-72 max-w-full" />
-              <Skeleton className="h-4 w-[38rem] max-w-full" />
-            </div>
-            <Skeleton className="h-9 w-44" />
-          </div>
-          <div aria-hidden="true" className="grid gap-10 xl:grid-cols-2 xl:gap-4">
-            <ChartPlaceholder bars={6} />
-            <ChartPlaceholder bars={3} />
-          </div>
-          <div aria-hidden="true" className="flex flex-col gap-10">
-            <TablePlaceholder rows={5} />
-          </div>
+    <AppPage className="gap-6">
+      <AppPageHeaderSkeleton />
+      <div role="status" aria-label="Carregando Analytics" className="flex w-full flex-col gap-10">
+        <div aria-hidden="true" className="grid gap-10 xl:grid-cols-2 xl:gap-4">
+          <ChartPlaceholder bars={6} />
+          <ChartPlaceholder bars={3} />
         </div>
-      </AppPage>
-    </>
+        <div aria-hidden="true" className="flex flex-col gap-10">
+          <TablePlaceholder rows={5} />
+        </div>
+      </div>
+    </AppPage>
   );
 }

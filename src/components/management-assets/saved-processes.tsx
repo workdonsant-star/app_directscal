@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { AppPage } from "@/components/app-page";
 import { Button } from "@/components/ui/button";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ProcessReference } from "./process-reference";
 import { processText, processWorkspace, type ProcessCommand, type ProcessWorkspaceData } from "@/lib/contracts/process-workspace";
 import { ProcessMapper } from "./process-map";
@@ -55,7 +54,7 @@ export function SavedProcesses({ scope }: { scope: string }) {
     </div>}
     {data ? <div inert={busy} aria-busy={busy}>
       <ProcessMapper maps={pending?.action === "save" ? pending.maps : data.maps}
-        leading={<SidebarTrigger className="mb-3" />} persistent
+        persistent
         onSave={maps => void save({ action: "save", revision: data.revision, maps })}
         memory={{
           meetings: data.meetings,

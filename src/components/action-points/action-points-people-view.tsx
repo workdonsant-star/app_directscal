@@ -235,7 +235,7 @@ export function RoutineExecutionSummary({ board }: { board: AdherenceBoard }) {
   return <AdherenceSummary average={averageAdherence(points)} dist={countActionPoints(points)} total={points.length} compact leaderCount={leaders.size} />;
 }
 
-export function ActionPointsPeopleView({ board, nested = false, manual = false, overview = false, title = "Rotinas", compact = false }: { board: AdherenceBoard; nested?: boolean; manual?: boolean; overview?: boolean; title?: ReactNode; compact?: boolean }) {
+export function ActionPointsPeopleView({ board, nested = false, manual = false, overview = false, title = "Rotinas", actions, compact = false }: { board: AdherenceBoard; actions?: ReactNode; nested?: boolean; manual?: boolean; overview?: boolean; title?: ReactNode; compact?: boolean }) {
   const tableId = useId();
   const reducedMotion = Boolean(useReducedMotion());
   const [opened, setOpened] = useState<Set<string>>(() => new Set());
@@ -277,7 +277,7 @@ export function ActionPointsPeopleView({ board, nested = false, manual = false, 
           <h2 className="text-ui-section">Da entrega publicada</h2>
           <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         </div>
-      ) : <AppPageHeader title={title} description={description} />)}
+      ) : <AppPageHeader title={title} description={description} actions={actions} />)}
 
       {!compact && (manual ? (
         <MetricSummary

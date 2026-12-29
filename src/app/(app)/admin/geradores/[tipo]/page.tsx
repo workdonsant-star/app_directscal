@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 import { GeneratorBriefingWorkspace } from "@/components/admin/generators/generator-briefing-workspace";
 import { isGeneratorKind } from "@/components/admin/generators/generator-config";
 
@@ -14,7 +13,6 @@ export default async function AdminGeneratorPage({ params }: { params: Promise<{
 
   return (
     <>
-      <AppTopbar />
       <AppPage><GeneratorBriefingWorkspace key={tipo} kind={tipo} /></AppPage>
     </>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAppRuntime } from "@/components/app-runtime";
@@ -39,24 +40,18 @@ export function AdminLeadsTable({ initialSnapshot }: { initialSnapshot: AdminDat
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-ui-title text-foreground">
-            Leads capturados
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            Lista unificada dos cadastros feitos pelos links de aquisição.
-          </p>
-        </div>
-        <Button
+      <AppPageHeader
+        title="Leads capturados"
+        description="Lista unificada dos cadastros feitos pelos links de aquisição."
+        actions={<Button
           variant="outline"
           size="sm"
           nativeButton={false}
           render={<Link href={runtime.href("/admin/campanhas")} />}
         >
           Ver campanhas
-        </Button>
-      </div>
+        </Button>}
+      />
 
       <div className="min-w-0">
         <Table>

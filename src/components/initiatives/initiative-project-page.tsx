@@ -1,9 +1,9 @@
 "use client";
 
+import { AppPageHeader, AppPageHeaderSkeleton } from "@/components/app-page-header";
 import Link from "next/link";
 import { useState } from "react";
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -50,16 +50,10 @@ function LocalProjectPage({ id, scope, userName }: { id: string; scope: string; 
   }
   return (
     <>
-      <AppTopbar
-        breadcrumb={[
-          { label: "Iniciativas", href: "/iniciativas" },
-          { label: initiative?.title ?? "Detalhe" },
-        ]}
-      />
       <AppPage>
         {!isLoaded ? (
           <div role="status" aria-label="Carregando iniciativa" className="space-y-4">
-            <Skeleton className="h-7 w-48" />
+            <AppPageHeaderSkeleton />
             <Skeleton className="h-40 w-full" />
           </div>
         ) : initiative ? (
@@ -74,11 +68,9 @@ function LocalProjectPage({ id, scope, userName }: { id: string; scope: string; 
           />
         ) : (
           <section className="space-y-3">
-            <h1 className="text-ui-page">
-              {storageError
+            <AppPageHeader title={storageError
                 ? "Não foi possível ler as iniciativas deste navegador"
-                : "Iniciativa não encontrada"}
-            </h1>
+                : "Iniciativa não encontrada"} />
             <Link href="/iniciativas" className="text-sm text-primary underline">
               Voltar para iniciativas
             </Link>

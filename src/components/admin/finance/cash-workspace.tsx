@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { useEffect, useRef, useState } from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { CalendarDays, ChevronLeft, ChevronRight, Wallet } from "lucide-react";
@@ -111,13 +112,9 @@ export function CashWorkspace({ scope }: { scope: string }) {
 
   return (
     <div className="grid min-w-0 gap-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-ui-page">Caixa da DSC</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Movimentações bancárias, saldo e compromissos previstos.</p>
-        </div>
-        {data && <CashImport data={data} today={today} saving={saving} save={save} onImported={setSelectedMonth} />}
-      </header>
+      <AppPageHeader title="Caixa da DSC" description="Movimentações bancárias, saldo e compromissos previstos."
+        actions={data && <CashImport data={data} today={today} saving={saving} save={save} onImported={setSelectedMonth} />}
+      />
       {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
       {data && flow ? (
         <Tabs value={tab} onValueChange={(value) => setTab(value as CashTab)} className="min-w-0 gap-5">

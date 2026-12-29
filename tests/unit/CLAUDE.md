@@ -59,6 +59,7 @@ A regressão de entrada do onboarding cobre dispensa por Slack da própria empre
 - O salvamento de rascunho de ativos verifica também `last_edited_by_user_id` vindo do ator autenticado, mantendo o filtro que impede sobrescrever versão publicada.
 
 - asset-navigation.test.ts cobre autenticação, papéis, intenções temporárias, isolamento da organização no servidor, falhas sem detalhes sensíveis, catálogo de ícones e ordem sem duplicatas.
+- `board-icons.test.ts` confere o padrão de Copywriting nos dois ambientes, o filtro do seletor, a renderização de preferências antigas e o valor `previous` aceito pelo contrato.
 
 
 customer-management-asset-update.test.ts cobre sessão, papéis, intents temporários, payload estrito, ator da sessão, conflito e falhas sem vazamento.
@@ -390,7 +391,7 @@ Em demo.test.ts, reabra a revisão salva na demo, confira o documento intacto, r
 
 Em project-contacts, mantenha as duas conversas da série na mesma transação de isolatedSeries. Reenvie o mesmo evento com o payload original e confira a associação da thread com o comentário, o evento de criação e a quantidade de avanços. Use transporte simulado.
 
-Em demo.test.ts, preserve os testes de custos por competência, versões, prévia restrita e agregação de revisão no mês de Brasília da primeira geração.
+Em demo.test.ts, preserve os testes de custos por competência, versões, prévia restrita e agregação de revisão no mês de Brasília da primeira geração. Confira se os custos iniciais de dezembro de 2026 coincidem com a estimativa das ofertas e se uma versão salva sem despesas continua vazia ao reabrir.
 
 Para a S03.03, slack-delivery e project-contacts simulam troca de instalação entre preparo e envio. O segundo verifica em PGlite que a reserva não recebe início de envio nem recibo. slack-delivery-transport e manual-action-point-question-send usam fetch simulado para validar o recibo divergente e o bloqueio na semana seguinte.
 
@@ -409,3 +410,17 @@ O grupo recuperação do plano em work-pipelines.test.ts combina três etapas co
 google-meet.test cobre revogação entre páginas e antes de PATCH. process-workspace.test usa a função real meet_sync_guard em PGlite, inclusive no fluxo syncMeet com desligamento durante um resumo simulado. Preserve isolamento, deduplicação e recusa da autorização anterior.
 
 Os testes `google-meet-render` e `google-meet-oauth` conferem o campo oculto da conexão e a recusa de formulários antigos nas quatro ações do Meet. Preserve o cookie de autorização da sessão atual ao rejeitar o formulário.
+
+Os testes demo-today e demo-today-shell renderizam a entrada da demo com fixtures locais. Em demo-today-shell, confira a abertura direta de Combinados, a ausência do seletor de visão e os links para iniciativas dentro e fora desse recorte. Em demo-today, confira a tabela com as 23 ofertas abaixo dos indicadores, o filtro por oferta e o link para uma iniciativa concluída. Na visão do time, confira a tabela e a etapa vinda de Ofertas. Confira os rótulos dos indicadores e o primeiro nome do gestor e da pessoa simulada. Preserve o vínculo das decisões com iniciativas visíveis, a progressão após entrega, o filtro e o acesso a Analytics.
+
+Verifique que o link antigo abre Hoje, que o portfólio preserva seus três indicadores, que o time não recebe o campo de consulta do gestor e que a proposta de fechamento corresponde ao excedente do mês.
+
+Em demo-today e demo-today-shell, verifique o vínculo dos resultados com cada participante, a ausência de resultados na prévia externa, a aba Pessoas da demo e a separação entre autonomia por ação e limites fixos de cada agente. Perfis criados sem modelo não têm autonomia simulada.
+
+`demo-agent-conversation.test.ts` verifica os históricos por agente, as referências do cenário, a leitura após salvar, o limite de 50 trocas, a ausência de documento e a restrição da prévia. Pedidos de execução não podem gerar um registro de ação realizada.
+
+demo-agent-gallery.test.ts verifica as iniciativas de Hoje usadas nos exemplos, os perfis antigos, os UUIDs e modelos únicos e a recusa de templateId na importação e no catálogo autenticado.
+
+`demo-task-agents.test.ts` verifica presença por tarefa e etapa, arquivamento, restauração das conversas, prazos negociados e relato da VSL. Confira a separação entre o acordo de projeto na t5 e a decisão da liderança na oferta. O contrato rejeita decisões de oferta em mensagens de agentes ou respostas.
+
+`settings-integrations.test.ts` cobre autorização do dono, opções disponíveis e planejadas, permissões do Slack, falha isolada de provedor, retorno ao catálogo e validação do estado fictício. Use apenas substitutos de sessão, credenciais e consultas.

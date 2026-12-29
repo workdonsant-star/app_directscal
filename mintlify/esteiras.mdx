@@ -11,6 +11,8 @@ Na barra lateral, abra **Ofertas**, **Copywriting**, **Vídeo**, **DevOps**, **C
 
 Com a barra lateral expandida, o dono pode clicar no ícone de uma esteira salva em **Esteiras operacionais** para buscar um símbolo pelo nome em inglês, trocar a cor ou **Restaurar ícone padrão**. Cada escolha fica disponível aos participantes na próxima leitura. A cópia da esteira recebe a mesma personalização e pode ser alterada separadamente. Na barra recolhida, o ícone abre a esteira. Durante a simulação, o seletor fica indisponível. Ao renomear uma esteira, Enter ou sair do campo confirma. Esc ou um nome vazio preserva o anterior.
 
+No painel e na demonstração, a letra **A** com linhas de texto identifica **Copywriting** por padrão. Se uma esteira ou oferta usava o ícone de lápis solto, ela passa a exibir o símbolo de texto na mesma cor. O seletor deixa de oferecer o lápis solto. Um lápis sobre um quadrado indica a ação **Editar**.
+
 **Simular acesso** permite ao dono conferir quais esteiras aparecem para outro participante. A sessão e as permissões continuam sendo as do dono. **Ads prontos** na barra lateral reúne edições concluídas e itens de Tráfego das esteiras acessíveis. **Evolução empresarial** abre [Resultados, Linha de base, Intervenções, Resumos e Aprovações](/evolucao-symbach#evolucao-empresarial-na-conta-autenticada). Na engrenagem do perfil, o dono encontra Agentes, Custos, Assistente e Rotinas.
 
 Na tarefa salva, use **Criar checklist**, escreva uma ação e pressione Enter. Marque a caixa para concluir e desmarque para reabrir. A barra mostra o progresso. A lixeira retira o item da lista e preserva o título em **Atividade**. O checklist não muda a etapa da tarefa. Use **Atualizar conversa** para ver alterações de outros participantes.
@@ -261,7 +263,50 @@ O ícone de calendário identifica o período. No mesmo mês, o cartão mostra *
 
 ## Navegação
 
-A sidebar da demonstração apresenta Visão geral, Ofertas, Esteiras operacionais e Ativos de gestão (Biblioteca, Playbooks e Nomenclaturas). Configurações fica no rodapé. Assistente e Rotinas permanecem disponíveis por suas rotas da demo.
+### Hoje na demonstração
+
+Em `/demo`, o gestor começa em **Hoje**. O menu do perfil alterna Operação e Maturidade. Use Ctrl ou Cmd + K para buscar páginas, esteiras e iniciativas pelo teclado. A sidebar começa com o perfil seguido dos atalhos. No computador, o cursor vira uma seta dupla horizontal na divisória. Clique para recolher ou expandir a navegação. **Analytics** preserva os painéis anteriores. Cada esteira tem seu próprio atalho, as categorias ficam em Biblioteca e Configurações fica no rodapé. No computador, a área de trabalho começa na altura do topo da foto e termina na base da engrenagem, tanto com a barra aberta quanto recolhida. O perfil e Configurações permanecem sem fundo ao passar o mouse. A engrenagem ganha contraste quando a seção está aberta. Os ícones das esteiras e de Ads prontos aparecem em cinza por padrão. A barra lateral preserva as cores que o dono escolheu para suas esteiras.
+
+#### Combinados de Hoje
+
+Ao entrar em `/demo` ou escolher **Hoje** na barra lateral, o dono recebe uma mensagem do Symbach com seu primeiro nome. O texto conta o que mudou, o que o Symbach já fez e qual é a próxima entrega. A data no cabeçalho e o horário junto ao remetente situam o cenário fictício em 17 de dezembro às 11h45. O endereço anterior `/demo/hoje` abre a mesma página.
+
+A tabela agrupa cinco combinados em três ofertas. Cada linha mostra a etapa da oferta, quantos combinados foram concluídos, o progresso, os atrasos e a próxima entrega. Abrir outra oferta recolhe a anterior e mantém a mensagem e o placar.
+
+1. Em **Combinados**, abra **Horizonte Pro** e depois **Leva 3 de criativos**. A entrega venceu ontem. A narração chegou, Diego entrega os vídeos amanhã às 15h e o teste passa de 18 para 19 de dezembro. Clique na linha ou use Enter ou Espaço para abrir e fechar os detalhes.
+2. Confira o **Placar de dezembro**. As três ofertas somam 8 de 10 testes iniciados, 142 de 160 criativos publicados e 7 de 8 páginas publicadas. **Desde sua última visita** reúne quatro acontecimentos após as 8h, horário de referência da simulação.
+3. Selecione **Atlas Essencial** no filtro do cabeçalho. A oferta já aparece aberta com os dois combinados. A mensagem, as metas e o acontecimento das 11h42 passam a mostrar só essa oferta. **Todas as ofertas** restaura o conjunto.
+4. Abra **Sua vez** mesmo com Atlas selecionada. A referência **Rota Leve · Primeiro teste** abre a oferta e o detalhe do combinado. **Aprovar limite** registra o limite de R$ 1.200 na linha e retira a pendência do contador. Na Rota Leve, a mensagem do Symbach confirma o limite aprovado. **Desfazer** restaura o pedido de aprovação.
+
+A aprovação vale apenas para esse cenário. Recarregar ou reiniciar a demo limpa a resposta. Nenhum gasto é autorizado. Consulte a [implementação dos combinados](/arquitetura#combinados-de-hoje).
+
+#### Sua vez
+
+- Abra **Sua vez** para conferir as decisões do seu perfil. O painel aparece ao lado da página no computador e sobre o conteúdo em telas menores. A fila permanece a mesma ao filtrar uma oferta.
+- Cada decisão aparece em um único balão cinza com o agente, o horário e a pergunta. Clique na referência para abrir a iniciativa. O número indica a posição na fila. Use o ícone de informação **Em que se baseia** para consultar a fonte e o efeito previsto no próprio balão.
+- Escolha uma resposta para ver seu nome, avatar e escolha no mesmo balão. **Desfazer** restaura as opções. O contador da barra lateral mostra as pendências. Recarregar ou reiniciar a demo limpa as respostas.
+- Em **Pergunte ou delegue**, use Enter para exibir o plano simulado e Shift + Enter para quebrar a linha. A demonstração não executa pedidos, envia mensagens ou autoriza gastos.
+
+#### Portfólio e prévias da equipe
+
+Use Ctrl ou Cmd + K para buscar uma iniciativa fora dos cinco combinados, como uma de **Casa em Ordem**. O link abre a oferta e a iniciativa no portfólio completo. Selecione **Hoje** para voltar aos combinados.
+
+- O título usa o primeiro nome do perfil ativo. Os cards mostram os rótulos acima dos valores. Clique no card **Entregues / Planejadas** para conferir a produção de dezembro por tipo de entrega. Os três indicadores com barras ficam logo após a saudação. Na visão do time, a estimativa em minutos considera somente as tarefas ainda por entregar.
+- Selecione uma das 23 ofertas para recalcular a produção, a conclusão e as iniciativas em curso. A capacidade de 104 entregas é da empresa inteira. A conclusão inicial é de 17 em 21 previstas até o dia de referência, 17 de dezembro.
+- A tabela de ofertas fica abaixo dos indicadores. Cada linha mostra a **Etapa da oferta**, as iniciativas concluídas, a progressão geral, a execução e a próxima entrega, com os atrasos primeiro. Clique na oferta para ver as iniciativas e suas etapas. Passe o mouse, use Tab ou toque no aviso vermelho para entender um atraso. Na visão do time, a mesma tabela aparece em **Suas ofertas**, com o recorte da pessoa.
+- Abra **O que o Symbach resolveu hoje**, abaixo da tabela, para consultar as providências do dia. As decisões do dono ficam somente em **Sua vez**.
+
+No menu do perfil, use **Simular acesso** e escolha Camila Rocha. Confira as prioridades e entregue o primeiro material para revisão. Volte ao perfil do dono e procure **Aquarela Livre** pela busca para verificar a mudança na iniciativa. A lista de entregas para revisão registra os envios da simulação.
+
+#### Seu trabalho e Pessoas
+
+Na prévia do time, abra **Seu trabalho**. Cada resultado traz a origem, os participantes e o limite da interpretação. Em **Como sabemos**, confira a amostra do teste da página. No exemplo de Camila, compare as aprovações de primeira entre meses e consulte os comentários fictícios. Os resultados variam conforme a participação registrada. Não há classificação entre colegas.
+
+Use **Contestar registro** e informe o que precisa de correção. A solicitação não altera o resultado e pode ser retirada no mesmo detalhe. Volte ao perfil do dono na mesma aba, abra **Analytics → Pessoas** e escolha a pessoa. Confira o mesmo registro e o pedido de revisão no detalhe. **Copiar resumo** copia os resultados e os envios para revisão, sem os motivos de contestação. Se o navegador negar a cópia, selecione o texto exibido.
+
+Apenas o dono vê a aba Pessoas. A simulação de outra empresa não mostra resultados pessoais. Reiniciar a demo ou recarregar limpa os pedidos de revisão. Consulte a [implementação do cenário](/arquitetura#hoje-na-demonstracao).
+
+Os dados, as consultas e os planos de delegação são simulados. Nenhum gasto, publicação, mensagem ou pedido é executado. Recarregar a página limpa as entregas e decisões desta tela. Os números do Hoje são independentes das edições dos quadros e de Analytics. Consulte a [implementação da demo](/arquitetura#hoje-na-demonstracao).
 
 ## De Copywriting para edição
 
@@ -300,13 +345,13 @@ Arraste um cartão ou use **Opções → Mover para**. Em Vídeo, a mudança afe
 
 O dono pode escolher uma conta da Meta no cabeçalho. As linhas marcadas **Meta** exibem status, custo, receita, ROAS e ROI dos últimos 30 dias. Elas aparecem fora dos grupos, sem seleção, edição ou vínculo automático com tarefas. Filtrar por oferta, responsável, prioridade ou etapa restringe a lista às tarefas. Buscar pelo título também pesquisa os nomes externos. Kanban e Arquivadas mostram somente o trabalho da empresa.
 
-Em desenvolvimento local configurado, **Configurações → Meta Ads → Conectar outra conta** permite autorizar um perfil adicional para testes. Essa conexão é compartilhada com a demo local. Selecione a conta e uma única peça ativa para abrir **Subir anúncio**. Só a confirmação final solicita a criação de um anúncio real pausado. O teste não associa métricas à peça nem ativa a campanha. A homologação com uma conta real está pendente. Consulte a [leitura da fila](/arquitetura#leitura-da-meta-na-lista-autenticada).
+Em desenvolvimento local configurado, **Configurações → Integrações → Meta Ads → Gerenciar → Conectar outra conta** permite autorizar um perfil adicional para testes. Essa conexão é compartilhada com a demo local. Selecione a conta e uma única peça ativa para abrir **Subir anúncio**. Só a confirmação final solicita a criação de um anúncio real pausado. O teste não associa métricas à peça nem ativa a campanha. A homologação com uma conta real está pendente. Consulte a [leitura da fila](/arquitetura#leitura-da-meta-na-lista-autenticada).
 
 ### Indicadores de mídia
 
 Na lista de Ads prontos, Status continua indicando a etapa do teste. As colunas Custo, Receita, ROAS e ROI aparecem depois de Status por padrão. As demais colunas continuam disponíveis. Ordene pelos cabeçalhos ou pelo menu. Na simulação distribuída, cada peça agrega as publicações simuladas já ativadas, inclusive as pausadas depois. Sem veiculação, as quatro colunas mostram traços.
 
-Na demo local configurada, abra **Configurações → Meta Ads** como dono. Use **Conectar outra conta** para autorizar um segundo perfil sem remover a conexão principal. A autorização adicional dura até uma hora no navegador. É possível trocá-la ou desconectá-la. Ao voltar para **Ads prontos**, a única conta disponível abre automaticamente. Com várias contas, escolha pelo nome e ID no topo da lista. Use o botão de atualizar para consultar novamente.
+Na demo local configurada, abra **Configurações → Integrações → Meta Ads → Ver contas** como dono. Use **Conectar outra conta** para autorizar um segundo perfil sem remover a conexão principal. A autorização adicional dura até uma hora no navegador. É possível trocá-la ou desconectá-la. Ao voltar para **Ads prontos**, a única conta disponível abre automaticamente. Com várias contas, escolha pelo nome e ID no topo da lista. Use o botão de atualizar para consultar novamente.
 
 A lista mantém os criativos locais disponíveis e mostra na mesma tabela os anúncios da conta escolhida, identificados por **Meta**. O status dessas linhas vem da plataforma e as métricas cobrem os últimos 30 dias. Anúncios sem veiculação também aparecem. Trocar de conta troca apenas os resultados da API. Eles ficam fora da seleção, dos grupos de tarefas, do Kanban e de Arquivadas. Filtros por responsável ou oferta mostram apenas os criativos locais.
 
@@ -314,7 +359,7 @@ Para um teste, marque **um criativo local** e clique em **Subir anúncio**. Conf
 
 **Criar anúncio pausado** envia o material para a conta real. O servidor pede a criação em pausa e devolve o ID. Feche o painel para atualizar a lista. A peça de origem continua disponível para outros testes. Não há vínculo automático por nome nem deduplicação de novos envios. Se o resultado for incerto, confira a conta na Meta antes de repetir. Uma falha parcial pode deixar a imagem ou o criativo na conta. Veja a [referência técnica](/arquitetura#consulta-da-meta-na-demo-local).
 
-Como alternativa, o dono abre **Configurações → Meta Ads** e clica em **Ads prontos** na linha da conta desejada. Essa consulta separada mostra o status atual da Meta e os anúncios com dados nos últimos 30 dias por custo decrescente. Use Atualizar para consultar novamente. A receita corresponde ao valor das compras atribuídas pela Meta, sem conciliação de checkout. As linhas reais não são associadas por nome às peças fictícias.
+No painel autenticado, o dono abre **Configurações → Integrações → Meta Ads → Gerenciar** e clica em **Ads prontos** na linha da conta desejada. Essa consulta separada mostra o status atual da Meta e os anúncios com dados nos últimos 30 dias por custo decrescente. Use Atualizar para consultar novamente. A receita corresponde ao valor das compras atribuídas pela Meta, sem conciliação de checkout. As linhas reais não são associadas por nome às peças fictícias.
 
 Custo é o gasto de mídia na moeda da conta. ROAS divide a receita pelo custo. ROI de mídia divide a diferença entre receita e custo pelo custo e exibe o resultado em percentual. Outros custos e impostos ficam de fora. Com custo zero ou receita ausente, os índices mostram um traço. Receita explicitamente zero e custo positivo resultam em ROAS de 0,00x e ROI de −100%. Consulte a [integração de leitura](/arquitetura#indicadores-de-ads-prontos).
 
@@ -353,7 +398,7 @@ Consulte as [regras de seleção](/arquitetura#ads-prontos).
 
 A simulação abaixo vale para a distribuição de apresentação e ambientes sem a integração local configurada.
 
-Em **Configurações → Meta Ads** ou **Ads prontos → Meta Ads → Perfis**, conecte um perfil fictício ou reconecte um perfil existente. Os dois perfis de exemplo começam habilitados. Novos perfis e perfis reconectados começam com leitura. Marque **Permitir publicação por este perfil** para habilitar a simulação. Desconectar remove essa permissão e preserva o histórico. A Conta 1 pertence aos dois perfis iniciais e aparece uma única vez em **Contas compartilhadas** na seleção do lote. Escolha o perfil e a BM ou mantenha **Não incluir**. Alterar as permissões de destino em outra aba limpa a seleção para uma nova conferência.
+Em **Configurações → Integrações → Meta Ads** ou **Ads prontos → Meta Ads → Perfis**, conecte um perfil fictício ou reconecte um perfil existente. Os dois perfis de exemplo começam habilitados. Novos perfis e perfis reconectados começam com leitura. Marque **Permitir publicação por este perfil** para habilitar a simulação. Desconectar remove essa permissão e preserva o histórico. A Conta 1 pertence aos dois perfis iniciais e aparece uma única vez em **Contas compartilhadas** na seleção do lote. Escolha o perfil e a BM ou mantenha **Não incluir**. Alterar as permissões de destino em outra aba limpa a seleção para uma nova conferência.
 
 Na lista ativa, selecione peças, clique em **Publicar**, revise os títulos e ofertas, escolha Teste ou Remarketing e marque as contas. Clique em **Revisar lote** para conferir a combinação de oferta, modalidade, perfil, conta e material. Confirme em **Simular publicação em pausa**. Dois criativos em duas contas geram quatro anúncios pausados. Repetir a mesma combinação de peça, conta e campanha ignora duplicatas. O status do teste na esteira continua independente.
 
@@ -389,9 +434,13 @@ Se o acesso a uma das tarefas for removido antes de arquivar a seleção, nenhum
 
 A capa, o título, o ícone e a descrição pertencem à esteira. As tarefas e os status também são compartilhados. Por exemplo, ocultar uma coluna afeta apenas a aba aberta, enquanto mover uma tarefa para outro status atualiza a tarefa em todas as abas. As preferências ficam neste navegador até reiniciar a demo. Consulte a [implementação das esteiras](/arquitetura).
 
+## Cabeçalhos das páginas
+
+Na demo, no painel da empresa e na administração, o título e as ações ficam no mesmo cabeçalho de fundo liso. Quando há uma descrição, ela aparece logo abaixo. Nas páginas de detalhe, use o caminho acima do título para voltar à lista. No celular, o botão junto ao título abre a navegação. Na demonstração, o menu **Demo** fica à direita.
+
 ## Capa da esteira
 
-No tema claro, a imagem de capa fica mais visível na parte superior, um pouco à direita do centro, e se mistura ao fundo branco em direção às abas. Nos dois temas, as laterais suavizam a imagem para manter o título e as ações legíveis. Escolher uma cor ou **Sem capa** remove a imagem e os gradientes.
+As esteiras seguem o mesmo alinhamento de **Analytics**. Em **Adicionar capa** ou **Trocar capa**, escolha uma cor uniforme ou uma imagem. A imagem recebe uma camada translúcida para manter o título e os controles legíveis nos temas claro e escuro. Escolher uma cor remove a imagem. **Sem capa** restaura o fundo da página.
 
 ## Rateio mensal em Ofertas
 
@@ -486,7 +535,7 @@ Na esteira de Tráfego, cada cartão é um criativo. As fases padrão são Aguar
 
 ### Decisões da oferta
 
-Na aba **Comentários** da tarefa, o balão azul destaca uma decisão e suas respostas. A etiqueta **Decisão** identifica a mensagem original. Os comentários comuns têm fundo neutro.
+Na aba **Comentários** da tarefa na demo, o balão azul destaca uma decisão e suas respostas. A etiqueta **Decisão do líder** identifica a mensagem original. Os comentários comuns fora desse tópico têm fundo neutro.
 
 Ao lado da operação, o painel Decisões reúne só as decisões da liderança tomadas nas tarefas da oferta, da mais recente para a mais antiga, com quem decidiu, quando e o texto. As respostas à decisão ficam na conversa da tarefa, não no painel. A tarefa de origem aparece discreta no rodapé, e clicar em qualquer ponto do card abre a tarefa. Abaixo de cada decisão, ligado a ela por uma linha, Desde a decisão mostra quanto mudou a quantidade de criativos e de tarefas de produção em cada status, do momento da decisão até agora (por exemplo, mais criativos em análise ou rejeitados). É uma comparação de antes e depois: não prova que a decisão causou a mudança. Na demo, a oferta já começa com decisões fictícias, com respostas nas tarefas. As regras do nível Líder e do comentário de decisão estão em [Decisões de liderança](/decisoes-de-lideranca).
 
@@ -583,6 +632,20 @@ Use **Arquivar** para mover a seleção para Arquivadas ou **Restaurar** para tr
 
 Disponível na demonstração local. Consulte a [implementação da seleção em lote](/arquitetura#selecao-em-lote-na-demo).
 
+## Agentes nas tarefas da demo
+
+Em **Copywriting**, o Kanban e a Lista mostram o ícone do agente com um ponto verde e a ação em andamento. A pessoa responsável continua visível conforme as preferências da visualização. Passe o mouse ou use Tab para conferir o nome do agente e a ação completa. Clique, toque ou pressione Enter para abrir **Comentários**.
+
+As três conversas mostram como o Gestor de Projetos coordena entregas. Para acompanhar o conflito de agenda, abra os cartões nesta ordem.
+
+1. **Ajustar os hooks após a revisão**. O estúdio grava às 15h de 17/12 e precisa das duas correções às 13h. Camila consegue entregar, mas avisa que os três hooks da próxima leva vão atrasar.
+2. **Escrever hooks da próxima leva**. Camila pede para entregar na manhã seguinte. Rafael confirma que a edição começa às 14h. O agente remarca a entrega de 17/12 às 18h para 18/12 às 10h e reserva duas horas para a revisão da Marina. Confira os dois horários na resposta e em **Atividade**. A tarefa já abre com o novo prazo.
+3. **VSL - Atlas Essencial**. Camila pergunta quando precisa enviar a abertura ao editor. O agente esclarece que o primeiro corte depende desse trecho até as 17h de 17/12. O prazo do roteiro completo continua em 18/12 às 18h.
+
+O [Gestor de Projetos](/agentes#execucao-pelo-slack-ou-pelo-painel) resolve o conflito de prazo dentro da autonomia prevista para o projeto. A escolha do ângulo dos anúncios é da Marina. Ela aparece em uma conversa separada com a etiqueta **Decisão do líder**. Somente essa escolha entra em [Decisões da oferta](/decisoes-de-lideranca).
+
+O indicador aparece enquanto a tarefa está ativa na etapa do exemplo. Mudar de etapa ou arquivar a tarefa preserva a conversa. A demonstração começa depois do acordo. Novos comentários aceitam respostas e reações, sem renegociação automática, execução de IA ou envio ao Slack. Consulte a [implementação dos exemplos](/implementacao-agentes-operacionais#agentes-nas-tarefas-da-demo).
+
 ## Comentários da tarefa
 
 No painel e na demo, clique em **@** no campo de novo comentário e escolha uma pessoa. O nome entra na posição do cursor ou substitui o trecho selecionado. Continue escrevendo logo após o nome. A menção destaca o nome sem enviar mensagem externa. A demo aceita até 1.000 caracteres. No painel são 5.000 para comentários e respostas e 4.990 para o texto de uma decisão.
@@ -615,6 +678,7 @@ Comentários e respostas aceitam reações com emoji. O botão Reagir mostra rea
 - A tabela Pessoas na oferta soma as tarefas de cada responsável e calcula o lead time médio só das tarefas com início.
 - Uma decisão registrada em uma tarefa aparece no painel Decisões da página da oferta, com link para a tarefa de origem.
 - Comentários de outra pessoa não exibem as opções Editar e Apagar.
+- Na demo, abrir o ícone do Gestor de Projetos em Copywriting mostra as três participações. Mover a tarefa para outra etapa oculta o indicador e mantém a autoria de cada mensagem após recarregar.
 - Um comentário editado exibe (editado); um apagado exibe a data da exclusão sem o texto original.
 - Respostas e reações persistem ao recarregar a página.
 
@@ -661,3 +725,7 @@ Na tabela, confira a publicação, o valor original e a situação de cada pedid
 Por exemplo, com os dois pedidos vinculados e uma referência perdida, o painel mostra R\$ 300 vinculados e R\$ 150 sem atribuição. Cancelar a venda sem referência zera apenas o segundo saldo. Estornar as duas vendas vinculadas deixa o CPA indisponível e o ROAS em 0,00x para o gasto de R\$ 100. As compras informadas pela Meta continuam separadas.
 
 Você pode alternar entre **Publicações** e **Performance** sem perder o exemplo enquanto o painel estiver aberto. O exercício é local e pode ser descartado em **Reiniciar exemplo**.
+
+## Contexto estratégico por oferta
+
+**Planejado para o painel autenticado.** Cada [oferta corresponde a uma VSL](/agentes#produto-oferta-e-entregas). Sua página deve preservar o raciocínio original do head de copy, as fontes e as revisões que orientam leads, microleads, levas e testes. Consulte a [especificação do contexto estratégico](/agentes#contexto-estrategico-da-oferta).

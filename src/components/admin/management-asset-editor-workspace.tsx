@@ -1,13 +1,14 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { useAppRuntime } from "@/components/app-runtime";
 
 import {
   Archive,
   ArchiveRestore,
-  FilePen,
   RefreshCw,
   Save,
+  SquarePen,
   UploadCloud,
 } from "lucide-react";
 import Link from "next/link";
@@ -16,7 +17,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ManagementAssetStatusBadge } from "@/components/admin/management-asset-status-badge";
 import { AppPage } from "@/components/app-page";
 import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
-import { AppTopbar } from "@/components/app-topbar";
 import { RichTextEditor } from "@/components/management-assets/rich-text-editor";
 import { RichTextView } from "@/components/management-assets/rich-text-view";
 import { Button } from "@/components/ui/button";
@@ -263,7 +263,7 @@ export function ManagementAssetEditorWorkspace({
       return { action: "restaurar" as const, label: "Restaurar ativo", icon: ArchiveRestore };
     }
     if (!draft) {
-      return { action: "abrir_rascunho" as const, label: "Editar como nova versão", icon: FilePen };
+      return { action: "abrir_rascunho" as const, label: "Editar como nova versão", icon: SquarePen };
     }
     return {
       action: "publicar" as const,
@@ -285,53 +285,46 @@ export function ManagementAssetEditorWorkspace({
 
   const PageContent = embedded ? "div" : AppPage;
   const actions = (
-          <div className="flex items-center gap-2">
-            {!archived ? (
-              autoSaveFailed ? (
-                <Button variant="outline" onClick={() => { setAutoSaveFailed(false); void save(); }} disabled={pending !== null}>
-                  <Save className="size-4" /> Tentar salvar
-                </Button>
-              ) : <span role="status" className="text-xs text-muted-foreground">{pending === "salvar" ? "Salvando…" : dirty ? "Alterações pendentes" : "Salvo automaticamente"}</span>
-            ) : null}
-            <Button
-              onClick={() => transition(primaryAction.action)}
-              disabled={pending !== null}
-            >
-              <PrimaryIcon className="size-4" />
-              {pending === primaryAction.action ? "Processando" : primaryAction.label}
-            </Button>
-          </div>
+    <div className="flex flex-wrap items-center gap-2">
+      {!archived ? (
+        autoSaveFailed ? (
+          <Button variant="outline" onClick={() => { setAutoSaveFailed(false); void save(); }} disabled={pending !== null}>
+            <Save className="size-4" /> Tentar salvar
+          </Button>
+        ) : <span role="status" className="text-xs text-muted-foreground">{pending === "salvar" ? "Salvando…" : dirty ? "Alterações pendentes" : "Salvo automaticamente"}</span>
+      ) : null}
+      <Button
+        onClick={() => transition(primaryAction.action)}
+        disabled={pending !== null}
+      >
+        <PrimaryIcon className="size-4" />
+        {pending === primaryAction.action ? "Processando" : primaryAction.label}
+      </Button>
+    </div>
   );
+
+  const title = view === "editar" && !archived ? (
+    <Input
+      aria-label="Título do ativo"
+      value={initialDraft && initialTitles.includes(meta.title) ? "" : meta.title}
+      placeholder={`Título ${asset.type === "raci" ? "da matriz RACI" : `do ${managementAssetTypeLabels[asset.type]}`}`}
+      maxLength={240}
+      className="h-auto rounded-none border-0 bg-transparent px-0 py-0 font-heading text-3xl focus-visible:border-0 focus-visible:ring-0 md:text-3xl"
+      onChange={(event) => updateMeta("title", event.target.value)}
+    />
+  ) : meta.title || asset.title;
 
   return (
     <>
-      {embedded ? <AppTopbarActionsPortal>{actions}</AppTopbarActionsPortal> : (
-      <AppTopbar
-        breadcrumb={[
-          { label: "Empresas", href: "/admin/empresas" },
-          { label: asset.organizationName },
-        ]}
-        actions={actions}
-      />
-      )}
-
+      {embedded && <AppTopbarActionsPortal>{actions}</AppTopbarActionsPortal>}
       <PageContent>
+        {!embedded && <AppPageHeader title={title} actions={actions}
+          breadcrumb={[{ label: "Empresas", href: "/admin/empresas" }, { label: asset.organizationName }]} />}
         <div className="grid w-full gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                {view === "editar" && !archived ? (
-                  <h1 className="min-w-0 flex-1">
-                    <Input
-                      aria-label="Título do ativo"
-                      value={initialDraft && initialTitles.includes(meta.title) ? "" : meta.title}
-                      placeholder={`Título ${asset.type === "raci" ? "da matriz RACI" : `do ${managementAssetTypeLabels[asset.type]}`}`}
-                      maxLength={240}
-                      className="h-auto rounded-none border-0 bg-transparent px-0 py-0 font-heading text-ui-page focus-visible:border-0 focus-visible:ring-0 md:text-ui-page"
-                      onChange={(event) => updateMeta("title", event.target.value)}
-                    />
-                  </h1>
-                ) : <h1 className="min-w-0 flex-1 truncate text-ui-page">{meta.title || asset.title}</h1>}
+                {embedded && <h2 className="min-w-0 flex-1 truncate text-ui-page">{title}</h2>}
                 <ManagementAssetStatusBadge status={asset.status} />
                 {asset.published && draft ? (
                   <ManagementAssetStatusBadge status={draft.status} />

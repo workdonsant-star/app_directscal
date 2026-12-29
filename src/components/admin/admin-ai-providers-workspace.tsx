@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import Link from "next/link";
 import { catalogSchema, type Catalog, type CatalogSnapshot } from "@/lib/contracts/ai-catalog";
 import { AiCatalogWorkspace } from "./ai-catalog-workspace";
@@ -59,16 +60,11 @@ export function AdminAiProvidersWorkspace({ initialProviders }: { initialProvide
   const versions = Object.fromEntries(providers.map((item) => [item.provider, item.revision]));
   return (
     <div className="flex w-full flex-col gap-8">
-      <header className="space-y-2">
-        <Link className="text-sm underline" href="/admin/motores-de-ia">
-          Motores de IA
-        </Link>
-        <h1 className="text-ui-page">Conexões</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
-          Conecte os provedores e escolha o modelo que responde às perguntas sobre os ativos publicados. A
-          busca e as fontes continuam restritas à empresa de cada pessoa.
-        </p>
-      </header>
+      <AppPageHeader
+        breadcrumb={[{ label: "Motores de IA", href: "/admin/motores-de-ia" }, { label: "Conexões" }]}
+        title="Conexões"
+        description="Conecte os provedores e escolha o modelo que responde às perguntas sobre os ativos publicados. A busca e as fontes continuam restritas à empresa de cada pessoa."
+      />
       <div className="grid gap-4 xl:grid-cols-3">
         {providers.map((item) => (
           <ProviderForm

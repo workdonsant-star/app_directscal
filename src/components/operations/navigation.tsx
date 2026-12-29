@@ -14,6 +14,7 @@ import { SidebarPipelines } from "@/components/sidebar-pipelines";
 import { SidebarCreatePopover } from "@/components/sidebar-create-popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SidebarGroupLabel, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
+import { copywritingIcon } from "@/lib/asset-navigation-icons";
 import type { PipelineWorkspace, PipelineCommand } from "@/lib/contracts/work-pipelines";
 import { withTaskFields } from "./properties";
 import { initialStages } from "./stages";
@@ -22,7 +23,7 @@ import { PipelineEditor } from "./pipeline-editor";
 export const workPath = "/operacoes/esteiras";
 export const templates = [
   { id: "kickoff", title: "Ofertas", icon: "workflow", description: "Acompanhe o portfólio de ofertas, da preparação aos testes e à escala." },
-  { id: "copywriting", title: "Copywriting", icon: "pen-line", description: "Escreva e revise textos de anúncios, roteiros e páginas de venda." },
+  { id: "copywriting", title: "Copywriting", icon: copywritingIcon, description: "Escreva e revise textos de anúncios, roteiros e páginas de venda." },
   { id: "video", title: "Vídeo", icon: "clapperboard", description: "Acompanhe a gravação, a edição e a revisão dos vídeos." },
   { id: "devops", title: "DevOps", icon: "code-xml", description: "Organize a configuração técnica e a publicação das ofertas." },
   { id: "contingencia", title: "Contingência", icon: "life-buoy", description: "Prepare alternativas para manter as campanhas ativas em caso de interrupção." },

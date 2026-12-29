@@ -4,7 +4,7 @@ Antes de editar, releia o **AGENTS.md** da raiz e `src/app/CLAUDE.md`.
 
 ## Propósito
 
-Rotas autenticadas da visão de superadministrador. Usam a mesma shell do app (`AppSidebar`, `AppTopbar`, `SidebarInset`), mas a sidebar muda para navegação administrativa quando o pathname começa com `/admin`.
+Rotas autenticadas da visão de superadministrador. Usam a mesma shell do app (`AppSidebar`, `AppPageHeader`, `SidebarInset`), mas a sidebar muda para navegação administrativa quando o pathname começa com `/admin`.
 
 ## Rotas
 

@@ -1,8 +1,9 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { useAppRuntime } from "@/components/app-runtime";
 
-import { MessageSquareText, Pencil, Plus, Trash2, X } from "lucide-react";
+import { MessageSquareText, Plus, SquarePen, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type ReactNode } from "react";
@@ -12,7 +13,6 @@ import { ManagementAssetStatusBadge, managementAssetStatusLabels } from "@/compo
 import { ManagementAssetsBulkEditDialog } from "@/components/admin/management-assets-bulk-edit-dialog";
 import { AppPage } from "@/components/app-page";
 import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
-import { AppTopbar } from "@/components/app-topbar";
 import { AdminCompanyTabs } from "@/components/admin/admin-company-tabs";
 import { TableSelectionBar } from "@/components/ui/table-selection";
 import { AssetCheckbox } from "@/components/management-assets/asset-checkbox";
@@ -212,23 +212,13 @@ export function ManagementAssetsWorkspace({
 
   return (
     <>
-      {embedded ? (!listOnly ? <AppTopbarActionsPortal>{actions}</AppTopbarActionsPortal> : null) : (
-      <AppTopbar
-        breadcrumb={[
-          { label: "Empresas", href: "/admin/empresas" },
-          { label: company.name },
-        ]}
-      />
-      )}
-
+      {embedded && !listOnly && <AppTopbarActionsPortal>{actions}</AppTopbarActionsPortal>}
       <PageContent>
         <div className="flex w-full flex-col gap-5">
           {!embedded ? (
             <>
-              <div className="space-y-1">
-                <h1 className="text-ui-page">{company.name}</h1>
-                <p className="text-sm text-muted-foreground">Área de gestão desta empresa.</p>
-              </div>
+              <AppPageHeader title={company.name} description="Área de gestão desta empresa."
+                breadcrumb={[{ label: "Empresas", href: "/admin/empresas" }, { label: company.name }]} />
               <AdminCompanyTabs companyId={company.id} active="assets" hasOrganization />
             </>
           ) : null}
@@ -254,7 +244,7 @@ export function ManagementAssetsWorkspace({
             <TableSelectionBar anchor={anchor}>
             <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-popover p-2 text-popover-foreground shadow-md" role="region" aria-label="Ações dos ativos selecionados">
               <p className="text-sm tabular-nums">{selectedAssets.length} {selectedAssets.length === 1 ? "ativo selecionado" : "ativos selecionados"}</p>
-              <Button variant="secondary" disabled={pending || selectedAssets.some((asset) => asset.status === "arquivado")} onClick={() => { setActionError(null); setBulkEditOpen(true); }}><Pencil className="size-4" />Editar em massa</Button>
+              <Button variant="secondary" disabled={pending || selectedAssets.some((asset) => asset.status === "arquivado")} onClick={() => { setActionError(null); setBulkEditOpen(true); }}><SquarePen className="size-4" />Editar em massa</Button>
               <Button variant="secondary" disabled={pending} onClick={() => { setActionError(null); setDeleteIds(currentSelection); }}><Trash2 className="size-4" />Excluir selecionados</Button>
               <Button variant="ghost" disabled={pending} onClick={() => setSelectedIds([])}>Limpar seleção</Button>
               {selectedAssets.some((asset) => asset.status === "arquivado") ? <p className="text-xs text-muted-foreground">Restaure os ativos arquivados para editar em massa.</p> : null}
@@ -328,7 +318,7 @@ export function ManagementAssetsWorkspace({
                           <Link href={runtime.href(assetHref(asset.id))} aria-label={`Abrir ${asset.title}`} className="rounded-sm px-2 text-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                             Abrir →
                           </Link>
-                          {!listOnly ? <><Button variant="ghost" size="icon-sm" aria-label={`Editar ${asset.title}`} disabled={pending || asset.status === "arquivado"} onClick={() => handleEdit(asset)}><Pencil aria-hidden="true" className="size-4" /></Button>
+                          {!listOnly ? <><Button variant="ghost" size="icon-sm" aria-label={`Editar ${asset.title}`} disabled={pending || asset.status === "arquivado"} onClick={() => handleEdit(asset)}><SquarePen aria-hidden="true" className="size-4" /></Button>
                           <Button variant="ghost" size="icon-sm" aria-label={`Excluir ${asset.title}`} disabled={pending} onClick={() => { setActionError(null); setDeleteIds([asset.id]); }}><Trash2 aria-hidden="true" className="size-4" /></Button></> : null}
                         </div>
                       </TableCell>

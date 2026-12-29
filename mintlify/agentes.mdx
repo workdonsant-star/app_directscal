@@ -1,9 +1,40 @@
 ---
 title: "Agentes do Symbach"
-description: "Capacidades agênticas especializadas, responsabilidades e princípio de evolução da plataforma."
+description: "Conversas e histórico na demo, hiperpersonalização da empresa e configuração do acompanhamento no painel."
 ---
 
 O Symbach utiliza agentes especializados para apoiar a execução da gestão e reduzir o esforço manual de coordenação. A plataforma pode incorporar novos agentes à medida que outros processos de gestão forem estruturados. Cada agente possui propósito, contexto, responsabilidades e permissões definidos para o seu domínio.
+
+## Conversas na barra lateral
+
+Na demonstração local, abra **Hoje** como dono da empresa e escolha um nome em **Agentes**. Cada agente tem um símbolo sobre um círculo translúcido da mesma cor na barra lateral, na busca e na conversa. A conversa ocupa o mesmo espaço de **Sua vez**. No computador, a página continua visível ao lado do histórico. No celular, abrir um link do histórico fecha o painel para mostrar a origem.
+
+| Agente | Ícone | Exemplo de consulta | Onde conferir |
+| --- | --- | --- | --- |
+| Gestor de Projetos | Camadas em azul | Como está a Leva 3 da Horizonte Pro? | Iniciativa em Hoje |
+| Gestor de Operações | Gráfico em verde | Como foi a daily de hoje? | Rotinas |
+| Especialista de Processos | Livro em roxo | Como registrar as decisões e os próximos passos da reunião? | Seção do documento publicado |
+
+**Tudo** reúne as mensagens e ações em ordem cronológica. **Conversas** mostra as perguntas e respostas. **Ações** mostra o que o agente fez no cenário, com horário e link para conferir a origem. A sugestão preenche o campo para edição. Enter envia e Shift + Enter inicia uma linha.
+
+Cada agente tem seu próprio rascunho e histórico. As últimas 50 perguntas e respostas por agente ficam neste navegador. Reiniciar a demo remove essas trocas e conserva os exemplos iniciais. Use dados fictícios. As respostas são simuladas e não alteram tarefas nem enviam mensagens ao Slack. A prévia de colaborador não oferece esses acessos.
+
+O Beta prevê uma página de [Atividade dos agentes](/beta-gestor-projetos#atividade-dos-agentes) para acompanhar as ações da empresa entre agentes, consultar a origem de uma decisão e [reportar uma correção](/central-de-qualidade#corrigir-um-registro-do-agente). Essa página consolidada ainda está em especificação.
+
+A orientação para a empresa continua em [Configurações → Agentes](/agentes#hiperpersonalizacao-na-demo). Consulte também a [implementação do painel de conversas](/implementacao-agentes-operacionais#painel-de-conversas-na-demo).
+
+## Hiperpersonalização na demo
+
+Em **Configurações → Agentes** (`/demo/agentes`), o dono orienta como o Symbach conversa com a equipe da empresa. A DirectScal define os dias, os horários e a frequência dos contatos. O campo de texto cuida da linguagem e da abordagem. Uma instrução sobre a agenda não altera a programação.
+
+1. Escreva em **Hiperpersonalização** ou escolha um exemplo de tom de voz, acompanhamento de entregas ou dúvida de processo. O exemplo entra no fim do rascunho e pode ser editado. Use dados fictícios e deixe informações confidenciais de fora.
+2. Escolha **Salvar alterações** ou use Ctrl ou Cmd + Enter. O painel confirma a gravação. Reabrir a página no mesmo navegador mostra o texto salvo.
+3. Use **Descartar** para recuperar a orientação salva. **Restaurar padrão** limpa o campo para revisão. Salvar o campo vazio volta ao padrão da DirectScal.
+4. Se outra aba gravar uma orientação enquanto você edita, compare os textos. **Usar versão salva** descarta o rascunho. **Manter meu texto** permite continuar a edição e exige salvar novamente.
+
+**Demonstração local.** A prévia de colaborador não tem acesso. A tela não exibe decisões, perfis individuais ou controles de agenda. Reiniciar a demo apaga a orientação. O texto fica neste navegador, sem envio de mensagens ou efeito nas respostas da IA. O compartilhamento entre donos e a aplicação em interações reais estão planejados. O painel autenticado mantém a [configuração de acompanhamento](/agentes#configurar-o-acompanhamento).
+
+Consulte a [implementação da hiperpersonalização](/implementacao-agentes-operacionais#hiperpersonalizacao-na-demo).
 
 ## Agentes do produto
 
@@ -23,15 +54,45 @@ Cada agente atua dentro da empresa, das permissões e das regras aplicáveis ao 
 
 Consulte a [arquitetura dos agentes operacionais](/implementacao-agentes-operacionais) para a base técnica e os pontos de extensão.
 
+## Experimentar um especialista na demo
+
+O estudo anterior permanece em `/demo/estudos/agentes`, fora da navegação. Para experimentar os perfis, abra **Minha equipe** nessa rota. Os gestores de projetos e de rotinas e o agente de consulta continuam disponíveis. Em **Galeria de agentes**, procure pelo nome ou pela tarefa e filtre por área.
+
+| Área | Modelos disponíveis | Exemplo de trabalho |
+| --- | --- | --- |
+| Produção | Redator de briefings e Revisor de copy | Preparar roteiros a partir da pesquisa ou conferir as fontes de uma promessa. |
+| Performance | Analista de criativos e Analista de conversão | Sugerir o próximo teste ou indicar se há dados para escolher uma página. |
+| Operação | Planejador de entregas e Relator de resultados | Reorganizar prazos ou resumir uma entrega para a reunião. |
+
+1. Abra **Ver exemplo** e escolha uma das duas iniciativas de **Hoje**. Compare o pedido, a entrega simulada e o que fica com a equipe. Cancelar mantém a equipe como estava.
+2. Clique em **Usar modelo**, revise **Nome** e **Função** e escolha **Adicionar à equipe**. O perfil começa sem rotinas. Cada modelo entra uma única vez. Para rever ou reativar o perfil, abra o mesmo cartão.
+3. Em **Minha equipe**, escolha **Delegar tarefa** no perfil, selecione a iniciativa e clique em **Simular entrega**. Por exemplo, o Revisor de copy indica as duas fontes da VSL de Atlas Essencial. A equipe confere as referências antes de aprovar o roteiro.
+
+Os três agentes iniciais e os modelos ativos aceitam pedidos predefinidos. O cadastro livre em **Novo** mantém as rotinas próprias, sem exemplos de delegação. Alterar o nome ou a função de um modelo preserva seus exemplos e ações.
+
+**Demonstração local.** O perfil fica no navegador até reiniciar a demo. A última entrega simulada de cada agente aparece no detalhe até uma nova simulação, recarga ou reinício. As respostas são exemplos fixos. Delegar não chama IA ou Slack, não altera tarefas e não responde às decisões de **Sua vez**. A prévia de colaborador não tem acesso. Consulte a [implementação da galeria](/implementacao-agentes-operacionais#galeria-e-delegacao-na-demo).
+
 ## Configurar o acompanhamento
 
-Na demo e no painel do dono, abra **Configurações** pela engrenagem do perfil e escolha **Agentes** abaixo de **Relatórios**. A tabela mostra o **Gestor de projetos** e o **Gestor de rotinas** e descreve a função de cada um. Clique em **Configurar** para ver as rotinas do gestor abaixo da tabela. Selecione outro gestor para trocar de lista ou use **Fechar** para recolher a configuração.
+No painel autenticado e no estudo anterior da demo, a lista de agentes fica à esquerda e o detalhe do agente escolhido fica à direita. No celular, a lista abre primeiro. Toque em um agente para ver o detalhe e em **Todos os agentes** para voltar.
 
-Clique em **Novo** acima da tabela, à direita. Informe **Nome** (até 100 caracteres) e **Função** (até 280). Os dois campos são obrigatórios. Use um nome diferente dos existentes e clique em **Criar agente**. O agente aparece na tabela sem rotinas. Use **Configurar** para adicionar a primeira. No painel, o cadastro é compartilhado pelos donos da empresa. Na demo, fica no navegador. Criar um perfil não ativa automações.
+No painel, o dono abre **Configurações** pela engrenagem do perfil e escolhe **Agentes**. O detalhe traz a função e, em **Quando faz contato**, as rotinas do agente.
+
+No estudo em `/demo/estudos/agentes`, o detalhe em **Minha equipe** inclui os seguintes controles conforme o perfil.
+
+- **Espera você**: decisões pendentes, com acesso a **Sua vez**.
+- **O que pode fazer sozinho**: para cada ação, **Observa** só informa, **Propõe** pede aprovação e **Executa** age e registra.
+- **Sempre com uma pessoa**: publicar documento, excluir registro e aumentar gasto em anúncios.
+- **Hoje**: atividade fictícia do agente.
+- **Testar o acompanhamento**: simulações da agenda e da conversa no Slack, no Gestor de projetos.
+
+A autonomia e a atividade são demonstração. As escolhas não concedem permissões, não mudam as rotinas e são descartadas ao recarregar ou reiniciar. O agente de consulta é ilustrativo nessa tela.
+
+Clique em **Novo** abaixo da lista. Informe **Nome** (até 100 caracteres) e **Função** (até 280). Os dois campos são obrigatórios. Use um nome diferente dos existentes e clique em **Criar agente**. O agente aparece na lista sem rotinas. Selecione-o para adicionar a primeira. No painel, o cadastro é compartilhado pelos donos da empresa. Na demo, fica no navegador. Criar um perfil não ativa automações.
 
 Cada gestor tem sua própria tabela. A configuração anterior aparece como **Acompanhamento de tarefas** ou **Acompanhamento de rotinas**, conforme o agente.
 
-1. Ao lado do nome do gestor selecionado, escolha **Nova rotina** e dê um nome de até 100 caracteres.
+1. Em **Quando faz contato**, escolha **Nova rotina** e dê um nome de até 100 caracteres.
 2. Selecione ao menos um dia e um horário de Brasília. Escolha se o agente deve perguntar sobre impedimentos e pedir confirmação. No Gestor de projetos, a confirmação precede a mudança de status. No Gestor de rotinas, precede o registro do relato.
 3. Escreva a pergunta inicial em até 280 caracteres. A prévia do Slack mostra a pergunta enquanto você digita, após a apresentação da tarefa ou rotina e antes da pergunta opcional sobre impedimentos.
 4. Clique em **Criar rotina** para adicionar uma linha. Para editar, clique na linha ou selecione o nome pelo teclado e pressione Enter. **Salvar alterações** atualiza apenas essa rotina. **Cancelar** fecha o painel sem alterar a lista.
@@ -44,11 +105,11 @@ No app, o dono pode escolher uma tarefa em **Consultar tarefas**, selecionar uma
 
 Quando outra aba já salvou uma alteração na mesma rotina, copie seu rascunho antes de fechar e reabra a versão atual. Se o navegador não conseguir ler as rotinas, a página preserva os dados e bloqueia a criação nessa lista.
 
-Na demo, as escolhas ficam neste navegador. A configuração não dispara mensagens nem reprograma rotinas reais. Na [simulação da VSL](/agente-gestao-projetos), a confirmação pode atualizar a tarefa fictícia. Use dados fictícios. Reiniciar a demo apaga os agentes adicionados e todas as preferências de acompanhamento da apresentação.
+No estudo da demo, as escolhas ficam neste navegador. A configuração não dispara mensagens nem reprograma rotinas reais. Na [simulação da VSL](/agente-gestao-projetos), a confirmação pode atualizar a tarefa fictícia. Use dados fictícios. Reiniciar a demo apaga os agentes adicionados e todas as preferências de acompanhamento da apresentação.
 
 ## Editar ou desativar um perfil
 
-Em **Agentes**, escolha **Editar** ao lado de um perfil personalizado. Altere nome e função ou desligue **Perfil ativo** e salve. A linha passa a mostrar **Desativado** e deixa de oferecer **Configurar**. As rotinas e suas escolhas anteriores voltam quando você reativa o perfil. Os gestores nativos de projetos e rotinas mantêm a identidade original. Não é possível rebatizá-los ou desativar o perfil.
+Em **Agentes**, selecione um perfil personalizado e escolha **Editar** no detalhe. Altere nome e função ou desligue **Perfil ativo** e salve. A lista passa a mostrar **Desativado** e o detalhe deixa de exibir as rotinas. As rotinas e suas escolhas anteriores voltam quando você reativa o perfil. Os gestores nativos de projetos e rotinas mantêm a identidade original. Não é possível rebatizá-los ou desativar o perfil.
 
 No painel, os donos da mesma empresa reencontram o catálogo e as rotinas ao abrir a página em outra sessão. Se alguém salvar primeiro, copie seu rascunho e recarregue a página antes de tentar de novo. A demo permanece isolada, com o catálogo oculto na prévia de colaborador.
 
@@ -80,3 +141,111 @@ Implementação validada localmente com um provedor simulado. A migração do am
 ## Confirmação de entrega no Slack
 
 A fila de rotinas, projetos e respostas consulta a instalação de novo antes do envio. Se o workspace deixar de pertencer à empresa ou o bot mudar durante a preparação, a fila interrompe a entrega. Uma confirmação só vale para a conversa de destino e precisa identificar a mensagem. Um envio incerto exige conferência antes de repetir o contato. Ver [acompanhamento de rotinas](/agente-gestao-rotinas).
+
+## Coordenação da produção de ofertas
+
+**Em especificação.** Este fluxo descreve a evolução planejada dos agentes. As permissões e os recursos atuais continuam como descritos acima.
+
+### Produto, oferta e entregas
+
+Um produto pode ter várias ofertas. **Oferta e VSL são a mesma unidade de produção.** A tarefa de editar uma VSL pertence à oferta. Criar essa tarefa, alterar a abertura ou pedir mais criativos mantém a mesma oferta e seu histórico.
+
+| Entrega vinculada | Significado na operação |
+| --- | --- |
+| Lead da VSL | Abertura principal da apresentação de vendas. Neste contexto, lead designa uma parte do roteiro. |
+| Microlead | Abertura curta inserida antes da lead para testar uma forma de captar atenção preservando o restante da VSL. Pode ter versões próprias de copy e edição. |
+| Leva de criativos | Conjunto de peças de aquisição geradas pelas combinações de hooks e bodies. Distinguir a produção inicial das levas adicionais. |
+
+Referência de mercado para [microlead em VSL](https://segredosdaescala.com.br/microlead-vsl/). A duração não é um critério de classificação.
+
+**Uma oferta conta como produzida quando a VSL está editada e os primeiros criativos estão prontos.** Vale a data em que a última dessas condições foi atendida. O conjunto inicial é a **leva 01 da própria oferta**, com todas as peças atribuídas a ela, independentemente da quantidade. Uma leva vazia ou incompleta não atende ao critério. A leva 02 não substitui a 01, mesmo se terminar antes. Página, checkout, tracking e início do tráfego são acompanhados separadamente. Uma nova leva ou microlead não soma outra oferta à meta.
+
+Uma oferta **pronta para teste** também exige a infraestrutura disponível. Só conta como **testada** quando o teste começa.
+
+### Contexto estratégico da oferta
+
+Cada oferta deve ter uma seção própria de **Contexto estratégico**. Ela preserva o raciocínio do head de copy quando concebeu a oferta. O agente deve conseguir explicar por que uma VSL foi escrita daquela forma, qual hipótese uma leva procura testar e o que motivou uma mudança de direção.
+
+Como ponto de partida, registrar público e problema, promessa, mecanismo, argumentos e evidências, objeções, hipóteses de teste e motivo das escolhas. Vincular as fontes e as entregas que usaram cada versão da estratégia. Distinguir a intenção original das revisões posteriores. Uma nova hipótese de criativo não deve substituir a estratégia da oferta inteira.
+
+Na migração, o sistema prepara um rascunho a partir de briefings, documentos e conversas autorizadas. Exibe a origem de cada interpretação e sinaliza lacunas ou divergências ao head de copy. Só atribui a ele uma decisão confirmada. Se faltar contexto, importa as tarefas mesmo assim e pergunta apenas o necessário para a próxima decisão.
+
+### Entrada e planejamento
+
+1. Após a conexão autorizada ao ClickUp ou a outra plataforma compatível, organizar automaticamente o histórico, identificar ofertas, criar as que faltam e vincular tarefas, responsáveis e entregas. Separar apenas casos ambíguos para revisão. O Symbach substitui definitivamente o ClickUp após a conferência da migração. A partir da virada, toda gestão ocorre no Symbach, sem sincronização contínua entre os dois sistemas.
+2. Na primeira conversa, apresentar a capacidade estimada da operação, o período analisado e o gargalo. Acordar uma meta geral de ofertas produzidas por período. Acompanhar também criativos por oferta e testes realizados, com indicadores separados.
+3. Permitir que o empresário consulte a previsão durante o trabalho. Para “Quando sai a leva 12?”, responder com a etapa atual, o que falta, a estimativa e o risco. Separar o prazo combinado da previsão atual.
+
+A capacidade deve ser estimada exclusivamente pelo histórico real da empresa, inclusive o que foi importado. Sem amostra suficiente, indicar quais dados faltam e acompanhar novas entregas. Apontar onde há espera, propor mudanças para reduzir o lead time e medir o resultado nas entregas seguintes.
+
+### Indicadores por esteira
+
+Cada esteira, inclusive as personalizadas, tem seu próprio lead time. O gestor compara Copywriting, Vídeo e as demais etapas da produção pelo trabalho que passa em cada uma delas. O indicador é da esteira inteira. A contagem de ofertas produzidas continua sendo da operação.
+
+Para localizar gargalos, apresentar o período, o volume concluído, o tempo das entregas e a fila em aberto. Em um exemplo fictício, a copy levou dois dias e a edição levou cinco. Investigar quanto desse tempo a peça aguardou na fila de Vídeo antes de sugerir uma mudança. Comparar períodos equivalentes após a intervenção.
+
+### Da pesquisa ao tráfego
+
+Ao identificar uma nova oferta, o Gestor de projetos organiza toda a cadeia. Acompanha pesquisa, copy, aprovação humana, edição da VSL e produção dos criativos iniciais. Em paralelo, verifica a estrutura do produto e coordena página, checkout, tracking e entrega ao tráfego. Essa coordenação continua depois do marco de oferta produzida.
+
+| Situação | Ação do gestor |
+| --- | --- |
+| Produto novo | Vincular a oferta ao produto e abrir as tarefas de preparação da página, checkout e tracking, com responsáveis e dependências até Tráfego. |
+| Produto existente com estrutura disponível | Vincular os recursos reutilizáveis e organizar a conferência da página, do checkout e do tracking para a nova oferta. Preservar as ofertas em circulação. |
+| Estrutura parcial | Aproveitar o que estiver disponível e abrir tarefas apenas para o que faltar ou precisar de adaptação. |
+
+Na primeira etapa, o agente cria, distribui e acompanha o trabalho das pessoas. Gerar ou publicar páginas, configurar checkout ou tracking por IA e subir campanhas ficam para uma fase posterior. A gestão de mídia se limita à leitura de indicadores.
+
+### Execução pelo Slack ou pelo painel
+
+**O pedido de criação já autoriza a execução dentro da alçada de quem solicitou.** O gestor identifica a oferta e o tipo de trabalho, consulta quem mais realizou aquele serviço nessa oferta e verifica a fila atual. Seleciona o profissional elegível, cria a tarefa, atribui e só então comunica o resultado. Aplica a mesma lógica a copywriters e editores, cada um com seu próprio histórico.
+
+Para “Duas levas de um hook e dois bodies cada para a oferta Aurora”, criar duas levas e quatro peças em Copywriting. Exemplo de retorno após a gravação:
+
+> Criei as levas 14 e 15 da Aurora, com quatro peças ao todo. Atribuí à Mariana porque ela escreveu a maior parte das levas dessa oferta. Com as quatro entregas que já estão na fila, a previsão é sexta. Para antecipar, precisamos rever a prioridade da leva 8.
+
+Se a oferta estiver ambígua, pedir apenas o dado que falta. Se atender à demanda exigir deslocar alguém de outra oferta ou squad, registrar a demanda e pedir à liderança a decisão sobre a movimentação. Expor a experiência no nicho, no formato e o impacto sobre os compromissos de origem. Disponibilidade isolada não garante adequação.
+
+O Gestor de Projetos atribui o trabalho sem exigir aceite do executor. Pode negociar prazos e tem a palavra final dentro da sua alçada. Diante de um atraso, confere dependências e ajusta o cronograma. A [governança do Beta](/beta-gestor-projetos#quem-decide) detalha ausência em entrega prioritária, conflito entre líderes, delegação temporária e a opção de reportar cada ação. Na [demonstração de Copywriting](/esteiras#agentes-nas-tarefas-da-demo), o agente remarca a entrega dos hooks sem deslocar a edição. A negociação está em especificação para o [acompanhamento pelo Slack](/agente-gestao-projetos).
+
+As [decisões sobre a oferta](/decisoes-de-lideranca), como a escolha do ângulo de um teste, cabem à liderança. Para trocar prioridades, o agente apresenta o impacto e aguarda a confirmação da pessoa autorizada. A tarefa identifica quem decidiu, a justificativa e a ação executada pelo agente. A aprovação da copy permanece humana. O colaborador pode consultar a fila, comunicar progresso, enviar a entrega e resolver dúvidas pelo Slack sem abrir o painel.
+
+O plano de integração prevê uma identidade única da DirectScal no Slack e no painel autenticado. A demo identifica os especialistas por função na barra lateral. Acompanhar proativamente canais autorizados mesmo sem menção, conversas diretas com o agente e comentários das tarefas. Distinguir uma discussão de uma instrução. Se um head escrever “Parem Aurora e priorizem Atlas”, apresentar as entregas afetadas e confirmar a repriorização com a liderança habilitada.
+
+A DirectScal configura os agentes. O cliente usa **Hiperpersonalização** para orientar a linguagem dentro das permissões definidas. O tom se adapta à empresa, inclusive às gírias em uso na equipe. As preferências de informes ao empresário são independentes da agenda de contatos com a equipe. Acompanhar campanhas fica limitado à leitura de indicadores. Publicar campanhas e aprovar copy por IA ficam fora desta etapa.
+
+Na [rotina diária do Beta](/beta-gestor-projetos#rotina-diaria-da-equipe), Projetos organiza o expediente e registra o progresso. O Especialista de Processos responde automaticamente às dúvidas de procedimento no Slack. O head recebe em privado a análise operacional de sobrecarga e as sugestões de alocação para quem ficou disponível. Os relatórios semanais e mensais de desempenho ficam restritos ao colaborador.
+
+### Contatos sem resposta
+
+Ao terminar a janela de resposta de um contato entregue pelo Slack, registrar a ocorrência em **Rotinas**. Se houver tarefa vinculada, exibir o mesmo registro no histórico da tarefa. Exemplo fictício:
+
+> O Symbach contatou Mariana pelo Slack em 12/03 às 10h sobre a edição da leva 01 da Aurora. Até 13/03 às 10h, não houve resposta.
+
+Se houver resposta posterior, acrescentar o horário e o desfecho. O silêncio do executor, por si só, não altera a etapa, comprova atraso ou dispara cobranças adicionais.
+
+### Reuniões pelo Google Meet
+
+A proposta inicial é usar o [Anota pra Mim do Gemini](https://support.google.com/meet/answer/14754931?hl=pt-br) nas reuniões autorizadas. Após a reunião, relacionar decisões e compromissos registrados às ofertas, tarefas e rotinas relevantes. Preservar a origem, o responsável e o prazo quando explícitos. Separar sugestões de decisões tomadas. A mesma ação mencionada na reunião e no Slack deve ser acompanhada uma única vez.
+
+Esse fluxo pressupõe plano compatível, anotações ativadas e acesso ao documento. A [importação atual de transcrições](/memoria-organizacional) é distinta. A proposta não exige que um bot do Symbach entre na chamada ou intervenha ao vivo.
+
+### Conversa com o empresário
+
+Combinar produção e situação das ofertas na mesma conversa. Avisar quando houver mudança relevante de previsão, risco para a meta, bloqueio que exige decisão ou recuperação de uma entrega crítica. Responder sob demanda e continuar a conversa anterior quando o assunto for o mesmo. A [proposta de primeira conversa](/beta-gestor-projetos#primeira-conversa-e-comunicacao) apresenta o plano de conclusão das tarefas e combina o formato dos informes com o cliente. Para uma [decisão pendente do empresário](/beta-gestor-projetos#decisao-pendente-do-empresario), prever aviso pelo Slack e, sem resposta, pelo WhatsApp.
+
+Consulte as [propostas técnicas e os critérios de verificação](/implementacao-agentes-operacionais#coordenacao-da-producao-de-ofertas).
+
+## Escopo dos primeiros agentes
+
+Na primeira versão, a DirectScal absorve o custo de IA dos agentes. O cliente usa as funcionalidades contratadas sem cobrança adicional por tokens. A equipe usa as APIs da DirectScal. Ficam fora do [escopo de desenvolvimento](/entrega-agentes) a medição de consumo, a gestão de custos de IA, o faturamento por uso e a AWS.
+
+**Planejado para desenvolvimento.** A DirectScal configura três responsabilidades internas. A identidade única prevista para os canais integrados permite manter uma orientação comum para a empresa. O nome **Simba** identifica a autoria automática dentro da documentação.
+
+| Responsável interno | Trabalho | Limite |
+| --- | --- | --- |
+| Gestor de projetos | Organiza a cadeia até Tráfego, distribui demandas, negocia prazos e responde sobre entregas. | Mantém as alçadas de prioridade, movimentação entre equipes e aprovação de copy. |
+| Gestor de operações | Acompanha metas de ofertas, indicadores por esteira, cumprimento de rotinas e indicadores operacionais de testes. Identifica gargalos, implementa melhorias nos processos e mede o resultado. | Sem análise financeira do cliente, avaliação ou ranking de líderes. Cumprimento é um fato da rotina. |
+| Especialista de processos | Responde com fontes, identifica a seção afetada por uma mudança e executa a atualização documental solicitada pelo Gestor de operações. | Atualiza processos, SOPs e playbooks dentro do escopo autorizado. Não altera permissões, alçadas ou regras de aprovação. |
+
+O Gestor de operações pode iniciar a melhoria sem aguardar uma solicitação. O especialista mantém uma única versão vigente por ativo. Consulte [como reconhecer uma edição do Simba](/ativos-de-gestao#atualizacoes-do-simba) e o [plano técnico](/infraestrutura-agentes).

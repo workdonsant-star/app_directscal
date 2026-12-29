@@ -22,9 +22,13 @@ ItemEditor envia brief na nova leva. O banco cria as peças junto da mãe. A seq
 
 ## Custos por competência
 
+Os três indicadores de `MonthMetric` usam o fundo de `Card` sem contorno ou sombra nos dois temas. A tabela de lançamentos mantém as divisórias entre linhas.
+
 /configuracoes/custos e GET/PUT /api/operations/costs exigem dono. monthly_costs congela uma versão por alteração e separa CPA da folha. cost-allocation compartilha só o cálculo puro, com horas declaradas no sistema e expediente na apresentação. Não expor valores pessoais em outras áreas. Ver mintlify/implementacao-configuracoes-custos.mdx.
 
-Durante a consulta ou gravação de custos, bloqueie também os controles do cabeçalho, incluindo capacidade e motivo. Uma resposta tardia pode substituir o formulário. O link para o relatório gerencial mantém a semântica de âncora.
+CostWorkspace compartilha o resumo, o calendário com PeriodPicker e as abas entre a demo e o painel. Mês novo abre em Custos, mês salvo em Rateio. Na demo, um mês salvo sem intervalos também abre em Custos para exibir os lançamentos de exemplo. O cabeçalho mantém Salvar mês. Durante consultas e gravações bloqueie navegação de mês, histórico, edição e confirmação, inclusive os campos de capacidade e motivo. Somente a resposta válida troca a competência.
+
+CostEntries edita custos, pacotes e intervalos em diálogos. Toda alteração atualiza apenas o rascunho. Valide com costSheet, sem gravar a capacidade provisória de validação. Productivity em cost-productivity.tsx agrupa medidas antes e agora. Calcule o resumo e a distribuição com monthlyCosts uma vez para a versão exibida. O histórico mantém o rascunho à parte e usa os vínculos registrados. Valide o envio com costWrite. Preserve o formulário em conflito e limpe os dados após recusa de acesso.
 
 navigation.tsx compartilha o resultado autorizado de pipelines com o workspace. Em outras páginas consulta a mesma API sem cache. quadro identifica o modelo pelo título ou ads-prontos para a lista consolidada. esteira seleciona por UUID. Abrir um modelo vazio não grava nada. Simular acesso filtra os links das esteiras sem trocar a sessão. Cada edição pronta abre a esteira de origem da edição. Preserve a mensagem de erro da API e a recuperação via Recarregar.
 
@@ -54,7 +58,7 @@ TaskMenu atende Lista, subtarefas e Kanban. O gatilho do cartão é irmão do bo
 
 TaskDirectory indexa as linhas autorizadas. TaskMenu usa o modelo padrão de VSL apenas na correção explícita do título. ItemEditor sugere leva e primeiro anúncio pelos máximos visíveis da oferta, inclusive arquivados. Trocar a oferta descarta ajustes de sequência. A validação definitiva continua no servidor.
 
-PipelineNavigation salva icon com o valor anterior ou null e publica o resultado sem mudar a rota. Só o dono fora de simulação edita o ícone da esteira salva. Barra recolhida preserva navegação. A renomeação salva com Enter ou blur e cancela com Esc.
+PipelineNavigation salva icon com o valor anterior ou null e publica o resultado sem mudar a rota. Só o dono fora de simulação edita o ícone da esteira salva. Barra recolhida preserva navegação. A renomeação salva com Enter ou blur e cancela com Esc. Copywriting usa `copywritingIcon` por padrão. Preserve `board.sidebarIcon` original em `previous`, mesmo quando `BoardIcon` substituir o símbolo na tela.
 
 Em novas levas, ItemEditor recebe as regras da empresa, chama previewInlineOffer e oferece Modelagem para criativos ativos e originais. A referência só abre quando o detalhe autorizado ainda contém sourceId. O valor new do seletor vira offerId null com brief.newOffer.
 

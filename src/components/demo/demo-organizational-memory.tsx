@@ -4,7 +4,6 @@ import { useState, useSyncExternalStore } from "react";
 import { AudioLines, CircleCheck, Clock3, Search } from "lucide-react";
 import { AppPageHeader } from "@/components/app-page-header";
 import { MeetingRecorder } from "@/components/meeting-recorder";
-import { DemoHeaderControls } from "./demo-shell";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -109,8 +108,7 @@ export function DemoOrganizationalMemory({ recordingEnabled }: { recordingEnable
     <div className="min-w-0 space-y-6">
       <AppPageHeader
         variant="cover"
-        leading={<DemoHeaderControls />}
-        className="bg-linear-to-b from-muted/75 to-background"
+
         title="Memória"
         description="Reuniões gravadas, decisões e transcrições da operação."
       />

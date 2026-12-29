@@ -5,7 +5,6 @@ vi.mock("@/lib/auth/session", () => ({ getCurrentAuthSession: vi.fn() }));
 vi.mock("@/lib/data/profile-data-source", () => ({ getProfileSettingsData: vi.fn() }));
 vi.mock("@/lib/data/organization-structure-data-source", () => ({ getOrganizationStructure: vi.fn() }));
 vi.mock("@/lib/integrations/slack", () => ({ getSlackInstallationForOrganization: vi.fn(), isSlackOAuthConfigured: () => false }));
-vi.mock("@/components/app-topbar", () => ({ AppTopbar: () => null }));
 vi.mock("@/components/settings/company-settings", () => ({ CompanySettings: () => null }));
 vi.mock("@/components/settings/organization-structure-settings", () => ({ OrganizationStructureSettings: () => null }));
 vi.mock("@/components/settings/slack-integration-settings", () => ({ SlackIntegrationSettings: () => null }));

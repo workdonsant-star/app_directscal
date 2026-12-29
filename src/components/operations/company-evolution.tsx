@@ -10,7 +10,6 @@ import { GuideOverview, BaselineTable, PlanOverview, ApprovalCenter, Grid, Detai
 import { DigestRelease, MonthlyReader } from "@/components/reports/digest-release";
 import { ManagementDigest } from "@/components/reports/management-digest";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Input } from "@/components/ui/input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { processes, tools } from "@/lib/contracts/demo-evolution";
@@ -95,8 +94,7 @@ export function CompanyEvolution({ scope, actor, initialTab, month, initialBase,
         title="Evolução empresarial"
         description="Compare o desempenho dos processos e acompanhe as decisões da operação."
         variant="cover"
-        leading={<SidebarTrigger className="mb-4 md:hidden" />}
-        className="bg-linear-to-b from-muted/75 to-background"
+
       />
       {error && (
         <p role="alert">

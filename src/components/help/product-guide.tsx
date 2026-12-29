@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { useAppRuntime } from "@/components/app-runtime";
 import Link from "next/link";
 import { DocumentTableOfContents } from "@/components/document-table-of-contents";
@@ -70,16 +71,19 @@ const operationSections: GuideSection[] = [
 export function ProductGuide({ audience }: { audience: "customer" | "operation" }) {
   const runtime = useAppRuntime();
   const sections = audience === "operation" ? operationSections : customerSections;
-  return <div className="mx-auto grid w-full max-w-6xl gap-10 lg:grid-cols-[220px_minmax(0,760px)]">
+  return <>
+    <AppPageHeader
+      title={audience === "operation" ? "Guia de operação" : "Guia de uso"}
+      description={audience === "operation" ? "Preparar a conta, publicar a entrega e manter orientações que o cliente consegue consultar." : "Encontre pesquisas, diagnósticos, ações e orientações da sua empresa."}
+    />
+    <div className="mt-5 grid w-full gap-10 lg:grid-cols-[220px_minmax(0,760px)]">
     <aside className="hidden lg:block"><div className="sticky top-8"><DocumentTableOfContents ariaLabel="Nesta página" items={sections.map(section => ({ href: `#${section.id}`, label: section.title }))} /></div></aside>
     <article className="min-w-0">
-      <h1 className="text-ui-page">{audience === "operation" ? "Guia de operação" : "Guia de uso"}</h1>
-      <p className="mt-3 max-w-prose text-balance text-sm text-muted-foreground">{audience === "operation" ? "Preparar a conta, publicar a entrega e manter orientações que o cliente consegue consultar." : "Encontre pesquisas, diagnósticos, ações e orientações da sua empresa."}</p>
       {sections.map(section => <section key={section.id} id={section.id} className="scroll-mt-8 border-b py-8 last:border-0">
         <h2 className="text-ui-section">{section.title}</h2>
         <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-7 text-muted-foreground">{section.steps.map(step => <li key={step}>{step}</li>)}</ol>
         {section.links ? <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2">{section.links.map(link => <Link className="rounded-sm text-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring" key={link.href} href={runtime.href(link.href)}>{link.label}</Link>)}</div> : null}
       </section>)}
     </article>
-  </div>;
+  </div></>;
 }

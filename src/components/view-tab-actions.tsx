@@ -1,7 +1,7 @@
 "use client";
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
-import { EllipsisVertical, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { EllipsisVertical, Plus, SquarePen, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -58,7 +58,7 @@ export function ViewTabActions<T extends ViewTab>({ tabs, target, className, onS
           </button>
           {target.id !== "todas" && <>
             <button type="button" className={rowClass} onClick={() => setPanel("name")}>
-              <Pencil className="size-4" aria-hidden="true" />Renomear
+              <SquarePen className="size-4" aria-hidden="true" />Renomear
             </button>
             <button type="button" className={cn(rowClass, "text-destructive")} onClick={() => setPanel("delete")}>
               <Trash2 className="size-4" aria-hidden="true" />Excluir

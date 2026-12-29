@@ -1,9 +1,9 @@
+import { AppPageHeader } from "@/components/app-page-header";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AdminCompanyReportsWorkspace } from "@/components/admin/admin-company-reports-workspace";
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 import { getAdminCompanyOverview } from "@/lib/data/admin-company-operations-data-source";
 import { listCustomerDocuments } from "@/lib/data/customer-documents-data-source";
 import { requireAdminPageSession } from "@/lib/data/admin-page-data";
@@ -18,10 +18,9 @@ export default async function AdminCompanyReportPage({ params }: { params: Promi
   const documents = await listCustomerDocuments([company.organizationId], "report");
 
   return <>
-    <AppTopbar breadcrumb={[{ label: "Empresas", href: "/admin/empresas" }, { label: company.name }]} />
     <AppPage>
       <div className="flex w-full flex-col gap-8">
-        <h1 className="text-ui-page">{company.name}</h1>
+        <AppPageHeader title={company.name} breadcrumb={[{ label: "Empresas", href: "/admin/empresas" }, { label: company.name }]} />
         <AdminCompanyReportsWorkspace companyId={id} documents={documents} />
       </div>
     </AppPage>

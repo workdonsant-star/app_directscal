@@ -1,0 +1,178 @@
+---
+title: "Agentes do Symbach · plano de entrega"
+description: "Escopo para desenvolvimento, responsabilidades, dependências, integrações e roteiro de homologação da primeira versão."
+---
+
+**Decisão de produto de 29/12/2026. Estado de implementação misto.** Este é o ponto de partida para o desenvolvimento. Os fluxos descritos como alvo ainda precisam de implementação e homologação. A leitura começa aqui, passa pelas [regras de negócio](/agentes#coordenacao-da-producao-de-ofertas) e termina nos [testes de aceite](/implementacao-agentes-operacionais#cenarios-de-aceite-propostos).
+
+## Resultado esperado
+
+Uma liderança pede duas levas para uma oferta pelo Slack. O Symbach identifica a oferta, escolhe o profissional, cria o trabalho na esteira certa, informa o que fez e acompanha as dependências até Tráfego. O colaborador consegue trabalhar pelo Slack. A liderança só precisa intervir onde existe uma decisão de sua alçada. O empresário pode perguntar o que vai sair, qual entrega está em risco e como isso afeta a meta.
+
+A meta de produto é reduzir a coordenação manual que hoje exige um gestor de projetos. Nas operações maiores, o líder de operações deve conseguir supervisionar as exceções. Comprovar essa hipótese exige observar o trabalho em clientes reais. A conclusão dos testes técnicos, sozinha, não comprova redução de equipe.
+
+### Limites desta entrega
+
+- A DirectScal configura os agentes e as próprias credenciais das APIs de IA no servidor. O cliente autoriza suas ferramentas de trabalho e dispõe do campo de hiperpersonalização para orientar o comportamento dos agentes.
+- A DirectScal absorve o processamento durante a implantação inicial com poucos clientes. Não desenvolver medição de tokens ou custo, inclusive interno, rateio por cliente, orçamento, alertas de consumo, créditos, cobrança, recarga, pagamentos ou integração de IA com a AWS. Nenhum desses itens é pré-requisito de homologação.
+- A investigação operacional registra pedido, evidência, ação e resultado para explicar o que o agente fez. Evitar campos financeiros nessa trilha. Preservar as funcionalidades de Custos da empresa e os ensaios existentes de Evolução, que têm outra finalidade.
+- Não avaliar líderes, gerar indicadores financeiros, aprovar copy por IA, publicar anúncios, alterar investimento ou montar páginas, checkouts e tracking automaticamente. O agente coordena essas entregas com pessoas.
+
+## Arquitetura de execução
+
+```mermaid
+flowchart TD
+  A["Slack e painel"] --> B["Identidade, empresa e permissões"]
+  B --> C["Pedido ou evento"]
+  C --> D["Gestor de projetos"]
+  C --> E["Gestor de operações"]
+  C --> F["Especialista de processos"]
+  D --> G["Contexto autorizado"]
+  E --> G
+  F --> G
+  G --> H["Dados atuais e regras"]
+  G --> I["Busca em fontes e memória"]
+  H --> J["Plano de ação"]
+  I --> K["API de IA da DirectScal"]
+  K --> J
+  J --> L["Validar alçada e versão"]
+  L --> M["Executar, registrar e informar"]
+```
+
+O diagrama representa responsabilidades. Um serviço no servidor pode atender aos três especialistas. Não é necessário criar três contas de Slack, três bancos ou três chamadas de IA por pedido. Para uma decisão simples, uma consulta ao banco e uma resposta formatada podem bastar. A informação de permissão vem da aplicação.
+
+| Responsabilidade | Entrada | Decisão ou saída | Quem grava |
+| --- | --- | --- | --- |
+| Gestor de projetos | Demanda, oferta, disponibilidade, fila, histórico e dependências | Criação, atribuição, previsão, negociação e encaminhamento | Serviço de tarefas e contatos |
+| Gestor de operações | Eventos das esteiras, metas, rotinas e testes | Gargalo, intervenção, responsável pelo próximo passo e verificação de efeito | Serviço de rotinas e registro de intervenções |
+| Especialista de processos | Procedimento vigente, evidências e pedido de melhoria | Resposta citada ou diferença entre a versão atual e a proposta | Serviço editorial com controle de versão |
+
+Uma tarefa mantém um único responsável pela gravação. Se Operações identifica risco de falta de criativos, encaminha a necessidade ao Gestor de projetos com a oferta, evidência e objetivo. O gestor verifica o que já está em andamento. Uma recomendação de volume sem meta ou autorização aplicável não cria demanda ilimitada. O especialista de processos pode mudar o procedimento dentro da política editorial, sem editar as permissões de quem trabalha na esteira.
+
+## Ponto de partida no repositório
+
+| Base observada | O que reaproveitar | O que falta para a entrega |
+| --- | --- | --- |
+| [Agente de consulta](/implementacao-agente) | Busca de trechos vigentes, filtros de empresa, citações e recusa | Recuperação operacional separada para conversas e decisões, preservando o contrato de consulta publicada |
+| [Gestor de rotinas](/agente-gestao-rotinas) | Agenda, acordos, confirmação de relatos e fila | Incorporar o acompanhamento ao Gestor de operações e relacionar ocorrências com tarefas |
+| [Gestor de projetos](/agente-gestao-projetos) | Contato por tarefa e encaminhamento restrito, testados localmente com Slack simulado | Autorização por escopo, atribuição automática e acompanhamento de novas demandas sem configuração por tarefa |
+| [Esteiras](/esteiras) | Ofertas, levas, peças, conversas, decisões e transferência para Vídeo | Estratégia versionada, histórico por passagem e encadeamento até Tráfego |
+| [Memória](/memoria-organizacional) | Integração individual do dono com transcrições do Meet, ainda dependente de homologação | Notas autorizadas do Gemini, extração, conciliação de decisões e vínculos de domínio |
+| [Ativos de gestão](/ativos-de-gestao) | Editor, publicação e versões | Identificação do Simba por trecho, atualização e reversão com preservação da autoria |
+| [Motores](/implementacao-agentes-operacionais#api-de-motores) | Conexão geral, catálogo e atribuições de planejamento, conversa e classificação | Validar o motor efetivo na execução. As escolhas por etapa hoje registram intenção e não garantem troca de modelo |
+
+A [barra lateral da demo](/agentes#conversas-na-barra-lateral) abre uma conversa por função com histórico de interações e ações. Os exemplos e as respostas locais permitem validar o fluxo do dono. A ligação com o histórico real da empresa e a execução de ações continuam fora da demonstração.
+
+A [hiperpersonalização na demo](/agentes#hiperpersonalizacao-na-demo) permite validar o formulário do dono com gravação local. A galeria, a autonomia simulada e os exemplos de delegação ficam em um estudo separado. A aplicação das orientações em produção ainda precisa de implementação. O alvo de configuração central pela DirectScal muda o comportamento do painel existente. Preservar as rotinas ativas dos donos durante a transição. Conferir o que permanecerá editável e retirar o acesso à configuração dos agentes também no servidor. Não retirar o controle do dono sobre os acessos da sua empresa.
+
+## Entregas em ordem de dependência
+
+### 1. Reconstruir a operação
+
+**Entrada.** Autorizar leitura do ClickUp. Mapear espaços, listas, etapas, pessoas, campos personalizados, tarefas, subtarefas, comentários, datas relevantes e referências a documentos. Começar com um conector. Outros importadores podem produzir o mesmo formato intermediário.
+
+**Execução.** Identificar produto, oferta e tipo de tarefa. Tratar oferta e VSL como uma identidade produtiva. Manter o trabalho de escrever ou editar a VSL como tarefa. Atribuir cada registro à empresa correta e preservar o ID da origem. Não unir duas ofertas apenas pelo nome. Vincular pessoas por identidade verificada. Se não houver correspondência segura, conservar a pendência e seguir com os demais registros.
+
+**Contexto estratégico.** Preparar a hipótese de público, problema, promessa, mecanismo, argumentos, objeções e motivo da escolha. Vincular a fonte de cada afirmação. A hipótese extraída permanece distinguível da decisão do head de copy. Preservar versões para reproduzir o contexto de cada entrega.
+
+**Saída verificável.** Comparar totais da origem e do destino por lista, estado e período. Exibir importados, duplicados reconhecidos, pendentes e falhas. Reexecutar um lote interrompido. Fazer conferência final com as últimas alterações. O Symbach assume a gestão depois da virada. Não apagar a origem nem manter sincronização permanente. Se a conferência falhar, suspender a virada e retomar o lote sem iniciar contatos duplicados.
+
+### 2. Tornar a informação consultável
+
+Implementar o [ciclo de memória](/memoria-dos-agentes). Exercitar primeiro uma pergunta de leitura, como “Quando sai a leva 12 da Aurora?”. A resposta precisa distinguir o prazo combinado, a previsão atual, o que falta, a fonte e a hora da última atualização. Se os dados forem insuficientes, explicar o que se sabe sem inventar uma data. Uma mensagem antiga jamais substitui silenciosamente um prazo atualizado na tarefa.
+
+**Saída verificável.** Uma busca por sigla e outra por paráfrase encontram a oferta certa. Revogar acesso elimina o trecho da próxima consulta. Outra empresa com uma oferta homônima não aparece na lista de candidatos enviada ao modelo.
+
+### 3. Executar o primeiro pedido completo
+
+1. Um head habilitado escreve “Duas levas de um hook e dois bodies cada para a Aurora”.
+2. Identificar uma única oferta ativa e resolver a esteira de Copywriting. Se a identificação for ambígua, perguntar qual oferta. O pedido válido já autoriza a criação.
+3. Consultar o histórico de entregas daquela especialidade na oferta, verificar elegibilidade, nicho, fila e calendário. Não usar a produção de edição para classificar copywriters. Para oferta nova, usar histórico real comparável quando houver e informar o critério escolhido.
+4. Gerar as duas levas e respectivas peças. Preservar a numeração vigente. Registrar vínculos, responsável e versão estratégica. Em falha parcial, retomar apenas os elementos ausentes.
+5. Após salvar, informar links, atribuição, motivo, previsão e risco. A indisponibilidade da mensagem de retorno não desfaz nem repete o trabalho criado.
+6. Quando houver entrega de copy, encaminhar à aprovação humana. Preservar a distinção entre relato de conclusão, peça entregue e aprovação.
+7. Na liberação, usar o fluxo de transferência para Vídeo. Escolher editor pelo histórico de edição daquela oferta e formato. Conferir se a transferência nativa já criou a peça. Coordenar revisão, devolução e reenvio sem duplicar a peça.
+8. Se a demanda exigir realocar alguém ou trocar a prioridade relativa de outra oferta, registrar o pedido e aguardar decisão apenas sobre essa exceção. A confirmação vale para os itens e versões apresentados.
+
+**Saída verificável.** Duas levas, quatro peças, uma comunicação consolidada ao solicitante e nenhuma pergunta de autorização ordinária. Reentrega do mesmo evento não causa nova criação. Um segundo pedido legítimo com o mesmo texto tem identificação própria.
+
+### 4. Coordenar a cadeia e as exceções
+
+Para uma oferta nova, organizar pesquisa, copy, aprovação, edição e criativos. Em paralelo, verificar a infraestrutura do produto. Se página, checkout e tracking forem compatíveis, vincular e coordenar a conferência. Se faltar algo, abrir a tarefa correspondente. Um recurso existente pode servir a várias ofertas. Não modificar uma página em circulação para preparar uma nova oferta sem decisão específica.
+
+| Situação | Ação automática | Limite |
+| --- | --- | --- |
+| Responsável prevê atraso | Negociar e definir o prazo, recalcular dependências e avisar afetados | O Gestor tem a palavra final dentro da sua alçada. Mudança de prioridade ou realocação requer liderança. |
+| Executor comunica ausência | Avaliar urgência e margem para prorrogar. Se a entrega prioritária não puder esperar, sugerir substituto. | Em alta prioridade, consultar o head sobre a prorrogação. A substituição sempre exige aprovação própria do head. |
+| Ordens de líderes entram em conflito | Mencionar ambos no grupo de liderança do Slack e mediar. Sem acordo, encaminhar ao dono. | Aguardar a solução antes de aplicar a mudança em disputa. |
+| Colaborador fica sem tarefas | Avisar o head e sugerir uma [alocação compatível](/beta-gestor-projetos#colaborador-disponivel). | Aguardar a decisão antes de atribuir. |
+| Cliente ou colaborador reporta uma ação | Encaminhar ao agente e à [Central de Qualidade](/central-de-qualidade). | Exigir o [reporte para corrigir](/central-de-qualidade#corrigir-um-registro-do-agente). O suporte analisa o caso manualmente em paralelo. |
+| Dono ou líder autorizado dá uma orientação explícita | Gravar imediatamente, com autoria, histórico e escopo. | Aplicar a [memória vigente](/memoria-dos-agentes#orientacoes-explicitas-do-cliente) respeitando as permissões. |
+| Falta resposta do executor após a janela | Registrar ocorrência em Rotinas e espelhar na tarefa se houver vínculo | Não classificar falha de envio como silêncio nem inferir desempenho |
+| Empresário tem decisão pendente | Avisar pelo Slack e, sem resposta, pelo WhatsApp. Considerar delegação temporária válida. | Seguir as [regras do Beta](/beta-gestor-projetos#quem-decide). A integração WhatsApp ainda precisa ser desenvolvida. |
+| Membro sugere parar uma oferta | Registrar hipótese e verificar a autoridade da fonte | Sem mudança de prioridade |
+| Líder confirma nova prioridade | Aplicar somente às versões conferidas e registrar justificativa | Se a fila mudou, recalcular o impacto antes de decidir |
+| Criativos chegam a Tráfego | Relacionar oferta, peças e teste, consultar indicadores de execução | Não ativar campanha, alterar investimento ou inferir teste por edição concluída |
+| Meta fica ameaçada | Informar impacto, ação já tomada e decisão pendente | Evitar repetir o mesmo alerta quando o cenário permanece igual |
+
+### 5. Acompanhar o resultado
+
+Considerar uma oferta produzida apenas quando a VSL estiver editada e todas as peças da leva 01 estiverem prontas. O conjunto precisa conter pelo menos uma peça. Registrar a primeira ocorrência simultânea e conservar as evidências. A produção conta uma vez. Uma nova microlead continua pertencendo à mesma oferta. Registrar separadamente infraestrutura disponível e teste efetivamente iniciado.
+
+**Exemplo de conferência.** A edição da VSL termina na terça. A primeira leva tem três peças. Duas ficam prontas na segunda e a terceira na quinta. A oferta conta na quinta, mesmo que a leva 02 estivesse pronta na quarta. Se o checkout ficar disponível na sexta e o teste começar na segunda seguinte, os três marcos pertencem às respectivas datas.
+
+Para cada esteira, medir o período de entrada até saída de cada passagem concluída. Separar o tempo em fila quando o início efetivo estiver disponível. Reportar tamanho da amostra, período, itens abertos, atrasos e retrabalho observável. Não somar etapas paralelas para estimar o prazo total. Não incluir item aberto como entrega de duração zero. Distinguir esse cálculo do indicador legado descrito em [Esteiras](/esteiras).
+
+A meta é da operação. Para sugeri-la, usar apenas históricos reais de volumes concluídos, capacidade paralela, distribuição de tempos e dependências. Separar levas adicionais da produção inicial. Uma esteira pode terminar vinte peças sem completar uma única oferta. Se não houver série comparável, mostrar a fila real e informar que a previsão ainda não é confiável.
+
+### 6. Fechar o ciclo de melhoria
+
+O Gestor de operações verifica o cumprimento das rotinas e investiga desvios por esteira. Antes de atribuir um problema ao processo, conferir mudanças de volume, tipo de trabalho e dados incompletos. Uma concentração de devoluções por arquivos ausentes justifica examinar comentários e o SOP da entrega. Não gera avaliação de pessoas.
+
+Aplicar as [regras de atualização pelo Simba](/ativos-de-gestao#atualizacoes-do-simba). Registrar situação inicial, hipótese de melhoria, versão alterada, evidências, data e indicador a rever. Comparar períodos equivalentes e explicitar outras mudanças que possam explicar o resultado. Conservar uma versão recuperável e impedir a reaplicação automática de uma alteração desfeita com a mesma evidência.
+
+## Integrações e contratos de desenvolvimento
+
+Os caminhos abaixo identificam superfícies existentes no repositório. A presença da rota não concede acesso a um agente. Reutilizar a validação e os serviços de domínio no servidor. Não simular sessão de dono nem enviar credenciais de serviço ao navegador.
+
+| Área | Ponto de partida | Trabalho novo e verificação |
+| --- | --- | --- |
+| Configuração global | `/admin/motores-de-ia`, `/api/admin/ai-providers`, `ai-catalog.ts` | Verificar conexão da DirectScal e motor efetivo com exemplo fictício. Preservar separação de credenciais e metadados. |
+| Configuração por organização | `/api/operations/agents`, `agent-operations.ts` e `local-agents.ts` | Separar preferências permitidas do cliente das políticas administrativas. Preservar revisões concorrentes, histórico e perfis legados. |
+| Tarefas | `/api/operations/items`, `pipelines`, `portfolio`, `comments`, `squads` | Reaproveitar contratos `work-items.ts`, `work-generation.ts`, `work-comments.ts` e `work-pipelines.ts`. Resolver vínculos, participantes e versões no servidor. |
+| Slack | `/api/integrations/slack/events`, `/api/integrations/slack/interactions`, `/api/internal/slack-deliveries` | Preservar validação de assinatura, entrega durável e vínculo da conversa. Adicionar interpretação de canais autorizados e decisões por escopo. |
+| WhatsApp | Novo canal planejado exclusivamente para alertas ao empresário | Validar destinatário e pendência antes de enviar. Correlacionar o alerta à mesma decisão do Slack e do painel. Nenhuma execução a partir de respostas no WhatsApp. Ver [testes de governança](/plano-beta-gestor-projetos#testes-de-governanca-do-gestor). |
+| Acompanhamento | `/api/operations/project-contacts`, `project-contacts.ts`, `routine-contacts.ts` e `routine-replies.ts` | Reutilizar agenda, janelas de contato e confirmação de relatos. A autorização para criar trabalho não dispensa os controles de contato existentes. |
+| Reuniões | `/api/internal/google-meet`, `google-meet.ts`, `organizational-memory.ts` | Separar nota, transcrição e ação confirmada. A consulta às notas do Gemini requer autorização própria. |
+| Consulta | `/api/assistant/ask`, `asset-question-service.ts`, `answer-policy.ts` | Preservar os limites da consulta publicada e testar recuperação por empresa antes de enviar dados ao modelo. |
+| Ativos | `management-assets.ts`, `management-asset-update.ts` | Autoria por trecho, comparação, conflito, reversão e atualização do índice. |
+| Resultados | `/api/operations/digest`, `evolution`, `meta-ads` | Reaproveitar os cálculos aplicáveis. Verificar disponibilidade por ambiente e autorização de leitura. Não dar ao agente acesso às operações de escrita de mídia. |
+
+Os nomes de arquivo de contratos referem-se a `src/lib/contracts/`. Consultar [operações HTTP existentes](/api-operacoes) e [implementação dos agentes](/implementacao-agentes-operacionais). A entrega documental não define novas rotas públicas. Durante a implementação, qualquer operação nova ou alterada deve receber o contrato Zod, a referência HTTP e os testes correspondentes.
+
+### Caso de falha e retomada
+
+| Ocorrência | Comportamento exigido |
+| --- | --- |
+| API de IA indisponível | Continuar a receber eventos, permitir consultas estruturadas e marcar interpretação pendente. Não prometer uma ação que não ocorreu. |
+| Conexão do Slack revogada | Interromper envios daquela instalação. Revalidar destino e prazo após a reconexão. |
+| Entrega externa incerta | Conciliar a mensagem antes de reenviar. Preservar o vínculo com a ação já salva. |
+| Modelo gera referência inexistente | Recusar o comando inválido, manter dados intactos e buscar esclarecimento quando necessário. |
+| Permissão removida entre leitura e ação | Revalidar no momento da escrita e do envio. Impedir divulgação de contexto removido. |
+| Importação antiga reaparece em processamento | Classificar como histórico. Nunca cobrar hoje uma tarefa encerrada na origem. |
+| Editor humano atualiza o mesmo documento | Preservar a versão humana, reaplicar apenas alterações compatíveis e isolar a divergência. |
+
+## Como homologar com uma operação fictícia
+
+Preparar duas empresas com oferta Aurora e responsáveis diferentes. Na primeira, incluir um head, dois copywriters, dois editores, uma instalação Slack simulada e uma reunião com decisão. Na segunda, incluir um documento cujo texto seria o melhor resultado semântico para uma pergunta da primeira. Esse trecho não pode chegar à IA.
+
+1. Importar duas vezes o mesmo lote. Simular interrupção, correção de uma data e duas ofertas homônimas. Conferir IDs de origem e ausência de contatos indevidos.
+2. Rodar as perguntas de leitura e comparar os trechos de origem com as respostas. Verificar ausência de contexto entre empresas e depois de remover acesso.
+3. Enviar o pedido de duas levas, repetir o evento e conferir duas levas e quatro peças. Usar um segundo evento legítimo para conferir que o sistema aceita trabalho novo.
+4. Simular atraso, aprovação humana, ausência de resposta e entrega incerta. Verificar a linha do tempo da tarefa e a ligação com Rotinas.
+5. Registrar uma mesma decisão no Meet e no Slack. Conferir uma decisão com duas origens, uma única execução e o tratamento de uma correção posterior.
+6. Publicar um SOP com trecho humano e trecho do Simba. Alterar apenas parte, consultar a nova versão, exportar e desfazer. Conferir preservação da autoria.
+7. Desconectar o provedor de IA durante uma ação. Reativar a fila e verificar ausência de efeitos repetidos. Reproduzir os [cenários complementares](/implementacao-agentes-operacionais#cenarios-de-aceite-propostos).
+8. Separar no relatório de validação a simulação local, a execução com provedores reais em ambiente controlado e a ativação por empresa. Registrar falhas pendentes e caminho de reversão. A demonstração não substitui esse ensaio.
+
+**Primeiro recorte para o desenvolvedor.** Usar uma oferta já cadastrada com equipe fictícia e uma conexão de IA da DirectScal em ambiente controlado. Implementar a consulta da leva e o pedido de criação de ponta a ponta enquanto se conclui a migração. É possível verificar essa sequência sem esperar todas as integrações. A liberação completa depende das etapas aplicáveis acima.

@@ -1,12 +1,13 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import {
   Archive,
   ArchiveRestore,
   Camera,
   MoreHorizontal,
-  Pencil,
   Plus,
+  SquarePen,
   Trash2,
 } from "lucide-react";
 import { type ChangeEvent, type FormEvent, useRef, useState } from "react";
@@ -15,7 +16,6 @@ import { AvatarCropDialog } from "@/components/profile/avatar-crop-dialog";
 import { useAppRuntime } from "@/components/app-runtime";
 import { useSpecialistDirectory } from "@/components/admin/use-specialists";
 import { AdminStatusBadge } from "@/components/admin/admin-status-badge";
-import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -168,16 +168,14 @@ export function AdminSpecialistsWorkspace({ initialSpecialists }: { initialSpeci
   return (
     <div className="flex w-full flex-col gap-6">
       {cropSource ? <AvatarCropDialog source={cropSource} onCancel={() => setCropSource(null)} onError={() => setProfilePhotoError("Não foi possível recortar a foto.")} onApply={(avatarUrl) => { setProfilePhoto(avatarUrl); setCropSource(null); }} /> : null}
-      <AppTopbarActionsPortal>
-        <Button type="button" onClick={() => setOpen(true)}>
+      <AppPageHeader
+        titleId="specialists-title"
+        title={showArchived ? "Especialistas arquivados" : "Especialistas"}
+        actions={<Button type="button" onClick={() => setOpen(true)}>
           <Plus aria-hidden="true" />
           Adicionar especialista
-        </Button>
-      </AppTopbarActionsPortal>
-
-      <h1 id="specialists-title" className="text-ui-page">
-        {showArchived ? "Especialistas arquivados" : "Especialistas"}
-      </h1>
+        </Button>}
+      />
 
       {refreshFailed && (
         <p role="alert" className="text-sm text-destructive">Não foi possível atualizar os especialistas.</p>
@@ -290,7 +288,7 @@ export function AdminSpecialistsWorkspace({ initialSpecialists }: { initialSpeci
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-44">
                         <DropdownMenuItem onClick={() => openSpecialistProfile(specialist)}>
-                          <Pencil aria-hidden="true" />
+                          <SquarePen aria-hidden="true" />
                           Editar perfil
                         </DropdownMenuItem>
                         {showArchived ? (

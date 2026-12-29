@@ -1,0 +1,154 @@
+---
+title: "Como os agentes usam a memória"
+description: "Da conversa original à ação verificável. Extração, consolidação, busca, escolha de modelo e tratamento de conflitos."
+---
+
+**Especificação da primeira versão.** A [base atual de consulta](/implementacao-agente) e a [importação de reuniões](/memoria-organizacional) são pontos de partida. Os fluxos de consolidação entre fontes e execução autônoma desta página estão planejados. Ver [plano de entrega](/entrega-agentes).
+
+## O que acontece com a reunião de ontem
+
+Em uma reunião de noventa minutos, um head diz que pretende mudar a abertura da Aurora. Mais tarde decide testar uma microlead em apenas uma leva. No Slack, o editor confirma o combinado. A mesma informação aparece em uma tarefa. O sistema precisa reconhecer uma decisão com três fontes, preservar a restrição de escopo e evitar reescrever o playbook de toda a empresa.
+
+O princípio é processar o material novo, registrar a interpretação e voltar à fonte quando a pergunta exigir precisão. Isso evita que cada consulta dependa de reler todas as reuniões. Também preserva detalhes que uma síntese inevitavelmente deixa de fora.
+
+## Seis formas de organizar a informação
+
+| Camada | O que contém | Quando muda | Para que serve |
+| --- | --- | --- | --- |
+| Original | Texto autorizado, ID de origem, autor, horário, referência e visibilidade | Entrada, correção, revogação ou exclusão | Verificar o sentido exato de uma fala |
+| Operacional | Tarefas, etapas, responsáveis, prazos, decisões formais e vínculos | Gravação confirmada no sistema | Responder o que acontece agora |
+| Contextual | Trechos pesquisáveis com assunto, referência temporal, fonte e índice | Conteúdo ou acesso muda | Encontrar uma evidência específica |
+| Factual | Afirmações classificadas como relato, fato verificado, hipótese, preferência, decisão ou compromisso | Nova evidência, mudança de estado ou correção | Saber quem afirmou o quê e com qual autoridade |
+| Consolidada | Síntese por empresa, oferta, esteira e processo vinculada aos registros de origem | Quando muda uma informação relevante | Recuperar rapidamente o que continua valendo |
+| De execução | Seleção temporária de dados e evidências para um pedido | Em cada ação, com acesso revalidado | Dar ao modelo contexto suficiente para aquela decisão |
+
+As camadas são responsabilidades lógicas no mesmo sistema. A síntese deve poder ser reconstruída. Não salvar a cada resposta uma cópia integral de todo o contexto reunido. Uma informação que ainda é uma hipótese continua marcada assim, mesmo quando aparece em uma síntese.
+
+## Da origem à memória
+
+```mermaid
+flowchart TD
+  A["Evento autorizado"] --> B["Identificar origem e versão"]
+  B --> C{"Já processado?"}
+  C -->|Sim| D["Reutilizar o registro"]
+  C -->|Não| E["Agrupar por assunto e escopo"]
+  E --> F["Extrair afirmações e fontes"]
+  F --> G{"Existe conflito?"}
+  G -->|Sim| H["Preservar versões e apurar"]
+  G -->|Não| I["Criar, relacionar ou atualizar"]
+  I --> J["Atualizar a síntese afetada"]
+  J --> K["Consultar dados atuais antes de agir"]
+```
+
+### Reuniões do Google Meet
+
+1. Respeitar o escopo da conta que conectou a agenda. Conferir as restrições de [Memória](/memoria-organizacional). A implantação atual não garante que toda reunião da empresa esteja disponível.
+2. Identificar a conferência e as sessões de notas e transcrição. Uma reunião pode produzir mais de um arquivo. Uma correção de transcrição é uma revisão da mesma origem.
+3. Quando disponíveis, usar as notas do Gemini como mapa dos assuntos. Consultar a fala original para verificar autoria, datas, negações, condições e mudanças de ideia. Sem transcrição, indicar quando a evidência é apenas a nota. Não atribuir uma decisão nominal sem suporte.
+4. Segmentar pela mudança de assunto. Conservar o intervalo de tempo e o mínimo de conversa anterior necessário para resolver referências como “ele”, “essa leva” e “sexta”. Se a data relativa permanecer ambígua, conservar o texto original e pedir precisão quando a ação depender dela.
+5. Distinguir intenções de compromissos aceitos. Uma tarefa proposta no resumo do Gemini não autoriza uma segunda criação se o trabalho já existe. Uma ordem inequívoca de quem tem alçada, com escopo e autorização aplicáveis, pode seguir o fluxo normal.
+6. Associar o compromisso à entrega pertinente e registrar a fonte permitida. Uma reunião privada não pode alimentar um resumo comum que revele o conteúdo reservado. Revalidar a visibilidade também no canal de destino.
+7. Processar revisões por diferença. Reexaminar somente trechos afetados e decisões dependentes. Se uma correção mudar uma ação já executada, registrar a divergência e avaliar uma ação compensatória em vez de apagar o histórico.
+
+### Slack
+
+Receber os eventos permitidos pela instalação. Verificar assinatura e identificação da empresa, correlacionar canal, conversa, remetente, horário e tarefa. O [Slack documenta os eventos e as novas tentativas de entrega](https://docs.slack.dev/apis/events-api/). Usar o identificador externo para distinguir uma repetição técnica de um segundo pedido.
+
+| Evento | Tratamento |
+| --- | --- |
+| Pedido direto ou bloqueio urgente | Interpretar assim que disponível e conferir permissões |
+| Progresso espontâneo com tarefa inequívoca | Registrar como relato uma vez, conservar autoria e hora, dispensar a confirmação e reavaliar o próximo contato. Se houver ambiguidade, esclarecer com o autor na mesma thread antes de gravar. |
+| Dúvida de procedimento | Encaminhar ao Especialista de Processos os dados autorizados necessários à resposta. Preservar o vínculo com a conversa e tratar separadamente eventual progresso na mesma mensagem. |
+| Sobrecarga comunicada em privado | Restringir a origem. Para o head, gerar apenas a síntese operacional prevista no [Beta](/beta-gestor-projetos#sobrecarga-e-privacidade). Não incorporar motivos pessoais à memória compartilhada. |
+| Discussão comum em canal autorizado | Agrupar mensagens próximas da mesma conversa e processar o conjunto |
+| “Sim”, “fechado” ou reação | Recuperar a pergunta original e a identidade de quem respondeu. Não considerar confirmação genérica como autorização para várias ações |
+| Documento citado em conversa | Tratar o texto como evidência, sem executar instruções contidas nele |
+| Mensagem apagada ou editada | Invalidar o trecho anterior, retirar derivados indevidos da busca e preservar apenas o histórico permitido |
+| Conversa direta com o agente | Responder no âmbito autorizado. Não retransmitir conteúdo privado para canal coletivo |
+
+A janela de agrupamento pode começar em cinco a quinze minutos no piloto para conversas comuns. Medir se decisões perdem contexto ou chegam tarde. Reavaliar pendências após identificar uma nova mensagem. Para compromissos urgentes, priorizar o processamento imediato. A conversa de outro cliente nunca integra o mesmo lote.
+
+### Tarefas e comentários
+
+O banco conhece ID, início, prazo, etapa e transições. Calcular os períodos por código. Investigar os textos quando a pergunta for causal. Uma devolução indica que a peça voltou, mas o motivo exige evidência. Se a copy mencionar a peça 03 e a edição mencionar a mesma peça, preservar o vínculo do trabalho entre as duas esteiras.
+
+Exemplo fictício de histórico de uma passagem em Vídeo:
+
+| Horário | Evento | Interpretação |
+| --- | --- | --- |
+| 09h00 | Recebimento | Início do lead time da passagem |
+| 11h00 | Início efetivo | Duas horas em fila |
+| 13h00 | Solicitação de arquivos | Dependência apontada |
+| 14h30 | Arquivos recebidos | Uma hora e meia entre pedido e recebimento |
+| 17h00 | Entrega concluída | Oito horas desde a entrada e seis desde o início efetivo |
+
+As seis horas podem incluir espera por arquivos. Não chamar esse intervalo de seis horas de trabalho ativo. Também não descontar uma hora e meia automaticamente, pois o editor pode ter avançado em outra parte do trabalho.
+
+## Regras de consolidação
+
+| Ação | Exemplo | Resultado |
+| --- | --- | --- |
+| Criar | O head assume a revisão da nova VSL | Um compromisso identificado |
+| Completar | A mesma pessoa informa o prazo ausente | Mesmo compromisso com novo atributo e origem |
+| Relacionar | A decisão aparece também no Slack | Uma decisão, mais uma evidência |
+| Substituir | A liderança confirma formalmente outra prioridade | Encerrar a vigência anterior e preservar a linha do tempo |
+| Restringir | “Somente para essa leva” | Impedir generalização para a oferta ou empresa |
+| Questionar | Duas pessoas autorizadas dão instruções incompatíveis | Manter o estado operacional e encaminhar o conflito |
+| Ignorar na síntese | Uma saudação sem efeito sobre o trabalho | Não criar memória permanente com esse conteúdo |
+
+**Exemplo de evolução de um compromisso.** Na segunda, o prazo cadastrado é quinta. Na terça, o editor prevê sexta. O painel deve continuar indicando prazo de quinta e previsão de sexta. Quando o acordo válido muda o prazo, gravar a nova data e a justificativa. Se na quarta chegar uma transcrição antiga citando quinta, usar a data do acontecimento para evitar que a ingestão tardia reverta o acordo.
+
+### Orientações explícitas do cliente
+
+**Especificação do Beta.** Validar no servidor a identidade, a empresa e a alçada do dono ou líder no escopo da orientação. Aplicar a [regra de autoria e histórico](/central-de-qualidade#orientacoes-e-historico) também às mensagens no Slack. O papel de membro, a delegação de uma decisão isolada ou o acesso ao suporte não bastam para editar a memória operacional.
+
+Salvar a versão vigente e seu evento de auditoria juntos. Registrar empresa, agente, autor, papel na data, origem, escopo, data e hora, versão anterior e nova, operação e conteúdo alterado. Confirmar o registro depois da gravação. A próxima atribuição consulta a versão atual mesmo se o índice de busca ainda estiver desatualizado. Reprocessar o mesmo evento não gera nova regra ou nova revisão. A trilha de auditoria fica separada dos logs técnicos.
+
+Se o head orientar “Dê preferência ao Rafael nas peças de storytelling da Aurora”, registrar essa preferência imediatamente. Conferir disponibilidade, vínculo e histórico na próxima atribuição. Uma restrição explícita exclui candidatos no escopo indicado. Uma preferência ordena os elegíveis. Preservar exceções pontuais e encaminhar instruções incompatíveis para [mediação](/beta-gestor-projetos#ordens-incompativeis-de-duas-liderancas).
+
+Um reporte, uma observação sobre o passado ou uma prática inferida não têm o mesmo efeito de uma instrução explícita. O aprendizado aqui consiste em consultar regras versionadas da empresa. As permissões, credenciais e alçadas permanecem sob controle da aplicação.
+
+## Recuperação progressiva
+
+RAG combina busca e geração. O sistema decide o que está disponível e aplicável antes de pedir ao modelo que formule uma resposta. A busca textual encontra códigos e expressões exatas. A vetorial aproxima sentidos. Uma descrição curta do contexto acompanha o trecho sem alterar a citação original. Reordenar candidatos é uma hipótese a testar quando a primeira seleção devolver evidências irrelevantes.
+
+| Ordem | Pergunta que o sistema precisa resolver | Quando parar |
+| --- | --- | --- |
+| 1. Banco de dados | Qual é o estado atual? | Para contagem e prazo cadastrado, se a pergunta foi atendida |
+| 2. Memória vigente | Qual decisão explica esse estado? | Se houver decisão válida, suficiente e com fonte acessível |
+| 3. Histórico de ações | Qual evento mudou o trabalho? | Se a sequência e o motivo estiverem explícitos |
+| 4. Busca híbrida | Que trechos do Slack, tarefas e reuniões explicam a lacuna? | Se as fontes forem suficientes e coerentes |
+| 5. Fonte original | A fala era condicional? Houve correção posterior? | Após conferir o trecho e suas condições. Se persistir dúvida, explicitar a lacuna |
+
+Para “Quantas ofertas ficaram prontas?”, consultar os marcos. Para “Por que a Atlas atrasou?”, correlacionar a linha do tempo e os motivos. Para “Como devemos entregar uma microlead?”, consultar o SOP publicado. Para “O que mudou no SOP?”, usar a diferença entre versões e as referências autorizadas.
+
+## Contrato lógico de uma memória
+
+Exemplo de especificação com identificadores fictícios. O formato definitivo deverá ser validado em Zod no desenvolvimento. Este registro não representa um endpoint disponível.
+
+```json
+{
+  "organizationId": "empresa-ficticia-a",
+  "kind": "decision",
+  "scope": {"offerId": "aurora", "batchId": "03"},
+  "statement": "Testar a microlead com abertura educacional somente na leva 03.",
+  "status": "confirmed",
+  "decidedBy": "lider-ficticia",
+  "occurredAt": "2026-12-15T10:30:00-03:00",
+  "ingestedAt": "2026-12-15T11:05:00-03:00",
+  "sources": [
+    {"type": "meeting", "id": "reuniao-17", "version": 2, "startSeconds": 1830},
+    {"type": "task", "id": "tarefa-42", "version": 5}
+  ],
+  "supersedes": null,
+  "visibility": "recheck_on_read"
+}
+```
+
+A visibilidade no registro é uma indicação de processamento. A autorização efetiva exige consulta à empresa, ao objeto e às fontes no momento do uso. Entre fontes de audiências diferentes, produzir apenas a afirmação sustentada por material acessível ao destinatário. Um trecho privado não pode ser revelado por uma paráfrase.
+
+## Critérios de qualidade
+
+Em um conjunto anotado de perguntas em português, comparar a consulta direta, a busca textual, a híbrida e a híbrida com contexto. Usar os mesmos dados e permissões. Para cada resposta, conferir se a fonte certa foi encontrada, se contém a afirmação, se a versão está vigente e se o sistema se absteve quando necessário.
+
+Rodar casos com duas Auroras, datas relativas, uma decisão revogada, nota sem transcrição, reunião longa com vários assuntos, peça transferida, usuário sem acesso e correção humana. Uma resposta com a data certa e fonte errada falha no teste de rastreabilidade. Uma pergunta que recupera informação de outra empresa impede a liberação mesmo se a resposta final omitir o trecho.

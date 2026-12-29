@@ -34,8 +34,8 @@ export const metadata: Metadata = {
   description:
     "Symbach, o sistema da DirectScal para gestão e maturidade operacional de negócios digitais.",
   icons: {
-    icon: [{ url: "/symbach/mark.svg", type: "image/svg+xml" }],
-    shortcut: "/symbach/mark.svg",
+    icon: [{ url: "/directscal/favicon.svg", type: "image/svg+xml" }],
+    shortcut: "/directscal/favicon.svg",
   },
 };
 

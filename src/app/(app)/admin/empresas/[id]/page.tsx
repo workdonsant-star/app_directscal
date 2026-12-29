@@ -1,9 +1,9 @@
+import { AppPageHeader } from "@/components/app-page-header";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AdminCompanyTabs } from "@/components/admin/admin-company-tabs";
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 import { AnalyticsOverview } from "@/components/omdx/analytics/analytics-overview";
 import { selectCollectionForOverview } from "@/lib/data/collection-comparison";
 import { getAdminCompanyOverview } from "@/lib/data/admin-company-operations-data-source";
@@ -44,32 +44,27 @@ export default async function AdminCompanyPage({
   const { analytics, comparison } = buildOmdxOverviewComparisonFromReports(reports, selectedDiagnostic);
 
   return (
-    <>
-      <AppTopbar breadcrumb={[{ label: "Empresas", href: "/admin/empresas" }, { label: company.name }]} />
-      <AppPage>
-        <div className="flex w-full flex-col gap-8">
-          <header>
-            <h1 className="text-ui-page">{company.name}</h1>
-          </header>
-          <AdminCompanyTabs companyId={id} active="overview" hasOrganization={Boolean(organizationId)} showActionPoints={Boolean(organizationId)} showReport={Boolean(organizationId)} />
-          {organizationId ? (
-            <AnalyticsOverview
-              analytics={analytics}
-              comparison={comparison}
-              diagnosticOptions={reports.map(report => report.diagnostic)}
-              processUsage={processUsage ? {
-                ...processUsage,
-                processes: processUsage.processes.map(process => ({ ...process, href: null })),
-              } : null}
-              selectedDiagnostic={selectedDiagnostic}
-              showActionPointsLink={false}
-              concise
-            />
-          ) : (
-            <p className="py-12 text-sm text-muted-foreground">A empresa precisa concluir o cadastro antes de apresentar dados de Analytics.</p>
-          )}
-        </div>
-      </AppPage>
-    </>
+    <AppPage>
+      <div className="flex w-full flex-col gap-8">
+        <AppPageHeader title={company.name} breadcrumb={[{ label: "Empresas", href: "/admin/empresas" }, { label: company.name }]} />
+        <AdminCompanyTabs companyId={id} active="overview" hasOrganization={Boolean(organizationId)} showActionPoints={Boolean(organizationId)} showReport={Boolean(organizationId)} />
+        {organizationId ? (
+          <AnalyticsOverview
+            analytics={analytics}
+            comparison={comparison}
+            diagnosticOptions={reports.map(report => report.diagnostic)}
+            processUsage={processUsage ? {
+              ...processUsage,
+              processes: processUsage.processes.map(process => ({ ...process, href: null })),
+            } : null}
+            selectedDiagnostic={selectedDiagnostic}
+            showActionPointsLink={false}
+            concise
+          />
+        ) : (
+          <p className="py-12 text-sm text-muted-foreground">A empresa precisa concluir o cadastro antes de apresentar dados de Analytics.</p>
+        )}
+      </div>
+    </AppPage>
   );
 }

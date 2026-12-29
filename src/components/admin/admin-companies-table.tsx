@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import Link from "next/link";
 import { useState } from "react";
 import { useAppRuntime } from "@/components/app-runtime";
@@ -77,12 +78,7 @@ export function AdminCompaniesTable({
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-ui-page">Empresas cadastradas</h1>
-        <p className="text-sm text-muted-foreground">
-          Empresas com conta criada no sistema. Abra uma empresa para acessar seus dados e ativos de gestão.
-        </p>
-      </div>
+      <AppPageHeader title="Empresas cadastradas" description="Empresas com conta criada no sistema. Abra uma empresa para acessar seus dados e ativos de gestão." />
 
       <div className="relative w-full max-w-3xl">
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

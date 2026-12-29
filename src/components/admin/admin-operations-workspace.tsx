@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { useAppRuntime } from "@/components/app-runtime";
 
 import { useSpecialists } from "@/components/admin/use-specialists";
@@ -87,28 +88,19 @@ export function AdminOperationsWorkspace({
 
   return (
     <div className="flex w-full flex-col gap-8">
-      <AdminOperationsNavigation section="deliveries" />
-      <section
-        aria-labelledby="operation-title"
-        className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
-      >
-        <div className="space-y-1">
-          <h1 id="operation-title" className="text-ui-page">
-            Operação
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Acompanhe diagnósticos encerrados, responsáveis e entregas ao cliente.
-          </p>
-        </div>
-        <Button
+      <AppPageHeader
+        titleId="operation-title" title="Operação"
+        description="Acompanhe diagnósticos encerrados, responsáveis e entregas ao cliente."
+        actions={<Button
           type="button"
           disabled={deliveries.length === 0}
           onClick={() => setCreateDialogOpen(true)}
         >
           <FileText aria-hidden="true" />
           Criar relatório
-        </Button>
-      </section>
+        </Button>}
+      />
+      <AdminOperationsNavigation section="deliveries" />
 
       <section
         aria-label="Resumo da operação"

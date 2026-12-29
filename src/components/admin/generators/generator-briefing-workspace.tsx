@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { Check, Copy, Download } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -80,16 +81,13 @@ export function GeneratorBriefingWorkspace({ kind }: { kind: GeneratorKind }) {
 
   return (
     <div className="flex w-full flex-col gap-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 space-y-2">
-          <h1 className="text-ui-title-lg font-bold tracking-tight">{config.title}</h1>
-          <p className="text-sm text-muted-foreground">{config.description}</p>
-          <p className="text-xs text-muted-foreground">Base: {config.source}</p>
-        </div>
-        <span className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground">
+      <AppPageHeader
+        title={config.title}
+        description={<>{config.description}<p className="mt-2 text-xs">Base de referência · {config.source}</p></>}
+        actions={<span className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground">
           Formulário de briefing
-        </span>
-      </div>
+        </span>}
+      />
 
       <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(320px,0.7fr)]">
         <div className="space-y-10">

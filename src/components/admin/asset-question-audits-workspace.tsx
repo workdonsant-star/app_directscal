@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { useAppRuntime } from "@/components/app-runtime";
 
 import { ThumbsDown, ThumbsUp } from "lucide-react";
@@ -7,7 +8,6 @@ import { useMemo, useState } from "react";
 
 import { AppPage } from "@/components/app-page";
 import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
-import { AppTopbar } from "@/components/app-topbar";
 import {
   Table,
   TableBody,
@@ -61,7 +61,6 @@ export function AssetQuestionAuditsWorkspace({
   const visible = filter === "lacunas" ? gaps : audits;
 
   const PageContent = embedded ? "div" : AppPage;
-  const Heading = embedded ? "h2" : "h1";
   const actions = (
           <Tabs value={filter} onValueChange={(value) => setFilter(value as Filter)}>
             <TabsList variant="selector">
@@ -81,28 +80,17 @@ export function AssetQuestionAuditsWorkspace({
           </Tabs>
   );
 
+  const description = "Lacunas reúnem perguntas sem evidência publicada, falhas técnicas e respostas avaliadas como não úteis. Cada uma é candidata a um ativo novo ou a uma revisão. O histórico conserva as consultas da empresa. A resolução exige responsável e evidência.";
   return (
     <>
-      {embedded ? <AppTopbarActionsPortal>{actions}</AppTopbarActionsPortal> : (
-      <AppTopbar
-        breadcrumb={[
-          { label: "Empresas", href: "/admin/empresas" },
-          { label: company.name },
-        ]}
-        actions={actions}
-      />
-      )}
-
+      {embedded && <AppTopbarActionsPortal>{actions}</AppTopbarActionsPortal>}
       <PageContent>
         <div className="flex w-full flex-col gap-5">
-          <div className="space-y-1">
-            <Heading className="font-heading text-2xl font-bold">Perguntas ao agente</Heading>
-            <p className="max-w-[75ch] text-sm text-muted-foreground">
-              Lacunas reúnem perguntas sem evidência publicada, falhas técnicas e
-              respostas avaliadas como não úteis. Cada uma é candidata a um ativo
-              novo ou a uma revisão. O histórico conserva as consultas da empresa; resolução exige responsável e evidência.
-            </p>
-          </div>
+          {embedded ? <div className="space-y-1">
+            <h2 className="font-heading text-2xl font-bold">Perguntas ao agente</h2>
+            <p className="max-w-[75ch] text-sm text-muted-foreground">{description}</p>
+          </div> : <AppPageHeader title="Perguntas ao agente" description={description}
+            breadcrumb={[{ label: "Empresas", href: "/admin/empresas" }, { label: company.name }]} actions={actions} />}
 
           <section aria-label="Saúde operacional da empresa" className="space-y-2 border-y py-4 text-sm">
             <p className="font-medium">Saúde operacional · consulta em {formatDateTime(operations.health.capturedAt)}</p>

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { AppPage } from "@/components/app-page";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { WorkPerformance } from "@/components/operations/performance";
 import { OperationsOverview } from "@/components/operations-overview";
 import { canAccessCustomerApp } from "@/lib/auth/access-control";
@@ -64,7 +63,6 @@ export default async function OverviewPage() {
         board={board}
         usage={usage}
         routinesHref="/action-points"
-        coverControls={<SidebarTrigger className="mb-2 md:hidden" aria-label="Abrir navegação" />}
       >
         {accessContext.access?.primaryOrganizationId && (
           <WorkPerformance key={session.user.id + accessContext.access.primaryOrganizationId} />

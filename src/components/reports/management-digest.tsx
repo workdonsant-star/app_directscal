@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { AppPageHeader } from "@/components/app-page-header";
 import { Button } from "@/components/ui/button";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Input } from "@/components/ui/input";
 import { Choice } from "@/components/operations/controls";
 import { digestLabels as labels, digestInsights, digestSchema, type Digest } from "@/lib/contracts/management-digest";
@@ -51,7 +50,7 @@ export function ManagementDigest({ embedded = false }: { embedded?: boolean }) {
   );
   return <>
     {embedded ? <div>Período no horário de Brasília{controls}</div> : (
-    <AppPageHeader variant="cover" leading={<SidebarTrigger className="mb-4" />} title="Relatório gerencial"
+    <AppPageHeader variant="cover" title="Relatório gerencial"
       description="Uso individual do dono da empresa. O período encerra no horário de Brasília.">
       {controls}
     </AppPageHeader>)}

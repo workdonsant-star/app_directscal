@@ -11,7 +11,6 @@ vi.mock("next/navigation", () => ({
   redirect: (path: string) => { throw new Error(`redirect:${path}`); },
   notFound: () => { throw new Error("not-found"); },
 }));
-vi.mock("@/components/app-topbar", () => ({ AppTopbar: () => null }));
 vi.mock("@/components/admin/campaign-editor-drawer", () => ({ CampaignEditorDrawer: () => null }));
 
 import AdminCampaignsPage from "@/app/(app)/admin/campanhas/page";

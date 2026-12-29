@@ -12,7 +12,7 @@ Interface interna de `/admin/entregas/[id]/*`: analisar os dados do cliente, pro
 | --- | --- |
 | `delivery-draft.ts` | Helpers puros: seções e campos vazios do relatório, `formatScore`, rótulos de camada. |
 | `delivery-draft-provider.tsx` | Contexto client montado no `layout.tsx`: relatório, leituras por dimensão, action points, especialista, status e `persistDelivery` (PATCH `/api/admin/deliveries/[id]`). `useDeliveryDraft()` expõe tudo às etapas. |
-| `delivery-shell.tsx` | Shell das etapas operacionais. Na rota `relatorio`, não renderiza cabeçalho, seletor, navegação lateral, checklist nem ações da topbar; o relatório apresenta apenas gráficos, campos e salvamento do rascunho. |
+| `delivery-shell.tsx` | Exibe um `AppPageHeader` por entrega com empresa e breadcrumb. Em `relatorio`, mantém gráficos, campos e salvamento do rascunho sem acrescentar seletor, navegação lateral ou checklist. |
 | `delivery-data-step.tsx` | Visão analítica legada; a rota `/dados` redireciona para o relatório. |
 | `delivery-report-step.tsx` | Relatório editável com gráficos da coleta e seis seções de redação. |
 | `delivery-action-points-step.tsx` | Seleção de action points do catálogo. |

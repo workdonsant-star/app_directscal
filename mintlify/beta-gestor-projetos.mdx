@@ -1,0 +1,265 @@
+---
+title: "Primeiro Beta do Gestor de Projetos"
+description: "O que testar primeiro, como cada pessoa usa o Symbach e quando o agente deve pedir ajuda."
+---
+
+**Proposta de piloto interno em 29/12/2026.** O [mapa de engenharia](/plano-beta-gestor-projetos) distingue o que já foi construído, o que depende de homologação e o que falta desenvolver. A [entrega completa dos agentes](/entrega-agentes) continua como referência para as etapas seguintes.
+
+## A pergunta do piloto
+
+Depois de pedir um trabalho uma vez, a liderança consegue voltar mais tarde e saber **quem é responsável, o que andou, o que ameaça o prazo e o que precisa decidir**, sem abrir cada tarefa ou cobrar a equipe em paralelo?
+
+Começar com uma oferta ativa já cadastrada, uma leva existente, Copywriting e Vídeo. Usar uma liderança, um responsável por copy, um por edição e um revisor humano. O dono pode acumular a liderança e a revisão no ensaio. Incluir um segundo candidato por especialidade para testar distribuição. A equipe pode trabalhar pelo Slack depois de validar identidade e acesso. A gestão também precisa funcionar pelo painel.
+
+| Marco | O que a liderança consegue testar | O que isso comprova |
+| --- | --- | --- |
+| Ensaio da base | Autorizar um contato em uma tarefa existente. Acompanhar a resposta confirmada no quadro. | Identidade, entrega e gravação. A conversa segue comandos. |
+| Primeiro teste do Gestor | Consultar uma leva e pedir duas novas em linguagem natural no painel. Conferir pessoas, motivos e links. | O agente entende a demanda e executa trabalho real em homologação. |
+| Beta interno | Fazer o mesmo pedido pelo Slack, acompanhar uma exceção, revisar a entrega e vê-la chegar a Vídeo. Voltar no dia seguinte. | O fluxo sobrevive à troca de canal, sessão, pessoa e dia de trabalho. |
+| Piloto ampliado | Acompanhar mais ofertas da pesquisa até Tráfego, importar o histórico necessário e comparar o esforço manual. | A operação consegue trabalhar no Symbach com dados próprios e suporte. |
+
+## Primeira conversa e comunicação
+
+**Proposta para testar no setup.** Assim que houver tarefas disponíveis, o Gestor apresenta um plano para concluir o trabalho em aberto. Agrupa por oferta, aponta a sequência, quem faz o quê, prazos registrados, previsão de término e dependências. Pergunta apenas o que falta para fechar o plano. Quando houver histórico suficiente, combina com o empresário a meta de produção e explica a capacidade observada, conforme o [planejamento da operação](/agentes#entrada-e-planejamento).
+
+Exemplo com dados fictícios da Aurora
+
+> A leva 12 tem quatro peças. Duas já estão em edição. Para entregar as outras duas até sexta, a revisão da copy precisa terminar amanhã até as 11h. O horário da narração ainda está em aberto. Vou conferir com a equipe antes de prever o término da edição.
+>
+> Você prefere receber um resumo diário ou atualizações curtas ao longo do dia?
+
+O agente combina com o cliente o formato, a frequência e os horários dos informes. Mostrar um exemplo antes de salvar e permitir ajustes depois. Essa preferência vale para os informes ao empresário. A DirectScal continua responsável pela política de contato com a equipe. Decisões com prazo próprio seguem o fluxo de **Sua vez**. A frequência dos informes não determina quando acionar o WhatsApp.
+
+## Rotina diária da equipe
+
+**Em especificação para o Beta.** A empresa define seu expediente no Symbach. O Gestor usa essa referência para organizar o dia de cada pessoa. Os exemplos abaixo usam uma empresa fictícia com expediente das 9h às 18h, de segunda a sexta, no horário de Brasília.
+
+| Momento | O que acontece | Quem recebe mensagem |
+| --- | --- | --- |
+| Abertura, 9h | O Gestor confere as pendências de ontem, mudanças da noite e dependências. Prepara as prioridades, entregas e prazos do dia, com links para as tarefas. | Cada colaborador recebe seu próprio resumo em mensagem privada no Slack. |
+| Durante o dia | Antes de cada acompanhamento programado, o Gestor verifica se houve progresso na tarefa e se ainda há algo a perguntar. | Se o trabalho avança normalmente, dispensa o contato. Se ainda faltar uma informação, pergunta só o necessário. |
+| Fechamento, 18h | Compara o planejado ao entregue, registra pendências, recalcula dependências e organiza o próximo dia útil dentro da sua alçada. | Só procura quem tem uma pendência que ainda exige resposta. Respeita a janela de envio. |
+| Entrega às 23h | Processa o evento no momento em que chega. Atualiza a tarefa e revê o planejamento. Uma entrega para revisão continua dependendo de aprovação humana. | Os avisos ficam para a próxima janela permitida. O Gestor descarta as cobranças que perderam o motivo. |
+
+### Expediente e Não perturbe
+
+Em **Configurações → Empresa → Expediente**, cadastrar somente **dias da semana, hora de início e hora de fim**. O Gestor usa esses dados para abrir e fechar o dia e calcular o próximo dia de trabalho. Em **Notificações**, cada pessoa define quando começa e termina o **Não perturbe**.
+
+| Durante o Não perturbe | Comportamento do Gestor |
+| --- | --- |
+| A pessoa inicia uma conversa | Responder normalmente no mesmo canal. Os outros avisos continuam silenciados. |
+| Chega uma entrega ou vence um lembrete | Processar a mudança na hora. Na próxima janela autorizada, conferir o que ainda exige aviso. Uma entrega na sexta à noite elimina a cobrança de segunda e só gera aviso ao revisor se a revisão continuar pendente. |
+| Surge uma situação crítica para o empresário | O Gestor pode interromper o silêncio do dono. Seguir a [sequência de canais da decisão](/beta-gestor-projetos#decisao-pendente-do-empresario). A exceção não se estende à equipe. |
+
+**Critério de urgência do Beta.** O Gestor só pode interromper o silêncio do empresário quando as duas condições forem verdadeiras ao mesmo tempo.
+
+1. Esperar até o próximo expediente comprometeria uma entrega.
+2. A decisão depende exclusivamente do empresário. Nenhum head ou delegado em exercício pode resolver o caso.
+
+Por exemplo, o teste de amanhã cedo depende de uma liberação que só o empresário pode dar esta noite. Marcar uma tarefa como prioritária, por si só, não justifica a interrupção. Registrar a entrega afetada, o limite para agir e o motivo da exceção.
+
+### Progresso espontâneo no Slack
+
+Quando uma pessoa escreve em um canal autorizado “Terminei a primeira parte da VSL da Aurora. Agora vou começar a segunda”, o Gestor identifica a tarefa e registra o andamento com autoria, hora e origem, sem pedir confirmação nem interromper a conversa. A atualização conta como relato de progresso. Uma peça entregue, uma aprovação e uma conclusão continuam sendo eventos separados.
+
+Se a pessoa estiver trabalhando em duas edições possíveis, o Gestor pergunta **na mesma thread**, dirigindo-se a quem escreveu. Por exemplo, “Você está falando da edição principal ou da segunda abertura?”. Só apresenta opções que o canal pode conhecer. Enquanto houver dúvida, não altera nenhuma tarefa. A resposta completa o registro original uma única vez.
+
+Se esse relato já responder à pergunta das 16h, o agente dispensa o contato sobre essa tarefa. Uma reação, uma mensagem sobre outro trabalho ou atividade sem relação com o prazo não bastam para concluir que está tudo em ordem. A dispensa de um contato não encerra a série nem gera ocorrência de silêncio.
+
+### Sobrecarga e privacidade
+
+Quando alguém diz que está sobrecarregado, o Gestor verifica a fila, os compromissos simultâneos, as dependências e os indicadores disponíveis. Encaminha uma síntese privada ao head responsável. **A decisão sobre a pessoa e a distribuição da carga cabe ao head.** O Gestor pode apresentar alternativas e impactos. Aguarda a decisão antes de redistribuir.
+
+Exemplo fictício de mensagem ao Head de Edição
+
+> A Marina sinalizou sobrecarga. Há três edições com prazo para hoje e duas dependem de uma narração que ainda não chegou. Nas últimas duas semanas, ela entregou 8 de 9 edições no prazo. Se a revisão da Aurora passar para amanhã, o teste continua previsto para sexta. Como você quer ajustar a fila?
+
+Separar o que foi relatado, o que os registros comprovam e o que é uma hipótese. Informar período e amostra. Se os dados forem insuficientes, mostrar a limitação. A liderança recebe apenas os dados operacionais pertinentes. Conversas privadas, motivos pessoais e trechos que permitam reconstruí-los ficam fora dos avisos, relatórios e explicações. Não atribuir uma causa à pessoa com base apenas em volume de atividade.
+
+### Colaborador disponível
+
+Quando alguém fica sem tarefas, o Gestor confere a disponibilidade e procura trabalho compatível com a especialidade, os prazos e as dependências. Avisa o head em privado, sugere uma tarefa e aguarda a decisão. Uma fila vazia por si só não autoriza uma atribuição. Se a pessoa ou a tarefa mudar de situação, rever a sugestão antes de aplicá-la.
+
+> A Marina terminou a última edição e está disponível. A abertura 2 da Aurora já tem copy aprovada e precisa de edição até amanhã. Ela conhece a oferta e consegue começar hoje. Posso atribuir essa peça a ela?
+
+Essa situação é diferente de receber um pedido de produção já autorizado, para o qual o Gestor pode escolher os executores dentro da sua alçada.
+
+### Desempenho individual
+
+O colaborador recebe **um relatório semanal e outro mensal**, pelo Slack pessoal ou no próprio perfil do Symbach. Cada relatório informa o período e dá acesso às entregas que sustentam os indicadores. A semana mostra as entregas, os prazos e os ajustes. O mês permite acompanhar a evolução e identificar padrões de retrabalho. Quando faltarem dados, indicar a limitação.
+
+Os dois relatórios são privados e separados da cobrança de pendências e do informe ao empresário. Sem divulgação em grupo ou classificação entre colegas. O aviso ao head sobre sobrecarga leva apenas os indicadores operacionais necessários à decisão.
+
+### Linguagem e ajuda no Slack
+
+Adotar o vocabulário geral da empresa, inclusive gírias que a equipe usa naturalmente. Manter responsáveis, datas e decisões explícitos. Não reproduzir confidências nem imitar características pessoais de um colaborador.
+
+Quando a dúvida for sobre como executar um procedimento, o **Especialista de Processos** assume automaticamente a resposta na conversa do Slack. A pessoa não precisa procurar outro agente ou repetir a pergunta. Usar a versão publicada que a pessoa e o canal podem consultar, citar a fonte e indicar quando não houver orientação suficiente.
+
+Em “Terminei a primeira parte da Aurora. Como exporto a prévia?”, o Gestor registra o progresso e o Especialista responde sobre a exportação na mesma thread. Evitar duas respostas à mesma dúvida. O pedido de ajuda preserva o andamento e o prazo da tarefa.
+
+## Roteiro para a primeira validação
+
+Usar a oferta fictícia **Aurora**. O avaliador deve conseguir completar o percurso sem consultar o banco nem depender de instruções de engenharia.
+
+1. **Pergunte “Quando sai a leva 12 da Aurora?”** Confira etapa, responsável, último fato, prazo combinado, previsão e dependência. Abra a fonte. Mude o prazo na tarefa e repita “E agora?”. O dado novo precisa prevalecer. Sem base para previsão, o agente explica a lacuna.
+2. **Peça “Crie duas levas para Aurora, cada uma com um hook e dois bodies”.** Confira duas levas novas, duas peças em cada uma, numeração contínua e um retorno consolidado com links. O agente explica a escolha do copywriter. Uma ordem clara dentro da alçada já autoriza a criação.
+3. **Entre como executor.** A tarefa já deve estar atribuída, com prazo e critérios, sem botão de aceite obrigatório. Informe um avanço espontâneo e confira o registro sem confirmação. Em um contato estruturado, responda “Estou esperando a narração”. O agente esclarece o impedimento e apresenta o relato para confirmação. Corrigir ou cancelar o relato preserva a atribuição.
+4. **Volte como líder.** Se o atraso couber na folga, confira a nova previsão e o que permaneceu intacto. Se for preciso deslocar outro trabalho, abra **Sua vez**, examine o impacto nas duas entregas e recuse a troca. A prioridade original continua valendo. O executor recebe o desfecho.
+5. **Entregue um link para revisão.** Confirme o envio. Peça um ajuste, confira o motivo na tarefa, reenvie e aprove como revisor. Só a versão aprovada segue para Vídeo. O editor deve ter o contexto e conseguir abrir o material.
+6. **Retome em outra sessão.** Pergunte “O que mudou desde ontem?”. Abra a tarefa pelo aviso. Compare a conversa, a atividade, a Lista, o Kanban e Hoje. Um pedido já resolvido deve sair de **Sua vez** em ambos os dispositivos.
+
+Para testar a dúvida, acrescente uma segunda Aurora visível. O agente pergunta qual delas usar antes de escrever. Uma Aurora de outra empresa jamais entra nas opções. Para testar intenção, escreva “E se fizéssemos duas levas?”. O agente pode simular o impacto sem abrir trabalho.
+
+## O novo leiaute em uso
+
+A referência visual é [Hoje na demonstração](/esteiras#hoje-na-demonstracao). A proposta mantém uma única página Hoje por perfil e as decisões em Sua vez. Preservar os cabeçalhos compartilhados, a navegação por esteira e o acesso aos destinos existentes.
+
+| Superfície | Comportamento proposto para o Beta interno |
+| --- | --- |
+| Entrada e configuração | Mostrar a empresa ativa, quem administra, progresso da preparação e próximo passo. Identificar falta de acesso, pessoa sem vínculo, política pausada, quadro vazio e integração indisponível. Permitir retomar do ponto salvo. |
+| Barra lateral e busca | Perfil e operação no topo, Hoje, Sua vez, avisos, Gestor de Projetos, esteiras e atalhos permitidos. Configurações no rodapé. Busca por nome, código e tarefa via teclado ou toque. Exibir só funções habilitadas. |
+| Hoje da liderança | Resumo das mudanças, providências do agente e próxima entrega. Tabela expansível por oferta e combinado. Separar fase da oferta de etapa de execução. Filtro altera resumo, contagens e tabela juntos. Todo número abre a origem. |
+| Hoje do time | Prioridades próprias, justificativa da ordem, tarefas vencidas, próximas, sem prazo e bloqueadas. Acesso direto a informar andamento, pedir ajuda e entregar. Uma tarefa aparece uma vez, mesmo se reunir vários motivos. |
+| Conversa com o Gestor | Painel lateral com Tudo, Conversas e Ações, rascunho, fontes, horário e vínculo com a tarefa. Mostrar recebido, em andamento, aguardando pessoa, concluído ou falhou. Permitir corrigir uma interpretação e retomar um pedido interrompido. |
+| Ações do agente | Oferecer **Por que tomei essa decisão?** nas ações relevantes e o ícone **Reportar ação** em cada ação visível. Preservar acesso por teclado e toque na conversa e no histórico da tarefa. |
+| Atividade dos agentes | Abrir a [linha do tempo da empresa](/beta-gestor-projetos#atividade-dos-agentes) e localizar uma ação por agente, data, esteira ou tarefa. |
+| Orientações do agente | Dono e líderes autorizados consultam regras vigentes e o histórico de quem adicionou, alterou ou retirou cada orientação. |
+| Oferta, combinado e tarefa | A oferta agrupa o trabalho. Cada combinado aponta para uma entrega verificável. Abrir a tarefa com responsável, prazo original e vigente, dependências, critérios, evidência, conversa e atividade no mesmo contexto. |
+| Sua vez | Fila pessoal independente do filtro de Hoje. Mostrar decisão, motivo, evidência, alternativas, impacto, prazo e destinatário. Permitir aprovar, recusar ou pedir ajuste. Uma decisão tomada fica no histórico com autoria. |
+| Notificações | Histórico pessoal de mudanças com lidas e não lidas. Cada aviso abre a origem correta. Ler um aviso preserva a decisão pendente. Abrir a fila de decisões não marca todos os avisos como lidos. |
+| Configurações e suporte | A DirectScal opera modelo, ferramentas e política de contato. O dono administra acessos, conexão, orientação de linguagem, preferências de informes, delegação temporária e pausa. Mostrar último contato, motivo do bloqueio e ação de recuperação a quem pode resolver. |
+| Analytics e Seu trabalho | No Beta, exibir apenas contagens comprováveis e entregas com origem. Preservar os painéis atuais. Histórico de qualidade, contestações e previsões comparativas entram com dados suficientes e revisão de privacidade. |
+
+Em **Desde sua última visita**, guardar o último ponto visto por pessoa. Atualizar uma tela em segundo plano não deve fazer o usuário perder uma novidade. A leitura de um aviso e o encerramento de uma pendência têm registros próprios.
+
+## Atividade dos agentes
+
+**Página planejada para o Beta.** Reunir em ordem cronológica as ações dos agentes na empresa ativa. A aba **Ações** da conversa continua mostrando apenas o agente escolhido. A página consolidada permite seguir uma entrega entre agentes, abrir a origem e voltar ao mesmo ponto da lista.
+
+Cada registro mostra horário, agente, tarefa ou oferta, ação, resultado e o que ainda depende de alguém. Distinguir uma sugestão de uma decisão e da execução. Exemplo fictício de uma sequência em Vídeo, da mais recente à mais antiga
+
+| Horário | Atividade | Resultado |
+| --- | --- | --- |
+| 14h12 | Gestor de Projetos atribuiu a abertura 2 da Aurora à Marina. | Atribuição registrada. Abrir tarefa. |
+| 14h11 | Head de Edição aprovou a sugestão do Gestor pelo Slack. | Decisão vinculada à sugestão. |
+| 14h05 | Gestor de Projetos sugeriu a alocação ao Head de Edição. | Sugestão enviada. |
+
+Oferecer a explicação e **Reportar ação** no próprio registro do agente. A tarefa, a conversa e a página apontam para a mesma ação. Mostrar apenas o que a pessoa tem permissão de consultar. Preservar mensagens privadas, relatórios individuais e notas internas do suporte fora da linha do tempo. Diferenciar ausência de atividade, filtro sem resultados e falha de carregamento.
+
+## Se a IA ficar indisponível
+
+As esteiras continuam funcionando. Permitir consultar, editar, entregar e revisar manualmente conforme o acesso de cada pessoa. Exibir um aviso discreto junto ao agente, sem bloquear a tela.
+
+> Os agentes estão temporariamente indisponíveis. Você pode continuar trabalhando nas esteiras.
+
+Identificar os pedidos que ficaram pendentes. Quando o serviço voltar, conferir o estado atual das tarefas, decisões e reportes antes de retomar. Se a equipe já entregou ou corrigiu uma peça, preservar o resultado e cancelar o lembrete antigo. Retirar o aviso quando o serviço estiver disponível.
+
+## Quem decide
+
+**Regras de produto para desenvolvimento.** O Gestor de Projetos tem a palavra final sobre o prazo operacional dentro da sua alçada. A atribuição vale assim que o agente a registra. O colaborador pode contestar a estimativa, explicar restrições e propor outra data. O Gestor considera os argumentos, verifica dependências e comunica o prazo decidido e o motivo, inclusive quando houver discordância. A confirmação dos contatos estruturados é independente da atribuição e do registro de progresso espontâneo.
+
+| Pessoa | Pode fazer | Quando o Gestor deve parar |
+| --- | --- | --- |
+| Dono | Autorizar a operação, orientar o Gestor, resolver impasses entre líderes, delegar decisões temporariamente, controlar acesso e pausar o acompanhamento. | A delegação expirou ou a decisão foge do escopo concedido. |
+| Líder habilitado | Orientar o Gestor no seu escopo, solicitar trabalho, aprovar substituições, decidir prioridades e revisar quando designado. | O impacto atinge uma equipe fora da sua alçada. Encaminhar à autoridade comum. |
+| Executor | Consultar o próprio trabalho, informar progresso, negociar prazo e enviar evidência. | A pessoa tenta aprovar a própria copy, mudar a prioridade de terceiros ou acessar outra equipe. |
+| Revisor | Aprovar a versão apresentada ou devolver com motivo e critério pendente. | A peça mudou desde a abertura ou o acesso foi retirado. Atualizar a análise. |
+| Operação DirectScal | Configurar a execução e analisar manualmente os reportes na Central de Qualidade. | A correção exige mudar uma orientação da empresa. Solicitar a mudança ao dono ou líder autorizado. |
+
+A permissão de contato é independente da criação de uma tarefa. Cadastrar uma liderança pelo Slack não cria uma conta no painel. Para o primeiro grupo, usar participantes já vinculados à empresa e às esteiras, com identidade Slack verificada. A ampliação para participantes exclusivamente do Slack exige uma autorização própria. Ver [acesso](/acesso-e-permissoes) e [decisões de liderança](/decisoes-de-lideranca).
+
+### Ordens incompatíveis de duas lideranças
+
+Quando duas lideranças autorizadas derem instruções incompatíveis, o Gestor abre uma conversa no grupo de liderança da empresa no Slack, menciona as duas pessoas e pede uma solução conjunta. Expõe o impacto que o grupo pode conhecer, sem copiar mensagens privadas. Mantém pendente a alteração em disputa e acompanha o restante do trabalho.
+
+> @Líder de Copy e @Líder de Edição, os pedidos de Aurora e Atlas precisam da mesma ilha de edição amanhã às 9h. A segunda entrega passa para a tarde. Qual das duas deve ir primeiro?
+
+O Gestor pode mediar a conversa, comparar as alternativas e sugerir uma saída. Se os líderes não chegarem a um acordo, encaminha a decisão ao dono da empresa em **Sua vez** e o avisa pelo Slack. Leva as duas posições, o impacto e a recomendação. Mantém a prioridade vigente até a solução. Registra quem decidiu e comunica o desfecho no tópico original.
+
+### Ausência comunicada pelo colaborador
+
+O colaborador informa no grupo autorizado ou diretamente ao Gestor que vai faltar. O agente identifica o período, verifica a fila e avalia se a ausência torna uma entrega mais urgente ou se é possível estender a produção. Comunicar aos demais somente o impacto no trabalho. Não exigir justificativa pessoal.
+
+1. Se houver margem, reorganizar a produção dentro da alçada do Gestor e avisar os afetados. Mudanças de prioridade entre trabalhos continuam sujeitas à liderança.
+2. Se a tarefa for de alta prioridade, perguntar ao líder da esteira em que ela se encontra se pode estender o prazo. Em Vídeo, consultar o Head de Edição.
+3. Se o líder autorizar, registrar a nova data e conferir os próximos prazos. Se recusar, sugerir quem pode assumir, com experiência, disponibilidade e efeito na fila dessa pessoa.
+4. **A substituição exige aprovação explícita do head da esteira, inclusive dentro da mesma equipe.** Recusar a prorrogação não autoriza trocar o responsável. Antes de transferir, conferir se a pessoa aprovada e a tarefa continuam nas condições apresentadas.
+
+### Decisão pendente do empresário
+
+O Gestor chama o empresário primeiro pelo Slack. A contagem começa quando a entrega da mensagem é confirmada. Se o pedido continuar sem resposta, o Gestor confere se a decisão ainda precisa do empresário antes de alertá-lo pelo WhatsApp.
+
+| Decisão | Espera até o WhatsApp | Exemplo com expediente de segunda a sexta, das 9h às 18h |
+| --- | --- | --- |
+| Crítica, conforme o [critério de urgência](/beta-gestor-projetos#expediente-e-nao-perturbe) | **15 minutos corridos**, inclusive durante o Não perturbe do dono. | Slack entregue às 21h. Se ainda depender exclusivamente do dono, alertar às 21h15. |
+| Demais decisões do empresário | **2 horas úteis**, contadas apenas dentro do expediente da empresa. Respeitar o Não perturbe. | Slack entregue na sexta às 17h30. Contar 30 minutos na sexta e os 90 restantes na segunda. O alerta pode sair às 10h30 de segunda. |
+
+**WhatsApp serve exclusivamente para alertas.** O empresário decide pelo painel ou pelo Slack. Respostas pelo WhatsApp não criam demandas, iniciam consultas ou aprovam ações. A decisão permanece única em **Sua vez**. Uma resposta no Slack ou a resolução pelo painel cancela o alerta por falta de resposta. A leitura do aviso, sozinha, mantém a contagem. Os prazos são independentes das 24 horas de supervisão de relatos de tarefas.
+
+### Delegação temporária
+
+O empresário escolhe o diretor e define início e fim da delegação. Durante esse período, o diretor pode tomar **todas as decisões operacionais do dono**, inclusive resolver impasses entre lideranças. O empresário pode revogar a delegação antecipadamente. Registrar quem decidiu, em nome de quem e qual delegação estava vigente. O escopo é operacional e preserva as permissões administrativas existentes.
+
+Em **Sua vez**, mostrar quem responde pela decisão e até quando. Ao iniciar a delegação, direcionar as pendências operacionais ao diretor e reavaliar os alertas agendados para o dono. Enquanto o diretor puder resolver o caso, falta o requisito de decisão exclusiva do dono para interromper seu silêncio. A exceção de silêncio e o WhatsApp do empresário continuam pessoais.
+
+Ao fim ou na revogação, devolver ao dono somente as decisões em aberto. Preservar o histórico das resolvidas. Antes de aceitar uma resposta, conferir se a delegação ainda vale e se alguém já decidiu.
+
+### Reportar uma ação
+
+Para [corrigir um registro do agente](/central-de-qualidade#corrigir-um-registro-do-agente), é obrigatório reportar a ação. Até o registro do reporte, prevalece a decisão do Gestor. O protocolo libera a correção para quem tem permissão. O agente passa a respeitar o ajuste, e o suporte da DirectScal analisa o caso manualmente em paralelo.
+
+Uma orientação explícita do dono ou líder autorizado segue o [fluxo de aprendizado imediato](/central-de-qualidade#orientacoes-e-historico), com autoria e histórico próprios.
+
+## Notificações e atenção
+
+**Regra proposta.** Hoje resume a operação. O sino informa mudanças. Sua vez guarda as decisões que ainda dependem daquela pessoa. A conversa permite agir e retomar. Uma mesma ocorrência pode aparecer nesses lugares com o mesmo desfecho.
+
+| Evento | Destinatário e canal padrão | Ação e encerramento |
+| --- | --- | --- |
+| Pedido executado ou ambíguo | Solicitante, na conversa de origem | Um recibo com links ou uma pergunta objetiva. Sem aviso adicional pelo mesmo pedido. |
+| Abertura do expediente | Colaborador, mensagem privada no Slack | Prioridades, prazos e dependências já atualizados com as entregas da noite. |
+| Progresso espontâneo | Registro na tarefa. Se ambíguo, autor na thread original | Esclarecer a tarefa antes de registrar e dispensar lembrete já respondido. |
+| Sobrecarga relatada | Head responsável, em privado | Apresentar fatos, indicadores e alternativas. Aguardar decisão do head. |
+| Colaborador disponível | Head da esteira, em privado | Ver a tarefa sugerida, motivo e prazo. Atribuir somente após a decisão. |
+| Relatório semanal e mensal de desempenho | Somente a própria pessoa, Slack privado ou perfil | Conferir resultados, período e origem. Não publicar no grupo. |
+| Fechamento | Somente responsáveis com pendências que exigem resposta | Atualizar o próximo dia útil e respeitar Não perturbe. |
+| Atribuição ou troca de responsável | Novo executor, sino e mensagem privada autorizada | Abrir a tarefa ou indicar impedimento. Retirar lembretes do responsável anterior. |
+| Prazo próximo ou vencido | Executor, Hoje e lembrete se ainda necessário na janela permitida | Dispensar o contato se o progresso já responder à pergunta. Suspender ao entregar, pausar ou reprogramar. |
+| Menção ou resposta direta | Pessoa mencionada ou autora da mensagem, sino | Abrir o comentário. Agrupar respostas do mesmo tópico e ignorar a própria ação. |
+| Bloqueio confirmado | Responsável por desbloquear, Sua vez e aviso | Mostrar dependência, consequência e opções. Ao resolver, avisar quem aguardava. |
+| Prazo definido pelo Gestor | Executor e demais pessoas afetadas, tarefa e sino | Ver antes, depois e justificativa. Se houver troca de prioridade, pedir a decisão antes da mudança. |
+| Ausência com entrega prioritária | Líder da esteira atual, Slack e Sua vez | Decidir sobre prorrogação. Se recusada, aprovar ou recusar separadamente a substituição proposta. |
+| Ordens incompatíveis | Ambas as lideranças mencionadas no grupo de liderança do Slack | Mediar no tópico. Se o impasse continuar, levar ao dono em Sua vez e avisar pelo Slack. |
+| Decisão do empresário sem resposta | Empresário, primeiro Slack e depois alerta no WhatsApp | Aplicar os [prazos de alerta](/beta-gestor-projetos#decisao-pendente-do-empresario) e verificar se o empresário ainda precisa decidir. |
+| Ação reportada | Suporte DSC na Central de Qualidade e agente envolvido | Confirmar o protocolo, liberar a correção autorizada e encaminhar para análise humana. |
+| Revisão solicitada | Revisor, Sua vez e aviso com acesso à evidência | Aprovar a versão ou pedir ajuste. Novo envio substitui a pendência anterior. |
+| Ajuste, aprovação ou passagem | Executor de origem e próximo responsável, conforme a ação | Devolução inclui motivo. Aprovação libera a transferência e inicia a atribuição seguinte uma vez. |
+| Risco relevante para outra entrega | Liderança afetada, Hoje e sino. Sua vez se houver escolha | Explicar impacto e ação já tentada. Novo aviso só por mudança material ou recuperação. |
+| Contato entregue sem resposta em 24 horas | Supervisão habilitada, Rotinas e tarefa vinculada | Registrar a ocorrência uma vez. Resposta tardia complementa o registro. O silêncio não prova atraso. |
+| Slack desconectado, fila parada ou envio incerto | Operação responsável e dono quando depender dele, painel | Mostrar como recuperar. Entrega incerta exige conferência prévia. Preservar o trabalho salvo. |
+| Decisão delegada | Diretor em exercício, Sua vez e Slack | Conferir a [delegação temporária](/beta-gestor-projetos#delegacao-temporaria). Na expiração ou revogação, devolver a pendência ao titular. |
+
+**Exemplo de aviso** · “Aurora · Leva 12 aguarda narração. A edição de amanhã está em risco. Para antecipar o áudio, a entrega de Atlas passa para quinta.” A ação **Ver impacto** abre as duas entregas apenas para quem pode vê-las.
+
+- Respeitar a política de contatos e as [regras de expediente e silêncio](/beta-gestor-projetos#expediente-e-nao-perturbe). Preferências pessoais podem reduzir avisos opcionais e agrupá-los em resumo. Deixar visíveis no painel as decisões obrigatórias.
+- Antes de enviar, conferir se a pessoa ainda tem acesso e se a pendência continua aberta. Cancelar lembretes obsoletos. Evitar quatro mensagens quando uma pessoa recebe quatro peças do mesmo pedido.
+- Distinguir agendado, enviado com recibo, sem resposta, falhou e incerto. Apenas o recebimento de uma resposta comprova participação. Uma atualização técnica da fila não reinicia o prazo da pessoa.
+- No celular e na barra recolhida, manter um caminho visível para avisos e decisões. E-mail operacional e notificações do navegador ficam para uma avaliação posterior. Manter os e-mails de acesso existentes.
+
+## Como avaliar a experiência
+
+Testar com uma pessoa que não acompanhou o desenvolvimento. Registrar onde ela hesita, precisa de ajuda ou abandona o fluxo. Repetir com teclado, leitor de tela, celular, desktop, temas claro e escuro, rede lenta e uma sessão expirada.
+
+- A pessoa distingue fila vazia de falha de carregamento, sabe se uma ação foi salva e consegue voltar à oferta sem perder filtro, posição ou rascunho permitido.
+- Links abrem a tarefa certa mesmo com outro filtro ativo. Uma conta errada, referência arquivada ou permissão revogada recebe explicação segura e caminho de volta.
+- Datas relativas mostram o dia e o fuso relevantes. Estados usam texto além de cor. O foco volta ao ponto de origem ao fechar o painel. A atualização preserva o texto em edição.
+- A tarefa pode ser conduzida manualmente durante falha de IA ou Slack. O usuário consegue ver a origem de uma ação, reportar e corrigir dentro de sua alçada. Desfazer uma ação do agente exige o mesmo reporte e uma reversão segura. Mensagens já entregues exigem retificação.
+
+## Critério para ampliar
+
+Comparar um ciclo conduzido manualmente com um ciclo assistido de volume similar. Registrar quantidade de pedidos, cobranças manuais por entrega, minutos da liderança gastos em acompanhamento, correções do agente, decisões pendentes, avisos repetidos e entregas no prazo. Mostrar contagens e tamanho da amostra.
+
+**Proposta de aceite interno.** Completar o roteiro duas vezes, uma começando pelo painel e outra pelo Slack, incluindo ao menos uma devolução e um bloqueio. Exigir zero duplicações, exposição indevida, aprovações automáticas de copy ou alegações de execução sem registro. Ampliar apenas se a liderança precisar intervir menos sem perder rastreabilidade e a equipe conseguir concluir o fluxo sem ajuda operacional. Se faltar amostra, continuar o piloto.
+
+Consulte as [dependências e verificações de engenharia](/plano-beta-gestor-projetos) e o [acompanhamento por comandos disponível no código](/agente-gestao-projetos).

@@ -36,7 +36,7 @@ O contato do especialista no relatório usa a opção compact: nome, cargo e lin
 
 O download de relatório reutiliza o modelo editorial A4 do produto; `conteudo=dados` mantém o PDF detalhado anterior e `formato=csv` mantém o CSV. Todos continuam restritos às fixtures do catálogo demo. Fontes/capa são empacotadas localmente, sem serviço externo.
 
-Action Points usa ActionPointsDownload nas actions da AppTopbar, com o diagnosticId do board fictício. A abertura não repete o download nem oferece Voltar ao relatório.
+Action Points usa ActionPointsDownload nas ações do AppPageHeader, com o diagnosticId do board fictício. A abertura não repete o download nem oferece Voltar ao relatório.
 
 ## Rotas administrativas completas
 
@@ -46,4 +46,4 @@ A empresa fictícia abre /demo/admin/empresas/demo-vertex/criacao-dos-ativos, se
 
 ## Visão geral Symbach
 
-A raiz `/demo` renderiza o mesmo `OperationsOverview` do app autenticado, com `demoBoard` e `buildDemoUsage()`. A navegação usa os mesmos grupos e ações do app com URLs traduzidas pelo runtime. O título da home é Symbach — Vertex Logistics. A sidebar aplica a mesma largura aos ícones e ao espaço reservado no Safari quando recolhida.
+A raiz `/demo` abre Hoje em `DemoOverview`. Para o dono, a entrada, o item Hoje e a busca abrem diretamente os combinados. `/demo/hoje` mantém os links anteriores. As prévias mantêm a visão do time. `/demo?painel=analytics` monta `OperationsOverview` com `demoBoard` e `buildDemoUsage()`. O título da home é Symbach — Vertex Logistics. A sidebar aplica a mesma largura aos ícones e ao espaço reservado no Safari quando recolhida.

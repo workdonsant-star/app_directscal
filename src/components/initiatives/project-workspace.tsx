@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -7,11 +8,10 @@ import {
   Check,
   Circle,
   MessageCircle,
-  Pencil,
   Plus,
+  SquarePen,
   X,
 } from "lucide-react";
-import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -257,7 +257,21 @@ export function ProjectWorkspace({
 
   return (
     <section className="project-workspace space-y-7">
-      <AppTopbarActionsPortal>
+      <AppPageHeader title={initiative.title}
+        breadcrumb={[{ label: "Iniciativas", href: "/iniciativas" }, { label: initiative.title }]}
+        description={initiative.objective ||
+                (sample
+                  ? "Lançar o novo site institucional, com foco em geração de oportunidades e melhor experiência para nossos clientes."
+                  : "Defina o objetivo deste projeto e organize as próximas entregas.")}
+        actions={<>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Editar projeto"
+            onClick={onEdit}
+          >
+            <SquarePen className="size-4" />
+          </Button>
         <Button
           variant="outline"
           className="border border-border bg-background"
@@ -272,29 +286,9 @@ export function ProjectWorkspace({
           <span className="hidden sm:inline">Nova tarefa</span>
           <span className="sm:hidden">Nova</span>
         </Button>
-      </AppTopbarActionsPortal>
+        </>}
+      />
       <div className="space-y-3">
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <h1 className="text-ui-page">
-              {initiative.title}
-            </h1>
-            <p className="max-w-[560px] text-sm leading-5 text-muted-foreground">
-              {initiative.objective ||
-                (sample
-                  ? "Lançar o novo site institucional, com foco em geração de oportunidades e melhor experiência para nossos clientes."
-                  : "Defina o objetivo deste projeto e organize as próximas entregas.")}
-            </p>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Editar projeto"
-            onClick={onEdit}
-          >
-            <Pencil className="size-4" />
-          </Button>
-        </div>
         <dl className="flex flex-wrap gap-6 text-sm">
           <div className="space-y-0.5 border-r pr-6">
             <dt className="text-xs text-muted-foreground">Responsável</dt>

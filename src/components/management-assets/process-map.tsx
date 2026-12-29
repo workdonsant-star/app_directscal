@@ -2,15 +2,12 @@
 
 import { reviewInterview, type ProcessWorkspaceData } from "@/lib/contracts/process-workspace";
 import { Choice } from "@/components/operations/controls";
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Suspense, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ArrowDown, Ellipsis, ArrowUp, ArrowRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, Ellipsis, ArrowUp, ArrowRight, Plus, SquarePen, Trash2 } from "lucide-react";
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
-import { AppTopbar } from "@/components/app-topbar";
 import { Button } from "@/components/ui/button";
 import { ProcessDiagnosis, hours } from "./process-diagnosis";
 import { ProcessFlow, cursorExample } from "./process-flow";
@@ -139,7 +136,6 @@ type ProcessMapperProps = {
   maps: ProcessMap[];
   onSave: (next: ProcessMap[]) => void;
   persistent: boolean;
-  leading?: ReactNode;
   exampleTranscript?: string;
   memory?: {
     meetings: ProcessWorkspaceData["meetings"];
@@ -166,7 +162,7 @@ function processDescription(process: ProcessMap) {
   return `${process.stages.length} etapas, de “${first.name}” até “${last.name}”.`;
 }
 
-function ProcessWorkspace({ maps, onSave, persistent, leading, exampleTranscript, memory }: ProcessMapperProps) {
+function ProcessWorkspace({ maps, onSave, persistent, exampleTranscript, memory }: ProcessMapperProps) {
   const pathname = usePathname();
   const selected = useSearchParams().get("processo");
   function select(id: string) {
@@ -212,32 +208,11 @@ function ProcessWorkspace({ maps, onSave, persistent, leading, exampleTranscript
   }
   return (
     <>
-      {!leading && <AppTopbar breadcrumb={process ? [
-        { label: "Processos", href: pathname }, { label: process.name },
-      ] : []} />}
       <AppPage className="gap-6">
         <AppPageHeader
-          variant={leading ? "cover" : undefined}
-          leading={<>
-            {leading}
-            {leading && process && (
-              <Breadcrumb className="mb-3">
-                <BreadcrumbList>
-                  <BreadcrumbItem>
-                    <BreadcrumbLink render={<Link href={pathname} />}>Processos</BreadcrumbLink>
-                  </BreadcrumbItem>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem className="min-w-0 wrap-anywhere">
-                    <BreadcrumbPage>{process.name}</BreadcrumbPage>
-                  </BreadcrumbItem>
-                </BreadcrumbList>
-              </Breadcrumb>
-            )}
-          </>}
-          className={cn(
-            !process && "grid items-center gap-x-4 md:grid-cols-[minmax(0,1fr)_auto]",
-            leading && "bg-linear-to-b from-muted/75 to-background md:pr-24 lg:pr-28",
-          )}
+          variant="cover"
+          breadcrumb={process ? [{ label: "Processos", href: pathname }, { label: process.name }] : undefined}
+          actions={!process && <Button onClick={() => open("create")}><Plus />Nova entrevista</Button>}
           title={process ? (
             <span className="flex min-w-0 items-center gap-2">
               <span className="wrap-anywhere">{process.name}</span>
@@ -246,7 +221,7 @@ function ProcessWorkspace({ maps, onSave, persistent, leading, exampleTranscript
                   <Ellipsis />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
-                  <DropdownMenuItem onClick={() => open("rename")}><Pencil />Editar processo</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => open("rename")}><SquarePen />Editar processo</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => open("delete")}><Trash2 />Excluir processo</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -254,14 +229,7 @@ function ProcessWorkspace({ maps, onSave, persistent, leading, exampleTranscript
           ) : "Processos"}
           description={process ? <p className="wrap-anywhere">{processDescription(process)}</p>
             : "Use entrevistas para identificar o que automatizar e estimar o ganho de tempo da equipe."}
-        >
-          {!process && (
-            <Button className="mt-4 w-fit md:col-start-2 md:row-span-2 md:row-start-1 md:mt-0" onClick={() => open("create")}>
-              <Plus />
-              Nova entrevista
-            </Button>
-          )}
-        </AppPageHeader>
+        />
         {!persistent && (
           <p role="alert">Armazenamento indisponível. As alterações podem ser perdidas ao sair.</p>
         )}

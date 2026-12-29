@@ -147,7 +147,7 @@ Execute `node supabase/tests/regression.mjs --native --evolution` com o build li
 
 Depois, evolution-journey.mjs exige o banco descartável `copia` sem TCP. Para testar a virada do mês, desloca apenas as datas dos eventos da tarefa fictícia criada nessa execução. Confirme dois eventos de conclusão, uma tarefa no resumo, a revisão congelada na fila e o bloqueio após revogar. Verifique que o dono preserva o relatório individual. As ações de entrega são simulações privadas.
 
-Confira as duas competências de custos e a disputa entre donos. O Chromium confere os valores de rateio e produtividade no painel. A verificação de foco seleciona Criativos na montagem e espera dois quadros para detectar se Ofertas tomou o foco. Não introduza uma espera antes da seleção. Cada plano passa por gravação, nova leitura e reabertura. A demo usa outro contexto, sem sessão e com APIs bloqueadas.
+Confira as duas competências de custos e a disputa entre donos. Em evolution-journey.mjs, o Chromium abre novembro de 2025 pelo seletor de mês e ano, confere os valores por linha da tabela de rateio, consulta a versão anterior e valida a produtividade. A verificação de foco seleciona Criativos na montagem e espera dois quadros para detectar se Ofertas tomou o foco. Não introduza uma espera antes da seleção. Cada plano passa por gravação, nova leitura e reabertura. A demo usa outro contexto, sem sessão e com APIs bloqueadas.
 
 ## Versão das funções do Beta
 

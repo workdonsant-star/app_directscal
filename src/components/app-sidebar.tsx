@@ -29,8 +29,9 @@ import {
   Wallet,
 } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Suspense, useState, type ComponentProps, type ReactNode } from "react";
 import { useAppRuntime } from "@/components/app-runtime";
+import { costsLink, organizationLinks, settingsSection } from "@/components/settings/settings-navigation";
 
 import { PipelineNavigation, workPath } from "@/components/operations/navigation";
 import { SidebarTools } from "@/components/sidebar-tools";
@@ -50,78 +51,33 @@ import {
 } from "@/components/ui/sidebar";
 
 function SidebarNavigation({ children }: { children: ReactNode }) {
-  const viewport = useRef<HTMLDivElement>(null);
-  const navigation = useRef<HTMLElement>(null);
-  const [hasMore, setHasMore] = useState(false);
-
-  useEffect(() => {
-    const scroller = viewport.current;
-    const content = navigation.current;
-    if (!scroller || !content) return;
-
-    const measure = () => {
-      setHasMore(scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop > 1);
-    };
-
-    const observer = new ResizeObserver(measure);
-    observer.observe(scroller);
-    observer.observe(content);
-    scroller.addEventListener("scroll", measure, { passive: true });
-    measure();
-    return () => {
-      observer.disconnect();
-      scroller.removeEventListener("scroll", measure);
-    };
-  }, []);
-
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      <SidebarContent
-        ref={viewport}
-        className="px-3 scroll-pb-36 overscroll-contain group-data-[collapsible=icon]:overflow-y-auto"
-      >
-        <nav ref={navigation} aria-label="Navegação principal" className="shrink-0">
-          {children}
-        </nav>
-      </SidebarContent>
-      {hasMore && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-linear-to-b from-sidebar/0 via-sidebar/40 via-55% to-sidebar"
-        />
-      )}
-    </div>
+    <SidebarContent className="px-3 overscroll-contain group-data-[collapsible=icon]:overflow-y-auto">
+      <nav aria-label="Navegação principal" className="shrink-0">{children}</nav>
+    </SidebarContent>
   );
 }
 
-function SettingsNavigation({ active, additionalLinks, onNavigate, demoMode, hideDemoCosts }: {
+function SettingsNavigation({ hideDemoCosts, operations, diagnostics, onNavigate }: {
   hideDemoCosts: boolean;
-  demoMode: boolean;
-  active: boolean;
-  additionalLinks: ComponentProps<typeof NavMain>["items"];
+  operations: ComponentProps<typeof NavMain>["items"];
+  diagnostics: ComponentProps<typeof NavMain>["items"];
   onNavigate: () => void;
 }) {
-  const searchParams = useSearchParams();
-  const costs = useAppRuntime().pathname(usePathname()) === "/configuracoes/custos";
-  const requested = searchParams.get("secao");
-  const section = requested === "meta" || requested === "empresa" || requested === "slack" || (!demoMode && requested === "meet")
-    ? requested
-    : Boolean(searchParams.get("slack")) ? "slack" : "setores";
+  const params = useSearchParams();
+  const path = useAppRuntime().pathname(usePathname());
+  const section = settingsSection(params.get("secao"), params.get("slack"));
+  const items = [
+    ...(!hideDemoCosts ? [{ ...costsLink, isActive: path === costsLink.url }] : []),
+    ...operations,
+  ];
 
   return (
-    <NavMain
-      label="Configurações"
-      onNavigate={onNavigate}
-      items={[
-        { title: "Setores e lideranças", url: "/configuracoes", icon: Users, isActive: active && !costs && section === "setores" },
-        { title: "Empresa", url: "/configuracoes?secao=empresa", icon: Building2, isActive: active && section === "empresa" },
-        { title: "Slack", url: "/configuracoes?secao=slack", icon: Plug, isActive: active && section === "slack" },
-        { title: "Meta Ads", url: "/configuracoes?secao=meta", icon: Plug, isActive: active && section === "meta" },
-        ...(!demoMode ? [{ title: "Google Meet", url: "/configuracoes?secao=meet", icon: Plug, isActive: active && section === "meet" }] : []),
-        ...(!hideDemoCosts ? [{ title: "Custos e produtividade", url: "/configuracoes/custos", icon: Wallet, isActive: costs }] : []),
-        ...additionalLinks,
-      ]}
-    />
+    <div role="group" aria-label="Configurações">
+      <NavMain label="Organização" items={organizationLinks(path, section)} onNavigate={onNavigate} />
+      {items.length > 0 && <NavMain label="Operação" items={items} onNavigate={onNavigate} />}
+      <NavMain label="Maturidade" items={diagnostics} onNavigate={onNavigate} />
+    </div>
   );
 }
 
@@ -300,7 +256,12 @@ export function AppSidebar({
         <SidebarNavigation>
           {showSettingsLink && <NavMain label={null} items={[{ title: "Voltar", url: "/inicio", icon: ArrowLeft }]} onNavigate={closeMobileSidebar} />}
           <Suspense fallback={null}>
-            <SettingsNavigation hideDemoCosts={hideDemoCosts} demoMode={demoMode} active={isSettings} additionalLinks={demoMode || user.role === "cliente" ? [...diagnosticLinks, agentsLink, ...(!demoMode ? tools : [])] : diagnosticLinks} onNavigate={closeMobileSidebar} />
+            <SettingsNavigation
+              hideDemoCosts={hideDemoCosts}
+              operations={demoMode || user.role === "cliente" ? [agentsLink, ...(!demoMode ? tools : [])] : []}
+              diagnostics={diagnosticLinks}
+              onNavigate={closeMobileSidebar}
+            />
           </Suspense>
         </SidebarNavigation>
       ) : (

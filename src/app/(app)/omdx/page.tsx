@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 import { AnalyticsOverview } from "@/components/omdx/analytics/analytics-overview";
 import { AnalyticsExampleDashboard } from "@/components/omdx/analytics-example-dashboard";
 import { getOmdxOverviewPageData } from "@/lib/data/omdx-data-source";
@@ -51,19 +50,15 @@ export default async function MaturityPage({
   ]);
 
   return (
-    <>
-      <AppTopbar />
-
-      <AppPage>
-        <AnalyticsOverview
-          analytics={analytics}
-          comparison={comparison}
-          diagnosticOptions={diagnosticOptions}
-          processUsage={processUsage}
-          selectedDiagnostic={selectedDiagnostic}
-          initialDimension={initialDimension}
-        />
-      </AppPage>
-    </>
+    <AppPage>
+      <AnalyticsOverview
+        analytics={analytics}
+        comparison={comparison}
+        diagnosticOptions={diagnosticOptions}
+        processUsage={processUsage}
+        selectedDiagnostic={selectedDiagnostic}
+        initialDimension={initialDimension}
+      />
+    </AppPage>
   );
 }

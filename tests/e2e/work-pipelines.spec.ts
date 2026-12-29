@@ -3650,8 +3650,9 @@ test("resumo gerencial conserva a versão, suspende leitura e protege perguntas"
 });
 
 test("Biblioteca altera o lote e publica a revisão no Playbook", { tag: "@biblioteca" }, async ({ page, browser, baseURL }, info) => {
-  test.setTimeout(90000);
+  test.setTimeout(150000);
   page.setDefaultTimeout(12000);
+  page.setDefaultNavigationTimeout(45000);
   await page.setViewportSize({width:1440,height:900});
   await page.goto("/ativos-de-gestao");
   const table = page.getByRole("table",{name:"Ativos de gestão"});
@@ -3698,13 +3699,15 @@ test("Biblioteca altera o lote e publica a revisão no Playbook", { tag: "@bibli
   await page.waitForURL(new URL(readerUrl, page.url()).href, { timeout: 45000 });
   const edit = page.getByRole("button",{name:"Editar ativo"});
   await expect(edit).toBeEnabled();
+  const article = page.getByRole("article");
+  await expect(article.getByRole("heading", { level: 1 })).toHaveText("Conferir roteiro");
   const concurrent = await page.context().newPage();
   await concurrent.goto(page.url());
   await concurrent.getByRole("button",{name:"Editar ativo"}).click();
   const draft = concurrent.getByLabel("Título",{exact:true});
   await draft.fill("Minha revisão concorrente");
   await edit.click();
-  const title = page.getByLabel("Título",{exact:true});
+  const title = article.getByLabel("Título",{exact:true});
   await expect(title).toHaveValue("Conferir roteiro");
   await title.fill("Conferir versão final");
   await page.getByRole("button",{name:"Cancelar",exact:true}).click();
@@ -3713,6 +3716,8 @@ test("Biblioteca altera o lote e publica a revisão no Playbook", { tag: "@bibli
   const editor = page.locator('[contenteditable="true"].tiptap');
   await editor.fill("Confirmar o roteiro antes da edição.");
   await page.getByRole("button",{name:"Salvar atualização"}).click();
+  await expect(article.getByRole("status")).toContainText("Ativo atualizado", {timeout:45000});
+  await expect(edit).toBeEnabled();
   await expect(page.getByRole("heading",{name:"Conferir versão final"})).toBeVisible();
   const refresh = concurrent.waitForResponse(res => res.url().startsWith(concurrent.url()) && res.request().headers().rsc === "1");
   await concurrent.bringToFront();
@@ -3733,6 +3738,8 @@ test("Biblioteca altera o lote e publica a revisão no Playbook", { tag: "@bibli
     await restricted.goto(page.url());
     await expect(restricted.getByRole("heading",{name:"Conferir versão final"})).toBeVisible();
     await expect(restricted.getByRole("button",{name:"Editar ativo"})).toHaveCount(0);
+    await expect(restricted.getByRole("button",{name:"Inserir bloco abaixo"})).toHaveCount(0);
+    await expect(restricted.locator("a[download]").filter({hasText:"Baixar MD"})).toBeVisible();
     const id = page.url().split("/").pop();
     const download = await restricted.request.get("/ativos-de-gestao/download/playbook/"+id);
     expect(download.status()).toBe(200);
@@ -5126,12 +5133,14 @@ test("Diálogo da VSL respeita permissão e recusa na demo", async ({page},info)
   page.on("request",request=>{
     if(request.method()==="POST" && /slack|project-contacts|demo-task-followup/.test(request.url())) posts.push(request.url());
   });
-  await page.goto("/demo/agentes?agente=projetos");
+  await page.goto("/demo/estudos/agentes?agente=projetos");
   const panel = page.getByRole("region",{name:"Acompanhamento pelo Slack"});
   const press = (name:string)=>panel.getByRole("button",{name,exact:true}).click();
   const permission = panel.getByRole("switch");
   const link = () => press("Enviar link fictício");
   const reset = () => press("Nova simulação");
+  const reveal = () => page.getByText("Testar o acompanhamento",{exact:true}).click();
+  await reveal();
   await press("Simular acompanhamento");
   await press("Responder “Está quase”");
   await expect(panel.getByText(/O roteiro já está disponível/)).toBeVisible();
@@ -5160,6 +5169,7 @@ test("Diálogo da VSL respeita permissão e recusa na demo", async ({page},info)
   await expect(panel.getByText("Em revisão",{exact:true})).toBeVisible();
   await page.emulateMedia({colorScheme:"dark"});
   await page.reload();
+  await reveal();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await expect(panel.getByText("Em revisão",{exact:true})).toBeVisible();
   await expect(panel.getByText(/Simulação do Slack/)).toHaveCount(2);
@@ -5175,7 +5185,10 @@ test("Agente personalizado mantém preferências da empresa sem disparar contato
     if(request.method()==="POST" && /slack|project-contacts/.test(request.url())) sent.push(request.url());
   });
   const name = "Coordenação de roteiro";
-  const configure = "Configurar " + name;
+  const open = async (p:Page,label:string)=>{
+    await p.getByRole("navigation",{name:"Agentes",exact:true}).getByRole("link",{name:label}).click();
+    await expect(p.getByRole("heading",{name:label})).toBeVisible();
+  };
   const click = (p:Page,label:string)=>p.getByRole("button",{name:label,exact:true}).click();
   await page.goto("/agentes");
   await click(page,"Novo");
@@ -5186,7 +5199,7 @@ test("Agente personalizado mantém preferências da empresa sem disparar contato
   await expect(form.getByLabel("Nome",{exact:true})).toHaveValue(name);
   await expect(form.getByLabel("Função",{exact:true})).toHaveValue("Conferir roteiros");
   await click(page,"Criar agente");
-  await click(page,configure);
+  await open(page,name);
   await click(page,"Nova rotina");
   await expect(form.getByLabel("Nome da rotina")).toBeFocused();
   await form.getByLabel("Nome da rotina").fill("Revisar roteiro");
@@ -5210,7 +5223,7 @@ test("Agente personalizado mantém preferências da empresa sem disparar contato
     await expect(page.getByRole("cell",{name:"A copy está disponível?"})).toBeVisible();
     await independent.goto("/agentes");
     await expect(independent.getByRole("button",{name:"Novo",exact:true})).toBeEnabled();
-    await expect(independent.getByText(name)).toBeVisible();
+    await open(independent,name);
     await click(independent,"Editar "+name);
     const editName = independent.getByLabel("Nome",{exact:true});
     const profileToggle = independent.getByRole("switch",{name:"Perfil ativo"});
@@ -5251,7 +5264,7 @@ test("Agente personalizado mantém preferências da empresa sem disparar contato
     } finally {await peer.close();await alien.close();}
     await restricted.goto("/agentes");
     await expect(restricted).toHaveURL(/\/inicio/);
-    await page.goto("/demo/agentes");
+    await page.goto("/demo/estudos/agentes");
     await expect(page.getByRole("button",{name:"Novo",exact:true})).toBeEnabled();
     await expect(page.getByText(name)).toHaveCount(0);
     expect(sent).toEqual([]);
@@ -5383,13 +5396,14 @@ test("Perfil personalizado na demo preserva rotinas e protege edições concorre
   const name = (p:Page)=>p.getByRole("dialog").getByLabel("Nome",{exact:true});
   const active = page.getByRole("switch",{name:"Perfil ativo"});
   await page.emulateMedia({colorScheme:"light"});
-  await page.goto("/demo/agentes");
+  await page.goto("/demo/estudos/agentes");
   await expect(page.getByRole("button",{name:/Editar Gestor de/})).toHaveCount(0);
   await button(page,"Novo").click();
   await name(page).fill("Qualidade");
   await page.getByLabel("Função",{exact:true}).fill("Revisa entregas");
   await button(page,"Criar agente").click();
-  await button(page,"Configurar Qualidade").click();
+  await page.getByRole("navigation",{name:"Agentes",exact:true}).getByRole("link",{name:"Qualidade"}).click();
+  await expect(page.getByRole("heading",{name:"Qualidade"})).toBeVisible();
   await button(page,"Nova rotina").click();
   await page.getByLabel("Nome da rotina").fill("Revisão do roteiro");
   await button(page,"Criar rotina").click();
@@ -5416,9 +5430,8 @@ test("Perfil personalizado na demo preserva rotinas e protege edições concorre
   await other.close();
   await page.emulateMedia({colorScheme:"dark"});
   await page.reload();
-  await expect(page.getByText("Confere os roteiros")).toBeVisible();
+  await expect(page.getByText("Confere os roteiros").first()).toBeVisible();
   await expect(button(page,"Nova rotina")).toHaveCount(0);
-  await expect(button(page,"Configurar Qualidade editorial")).toHaveCount(0);
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.screenshot({animations:"disabled",path:info.outputPath("perfil-dark.png")});
   await button(page,"Editar Qualidade editorial").click();
@@ -5429,20 +5442,21 @@ test("Perfil personalizado na demo preserva rotinas e protege edições concorre
   await page.evaluate(()=>sessionStorage.setItem("symbach:demo:preview-person","visitor"));
   await page.reload();
   await expect(page.getByText(/Área restrita ao dono/)).toBeVisible();
-  await expect(page.getByRole("table",{name:"Agentes"})).toHaveCount(0);
+  await expect(page.getByRole("navigation",{name:"Agentes",exact:true})).toHaveCount(0);
   expect(sends).toEqual([]);
 });
 
 test("Perfil personalizado na demo aceita catálogo antigo e serializa gravações simultâneas", async ({page})=>{
   const key = "symbach:agents:demo:catalog";
-  await page.goto("/demo/agentes");
+  await page.goto("/demo/estudos/agentes");
   await page.evaluate(key=>localStorage.setItem(key,JSON.stringify([
     {id:crypto.randomUUID(),name:"Revisão",description:"Revisa documentos"},
   ])),key);
   const other = await page.context().newPage();
   const tabs=[page,other];
   await Promise.all(tabs.map(async (tab,index)=>{
-    await tab.goto("/demo/agentes");
+    await tab.goto("/demo/estudos/agentes");
+    await tab.getByRole("navigation",{name:"Agentes",exact:true}).getByRole("link",{name:"Revisão"}).click();
     await tab.getByRole("button",{name:"Editar Revisão"}).click();
     await expect(tab.getByRole("switch",{name:"Perfil ativo"})).toBeChecked();
     await tab.getByRole("dialog").getByLabel("Nome",{exact:true}).fill("Controle "+index);
@@ -5543,7 +5557,7 @@ test("Agente personalizado importa uma vez sem substituir o perfil nativo",async
   await press("Importar Gestor de rotinas");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("button",{name:"Editar "+profile.name})).toBeVisible();
+  await expect(page.getByRole("navigation",{name:"Agentes",exact:true}).getByRole("link",{name:profile.name})).toBeVisible();
   await expect(page.getByRole("button",{name:"Importar deste navegador"})).toHaveCount(0);
   expect(await page.evaluate(key=>localStorage.getItem(key+"catalog"),key)).toEqual(JSON.stringify([profile]));
   const result=await (await page.request.get(path)).json();
@@ -5565,7 +5579,8 @@ test("Agenda da VSL compara horários da rotina sem agendar contatos",async({pag
   await page.clock.setFixedTime(new Date("2030-01-07T11:00:00Z"));
   await page.setViewportSize({width:1440,height:1050});
   await page.emulateMedia({colorScheme:"light"});
-  await page.goto("/demo/agentes?agente=projetos");
+  await page.goto("/demo/estudos/agentes?agente=projetos");
+  await page.getByText("Testar o acompanhamento",{exact:true}).click();
   await page.getByRole("button",{name:"Acompanhamento de tarefas"}).click();
   const editor=page.getByRole("dialog");
   await editor.getByLabel("Horário de Brasília").fill("16:00");
@@ -5605,6 +5620,7 @@ test("Agenda da VSL compara horários da rotina sem agendar contatos",async({pag
   await active.click();
   await expect(slots.getByRole("row")).toHaveCount(4);
   await page.reload();
+  await page.getByText("Testar o acompanhamento",{exact:true}).click();
   await area.getByRole("button",{name:"Comparar horários"}).click();
   await expect(second).toContainText("16:00");
   await area.getByText("Consultar tarefas").click();

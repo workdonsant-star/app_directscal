@@ -91,32 +91,21 @@
 
 /* A cor é opcional. A geometria vem do cabeçalho compartilhado. */
 .cover {
-  --cover-tint: transparent;
-  background:
-    radial-gradient(ellipse 45% 120% at 62% 0%, color-mix(in oklab, var(--background) 55%, transparent), transparent 70%),
-    linear-gradient(90deg, var(--cover-tint), color-mix(in oklab, var(--cover-tint) 45%, transparent) 75%, transparent);
+  background-color: var(--cover-tint, var(--background));
 }
 
 .coverImage {
-  --muted-foreground: color-mix(in srgb, var(--foreground) 50%, var(--content-secondary));
-  --cover-scrim:
-    linear-gradient(to bottom, transparent 12%, color-mix(in srgb, var(--background) 12%, transparent) 40%, color-mix(in srgb, var(--background) 78%, transparent) 78%, var(--background)),
-    radial-gradient(ellipse 42% 165% at 62% 0%,
-      color-mix(in srgb, var(--background) 18%, transparent),
-      color-mix(in srgb, var(--background) 44%, transparent) 35%,
-      color-mix(in srgb, var(--background) 90%, transparent) 75%,
-      var(--background)),
-    linear-gradient(to right, var(--background) 10rem, transparent 42rem),
-    linear-gradient(to left, var(--background) 7rem, transparent 22rem);
+  isolation: isolate;
   background-size: cover;
   background-position: center;
-  padding-top: 3rem;
 }
-:global(.dark) .coverImage {
-  --cover-shade: color-mix(in srgb, var(--background) 84%, transparent);
-  --cover-scrim:
-    linear-gradient(to right, var(--cover-shade) 45rem, transparent 60rem),
-    linear-gradient(to left, var(--cover-shade) 14rem, transparent 32rem);
+.coverImage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: color-mix(in srgb, var(--background) 88%, transparent);
+  pointer-events: none;
 }
 .coverGray { --cover-tint: color-mix(in oklab, var(--muted-foreground) 16%, var(--background)); }
 .coverBlue { --cover-tint: color-mix(in oklab, var(--palette-blue-200) 22%, var(--background)); }

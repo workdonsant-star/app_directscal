@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -76,21 +77,19 @@ export function AiCatalogWorkspace({
 
   return (
     <div className="flex w-full flex-col gap-9">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-2">
-          <h1 className="text-ui-page">Motores de IA</h1>
-          <p className="max-w-3xl text-sm text-muted-foreground">
+      <AppPageHeader
+        title="Motores de IA"
+        description={<p>
             Cadastre modelos de diferentes provedores e distribua as etapas do agente.{" "}
             {demo
               ? "Esta configuração é fictícia e fica apenas neste navegador."
               : "Esta configuração é compartilhada pela equipe de operação."}
-          </p>
-        </div>
-        <Button type="button" disabled={pending || engines.length >= 30} onClick={() => start("anthropic")}>
+          </p>}
+        actions={<Button type="button" disabled={pending || engines.length >= 30} onClick={() => start("anthropic")}>
           <Plus aria-hidden="true" />
           Adicionar motor
-        </Button>
-      </header>
+        </Button>}
+      />
 
       {error && !editing ? (
         <p role="alert" className="text-sm text-destructive">

@@ -1,9 +1,9 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { AppTopbar } from "@/components/app-topbar";
 import { AppPage } from "@/components/app-page";
 import { DimensionDiagnosticFilter } from "@/components/omdx/dimension-diagnostic-filter";
 import { DimensionInsightDashboard } from "@/components/omdx/dimension-insight-dashboard";
@@ -47,25 +47,21 @@ export function DimensionInsightWorkspace({
   }
 
   return (
-    <>
-      <AppTopbar
-        actions={
-          <DimensionDiagnosticFilter
-            diagnostics={validDiagnosticOptions}
-            value={selectedDiagnostic}
-            onChange={handleDiagnosticChange}
-          />
-        }
-      />
-      <AppPage>
-        <div className="w-full">
-          <DimensionInsightDashboard
-            questionResults={questionResults}
-            selectedDiagnostic={selectedDiagnostic}
-            summary={summary}
-          />
-        </div>
-      </AppPage>
-    </>
+    <AppPage className="gap-6">
+      <AppPageHeader title="Resultados da dimensão" actions={
+        <DimensionDiagnosticFilter
+          diagnostics={validDiagnosticOptions}
+          value={selectedDiagnostic}
+          onChange={handleDiagnosticChange}
+        />
+      } />
+      <div className="w-full">
+        <DimensionInsightDashboard
+          questionResults={questionResults}
+          selectedDiagnostic={selectedDiagnostic}
+          summary={summary}
+        />
+      </div>
+    </AppPage>
   );
 }

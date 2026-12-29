@@ -33,9 +33,9 @@ Esta pasta contém os **primitives do shadcn/ui** — botões, cards, tabelas, s
 | Button | `button.tsx` | `default` é CTA azul `#124BD1` com texto `#EFEFEE`; `outline` e `secondary` são neutros sem borda. Todos usam raio de 5px e mantêm as dimensões compactas atuais. |
 | Card | `card.tsx` | sem borda, ring ou sombra: delimita pelo fundo `bg-card` contra o canvas (ver `docs/tokens-de-cor.md`) |
 | Badge | `badge.tsx` | use para status discretos; status complexos têm wrapper em `omdx/status-badge.tsx` |
-| Breadcrumb | `breadcrumb.tsx` | usado na topbar limpa do shell autenticado |
+| Breadcrumb | `breadcrumb.tsx` | usado por AppBreadcrumb nas páginas de detalhe |
 | Table | `table.tsx` | `variant="operational"` obrigatório em tabelas novas: cabeçalho de 44px, raio de 5px, linhas de 55px com divisórias finas, sem contorno externo ou fundo no hover; a variante operacional é o padrão de todos os consumidores; `density="compact"` usa a apresentação de lista das Esteiras e Biblioteca; `default` é apenas uma opção explícita |
-| Sidebar | `sidebar.tsx` | 256px expandida, 48px recolhida e 288px no painel mobile; abaixo de 1280px inicia na variante de ícones no desktop; em larguras maiores inicia expandida e continua colapsável |
+| Sidebar | `sidebar.tsx` | 256px expandida, 48px recolhida e 288px no painel mobile; abaixo de 1280px inicia na variante de ícones no desktop; em larguras maiores inicia expandida e continua colapsável. SidebarTrigger exige o contexto do shell e informa aria-expanded |
 | Collapsible | `collapsible.tsx` | primitive base-ui instalado pelo bloco `sidebar-07` |
 | DropdownMenu | `dropdown-menu.tsx` | menu base-ui; trigger via `render`; não modal por padrão para preservar a scrollbar da página |
 | Dialog | `dialog.tsx` | modal central base-ui para confirmações e decisões curtas |

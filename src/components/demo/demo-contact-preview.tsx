@@ -162,7 +162,7 @@ export function DemoContactPreview({
     return { tasks: contacts.some((c) => c.active || !c.scheduleId) ? [] : [item], contacts };
   }
   return (
-    <section aria-label="Prévia da agenda" className="mx-6 mb-8 space-y-4 text-sm lg:mx-10">
+    <section aria-label="Prévia da agenda" className="space-y-4 text-sm">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-lg font-semibold">Prévia da agenda</h2>
         <Button

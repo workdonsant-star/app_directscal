@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 import { AdminOperationsWorkspace } from "@/components/admin/admin-operations-workspace";
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 import { mapAdminDeliveryFromReport } from "@/lib/data/admin-operations-data-source";
 import { getOrganizationOperations } from "@/lib/data/admin-company-operations-data-source";
 import { requireAdminPageSession } from "@/lib/data/admin-page-data";
@@ -38,13 +37,10 @@ export default async function AdminOperationsPage() {
   });
 
   return (
-    <>
-      <AppTopbar />
-      <AppPage>
-        <SpecialistsProvider initialSpecialists={specialists.filter((item) => !item.deleted)}>
-          <AdminOperationsWorkspace deliveries={deliveries} />
-        </SpecialistsProvider>
-      </AppPage>
-    </>
+    <AppPage>
+      <SpecialistsProvider initialSpecialists={specialists.filter((item) => !item.deleted)}>
+        <AdminOperationsWorkspace deliveries={deliveries} />
+      </SpecialistsProvider>
+    </AppPage>
   );
 }

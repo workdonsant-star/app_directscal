@@ -1,0 +1,207 @@
+---
+title: "Desenvolvimento do Beta de Projetos"
+description: "Inventário verificado, ordem de implementação, dependências e testes para o primeiro Gestor de Projetos do Symbach."
+---
+
+**Levantamento de 29/12/2026 · plano proposto.** Começar por uma oferta existente. A primeira entrega de desenvolvimento termina com uma consulta e uma criação verificáveis no painel. Em paralelo, homologar o contato estruturado existente. As duas frentes se encontram no Beta interno com Slack, revisão humana e acompanhamento entre sessões.
+
+[Percurso e notificações](/beta-gestor-projetos) · [Escopo completo](/entrega-agentes) · [Conferência dos demais fluxos](/conferencia-beta)
+
+## Evidência por ambiente
+
+| Ambiente | Evidência | Implicação |
+| --- | --- | --- |
+| Produção | A inspeção do domínio na Vercel e a listagem de produção coincidiram na publicação de 06/11/2026, revisão `12da188`. A árvore dessa revisão não contém `src/app/api/operations/` nem `src/app/(app)/agentes/`. | Publicar somente a conversa deixaria o fluxo sem os serviços locais de operação. Não houve teste autenticado no domínio. |
+| Supabase OMDx | Consulta de metadados gerada por `supabase/tests/migration-state.mjs`. Das 17 funções do lote geral, 5 tinham o corpo anterior, 12 estavam ausentes e nenhuma correspondia à candidata. | Projetos ainda tem a versão anterior de `project_settings`, `project_contact_context`, `schedule_projects` e `project_reply`. A quinta é `write_items_before_position`. Não confundir funções com migrações. |
+| Dependências do banco | `supabase/tests/beta-release-readiness.sql` encontrou 18 ausências em 51 verificações, a chave anterior de contatos e unicidade normalizada de e-mail a conferir. Os dois inventários se sobrepõem. | Faltam, entre outros, projetos compartilhados, perfis da empresa, agendas recorrentes e catálogo de IA. O acesso consolidado tem alternativa no código. O job de Action Points manuais não comprova a agenda de Projetos. |
+| Área de trabalho | Base Git `cb117ec` com mudanças locais adicionais, inclusive telas da demo e planos dos agentes. 149 testes selecionados em 13 arquivos passaram. | Congelar uma candidata reproduzível. O commit isolado não representa tudo o que foi lido. Testes locais usaram banco descartável e integrações simuladas quando aplicável. |
+| Homologação | Este levantamento não executou uma jornada com modelo real e workspace Slack autorizado. | Repetir a jornada com dados fictícios, participantes de teste e a versão exata a liberar. |
+
+O lote local de referência contém dez migrações de `20261224210511` a `20261228005500`. Conferir equivalências, histórico, permissões, pré-requisitos e versão do aplicativo antes de qualquer aplicação. Há itens do Beta geral que não pertencem ao Gestor. Evitar reaplicar lotes já incorporados. Seguir o [ensaio e retorno](/producao-symbach#verificacao-de-versao-do-beta).
+
+## Inventário de implementação
+
+| Área | Reutilizar | Desenvolver ou conferir |
+| --- | --- | --- |
+| Conta e acesso | Sessão, empresa, papel, perfil, onboarding, participantes e líder por esteira. | Jornada para incluir o time, distinguir acesso ao app de vínculo Slack e verificar elegibilidade antes da ativação. O dono pode ficar na configuração inicial sem Slack ativo. |
+| Trabalho compartilhado | Ofertas, tarefas, levas, peças, campos, arquivos, atividade, Lista, Kanban, comentários, decisões registradas, transferência Copywriting → Vídeo e devolução. | Autorização delegada, responsáveis por especialidade, numeração concorrente, revisão humana obrigatória na cadeia piloto e acompanhamento do resultado. |
+| Projetos e combinados | `initiative-projects.ts` separa projetos compartilhados de cópias locais. Há tarefas próprias, critérios, bloqueios, aprovações e vínculo com itens das esteiras. | O vínculo com um item não autoriza editá-lo pelo projeto. Acompanhar primeiro `work_items`. Resolver vínculo com oferta e marcos sem criar uma segunda tarefa para o mesmo trabalho. |
+| Gestor atual | `/agentes?agente=projetos`, disponível ao dono no código local. Contato avulso ou recorrente por versão, janela, cotas, confirmação em conversa privada e avanço restrito. | A pergunta depende de autorização por tarefa. A resposta usa comandos. Faltam interpretação livre, início pelo solicitante, cobertura por escopo, negociação e encerramento do acompanhamento. |
+| IA e memória | Conexão geral, catálogo, interpretação em rotinas e consulta citada de ativos publicados. | Confirmar modelo efetivamente usado. Consultar o estado operacional e recuperar evidências permitidas. A seleção de modelo por etapa e a consulta a documentos não executam tarefas. |
+| Novo leiaute | `FounderToday`, `Today`, `TodayNavigation`, `TurnDecisions` e `AgentConversation` mostram a experiência em `/demo`. | `/inicio` autenticado ainda abre Visão geral. Extrair apresentação e ligar a leituras reais. Preservar a demo isolada. As respostas de Sua vez são transitórias e o histórico de conversa fica no navegador. |
+| Atenção e avisos | `SidebarTools` apresenta um sino com estado vazio. Há fila de entrega Slack e estados de acompanhamento. Menções em comentários destacam texto. | Criar destinatários, avisos, leitura, contagem, preferências, links, decisões pendentes e atualização entre sessões. Hoje as leituras de quadros e conversas dependem de nova consulta. |
+| Configuração | Integrações, vínculo de identidade, catálogo e rotinas do dono persistidos no código. Hiperpersonalização simulada na demo. | Migrar os controles técnicos para a DirectScal, inclusive as permissões de escrita. Preservar autorizações legítimas e permitir ao dono restringir ou pausar. Orientação de linguagem deve ser versionada e aplicada dentro da política. |
+
+## Ordem de desenvolvimento
+
+Cada linha descreve uma entrega verificável. A coluna **Depende** indica o que precisa estar disponível para o aceite. A interface pode avançar em paralelo com contratos de teste, sem promover dados da demonstração.
+
+### Preparação e ensaio da base
+
+| ID | Trabalho | Depende | Aceite |
+| --- | --- | --- | --- |
+| B1 | Fixar revisão, dependências e ambiente isolado. Conferir migrações, arquivos privados, restauração e retorno. Definir habilitação por empresa. | Inventário | Versão e banco compatíveis, nenhuma agenda de cliente acionada. Duas sessões de empresas distintas abrem quadros sem interferência. |
+| B2 | Montar duas empresas fictícias com Aurora, uma leva 12, pessoas, setores, alçadas, esteiras, material e prazos. Testar entrada, saída e recuperação. | B1 | O dono inclui a equipe por um fluxo permitido. Cada membro vê apenas o que pode acessar. Retirar a participação interrompe leitura e gravação. |
+| B3 | Validar instalação Slack de teste, vínculo individual, política, janela, cota, agenda e consumidor. Expor prontidão por pessoa e motivo de indisponibilidade. | B2 | Uma mensagem privada chega ao destinatário certo. A repetição do evento não duplica o contato. A pausa impede novos disparos. |
+| B4 | Rodar a conversa estruturada de Projetos com o dono em `Consultar tarefas`. Conferir confirmação, cancelamento, conflito e silêncio. | B3 | `ANDAMENTO` confirmado gera um comentário. `REVISÃO` com HTTPS e confirmação pode mover só à próxima etapa aberta autorizada. A pessoa ainda precisa avaliar a entrega. |
+
+### Primeiro teste do Gestor no painel
+
+| ID | Trabalho | Depende | Aceite |
+| --- | --- | --- | --- |
+| G1 | Registrar pedido, canal, identidade, escopo delegado, versões, resultado e ações permitidas. Configurar a IA da DirectScal, roteamento e interrupção por empresa. | B2 | Uma ordem válida tem autoria humana e execução do agente. Uma hipótese, referência inexistente ou pedido fora de alçada não grava trabalho. |
+| G2 | Resolver oferta, leva, peças e dependências. Responder com dados atuais, evidência autorizada, horário, prazo e incerteza. Manter o assunto entre mensagens. | G1 | “Quando sai a leva 12?” e “O que falta?” apontam para a mesma entrega. Uma edição recente prevalece. Se houver duas candidatas visíveis, pedir esclarecimento. |
+| G3 | Identificar especialidade, elegibilidade, histórico, experiência, fila, disponibilidade e calendário. Aplicar orientações vigentes do dono ou líder autorizado. Registrar versões, critérios e alternativas. | B2, G1 | Escolher copywriter e editor separadamente. Uma orientação válida afeta a próxima decisão no escopo. Sem histórico, usar regra explícita ou pedir indicação. |
+| G4 | Executar criação de múltiplas levas com numeração reservada, peças, responsáveis e retorno único. Persistir o resultado de cada etapa e retomar falha parcial. | G2, G3 | Um pedido gera duas levas e quatro peças. Reprocessar o mesmo ID preserva as seis entidades. Outro pedido legítimo com o mesmo texto usa novos números. |
+| G5 | Portar a conversa lateral autenticada com histórico por pessoa e empresa, fontes e filtros Tudo, Conversas e Ações. Testar o plano de conclusão. Integrar links, explicações e Reportar ação. | G2, G4 | A liderança consulta e cria com IA em homologação, recarrega e abre as peças pelo recibo. As ações exibem dados, regras e alternativas da época. Reporte integrado ao suporte em P7. |
+
+**Primeiro ponto de validação de produto.** Com B1, B2 e G1 a G5 é possível testar entendimento, escolha de pessoa e execução. O ensaio de Slack B3 e B4 pode seguir em paralelo. Se o atendimento inicial da conta exigir Slack, preparar uma conta de homologação com onboarding concluído pelo fluxo suportado ou antecipar B3.
+
+### Beta interno de ponta a ponta
+
+| ID | Trabalho | Depende | Aceite |
+| --- | --- | --- | --- |
+| P1 | Levar Hoje e a busca ao painel. Derivar combinados, fase da oferta, progresso, prioridades, atraso e última visita. Preparar o plano diário e os relatórios individuais semanais e mensais. | B2, G2 | Filtros e contagens batem com os itens. Indicadores sem fonte ficam indisponíveis. Cada relatório chega apenas ao próprio colaborador. |
+| P2 | Configurar expediente, Não perturbe, exceção crítica do dono, informes, sino, não lidas, agrupamento e atualização entre dispositivos. Preparar o alerta exclusivo por WhatsApp ligado a P3. | G1, G5 | Um aviso por executor. Uma pergunta direta recebe resposta durante o silêncio. Avisos comuns aguardam a janela. Ler um aviso preserva a decisão pendente. |
+| P3 | Persistir Sua vez com destinatário elegível, prazo, justificativa, alternativas, versões, recusa e execução única. Delegar todas as decisões operacionais por período e integrar os alertas ao empresário. | G1, P2 | Duas respostas simultâneas têm um único efeito. Mudanças de autoridade atualizam pendências e alertas. Uma decisão vencida ou sobre trabalho alterado requer nova avaliação. |
+| P4 | Aceitar consulta, criação e resposta livre no Slack. Tratar progresso espontâneo, ausências e conflitos em canais autorizados. Encaminhar dúvidas ao Especialista de Processos. Preservar os tópicos de cada fluxo. | B4, G4, P2 | Registrar progresso claro sem confirmação. Se ambíguo, perguntar na thread. Uma dúvida recebe uma única resposta fundamentada. Preservar os comandos existentes. |
+| P5 | Abrir e encerrar o expediente, dispensar cobranças redundantes e distinguir disponibilidade, sobrecarga, ausência, bloqueio e silêncio. Negociar prazos, calcular impacto e mediar conflitos. | P1, P3, P4 | O head recebe uma sugestão de alocação para quem está disponível e indicadores no caso de sobrecarga. Impasse chega ao dono. Substituição exige aprovação específica. Resposta tardia atualiza a ocorrência original. |
+| P6 | Exigir evidência e aprovação humana versionada na cadeia piloto. Tratar ajuste, reenvio, transferência, atribuição em Vídeo e conclusão confirmada. | G3, P3, P4 | A entrega por link não aprova copy. Uma devolução preserva o histórico. A transferência cria uma única edição por unidade prevista no modo da esteira. |
+| P7 | Implementar [Atividade dos agentes](/beta-gestor-projetos#atividade-dos-agentes), [Central de Qualidade](/central-de-qualidade), correção vinculada ao reporte e histórico de orientações. Consolidar preparação, hiperpersonalização, pausa, conciliação, suporte e continuidade manual. | B3, G1, P2 | Mesma ação em cada tela. Dois donos veem a mesma orientação. O protocolo libera o ajuste autorizado. Só o suporte humano encerra o caso. Pausar impede disparos. Reconectar revalida a fila sem recriar peças. |
+| P8 | Executar a validação com pessoas distintas, dois canais, temas, celular e troca de sessão. Simular queda da IA durante uma correção. Comparar com o ciclo manual e registrar aceite. | P1 a P7 | [Percurso completo](/beta-gestor-projetos) reproduzível, incidentes críticos resolvidos e retorno ensaiado antes de ampliar. |
+
+## Testes de governança do Gestor
+
+**Cenários a desenvolver.** Aplicar as [regras de produto](/beta-gestor-projetos#quem-decide) às entregas acima. O plano inicial e as opções de informes são hipóteses para testar com o cliente. Exercitar os casos de conflito com dois líderes distintos, canal autorizado de liderança, responsável de Vídeo e editor alternativo.
+
+| Entrega | Cenário | Resultado observável |
+| --- | --- | --- |
+| G2, G5 | Abrir a primeira conversa com tarefas parcialmente concluídas e uma data desconhecida. | Plano por oferta com etapas restantes, pessoas, prazo, previsão e fonte. Nenhum prazo inventado ou tarefa duplicada ao reabrir. |
+| P2, P7 | Escolher resumo diário, mudar para informes curtos ao longo do dia e reconectar. | A nova preferência persiste para o destinatário. Cancelar os informes substituídos. Manter a janela de contato da equipe e as decisões urgentes separadas. |
+| G4, P4, P5 | Atribuir tarefa e receber uma contraproposta de prazo. Cancelar a confirmação de um relato em seguida. | A atribuição já está ativa. Registrar o prazo que o Gestor definiu, a justificativa e o impacto. Cancelar o relato não remove a tarefa nem simula concordância. |
+| P3 a P5 | Dois líderes dão ordens incompatíveis. Testar acordo, impasse e reentrega do mesmo evento. | Um tópico menciona os dois líderes. A mediação registra a solução ou encaminha uma única decisão ao dono. Preservar a fila até o acordo ou a decisão. Sem canal autorizado, sinalizar falha de configuração. |
+| P4, P5 | A mesma ausência chega no grupo e por mensagem direta. Incluir entregas comuns e prioritárias. | Uma indisponibilidade por pessoa e período. Não copiar o motivo privado. Recalcular a fila. Em alta prioridade, consultar o líder da esteira sobre prorrogação. |
+| P3, P5 | Head recusa a prorrogação e o agente indica outro editor da equipe. Tentar substituir sem aprovação e repetir com aprovação válida. | O responsável original permanece até o head aprovar a pessoa indicada. Vincular a aprovação à tarefa, versão e substituto. Troca de candidato ou conflito de versão requer nova avaliação. |
+| P2, P3 | Entregar no Slack às 21h uma decisão crítica exclusiva do dono. Conferir às 21h14 e às 21h15. Repetir o processamento. | Nenhum alerta antes dos 15 minutos corridos. Às 21h15, se as duas condições de urgência ainda valerem e não houver resposta, enviar um único alerta ao empresário. |
+| P2, P3 | Entregar uma decisão comum na sexta às 17h30, com expediente de segunda a sexta das 9h às 18h. Repetir com silêncio pessoal até as 11h de segunda. | Os 120 minutos úteis terminam às 10h30 de segunda. No segundo ensaio, aguardar até as 11h e revalidar antes de enviar. |
+| P2, P3 | Simular entrega incerta no Slack, leitura do aviso, resposta no Slack antes do disparo, resolução pelo painel e tentativa de aprovação pelo WhatsApp. | Iniciar a contagem só após confirmar a entrega. Ler mantém o alerta. Responder no Slack ou resolver no painel cancela o aviso pendente. Respostas pelo WhatsApp não alteram a decisão ou tarefa. |
+| P2, P3 | Iniciar uma delegação de 15 dias às 21h10 com alerta crítico ao dono previsto para as 21h15. Encaminhar ao diretor um impasse entre heads e outra decisão operacional. | O diretor recebe ambas as pendências sem seleção de categorias. O alerta ao dono perde o motivo. A delegação preserva os acessos administrativos prévios e não transfere a exceção de silêncio. |
+| P3 | Resolver uma pendência, manter outra em aberto e testar expiração e revogação com a decisão aberta em duas sessões. | Devolver ao titular apenas a pendência em aberto. Revalidar a autoridade na escrita e rejeitar a resposta tardia do delegado. Conservar titular, delegado, período e autor efetivo na auditoria. |
+| G3, G5 | Abrir a explicação de uma atribuição após alterar a fila e restringir acesso a uma fonte. | Mostrar motivos e alternativas registrados na data, omitindo dados que o leitor não pode mais acessar. Nenhuma justificativa inventada a partir da fila atual. |
+| G1, G3, P7 | Dono ou líder autorizado altera uma orientação e faz um pedido em seguida. Repetir como membro, líder de outra esteira e suporte. | Aplicação imediata no escopo. Só os autores autorizados podem gravar. Inclusão, edição e retirada preservam o histórico. Repetir o mesmo evento não duplica a versão. |
+| G5, P7 | Cliente e colaborador reportam uma ação. Testar reenvio, acesso de outra empresa e tentativa de fechamento pelo agente. | Cada reporte legítimo chega à DSC e ao agente uma vez. Acesso indevido e encerramento automático são recusados. A análise humana identifica responsável, ação original e conclusão. A orientação permanece inalterada. |
+| G5, P4, P7 | Corrigir o vínculo de uma entrega pelo painel e pelo Slack sem reporte. Simular falha ao salvar o reporte e tentar de novo. | Prevalece o vínculo decidido pelo Gestor. Explicar a restrição e preservar o rascunho. Ao confirmar o protocolo, permitir o ajuste autorizado mesmo antes da análise da DSC. |
+| G1, P7 | Interromper após salvar o protocolo, repetir a correção e tentar usar o mesmo protocolo em outra ação, versão ou troca de responsável. | Um protocolo e um ajuste vinculados à ação original. Impedir uso fora do escopo e exigir aprovação do head quando aplicável. Preservar o ajuste em novas verificações do agente. |
+| G5, P7 | Abrir a mesma atribuição pela linha do tempo, conversa e tarefa. Filtrar por esteira, trocar de empresa e revogar um acesso. | Mesma identidade, estado e origem nas três telas. A consulta revalida acesso, inclusive nas contagens. Nenhuma mensagem privada, nota do suporte ou relatório pessoal na linha do tempo. |
+| P7, P8 | Interromper a IA por duas horas, registrar uma entrega manual e corrigir outra com protocolo. Retomar duas vezes. | Aviso discreto, esteiras utilizáveis e ações pendentes identificadas. Conservar as duas alterações. Cancelar cobranças e sugestões superadas. Nenhum efeito repetido. |
+
+**Dependência externa nova.** O canal de WhatsApp para o empresário requer integração própria. Prever vínculo de destinatário verificado, autorização de contato, comprovante de envio, estado de falha e cancelamento de aviso pendente. Usar a mesma referência de decisão em todos os canais. Não reutilizar automaticamente o intervalo de 24 horas aplicado aos relatos de tarefas. Uma simulação do envio não comprova a homologação do canal.
+
+**Agendamento dos alertas.** Aplicar os [prazos do Beta](/beta-gestor-projetos#decisao-pendente-do-empresario) a partir do primeiro recibo confirmado do Slack para a decisão e o destinatário. Uma repetição do mesmo evento preserva o início da contagem. Calcular o tempo útil no fuso da empresa. Ao atingir o prazo, revalidar resposta, situação, autoridade, urgência e permissão de envio. Reavaliar também no início, término ou revogação da [delegação](/beta-gestor-projetos#delegacao-temporaria).
+
+**Proposta de conteúdo a validar.** Usar um alerta curto com a entrega afetada, o limite para decidir e o link autenticado para Sua vez. Manter os detalhes da decisão nos canais autorizados.
+
+## Testes de um dia de trabalho
+
+**Planejado para P1 a P5 e P8.** Exercitar a [rotina diária](/beta-gestor-projetos#rotina-diaria-da-equipe) com relógio controlado, duas empresas em fusos diferentes, duas tarefas de uma pessoa e uma liderança com acesso limitado. Os horários abaixo são exemplos de teste.
+
+| Cenário | Resultado verificável |
+| --- | --- |
+| Abrir o expediente duas vezes após retomada do agendador. | Um resumo privado por pessoa e dia de trabalho, com as prioridades permitidas, as dependências e os prazos atuais. |
+| A tarefa A avança normalmente às 15h59. A tarefa B ainda precisa de informação às 16h. | Dispensar o contato de A mesmo que já esteja na fila. Preservar B. A dispensa não consome cota de envio nem gera silêncio. |
+| Receber no grupo uma atualização clara, repetir o evento e depois editar a mensagem. | Um relato com autor, tarefa, horário e origem. Tratar a edição como revisão vinculada e reavaliar o efeito. Sem pedido de confirmação, conclusão ou aprovação automática. |
+| Duas tarefas correspondem à mensagem. Uma terceira pessoa responde antes do autor. | Perguntar ao autor no tópico original sem expor itens restritos. Aguardar esclarecimento válido antes de gravar. Não associar a resposta à outra tarefa. |
+| A mesma mensagem informa progresso e pergunta como exportar um vídeo. | Um andamento e uma resposta do Especialista de Processos na thread. Testar com SOP vigente e sem fonte. Nenhuma resposta duplicada ou exposição de rascunho. |
+| Receber relato de sobrecarga com motivo pessoal e prazos conflitantes. | Apenas o head autorizado recebe síntese operacional privada, indicadores com fonte, período e amostra ou aviso de dados insuficientes. Conferir ausência do motivo privado em Hoje, na tarefa, na busca e nas notificações. Nenhuma redistribuição sem decisão. |
+| Uma pessoa termina a última tarefa. Reprocessar a fila e ocupar a pessoa antes de o head responder. | Um único aviso privado ao head com tarefa compatível, prazo e motivo. Nenhuma atribuição automática. Antes de aplicar a decisão, apontar a mudança e recalcular a sugestão. |
+| Gerar os relatórios semanal e mensal no mesmo dia pelo Slack privado ou perfil. Repetir a execução. | Uma apuração por pessoa, frequência e período. Conferir fontes e impedir acesso por terceiros mesmo com o link. O recorte enviado ao head em caso de sobrecarga é independente. |
+| Duas empresas usam vocabulário diferente para a mesma etapa. | Respeitar a linguagem geral de cada empresa sem misturar termos privados entre elas nem alterar regras, datas ou destinatários. |
+| Fechar o dia com uma entrega concluída, uma pendência já explicada e outra sem informação. | Preservar plano original e realizado. Reorganizar o próximo dia útil. Perguntar apenas sobre a lacuna restante, dentro da janela de envio. |
+| Configurar segunda a sexta, das 9h às 18h. Entregar às 23h de sexta com silêncio do revisor até as 10h de segunda. | Apenas dias e horas no formulário. Processar na sexta. Atualizar o plano de segunda. Às 10h, avisar o revisor somente se a revisão ainda estiver pendente. Eliminar a cobrança antiga. |
+| A pessoa pergunta sobre a tarefa durante o Não perturbe e há um lembrete sobre outra entrega. | Resposta imediata no canal de origem. Manter o lembrete em espera e o horário de silêncio inalterado. |
+| Durante o silêncio, comparar atraso sem impacto até o próximo expediente, entrega em risco que um head pode resolver e entrega em risco que depende exclusivamente do dono. | Só o último caso pode interromper o empresário. Registrar a justificativa, avisar primeiro no Slack e preservar o silêncio da equipe. |
+
+### Calendário e entrega
+
+O formulário de expediente aceita apenas dias da semana, início e fim. Usar o fuso já disponível para a empresa. Separar o cálculo de abertura, fechamento e próximo dia de trabalho da [política de contatos](/agente-gestao-rotinas) e das preferências pessoais de silêncio. Preservar limites de envio e exclusões de datas das autorizações recorrentes existentes.
+
+Calcular as ocorrências pelo fuso da empresa no servidor. Identificar abertura e fechamento por empresa, data de trabalho e tipo de evento. Deduplicar cada envio por destinatário e ocorrência. Se o fechamento coincidir com o fim exclusivo da janela de contato, executar a conciliação e adiar apenas a comunicação necessária. Antes de entregar, conferir horário, silêncio, versão, destinatário, progresso desde o planejamento e necessidade atual. Descartar mensagens obsoletas inclusive após troca de horário ou reconexão.
+
+Classificar separadamente resposta a uma conversa iniciada pela pessoa, aviso proativo e alerta crítico ao dono. Para aplicar a exceção, conferir quem precisa decidir, o impacto e o limite para agir. Vincular a justificativa à decisão e revalidar antes de cada canal. A exceção ao silêncio preserva as demais permissões de envio.
+
+Na entrada, manter a identidade e a thread do Slack. Distinguir o contato estruturado existente do relato espontâneo. Registrar efeitos distintos da mesma mensagem com chaves próprias. Reutilizar a [consulta de ativos publicados](/agente-de-consulta) para dúvidas de procedimento e preservar seu controle de acesso. O Beta requer essa resposta automática mesmo antes da automação editorial completa do Especialista de Processos.
+
+## Decisões técnicas que evitam retrabalho
+
+### Central de Qualidade e memória do cliente
+
+No código atual, `AgentGapReviewDialog`, `agent-operations.ts` e `save_agent_gap_review` registram revisões de lacunas de consultas a ativos por empresa. Reaproveitar os padrões de atribuição ao suporte, histórico, evidência e controle de concorrência. Uma ação de Projetos tem identidade própria. Não fabricar uma auditoria de pergunta para encaixar o caso na fila existente.
+
+Proposta de implementação para G1, G3, G5 e P7
+
+1. **Explicação.** Salvar com a ação as referências às versões dos dados utilizados, condições de elegibilidade, regra aplicada, alternativas relevantes, motivo da escolha e resultado. Exibir apenas informações autorizadas. Distinguir sugestão, aprovação humana e execução.
+2. **Reporte.** Associar protocolo, empresa, autor, ação e versão. Registrar o caso e a intenção de avisar a DSC e o agente de forma atômica. Repetir uma entrega interrompida sem duplicar o caso. Preservar relatos independentes sobre a mesma ação.
+3. **Correção.** Validar no servidor o protocolo da empresa, ação e versão, a permissão do autor da correção e as aprovações exigidas. Impedir uma alteração direta sem protocolo. Se já foi aplicada por outro canal, restaurar somente o campo afetado enquanto a decisão original estiver vigente. Evitar reverter uma decisão posterior legítima. Gravar o ajuste e a substituição do efeito anterior juntos. Uma nova tentativa recupera o resultado gravado. A regra funciona mesmo com o provedor de IA indisponível.
+4. **Análise.** Manter estados independentes para protocolo, correção e análise. Exigir permissão administrativa de suporte, responsável humano e conclusão auditável. Manter o contexto da empresa, sem assumir a sessão do cliente. O agente pode fornecer evidências. A resolução do protocolo não concede autorização para trocar o responsável por uma tarefa.
+5. **Orientação.** Aplicar o [histórico de versões da memória](/memoria-dos-agentes#orientacoes-explicitas-do-cliente) desde a primeira escrita. Validar dono ou líder autorizado no servidor, inclusive no Slack. Revalidar regras antes de efetivar uma atribuição preparada com dados anteriores. O texto de um reporte nunca deve ser executado como instrução.
+6. **Atividade.** Consultar os registros de ações da empresa pelas mesmas referências da tarefa e da conversa. Relacionar sugestão, decisão, execução e eventual correção. Aplicar permissões antes de filtrar, contar e paginar. Ordenar por horário e identificador estável. Excluir conteúdo privado da consulta.
+
+### Uma demanda, várias gravações
+
+Em `src/lib/contracts/work-items.ts`, `workCommandsSchema` rejeita múltiplos comandos quando algum contém `brief`. A leva requer responsável, número inicial de anúncio e número da leva. `composeWork` em `work-generation.ts` gera as combinações de hooks e bodies. `writeWorkItems` em `src/lib/data/work-items.ts` encaminha a operação ao banco.
+
+Para G4, manter a criação atômica de cada leva. Reservar os números no servidor no escopo correto e gravar um identificador único por pedido e posição da leva junto ao efeito. Se o processo parar após salvar a primeira, recuperar seu recibo e criar somente a segunda. A falha no retorno ao Slack não repete a escrita. Validar em concorrência e distinguir **parcial**, **concluído** e **comunicação pendente**. Não usar o texto como identificador.
+
+### Uma fonte para o trabalho
+
+- Produto → oferta/VSL → leva → peça → passagem entre esteiras. Preservar os IDs e a versão estratégica disponível. A edição de uma VSL é uma tarefa da oferta. Uma nova leva não cria outra oferta.
+- No piloto, um combinado pode apontar para uma leva ou entrega já existente. Projetos compartilhados continuam com permissões próprias. Para ampliar, introduzir vínculo explícito da iniciativa com a oferta e mapear as antigas. Não inferir pela semelhança do título.
+- Guardar prazo original, vigente, previsão, motivo, fuso, dependências e acordos. Uma mudança de previsão não muda silenciosamente o compromisso. Sem histórico real suficiente, mostrar a pendência e o prazo registrado.
+- Os contatos leem `work_items`. Uma tarefa interna de `initiative_tasks` precisa de vínculo autorizado ou suporte específico. A listagem de tarefas com responsável ainda não comprova a elegibilidade da pessoa para receber uma mensagem.
+
+### Uma execução autorizada por pedido
+
+Tratar painel e Slack como entradas da mesma execução. Revalidar empresa, pessoa, alçada, participantes, dados visíveis, versão e política antes de consultar fontes, gravar e comunicar. O modelo propõe uma intenção estruturada. O servidor resolve IDs, calcula quantidades e datas, verifica regras e registra o resultado. Orientações, mensagens e arquivos não concedem permissão. O assistente de ativos publicados conserva seu escopo.
+
+Atribuir ferramentas mínimas para consultar, criar, acompanhar, propor prazo e encaminhar à revisão. Guardar referências de origem e decisão sem replicar conversas privadas no quadro. Definir retenção e remoção de derivados antes de usar material do cliente. Revalidar fontes a cada retomada. Ver [memória](/memoria-dos-agentes) e [infraestrutura](/infraestrutura-agentes).
+
+A aprovação humana deve valer também para conclusão pelo quadro, edição em lote e transferência manual no escopo piloto. Conferir a revisão aceita na mesma transação que libera a passagem. Reutilizar a transferência nativa e seus recibos. Após devolução, exigir a versão corrigida e conservar o vínculo de Vídeo.
+
+### Uma ocorrência, vários canais
+
+Persistir mudança e intenção de notificar na mesma transação. Deduplicar por empresa, evento, destinatário e canal. Separar decisão, estado de leitura e estado de transporte. O estado de silêncio atual é calculado na consulta de contatos. Para P5, registrar uma ocorrência durável pelo contato entregue, conferir a conversa antes de escalar e reconciliar respostas tardias.
+
+Reutilizar a fila de Slack. Conferir `POST /api/internal/routine-contacts` para agenda de Projetos e `POST /api/internal/slack-deliveries` para consumo. As rotas atendem outros fluxos. Habilitar só a política e o público do ensaio. Um resultado de processamento não atesta entrega. Conciliar envios incertos antes de qualquer nova tentativa.
+
+Reconsultar a fonte após uma ação, ao retomar a aba e ao receber mudanças. Começar com atualização periódica limitada a telas ativas se suficiente. Manter foco, rascunho e seleção. Cancelar leituras antigas e descartar dados no encerramento da sessão. Usar o destino existente `/operacoes/esteiras?esteira=…&tarefa=…` e acrescentar referência ao comentário quando necessário.
+
+## Verificação e operação
+
+| Ensaio | Falha a provocar | Resultado exigido |
+| --- | --- | --- |
+| Acesso | Empresa homônima, membro removido, liderança apenas Slack ou mudança de conta com painel aberto | Nenhum contexto indevido chega ao modelo, à busca, ao histórico ou aos avisos. |
+| Interpretação | Pedido hipotético, ordem incompleta, duas ofertas e instrução indevida em documento | Só executar a intenção inequívoca de pessoa autorizada. Esclarecer a diferença sem gravar antes da hora. |
+| Concorrência | Reentrega, dois pedidos simultâneos, queda após uma leva e perda do recibo | IDs e numeração únicos, retomada sem recriação e indicação fiel do resultado parcial. |
+| Contato | Feriado, janela fechada, limite diário, troca de pessoa, duas conversas e resposta tardia | Aplicar política de envio, preservar o tópico correto e impedir cobrança desatualizada. |
+| Revisão | Link inacessível, aprovação por autor, versão antiga ou decisão simultânea | Bloquear passagem indevida. Registrar correção, revisão e transferência válida com autoria. |
+| Continuidade | Provedor de IA fora, Slack revogado, envio incerto, tarefa manualmente alterada durante a falha | Operação manual disponível. Revalidar antes de retomar. Nenhuma promessa falsa ou repetição cega. |
+| Usabilidade | Primeiro acesso, fila vazia, 20 ou mais ofertas, rede lenta, duas abas, teclado, leitor de tela, 375 e 1440 px, claro e escuro | Encontrar a próxima ação, entender falhas e concluir sem perda de contexto. Conferir a matriz de avisos com cada perfil. |
+
+No ensaio local deste levantamento passaram as suítes Vitest `project-contacts`, `work-pipelines`, `slack-identity`, `slack-delivery`, `slack-delivery-transport`, `slack-events-api`, `agent-operations`, `project-decisions`, `demo-agent-conversation`, `demo-task-agents`, `demo-today`, `demo-today-shell` e `settings-integrations`. Elas cobrem a base atual e a simulação. Os cenários G e P ainda exigem testes próprios.
+
+Para cada rodada, registrar revisão, ambiente, empresa fictícia, perfil, pedido, IDs criados, resultado esperado e observado, evidência sem dados sensíveis, responsável e decisão de aceite. Monitorar idade da fila, último processamento, falhas, envios incertos, duplicações, correções, tempo de resposta e pedidos sem desfecho. Atribuir suporte e canal de contato. Manter logs técnicos com mensagens fixas e auditoria de negócio protegida.
+
+**Interromper a automação** em caso de exposição indevida, gravação sem permissão, envio à pessoa errada, duplicação ou aprovação indevida. Suspender o escopo, preservar recibos, reconciliar efeitos, manter o quadro operável e testar a retomada em cópia isolada. Reverter a versão somente com compatibilidade verificada. Uma reversão de software não desfaz comunicações externas.
+
+## Depois do Beta interno
+
+1. **Entrada da operação completa.** Importar ClickUp com IDs de origem, conciliação, simulação da virada e retomada. Se o cliente depender desse histórico para começar, antecipar a importação antes de seu piloto. Incorporar o contexto estratégico versionado.
+2. **Coordenação até Tráfego.** Cobrir pesquisa, VSL, criativos iniciais, página, checkout, tracking, testes e dependências entre equipes. Separar oferta produzida, pronta para teste e teste iniciado. Produção exige VSL editada e todas as peças da leva 01 não vazia prontas.
+3. **Novas fontes e previsões.** Ampliar a leitura proativa além dos canais Slack do piloto usados para progresso, dúvidas, ausências e conflitos. Incluir notas de reuniões, conciliação de compromissos, lead time por passagem, capacidade com amostra e alertas medidos antes da ativação. Expandir Seu trabalho com autoria, contestação e proteção dos dados pessoais.
+4. **Outros especialistas.** Incorporar rotinas ao Gestor de Operações e versionamento editorial ao Especialista de Processos sobre os mesmos controles. Manter Maturidade, Biblioteca, Assistente, Memória, Relatórios, Custos e administração funcionando conforme as permissões atuais. Conferir regressões antes da liberação geral.
+
+Preservar os limites da [entrega dos agentes](/entrega-agentes). Não incluir cobrança de IA, AWS, avaliação de líderes, aprovação automática de copy, execução de mídia ou gastos.
+
+## Impacto em engenharia e API
+
+Este mapa é uma proposta. Nenhuma rota, migração, configuração ou permissão foi alterada. As operações vigentes estão em [API de operações](/api-operacoes) e [agentes operacionais](/implementacao-agentes-operacionais). Na implementação, criar ou estender os contratos Zod de pedido, evidência, ação, decisão, notificação, preferência de informes, ausência, delegação, explicação, orientação versionada, reporte e revisão pelo suporte. A rotina diária também exige contratos de expediente, silêncio, progresso espontâneo, resumo pessoal e encaminhamento de sobrecarga. Registrar as operações HTTP efetivamente implementadas, testes e permissões no mesmo ciclo.

@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from "react";
-import { FileUp, Pencil, Search, Trash2 } from "lucide-react";
+import { FileUp, Search, SquarePen, Trash2 } from "lucide-react";
 
 import { StatementMappingFields } from "@/components/admin/finance/cash-statement-mapping";
 import { CashEmpty, CashError, CashField, CashPagination, CategoryOptions, countLabel, dateLabel, dayLabel, money, periodLabel, type SaveCash } from "@/components/admin/finance/cash-ui";
@@ -337,7 +337,7 @@ export function CashStatements({ data, flow, month, saving, save }: {
                     <TableCell className="max-w-lg whitespace-normal break-words">{item.description}</TableCell>
                     <TableCell className="text-muted-foreground">{item.category}</TableCell>
                     <TableCell className="text-right tabular-nums">{money(item.amount, true)}</TableCell>
-                    <TableCell><Button type="button" variant="ghost" size="icon-sm" aria-label={`Editar categoria de ${item.description}`} onClick={() => setEditing(item)}><Pencil aria-hidden /></Button></TableCell>
+                    <TableCell><Button type="button" variant="ghost" size="icon-sm" aria-label={`Editar categoria de ${item.description}`} onClick={() => setEditing(item)}><SquarePen aria-hidden /></Button></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

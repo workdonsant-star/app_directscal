@@ -1,3 +1,4 @@
+import { AppPageHeader } from "@/components/app-page-header";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -7,7 +8,6 @@ import { getCustomerRoutineRecords } from "@/lib/data/customer-routine-records";
 import { ActionPointsPeopleView } from "@/components/action-points/action-points-people-view";
 import { ActionPointsDownload } from "@/components/action-points/action-points-download";
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 import { canAccessCustomerApp } from "@/lib/auth/access-control";
 import { getCurrentAuthSession } from "@/lib/auth/session";
 import { getPublishedActionPointsWorkspace } from "@/lib/data/published-action-points";
@@ -47,19 +47,13 @@ export default async function ActionPointsPage({ searchParams }: {
     : [{ assignments: [] }, [], []];
   const board = buildPublishedActionPointsBoard(workspace, execution.assignments, records);
 
+  const download = workspace.source ? <ActionPointsDownload diagnosticId={workspace.source.diagnosticId} /> : undefined;
   return (
-    <>
-      <AppTopbar actions={workspace.source ? <ActionPointsDownload diagnosticId={workspace.source.diagnosticId} /> : undefined} />
-
-      <AppPage>
-        {manual.length ? <ActionPointsPeopleView board={buildManualActionPointsBoard(manual)} manual /> : null}
-        {workspace.source ? <div className={manual.length ? "mt-12" : undefined}><ActionPointsPeopleView board={board} nested={manual.length > 0} /><RoutineAgreements agreements={agreements} records={records} /></div> : manual.length === 0 ? (
-          <div className="py-10">
-            <h1 className="text-ui-page">Rotinas</h1>
-            <p className="mt-2 text-sm text-muted-foreground">Nenhuma rotina disponível para esta empresa.</p>
-          </div>
-        ) : null}
-      </AppPage>
-    </>
+    <AppPage>
+      {manual.length ? <ActionPointsPeopleView board={buildManualActionPointsBoard(manual)} actions={download} manual /> : null}
+      {workspace.source ? <div className={manual.length ? "mt-12" : undefined}><ActionPointsPeopleView board={board} actions={download} nested={manual.length > 0} /><RoutineAgreements agreements={agreements} records={records} /></div> : manual.length === 0 ? (
+        <AppPageHeader title="Rotinas" description="Nenhuma rotina disponível para esta empresa." />
+      ) : null}
+    </AppPage>
   );
 }

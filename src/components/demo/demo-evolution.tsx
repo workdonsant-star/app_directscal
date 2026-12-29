@@ -11,7 +11,6 @@ import {
   type Evolution,
   type Reference,
 } from "@/lib/contracts/demo-evolution";
-import { DemoHeaderControls } from "./demo-shell";
 import { refreshDemoState, useDemo } from "./demo-store";
 import {
   initialEvolution,
@@ -53,8 +52,7 @@ export function DemoEvolution({ initialTab, selection }: {
         title="Evolução empresarial"
         description="Compare o desempenho dos processos e acompanhe as decisões da operação."
         variant="cover"
-        leading={<DemoHeaderControls />}
-        className="bg-linear-to-b from-muted/75 to-background"
+
       />
       {state.previewPersonId ? (
         <p>Área restrita ao dono da empresa. Saia da prévia para continuar.</p>

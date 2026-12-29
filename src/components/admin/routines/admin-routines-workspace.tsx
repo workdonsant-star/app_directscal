@@ -1,11 +1,11 @@
 "use client";
+import { AppPageHeader } from "@/components/app-page-header";
 import { useAppRuntime } from "@/components/app-runtime";
 
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 import { AdminCompanyTabs } from "@/components/admin/admin-company-tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -134,10 +134,14 @@ export function AdminRoutinesWorkspace({ initial, initialPolicy = null, initialR
   ].sort((a, b) => b.at.localeCompare(a.at)) : [];
 
   return <>
-    <AppTopbar breadcrumb={[{ label: "Empresas", href: "/admin/empresas" }, { label: data.companyName }]} actions={<Button onClick={() => openEditor(null)} disabled={mutationsBlocked || missingRequirements.length > 0}><Plus aria-hidden="true" />Nova rotina</Button>} />
     <AppPage className="gap-6">
-      <section className="space-y-2"><h1 className="text-ui-page">{data.companyName}</h1><p className="max-w-3xl text-sm text-muted-foreground">Acordos de execução, responsáveis e revisões.</p>
-        <p className="text-sm text-muted-foreground tabular-nums">{rules.length} rotinas · {rules.length - paused} ativas · {paused} pausadas</p></section>
+      <AppPageHeader title={data.companyName}
+        breadcrumb={[{ label: "Empresas", href: "/admin/empresas" }, { label: data.companyName }]} actions={<Button onClick={() => openEditor(null)} disabled={mutationsBlocked || missingRequirements.length > 0}><Plus aria-hidden="true" />Nova rotina</Button>}
+        description={<>
+          <p>Acordos de execução, responsáveis e revisões.</p>
+          <p className="mt-2 tabular-nums">{rules.length} rotinas · {rules.length - paused} ativas · {paused} pausadas</p>
+        </>}
+      />
       <AdminCompanyTabs companyId={data.companyId} active="routines" hasOrganization />
       {missingRequirements.length > 0 ? <p className="text-sm text-muted-foreground">Para criar uma rotina, esta empresa precisa de {missingRequirements.join(", ")}.</p> : null}
       {needsRefresh ? <p role="status" className="text-sm text-muted-foreground">Atualize os dados para liberar novas alterações nas rotinas.</p> : null}

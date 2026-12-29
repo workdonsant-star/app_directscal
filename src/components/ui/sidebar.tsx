@@ -271,18 +271,20 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar } = useSidebar()
+  const sidebar = React.useContext(SidebarContext)
+  if (!sidebar) return null
 
   return (
     <Button
       data-sidebar="trigger"
       data-slot="sidebar-trigger"
+      aria-expanded={sidebar.isMobile ? sidebar.openMobile : sidebar.open}
       variant="ghost"
       size="icon-sm"
       className={cn(className)}
       onClick={(event) => {
         onClick?.(event)
-        toggleSidebar()
+        sidebar.toggleSidebar()
       }}
       {...props}
     >

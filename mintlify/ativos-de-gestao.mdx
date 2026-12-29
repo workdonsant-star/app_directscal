@@ -19,9 +19,24 @@ A biblioteca reúne SOPs, playbooks, materiais de governança e matrizes RACI po
 
 Abra a pasta e selecione o título do arquivo. O download preserva acentos, travessões e parênteses no nome. Se o dono transferir o arquivo para outra pasta, o mesmo link continua válido para quem tem acesso. Ao perder o vínculo com a empresa ou após a retirada do arquivo pela DirectScal, o link deixa de permitir novos downloads. As cópias que a pessoa já baixou permanecem no dispositivo.
 
-Na aplicação autenticada e na demo, Biblioteca, Playbooks, Nomenclaturas e leitura individual usam a capa neutra do sistema. Breadcrumb, título e resumo ficam alinhados à coluna do conteúdo. O sumário e Baixar MD acompanham a margem da página. Os metadados ficam organizados em duas linhas, com fonte de interface, maior espaçamento vertical e foto do líder responsável. Quando a foto não está disponível, são apresentadas as iniciais. Os parágrafos têm entrelinha de 24px e as seções são separadas pelo espaçamento. Ao editar, as ações Cancelar e Salvar atualização ocupam o cabeçalho.
+Na aplicação autenticada e na demo, Biblioteca, Playbooks e Nomenclaturas usam a capa neutra do sistema.
+
+## Ler e editar por blocos
+
+Cada ativo da Biblioteca abre como uma página. O tipo, o título e o resumo aparecem acima das propriedades de leitura. Elas mostram o líder responsável, a versão, a data de atualização e quem editou o documento. Se a foto do líder estiver indisponível, aparecem as iniciais.
+
+O sumário **Nesta página** acompanha a leitura à direita em telas largas. Em telas menores, abra o sumário abaixo das propriedades. Cada **Título de seção** vira um link para o trecho correspondente. **Baixar MD** exporta a versão publicada. Na demo, o arquivo reflete a última versão salva no navegador.
+
+O dono da empresa pode selecionar **Editar ativo** para alterar título, resumo e conteúdo na própria página. Admins da empresa podem ler, baixar e consultar o agente.
+
+1. Digite `/` em um parágrafo vazio fora de listas, destaques e tabelas. Escreva parte do nome do bloco, use as setas e pressione Enter. Esc fecha o menu. O botão **+** insere um bloco abaixo do atual.
+2. Escolha texto, título de seção, subtítulo, lista com marcadores, lista numerada, destaque ou tabela. Selecione um trecho para formatá-lo ou incluir um link. Clique em uma célula para alterar linhas e colunas.
+3. Arraste a alça na margem ou abra **Opções do bloco** para mover, duplicar ou excluir. Uma lista ou tabela se move inteira.
+4. Selecione **Salvar atualização** para publicar uma nova versão. A gravação é manual. **Cancelar** pede confirmação antes de descartar alterações. Na demo, as atualizações ficam no navegador.
 
 Na leitura, **Consultar agente** abre um chat flutuante no canto inferior direito, com o ativo como contexto. É possível enviar perguntas, consultar fontes e avaliar as respostas dentro da mesma página. Fechar e reabrir conserva a conversa enquanto o leitor permanece montado. Ver [Agente de consulta](/agente-de-consulta).
+
+Veja os [detalhes da implementação](/arquitetura#documentos-da-biblioteca).
 
 ## Organizar ativos em lote
 
@@ -40,6 +55,7 @@ Escolha o novo tipo, a categoria ou ambos e clique em **Aplicar alterações**. 
 
 - Ao abrir Biblioteca, a navegação principal permanece disponível. Para o dono, Coletas e Relatórios aparecem apenas em Configurações, cuja navegação permanece disponível ao visitar essas páginas. Admins conservam os atalhos no menu principal. Os destinos e permissões existentes são preservados.
 - Uma alteração em rascunho fica restrita ao fluxo editorial até a publicação.
+- Mover uma lista ou tabela conserva todos os itens e células. Após salvar um título de seção, o sumário aponta para ele. Descartar mantém a versão anterior.
 - Após publicar, a leitura e o Markdown apresentam a nova versão ao público autorizado. Admins da empresa podem ler e baixar.
 - Se outra aba publicar primeiro, o editor mantém o texto local e avisa sobre o conflito. Copie suas alterações antes de recarregar. Cancelar com alterações exige confirmação.
 - Renomear uma pasta preserva seu endereço. Excluir uma pasta com documentos preserva os arquivos na categoria de destino.
@@ -60,3 +76,17 @@ A demonstração mantém as mudanças no navegador. No aplicativo autenticado, e
 Em 25/12/2026, a Biblioteca preservou a seleção após falha de lote, recusou uma edição antiga e reabriu a revisão publicada do Playbook. Na exclusão da categoria, os documentos foram preservados na pasta de destino. O link de um arquivo privado exigiu nova autorização ao encerrar a sessão. A empresa B não conseguiu baixar o arquivo de A pela mesma URL. Consulte o [ensaio de engenharia](/arquitetura).
 
 Em Evolução empresarial, **Simular publicação do guia** não cria uma versão na Biblioteca. A indicação **Simulação registrada** também vale para simulações antigas. Quando a operação gera um documento para uma intervenção compartilhada em Processos, o dono que a enviou acompanha o estado em Evolução. Só uma versão publicada e vigente oferece um link para leitura. Abrir outro rascunho mantém a versão anterior disponível até a nova publicação. A revisão editorial continua na administração. A leitura de Playbooks publicados pelo Admin da empresa permanece disponível.
+
+## Atualizações do Simba
+
+**Planejado.** O Simba poderá atualizar e publicar processos, SOPs e playbooks automaticamente a partir das interações autorizadas no Slack, tarefas, rotinas e reuniões. A autonomia vale para mudanças operacionais sustentadas por uma decisão explícita de quem tem alçada ou por uma prática recorrente verificável e compatível com as regras vigentes. Uma sugestão isolada, uma exceção de uma oferta ou uma fonte contraditória fica registrada para esclarecimento. Não se torna regra geral.
+
+**Exemplo fictício.** A liderança de edição define no canal da equipe que, a partir de agora, toda entrega deve incluir o link da pasta de arquivos. O Simba identifica o procedimento de entrega, acrescenta a exigência na etapa correspondente, publica a versão e avisa a equipe afetada. Se a orientação valia apenas para a leva 03, registra o combinado na tarefa.
+
+- O leitor destaca cada trecho alterado com o texto **Atualizado pelo Simba**, data e motivo. Trechos humanos mostram o autor humano. Conteúdo antigo sem autoria identificada mantém essa indicação. O destaque funciona sem depender de cor.
+- **Ver alterações** mostra antes e depois, inclusões, exclusões, origem autorizada e histórico. A autoria de quem decidiu é separada da autoria de quem editou. Uma conversa restrita não é reproduzida para outros leitores.
+- Se uma pessoa reescrever parte do trecho, só essa parte passa a indicar autoria humana. O restante mantém a autoria anterior, inclusive após exportação em Markdown.
+- Quem tiver permissão editorial pode desfazer uma mudança em uma nova versão, preservando todo o histórico. O Simba não reaplica automaticamente uma alteração desfeita com a mesma evidência.
+- Uma edição humana em curso é preservada. Se houver conflito na mesma passagem, o Simba registra a divergência e mantém a versão vigente até a resolução.
+
+O [plano técnico](/infraestrutura-agentes) descreve a publicação, a rastreabilidade e os testes.

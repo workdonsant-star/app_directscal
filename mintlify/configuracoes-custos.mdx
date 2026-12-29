@@ -3,13 +3,29 @@ title: "Produtos, colaboradores e custos fixos"
 description: "Cadastros mensais em Configurações para entender os valores por venda e compor o custo administrativo das ofertas."
 ---
 
-**Implementado no sistema autenticado e validado localmente.** Em Configurações → Custos e produtividade, o dono abre a competência, informa capacidade e lança os dados do mês. Durante a abertura ou gravação do mês, aguarde a liberação dos campos para editar. Cada alteração exige um motivo. Selecione uma versão no histórico para consultar os valores e vínculos congelados. A edição utiliza o catálogo atual da empresa. Ao trocar o mês, use **Abrir mês**. Os lançamentos valem somente para a competência escolhida, sem renovação automática.
+**Implementado no painel do dono e na demonstração local.** Em **Configurações → Custos e produtividade**, o resumo mostra o custo administrativo, as horas trabalhadas e a capacidade disponível da equipe. Um mês novo abre em **Custos**. Ao reabrir um mês salvo, a tela mostra o **Rateio**. Na demonstração, meses sem horas registradas abrem em **Custos**.
+
+Os três indicadores usam fundo próprio e espaçamento, sem contornos ou sombras, nos temas claro e escuro.
+
+## Registrar o mês
+
+1. Use as setas para mudar um mês por vez. Para ir direto a outra data, clique no nome do mês, escolha mês e ano e selecione **Abrir mês**.
+2. Em **Custos**, clique em **Adicionar custo**. Selecione o tipo e preencha os campos exibidos. Custo fixo pertence à empresa. Os demais tipos exigem colaborador. A remuneração sem descrição aparece como Salário base.
+3. Em **Definir horas**, some as horas disponíveis da equipe. Por exemplo, duas pessoas com 160 horas cada têm capacidade de 320 horas. Em **Horas**, registre o tempo efetivamente trabalhado por tarefa.
+4. Para corrigir um lançamento, clique em **Editar** na linha correspondente. Para removê-lo, clique na lixeira e confirme. O resumo acompanha as alterações do rascunho. Se um bônus estiver sem valor, o subtotal fica parcial. Edite o bônus e preencha o valor para liberar o rateio.
+5. Selecione **Salvar mês**, confira ou informe a capacidade, descreva o motivo e clique em **Confirmar e salvar**. O sistema exige capacidade maior que zero. Aguarde a confirmação com o número da versão.
+
+Adicionar, editar e remover atualizam apenas o rascunho. Se mudar ou recarregar o mês antes de salvar, confirme o descarte ou cancele para continuar. Os lançamentos não se repetem automaticamente em outros meses.
+
+**Histórico** aparece após o primeiro salvamento. Cada versão mostra os valores e vínculos da época em modo de leitura. **Voltar à edição** recupera o rascunho e usa o catálogo carregado para o mês. Se outra pessoa salvar primeiro, confira suas alterações antes de recarregar.
 
 ## Testar com valores fictícios
 
-Abra `/demo/configuracoes/custos` como dono. Use apenas dados fictícios. A prévia de colaborador oculta a opção e bloqueia a tela. As versões ficam no navegador e podem ser inspecionadas por quem usa o mesmo perfil. Reiniciar a demo apaga os lançamentos.
+Abra `/demo/configuracoes/custos` como dono. Use apenas dados fictícios. A prévia de colaborador oculta a opção e bloqueia a tela. As versões ficam no navegador e podem ser inspecionadas por quem usa o mesmo perfil. Reiniciar a demo descarta suas alterações e restaura os dados de exemplo.
 
-Para reproduzir o exemplo abaixo, use Método Atlas e selecione a mesma pessoa em duas tarefas. “VSL - Atlas Essencial” tem oferta e “Revisar checklist de publicação” representa o trabalho interno. A aba **Produtividade** soma a revisão informada em Modelos internos para os documentos gerados na competência. Confira o valor original em **Histórico** e use **Abrir mês** para atualizar as fontes da edição.
+Se dezembro de 2026 ainda não tiver uma versão salva, a demo abre esse mês com **17 lançamentos**. São R\$ 60.000 em salários, R\$ 24.000 em encargos, R\$ 4.400 em vale-alimentação e R\$ 31.600 em custos fixos. O total é de **R\$ 120.000** e a capacidade é de **360 horas**. A equipe começa sem horas trabalhadas registradas. Você pode editar ou remover os lançamentos e salvar uma nova versão. As exclusões salvas persistem ao reabrir o mês.
+
+Para reproduzir o exemplo de rateio abaixo, escolha um mês vazio, como novembro de 2026. Use Método Atlas e selecione a mesma pessoa em duas tarefas. “VSL - Atlas Essencial” tem oferta e “Revisar checklist de publicação” representa o trabalho interno. A aba **Produtividade** soma a revisão informada em Modelos internos para os documentos gerados na competência. Confira o valor original em **Histórico** e selecione **Recarregar mês** no calendário para atualizar as fontes da edição.
 
 Arquivar uma tarefa mantém o vínculo das horas com a oferta. Reabrir o mês e salvar os mesmos dados com as mesmas fontes preserva a versão, mesmo ao trocar apenas o motivo. Para testar, mude a capacidade de 8 para 10 horas no exemplo abaixo. A parcela da oferta passa de R\$ 240 para R\$ 192. A primeira versão mantém os R\$ 240.
 
@@ -18,10 +34,10 @@ A simulação detalhada é independente da estimativa de custo total e capacidad
 ## Como conferir o rateio
 
 1. Cadastre produto, oferta e tarefas em Esteiras. Vincule cada oferta ao produto certo e cada tarefa à sua oferta, quando houver.
-2. Em **Pessoas e custos fixos**, informe remuneração, encargos, benefícios, bônus e despesas. O diretório usa membros do sistema. A leitura de e-mail Slack, importação ClickUp e recorrência por intervalo de vigência continuam propostas. Para ajustar uma linha, remova e adicione a substituta antes de salvar.
+2. Em **Custos**, informe remuneração, encargos, benefícios, bônus e despesas. O diretório usa membros do sistema. A leitura de e-mail Slack, importação ClickUp e recorrência por intervalo de vigência continuam propostas.
 3. Em **Produtos**, escolha um perfil por produto no mês. O produtor registra o mesmo custo unitário nos pacotes do produto. O afiliado informa o CPA uma vez por pacote e nível.
 4. Em **Horas**, informe os intervalos efetivos de cada pessoa por tarefa. Use o horário de Brasília e exclua pausas. Divida registros entre meses. A duração em uma etapa pode incluir espera e não entra automaticamente no rateio.
-5. Confira ofertas, trabalho sem oferta e saldo em **Rateio**. Para comparar produtividade, preencha os dados de períodos equivalentes em **Produtividade** e escolha **Aplicar comparação**. Salve a competência para persistir as alterações.
+5. Confira ofertas, trabalho sem oferta e saldo em **Rateio**. Em **Produtividade**, clique em **Comparar períodos**, preencha os dados de períodos equivalentes e escolha **Aplicar comparação**. Salve o mês para manter as alterações.
 
 Com R\$ 800 de remuneração e R\$ 160 de encargos para 8 horas, cada hora custa R\$ 120. Se a mesma pessoa registra duas tarefas simultâneas das 9h às 13h, uma com oferta e outra sem, o rateio usa 4 horas. A oferta recebe R\$ 240, o trabalho sem oferta recebe R\$ 240 e sobram R\$ 480 de saldo. O CPA de R\$ 140 por venda continua separado. Só o dono pode consultar a folha da empresa.
 

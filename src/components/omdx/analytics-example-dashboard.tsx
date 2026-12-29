@@ -1,5 +1,4 @@
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 import { AnalyticsOverview } from "@/components/omdx/analytics/analytics-overview";
 import { buildAnalyticsExample } from "@/lib/data/analytics-example";
 import { buildProcessUsageExample } from "@/lib/data/process-usage-example";
@@ -24,18 +23,15 @@ export function AnalyticsExampleDashboard({
   const { analytics, comparison, diagnosticOptions, selectedDiagnostic } = buildAnalyticsExample(diagnostic);
 
   return (
-    <>
-      <AppTopbar />
-      <AppPage>
-        <AnalyticsOverview
-          illustrativeImpact
-          analytics={analytics}
-          comparison={comparison}
-          diagnosticOptions={diagnosticOptions}
-          processUsage={buildProcessUsageScenario(progress)}
-          selectedDiagnostic={selectedDiagnostic}
-        />
-      </AppPage>
-    </>
+    <AppPage>
+      <AnalyticsOverview
+        illustrativeImpact
+        analytics={analytics}
+        comparison={comparison}
+        diagnosticOptions={diagnosticOptions}
+        processUsage={buildProcessUsageScenario(progress)}
+        selectedDiagnostic={selectedDiagnostic}
+      />
+    </AppPage>
   );
 }

@@ -6,7 +6,7 @@ import {
   Check, GitBranch, Paperclip, Plus, Trash2, X,
 } from "lucide-react";
 import { TaskCommentForm } from "@/components/task-comment-controls";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { AdUrl as DemoDrAdUrl } from "../ad-url";
 export { DemoDrAdUrl };
@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   demoDrLegacyProperties, orderTaskProperties, demoDrChecklist, demoDrOwners, demoDrBoardIdentity, demoDrTaskTypeLabels,
   demoDrSubtasks, demoDrTaskDescriptions,
-  demoDrAllTasks, demoDrTaskSeeds,
+  demoDrAllTasks, demoDrDeadlineChange, demoDrTaskSeeds,
   type DemoDrStatus, type DemoDrTask, type DemoDrTaskFields, type DemoDrWorkItem, demoDrTaskComments } from "@/lib/data/demo/demo-dr-operations";
 import { isDemoVideoAd, changeDemoDrSubtaskLifecycle, creativeFields, creativeSources, type DemoState } from "@/lib/data/demo/demo-state";
 import { menuSurfaceClass } from "@/components/ui/menu-surface";
@@ -39,6 +39,8 @@ import { useDemoDrStatuses } from "./demo-dr-statuses";
 import { DemoDrTagProperties, DemoDrOptionsProperty, DemoDrPersonProperty, DemoDrUrlProperty, DemoDrFileProperty, useDemoDrTagProperties } from "./demo-dr-tag-properties";
 import { DemoDrStatusMarker } from "./demo-dr-status-marker";
 import { DemoDrCommentText, DemoDrTaskComments } from "./demo-dr-task-comments";
+import { demoTaskAgentWork } from "@/lib/data/demo/demo-specialists";
+import { DemoDrTaskAgent } from "./demo-dr-task-agent";
 import { returnToCopy, saveDemoDrMove, withDemoDrMove, readyAdFields, createDemoDrSubtask, editingSubtasks, moveDemoDrSubtask, saveDemoDrSubtaskFields, type DemoDrSubtaskFields, type DemoDrSubtaskView } from "./demo-dr-subtasks";
 import { createDemoDrTaskEntry, demoDrIsLeader, saveDemoDrTaskFields, updateDemo, useDemo, withDemoDrActivity } from "./demo-store";
 
@@ -402,7 +404,7 @@ function SubtaskList({ parent, subtasks, adding, onStartAdding, onStopAdding, on
   );
 }
 
-export function DemoDrTaskDialog({ now, task, readyAd, parent, onOpenTask, open, onOpenChange, onClosed, finalFocus }: {
+export function DemoDrTaskDialog({ now, task, readyAd, parent, onOpenTask, open, onOpenChange, onClosed, finalFocus, focusComments }: {
   now: number | null;
   task: DemoDrTask;
   parent?: DemoDrTask;
@@ -412,8 +414,11 @@ export function DemoDrTaskDialog({ now, task, readyAd, parent, onOpenTask, open,
   onOpenChange: (open: boolean) => void;
   onClosed: () => void;
   finalFocus: () => HTMLElement | null;
+  focusComments?: boolean;
 }) {
   const { state } = useDemo();
+  const commentsTab = useRef<HTMLButtonElement>(null);
+  const work = demoTaskAgentWork(task, state.drArchivedTaskIds?.includes(task.id));
   const brief = parent ? undefined : task.creativeBrief;
   const source = brief?.sourceId ? creativeSources(state).find(item => item.value === brief.sourceId) : null;
   const metrics = now === null ? null : demoDrTaskMetrics(state, task, now);
@@ -623,6 +628,10 @@ export function DemoDrTaskDialog({ now, task, readyAd, parent, onOpenTask, open,
   }
 
   const isLeader = demoDrIsLeader(state, task.pipeline);
+  const taskComments = demoDrTaskComments(details, task.id);
+  const deadlineChange = demoDrDeadlineChange(task.id, taskComments);
+  const activity = [...(details?.activity ?? [])].reverse();
+  if (deadlineChange) activity.push(deadlineChange);
   const decisionOffer = offers.find(({ id }) => id === task.offerId);
   const canDecide = isLeader && !!decisionOffer;
   if (asDecision && !canDecide) setAsDecision(false);
@@ -633,8 +642,11 @@ export function DemoDrTaskDialog({ now, task, readyAd, parent, onOpenTask, open,
   return (
     <Sheet open={open} onOpenChange={onOpenChange} onOpenChangeComplete={(nextOpen) => {
       if (!nextOpen) onClosed();
+      else if (focusComments && window.matchMedia("(width < 52rem)").matches) {
+        commentsTab.current?.scrollIntoView({ block: "start" });
+      }
     }}>
-      <SheetContent side="right" showCloseButton={false} finalFocus={finalFocus} overlayClassName={styles.backdrop}
+      <SheetContent side="right" showCloseButton={false} initialFocus={focusComments ? commentsTab : undefined} finalFocus={finalFocus} overlayClassName={styles.backdrop}
         className={cn(styles.sheet, "gap-0 bg-background text-foreground shadow-none data-[side=right]:rounded-lg data-[side=right]:w-full data-[side=right]:sm:w-[1200px] data-[side=right]:sm:max-w-[min(1200px,100vw)]")}>
         {/* Sem cabeçalho nem divisórias: o fechar fica no canto, sobre o balão da conversa. */}
         <SheetClose render={<Button variant="ghost" size="icon-sm" aria-label="Fechar tarefa" className="absolute top-3 right-3 z-10" />}>
@@ -686,6 +698,7 @@ export function DemoDrTaskDialog({ now, task, readyAd, parent, onOpenTask, open,
                 <TaskTitleInput value={title} change={setTitle} commit={commitTitle} limit={160}
                   cancel={() => { setTitle(task.title); setEditingTitle(false); }} />
               )}
+              {work && <DemoDrTaskAgent work={work} />}
             </div>
 
             <section aria-label="Propriedades">
@@ -804,12 +817,12 @@ export function DemoDrTaskDialog({ now, task, readyAd, parent, onOpenTask, open,
 
           <Tabs defaultValue="comentarios" className={styles.sidebar}>
             <TabsList variant="selector" aria-label="Conversa da tarefa">
-              <TabsTrigger value="comentarios">Comentários</TabsTrigger>
+              <TabsTrigger ref={commentsTab} value="comentarios" className="scroll-mt-6">Comentários</TabsTrigger>
               <TabsTrigger value="atividade">Atividade</TabsTrigger>
             </TabsList>
             <TabsContent value="comentarios" keepMounted className="flex min-h-0 flex-1 flex-col gap-4 pt-3 data-[hidden]:hidden">
               <div className={styles.thread}>
-                <DemoDrTaskComments key={task.id} taskId={task.id} comments={demoDrTaskComments(details, task.id)} onAnnounce={setAnnouncement} />
+                <DemoDrTaskComments key={task.id} taskId={task.id} comments={taskComments} onAnnounce={setAnnouncement} />
                 {sharedThreads.map(({ id, label }) => {
                   const comments = demoDrTaskComments(state.drTaskDetails?.[id], id);
                   return comments.length ? (
@@ -829,7 +842,7 @@ export function DemoDrTaskDialog({ now, task, readyAd, parent, onOpenTask, open,
                 } : undefined} />
             </TabsContent>
             <TabsContent value="atividade" className={cn(styles.thread, "pt-3")}>
-              <TaskEntries compact entries={[...(details?.activity ?? [])].reverse()} empty="Ainda não há atividade registrada." />
+              <TaskEntries compact entries={activity} empty="Ainda não há atividade registrada." />
             </TabsContent>
           </Tabs>
         </div>

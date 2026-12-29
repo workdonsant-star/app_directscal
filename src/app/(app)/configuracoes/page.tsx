@@ -2,11 +2,12 @@ import { profileScope } from "@/lib/data/profile-scope";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { IntegrationSettings } from "./integration-settings";
+import { integrationBreadcrumb, settingsSection } from "@/components/settings/settings-navigation";
 import { MetaSettings } from "./meta-settings";
 import { MeetSettings } from "./meet-settings";
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
-import { AppTopbar } from "@/components/app-topbar";
 import { CompanySettings } from "@/components/settings/company-settings";
 import { OrganizationStructureSettings } from "@/components/settings/organization-structure-settings";
 import { SlackIntegrationSettings } from "@/components/settings/slack-integration-settings";
@@ -46,9 +47,7 @@ export default async function SettingsPage({
     getProfileSettingsData(session.user),
     searchParams,
   ]);
-  const section = secao === "meta" || secao === "empresa" || secao === "slack" || secao === "meet"
-    ? secao
-    : slack ? "slack" : "setores";
+  const section = settingsSection(secao, slack);
   const [sectors, slackConnection] = await Promise.all([
     section === "setores" ? getOrganizationStructure(profile.organizationId) : [],
     section === "slack" ? getSlackInstallationForOrganization(profile.organizationId).catch(() => {
@@ -59,36 +58,33 @@ export default async function SettingsPage({
 
   const companyScope = profileScope(session.user, profile.organizationId);
   return (
-    <>
-      <AppTopbar />
-
-      <AppPage className="min-w-0 overflow-x-clip">
-        <div className="flex min-w-0 w-full flex-col gap-6">
-          {section === "setores" ? <OrganizationStructureSettings sectors={sectors} /> : null}
-          {section === "empresa" ? (
-            <>
-              <AppPageHeader title="Empresa" description="Consulte os dados cadastrais e atualize as informações comerciais." />
-              <CompanySettings key={companyScope} companyScope={companyScope} profile={profile} />
-            </>
-          ) : null}
-          {section === "meta" ? <MetaSettings accountId={conta} result={meta} /> : null}
-          {section === "meet" ? <MeetSettings result={meet} /> : null}
-          {section === "slack" ? (
-            <>
-              <AppPageHeader title="Slack" description="Gerencie a conexão com o workspace da empresa." />
-              <SlackIntegrationSettings
-                available={isSlackOAuthConfigured()}
-                connection={slackConnection}
-                needsReconnect={
-                  slackConnection !== null &&
-                  !hasSlackScopes(slackConnection.scope, SLACK_ACTION_POINT_SCOPES)
-                }
-                result={slack ?? null}
-              />
-            </>
-          ) : null}
-        </div>
-      </AppPage>
-    </>
+    <AppPage className="min-w-0 overflow-x-clip">
+      <div className="flex min-w-0 w-full flex-col gap-6">
+        {section === "setores" ? <OrganizationStructureSettings sectors={sectors} /> : null}
+        {section === "empresa" ? (
+          <>
+            <AppPageHeader title="Empresa" description="Consulte os dados cadastrais e atualize as informações comerciais." />
+            <CompanySettings key={companyScope} companyScope={companyScope} profile={profile} />
+          </>
+        ) : null}
+        {section === "integracoes" ? <IntegrationSettings key={companyScope} organizationId={profile.organizationId} /> : null}
+        {section === "meta" ? <MetaSettings accountId={conta} result={meta} /> : null}
+        {section === "meet" ? <MeetSettings result={meet} /> : null}
+        {section === "slack" ? (
+          <>
+            <AppPageHeader breadcrumb={integrationBreadcrumb("Slack")} title="Slack" description="Gerencie a conexão com o workspace da empresa." />
+            <SlackIntegrationSettings
+              available={isSlackOAuthConfigured()}
+              connection={slackConnection}
+              needsReconnect={
+                slackConnection !== null &&
+                !hasSlackScopes(slackConnection.scope, SLACK_ACTION_POINT_SCOPES)
+              }
+              result={slack ?? null}
+            />
+          </>
+        ) : null}
+      </div>
+    </AppPage>
   );
 }

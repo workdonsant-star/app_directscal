@@ -1,11 +1,10 @@
 "use client";
 
+import { AppPageHeader, AppPageHeaderSkeleton } from "@/components/app-page-header";
 import Link from "next/link";
 import { useState } from "react";
-import { Pencil, Plus } from "lucide-react";
+import { Plus, SquarePen } from "lucide-react";
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
-import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -47,25 +46,21 @@ export function SharedProjectPage({ id, scope }: { id: string; scope: string }) 
   const remote = useSharedProjects(scope, id);
   const project = remote.data?.projects[0];
   return (
-    <>
-      <AppTopbar
-        breadcrumb={[{ label: "Projetos", href: "/iniciativas" }, { label: project?.title ?? "Detalhe" }]}
-      />
-      <AppPage>
-        {project && remote.data ? (
-          <ProjectDetail project={project} actor={remote.data.actor} remote={remote} />
-        ) : remote.error ? (
-          <div className="space-y-3">
-            <p role="alert">{remote.error}</p>
-            <Link href="/iniciativas" className="text-sm underline">
-              Voltar para projetos
-            </Link>
-          </div>
-        ) : (
-          <p role="status">Carregando projeto…</p>
-        )}
-      </AppPage>
-    </>
+    <AppPage>
+      {project && remote.data ? (
+        <ProjectDetail project={project} actor={remote.data.actor} remote={remote} />
+      ) : remote.error ? (
+        <div className="space-y-3">
+          <AppPageHeader title="Projeto indisponível" />
+          <p role="alert">{remote.error}</p>
+          <Link href="/iniciativas" className="text-sm underline">
+            Voltar para projetos
+          </Link>
+        </div>
+      ) : (
+        <div role="status" aria-label="Carregando projeto"><AppPageHeaderSkeleton /></div>
+      )}
+    </AppPage>
   );
 }
 
@@ -119,7 +114,15 @@ function ProjectDetail({
   );
   return (
     <section className="space-y-7">
-      <AppTopbarActionsPortal>
+      <AppPageHeader title={project.title}
+        breadcrumb={[{ label: "Projetos", href: "/iniciativas" }, { label: project.title }]}
+        description={project.objective}
+        actions={<>
+          {project.manager && (
+            <Button variant="ghost" size="icon" aria-label="Editar projeto" onClick={() => open("edit")}>
+              <SquarePen />
+            </Button>
+          )}
         <Button variant="outline" onClick={() => open("people")}>
           Participantes
         </Button>
@@ -130,22 +133,13 @@ function ProjectDetail({
           <Plus />
           Nova tarefa
         </Button>
-      </AppTopbarActionsPortal>
-      <header className="space-y-3">
-        <div className="flex items-center gap-2">
-          <h1 className="text-ui-page">{project.title}</h1>
-          {project.manager && (
-            <Button variant="ghost" size="icon" aria-label="Editar projeto" onClick={() => open("edit")}>
-              <Pencil />
-            </Button>
-          )}
-        </div>
-        {project.objective && <p className="max-w-2xl text-sm text-muted-foreground">{project.objective}</p>}
+        </>}
+      >
         <p className="text-sm tabular-nums">
           {initiativeStatuses[project.status]} · {project.owner || "Responsável a definir"} · Prazo{" "}
           {formatDate(project.deadline)}
         </p>
-      </header>
+      </AppPageHeader>
       {!panel && error}
       {notice && (
         <p role="status" className="text-sm text-muted-foreground">

@@ -1,10 +1,9 @@
 import { useState, type ReactNode, type KeyboardEvent } from "react";
 import type { DemoDrOfferPerson } from "@/lib/data/demo/demo-dr-offer-summary";
 import { formatDemoDrDuration } from "@/components/demo/demo-dr-lead-time";
+import { DecisionEntry, DecisionThread } from "@/components/decision-entry";
 import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-
-const entryDate = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 
 export function OfferField({ field, value, maxLength, disabled, save }: {
   field: "title" | "description";
@@ -113,9 +112,7 @@ function DecisionChanges({ changes }: { changes: DecisionChange[] | null }) {
   if (!changes) return null;
   const shown = changes.slice(0, 4);
   return (
-    // Fora do card, ligado a ele por uma linha de thread: desce do centro do avatar (24px) e faz curva até o título.
-    <div className="relative ml-6 pl-5 pt-2.5">
-      <span aria-hidden="true" className="absolute left-0 top-0 h-[19px] w-3.5 rounded-bl-md border-b border-l border-foreground/20" />
+    <DecisionThread>
       <p className="text-ui-label text-muted-foreground">Desde a decisão</p>
       {shown.length ? (
         <ul className="mt-1.5 space-y-1">
@@ -129,7 +126,7 @@ function DecisionChanges({ changes }: { changes: DecisionChange[] | null }) {
           {changes.length > shown.length && <li className="text-xs text-muted-foreground">e mais {changes.length - shown.length}</li>}
         </ul>
       ) : <p className="mt-1 text-xs text-muted-foreground">Sem mudança de status nas tarefas e nos criativos.</p>}
-    </div>
+    </DecisionThread>
   );
 }
 
@@ -145,24 +142,19 @@ export function OfferDecisionCard({ author, avatar, createdAt, origin, label, ch
   children: ReactNode;
 }) {
   return <>
-    <div className="relative rounded-md bg-background p-3 text-sm transition-colors hover:bg-background/70">
-      <button type="button" onClick={event => onOpen(event.currentTarget)} disabled={disabled}
-        aria-label={label}
-        className="absolute inset-0 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-      <div className="pointer-events-none">
-        <div className="flex items-center gap-2">
-          {avatar}
-          <span className="font-medium">{author}</span>
-          <time dateTime={createdAt} className="text-xs text-muted-foreground">
-            {entryDate.format(new Date(createdAt))}
-          </time>
-        </div>
-        <div className="pl-8">
-          {children}
-          <p className="mt-2 truncate text-xs text-muted-foreground/80" title={origin}>{origin}</p>
-        </div>
-      </div>
-    </div>
+    <DecisionEntry
+      author={author}
+      avatar={avatar}
+      createdAt={createdAt}
+      trigger={
+        <button type="button" onClick={event => onOpen(event.currentTarget)} disabled={disabled}
+          aria-label={label}
+          className="absolute inset-0 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+      }
+    >
+      {children}
+      <p className="mt-2 truncate text-xs text-muted-foreground/80" title={origin}>{origin}</p>
+    </DecisionEntry>
     <DecisionChanges changes={changes} />
   </>;
 }

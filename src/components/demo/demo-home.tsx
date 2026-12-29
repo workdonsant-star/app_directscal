@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Construction } from "lucide-react";
@@ -257,10 +258,7 @@ export function DemoComingSoon({ area }: { area: keyof typeof demoComingSoon }) 
   const copy = demoComingSoon[area];
   return (
     <section aria-labelledby="em-construcao-title" className="flex w-full flex-col gap-6">
-      <header className="space-y-1">
-        <h1 id="em-construcao-title" className="text-ui-page">{copy.title}</h1>
-        <p className="text-sm text-muted-foreground">{copy.description}</p>
-      </header>
+      <AppPageHeader titleId="em-construcao-title" title={copy.title} description={copy.description} />
       <div className="flex flex-col items-start gap-4 rounded-[10px] bg-sidebar p-5 dark:bg-card">
         <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
           <Construction aria-hidden="true" className="size-4" />

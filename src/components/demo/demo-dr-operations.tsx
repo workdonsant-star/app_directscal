@@ -7,7 +7,6 @@ import { useEffect } from "react";
 
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
-import { AppTopbar } from "@/components/app-topbar";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -151,12 +150,10 @@ export function DemoDrOperations({ area, pipelineId, offerId, questionId }: {
 
   return (
     <>
-      <AppTopbar breadcrumb={area === "conversa" ? undefined : [
-        { label: "Operações", href: href("conversa") },
-        { label: title ?? "" },
-      ]} />
       <AppPage className="min-w-0 gap-7">
-        <AppPageHeader title={title ?? "Operações"} description={descriptions[area]} />
+        <AppPageHeader title={title ?? "Operações"} description={descriptions[area]}
+          breadcrumb={area === "conversa" ? undefined : [{ label: "Operações", href: href("conversa") }, { label: title ?? "" }]}
+        />
 
         {offerNavigation}
 

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { MemoryList } from "./memory-list";
 import { meetDb, meetOwner } from "@/lib/integrations/meet-store";
 import { importedTranscript } from "@/lib/contracts/google-meet";
@@ -22,8 +21,8 @@ export default async function MemoryPage({ searchParams }: { searchParams: Promi
   const rows = records.success ? records.data : [];
   const href = (n: number) => `/memoria-organizacional?page=${n}&q=${encodeURIComponent(q)}`;
   return <AppPage className="min-w-0 gap-6">
-      <AppPageHeader variant="cover" leading={<SidebarTrigger className="mb-4 md:hidden" />}
-        className="bg-linear-to-b from-muted/75 to-background" title="Memória"
+      <AppPageHeader variant="cover"
+        title="Memória"
         description="Reuniões gravadas, decisões e transcrições da operação." />
       <MemoryList key={actor.owner.organization_id + actor.owner.user_id}
         query={q} page={page} rows={rows.slice(0,20)} more={rows.length>20} failed={!!error || !records.success}

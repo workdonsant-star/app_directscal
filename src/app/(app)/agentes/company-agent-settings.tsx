@@ -68,11 +68,9 @@ async function request(
 export function CompanyAgentSettings({
   context,
   scope,
-  selected,
 }: {
   context: string;
   scope: string;
-  selected?: string | string[];
 }) {
   const [snapshot, setSnapshot] = useState<AgentSnapshot>();
   const [sources, setSources] = useState<AgentImport[] | null>([]);
@@ -103,7 +101,6 @@ export function CompanyAgentSettings({
         <AppPageHeader
           variant="cover"
           title="Agentes"
-          className="bg-linear-to-b from-muted/75 to-background"
         />
         {failure ? <p role="alert">{failure}</p> : <p role="status">Carregando agentes…</p>}
       </AppPage>
@@ -179,5 +176,5 @@ export function CompanyAgentSettings({
       </DialogContent>
     </Dialog>
   ) : null;
-  return <AgentSettings scope={scope} selected={selected} company={{ snapshot, save, importer, context, deny }} />;
+  return <AgentSettings scope={scope} company={{ snapshot, save, importer, context, deny }} />;
 }

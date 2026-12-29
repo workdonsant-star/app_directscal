@@ -78,12 +78,13 @@ src/app/
 ## Convenções
 
 - `/demo` é uma rota pública aditiva com o shell compartilhado do produto e fixtures isoladas, sem sessão ou serviços reais. `scripts/demo/prepare.mjs` distribui somente essa rota em projeto dedicado. Ver `demo/CLAUDE.md` e `docs/ambiente-demo.md`.
+- `/demo` abre Hoje com combinados, placar e acontecimentos fictícios para o dono. `/demo/hoje` continua válido e mostra a mesma página. O painel autenticado em `/inicio` é independente.
 
 - **Server Components por padrão.** `"use client"` somente quando houver estado, efeito, browser API ou interação real. O Overview atual é Server Component; os filhos interativos (tabela com filtro, theme toggle) é que são `"use client"`.
 - **Route groups com parênteses** (`(auth)`, `(app)`) **não criam segmento de URL** — servem para agrupar rotas que compartilham layout ou responsabilidade.
 - **Redirects no servidor** com `redirect()` de `next/navigation` (vide `src/app/page.tsx`).
 - **Metadata** vem de `export const metadata` em `layout.tsx` e `page.tsx`.
-- O favicon atual é `public/favicon.png`, registrado no metadata global.
+- O layout raiz usa `public/directscal/favicon.svg` para `icon` e `shortcut` em todas as páginas do Symbach, inclusive na demo.
 - **Fontes** declaradas no root `layout.tsx` via `next/font/google` e expostas como variáveis CSS (`--font-funnel-sans`, `--font-plus-jakarta-sans`, `--font-jetbrains-mono`). Títulos semânticos usam Plus Jakarta Sans; corpo e UI usam Funnel Sans. Tamanhos usam os tokens `ui-*` e `doc-*` de `docs/tokens-de-tipografia.md`.
 - **Dark mode** controlado por `next-themes` (atributo `class` em `<html>`). Default: `system`, com `enableSystem`; o usuário pode escolher Sistema, Claro ou Escuro pelo dropdown e voltar ao acompanhamento automático do dispositivo.
 
@@ -154,7 +155,7 @@ Quando criar essas rotas, abra um `CLAUDE.md` na nova pasta:
 ## Navegação e breadcrumb
 
 - O shell autenticado usa o bloco shadcn `sidebar-07` como base visual, adaptado para Directscal. O cabeçalho da sidebar usa o logo Symbach. O perfil compacto fica no rodapé.
-- O route group `(app)` valida o cookie de sessão no layout antes de renderizar sidebar/topbar.
+- O route group `(app)` valida o cookie de sessão no layout antes de renderizar sidebar e cabeçalho.
 - As rotas de autenticação em `(auth)` ficam fora do shell e redirecionam usuários autenticados conforme role.
 - A sidebar colapsa para ícones e mantém a navegação principal do cliente plana. `Analytics`, `Pesquisas`, `Action Points` e `Agente` aparecem no grupo principal; `Pesquisas` preserva a rota `/omdx/diagnosticos`. `Pessoas` permanece fora da navegação.
 - `Action Points` aponta para `/action-points` (`/gantt` é redirect legado); a rota usa o plano de ação mais recente quando houver diagnóstico consolidável e mostra estado vazio quando não houver.
@@ -166,9 +167,9 @@ Quando criar essas rotas, abra um `CLAUDE.md` na nova pasta:
 - Usuários `superadmin` ficam restritos à superfície `/admin/*`, incluindo o perfil pessoal em `/admin/perfil`. Tentativas de abrir `/omdx`, `/insights`, `/action-points`, `/assistente`, `/docs`, `/configuracoes` ou `/perfil` redirecionam para `/admin/operacao`; APIs internas de cliente respondem `403`.
 - Usuários `admin` da empresa acessam toda a superfície cliente, exceto Configurações e Contratos. A rota `/configuracoes` redireciona para `/omdx` e as APIs `/api/settings/*` respondem `403`.
 - `Empresas` não faz parte da navegação principal nesta fase.
-- A topbar é limpa: trigger da sidebar, separador e breadcrumb quando houver camada.
-- Ações primárias de página, incluindo `Salvar alterações` em Perfil e Configurações, ficam antes do sino na topbar; não se repetem no rodapé dos cards.
-- Páginas raiz abertas diretamente pela sidebar, pelo menu do usuário ou por link direto não exibem nome nem breadcrumb na topbar; títulos ficam no conteúdo.
+- Comece o conteúdo de AppPage com AppPageHeader. O mesmo cabeçalho liso reúne título, descrição opcional, ações e navegação móvel na demo, no painel autenticado e no admin.
+- As ações de página, inclusive Salvar alterações em Perfil e Configurações, ficam ao lado do título. Não as repita no rodapé.
+- Páginas raiz não exibem breadcrumb. Detalhes informam a trilha ao cabeçalho.
 - O breadcrumb começa apenas em uma página aberta a partir da raiz e parte da raiz imediata, sem repetir a seção superior da sidebar.
 - `/omdx/camadas` redireciona para `/omdx` e não renderiza breadcrumb próprio.
 - `/omdx`, `/omdx/diagnosticos`, `/action-points`, `/assistente`, `/docs`, `/relatorios`, `/perfil`, `/configuracoes` e as categorias de Ativos de gestão são raízes sem breadcrumb.
@@ -176,7 +177,7 @@ Quando criar essas rotas, abra um `CLAUDE.md` na nova pasta:
 - `/omdx/[id]/action-points` não renderiza página nem breadcrumb; retorna PDF como attachment.
 - `/omdx/[id]/relatorio` não renderiza página nem breadcrumb; retorna PDF como attachment por padrão e CSV consolidado quando recebe `?formato=csv`.
 - `/omdx/[id]/respostas` não renderiza página nem breadcrumb; retorna CSV autenticado com respostas individuais concluídas, sem exigir relatório publicado.
-- `/configuracoes` mantém apenas as ações da página na topbar.
+- Em Configurações, a seção atual fornece o título e as ações ao cabeçalho.
 - `/ativos-de-gestao` mostra as pastas por categoria.
 - `/ativos-de-gestao/sops/[id]` usa `SOPs / Nome do SOP`.
 - `/ativos-de-gestao/matriz-de-papeis` redireciona para `/ativos-de-gestao/matriz-raci`; `/sops` continua como redirect legado para `/omdx`.
@@ -231,7 +232,7 @@ A pasta `src/app/r/[token]/` será **um layout próprio**, não dentro de `(app)
 
 ## Interface Symbach
 
-A home aprovada da demo usa o mesmo `AppShell` do sistema autenticado. Na demo, o cabeçalho da sidebar desktop alinha visualmente o logo Symbach e o primeiro atalho entre os estados expandido e recolhido. A topbar do produto conserva a linha de 56px. A faixa escura expandida tem 256px e recolhe para 48px. A superfície de conteúdo segue o tema do sistema.
+A home aprovada da demo usa o mesmo `AppShell` do sistema autenticado. Na demo, o cabeçalho da sidebar desktop alinha visualmente o logo Symbach e o primeiro atalho entre os estados expandido e recolhido. A superfície principal começa pelo cabeçalho da página. A faixa escura expandida tem 256px e recolhe para 48px. A superfície de conteúdo segue o tema do sistema.
 
 A navegação cliente organiza Trabalho, Conhecimento e Análises. A seção de pastas reaproveita as preferências e a edição de categorias. A administração conserva seu catálogo autorizado com o mesmo shell. As rotas públicas usam a marca Symbach e suas superfícies próprias, sem navegação autenticada.
 
@@ -249,7 +250,7 @@ Superfícies seguem uma escala única nos dois temas, documentada em `docs/token
 
 `/exemplos/analytics` é uma visualização autenticada para capturas com dados fictícios de aderência, sem habilitar módulos nem acessar métricas reais. Reutiliza componentes e temas do produto e fica fora da sidebar.
 
-A superfície autenticada do frame Figma `318:2` inclui a topbar dentro do `SidebarInset` arredondado, com margem externa de 20px no desktop. O app-shell tem altura de 100svh; o main rola abaixo da topbar com min-height: 0 e overflow-y: auto. Assim os cantos de 20px permanecem visíveis durante a rolagem em ambos os temas.
+A superfície autenticada mantém o `SidebarInset` arredondado. O conteúdo rola com o cabeçalho dentro de main. Os cantos da superfície ficam visíveis durante a rolagem em ambos os temas.
 
 - Estados de hover usam cores neutras, sem azul; ações primárias preservam azul somente no repouso.
 

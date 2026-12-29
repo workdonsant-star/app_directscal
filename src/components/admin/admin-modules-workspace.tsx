@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Check, CircleSlash } from "lucide-react";
@@ -107,6 +108,7 @@ export function AdminModulesWorkspace({
 
   return (
     <div className="flex flex-col gap-8">
+      <AppPageHeader title="Módulos" />
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label="Módulos ativos"

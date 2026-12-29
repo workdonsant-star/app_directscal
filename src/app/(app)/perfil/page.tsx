@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
-import { AppTopbar } from "@/components/app-topbar";
 import { ProfileSettings } from "@/components/profile/profile-settings";
 import { canAccessCustomerApp } from "@/lib/auth/access-control";
 import { getCurrentAuthSession } from "@/lib/auth/session";
@@ -34,15 +33,11 @@ export default async function ProfilePage() {
 
   const companyScope = profileScope(session.user, profile.organizationId);
   return (
-    <>
-      <AppTopbar />
-
-      <AppPage className="min-w-0 overflow-x-clip">
-        <div className="flex min-w-0 w-full flex-col gap-6">
-          <AppPageHeader title="Perfil" description="Edite seu nome e sua foto de perfil." />
-          <ProfileSettings key={companyScope} scope={profileScope(session.user)} companyScope={companyScope} profile={profile} slackIdentity={slackIdentity} passwordEnabled={passwordEnabled} />
-        </div>
-      </AppPage>
-    </>
+    <AppPage className="min-w-0 overflow-x-clip">
+      <div className="flex min-w-0 w-full flex-col gap-6">
+        <AppPageHeader title="Perfil" description="Edite seu nome e sua foto de perfil." />
+        <ProfileSettings key={companyScope} scope={profileScope(session.user)} companyScope={companyScope} profile={profile} slackIdentity={slackIdentity} passwordEnabled={passwordEnabled} />
+      </div>
+    </AppPage>
   );
 }

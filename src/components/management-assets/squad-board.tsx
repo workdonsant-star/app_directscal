@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import {
   FileText,
@@ -21,8 +22,7 @@ import { SquadOverlay, squadOverlays } from "./squad-overlays";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { useAppRuntime } from "@/components/app-runtime";
-import { SidebarTrigger } from "@/components/ui/sidebar";
+import { AppPage } from "@/components/app-page";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import {
@@ -181,7 +181,6 @@ export function SquadBoard({ people, board: rawBoard, onSave, persistent, warnin
     (a) =>
       edit?.kind === "guilds" || board.squads.some((t) => t.id === a.squadId && t.tribeId === edit?.tribeId),
   );
-  const runtime = useAppRuntime();
   const [tool, setTool] = useState<Group | "hand" | "select">("select");
   const [past, setPast] = useState<Board[]>([]);
   const [future, setFuture] = useState<Board[]>([]);
@@ -390,8 +389,7 @@ export function SquadBoard({ people, board: rawBoard, onSave, persistent, warnin
     );
   }
   return (
-    <main
-      className="relative h-dvh w-full overflow-hidden bg-background text-sm select-none"
+    <AppPage className="min-w-0 overflow-hidden text-sm select-none"
       onKeyDown={(e) => {
         if (edit || cell || person) return;
         if (e.key === "Escape") choose("select");
@@ -401,6 +399,31 @@ export function SquadBoard({ people, board: rawBoard, onSave, persistent, warnin
         }
       }}
     >
+      <AppPageHeader title="Squads" actions={<>
+        <span className="hidden rounded-lg bg-background px-2 py-1 text-xs text-muted-foreground tabular-nums md:block">
+          {board.assignments.filter((a) => directory.has(a.personId)).length} de {people.length} pessoas
+          alocadas
+        </span>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Desfazer"
+          disabled={!past.length}
+          onClick={() => undo()}
+        >
+          <Undo2 />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Refazer"
+          disabled={!future.length}
+          onClick={() => undo(true)}
+        >
+          <Redo2 />
+        </Button>
+      </>} />
+      <div className="relative -mx-6 -mb-8 min-h-0 flex-1 overflow-hidden lg:-mx-10">
       <div
         ref={surface}
         tabIndex={0}
@@ -627,35 +650,6 @@ export function SquadBoard({ people, board: rawBoard, onSave, persistent, warnin
           })}
         </div>
       )}
-      <div className={cn(floating, "top-4 left-4 px-3")}>
-        <SidebarTrigger className="md:hidden" />
-        <h1 className="mr-3 text-base font-semibold">Squads</h1>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Desfazer"
-          disabled={!past.length}
-          onClick={() => undo()}
-        >
-          <Undo2 />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Refazer"
-          disabled={!future.length}
-          onClick={() => undo(true)}
-        >
-          <Redo2 />
-        </Button>
-      </div>
-      <div className="absolute top-4 right-5 flex items-center gap-4">
-        <span className="hidden rounded-lg bg-background px-2 py-1 text-xs text-muted-foreground tabular-nums md:block">
-          {board.assignments.filter((a) => directory.has(a.personId)).length} de {people.length} pessoas
-          alocadas
-        </span>
-        {runtime.utilities}
-      </div>
       <div
         className={cn(floating, "top-1/2 left-4 -translate-y-1/2 flex-col")}
         role="group"
@@ -935,6 +929,7 @@ export function SquadBoard({ people, board: rawBoard, onSave, persistent, warnin
           )}
         </DialogContent>
       </Dialog>
-    </main>
+      </div>
+    </AppPage>
   );
 }

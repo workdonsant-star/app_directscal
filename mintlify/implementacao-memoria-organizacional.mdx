@@ -58,7 +58,7 @@ Valide com `npx vitest run tests/unit/google-meet*.test.ts`. Em homologação, u
 
 ## Demonstração
 
-A rota pública exata `/demo/memoria-organizacional` usa o catch-all da apresentação. O cabeçalho usa `AppPageHeader` na variante `cover` com `DemoHeaderControls`, sem uma segunda barra. O link em `AppSidebar` aparece na visão de cliente da demo. A distribuição pública não inclui a API de áudio. No projeto principal, somente em desenvolvimento, o servidor habilita o gravador com GROQ_API_KEY definida e passa um booleano ao cliente. A entrada pela sidebar carrega o documento para aplicar a política de microfone.
+A rota pública exata `/demo/memoria-organizacional` usa o catch-all da apresentação. O cabeçalho usa `AppPageHeader` na variante `cover` com o menu Demo de `AppPageUtilities`, sem uma segunda barra. O link em `AppSidebar` aparece na visão de cliente da demo. A distribuição pública não inclui a API de áudio. No projeto principal, somente em desenvolvimento, o servidor habilita o gravador com GROQ_API_KEY definida e passa um booleano ao cliente. A entrada pela sidebar carrega o documento para aplicar a política de microfone.
 
 `src/components/demo/demo-organizational-memory.tsx` valida as fixtures com `recordedMeetingSchema` de `src/lib/contracts/organizational-memory.ts`. Cada registro contém título, data ISO, duração em minutos inteiros positivos e pelo menos um participante. O campo `transcript` contém decisão e trecho ou vale `null` durante o processamento simulado. Não há atualização em segundo plano.
 

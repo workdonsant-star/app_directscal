@@ -12,11 +12,13 @@ test("Duas abas simulam devolução, correção e reenvio da mesma peça", async
   const editor = await context.newPage();
   await editor.emulateMedia({ colorScheme: "dark" });
   await editor.goto(base + "video");
-  const simulate = editor.getByRole("button", { name: "Simular acesso" });
+  const simulate = editor.getByRole("menuitem", { name: "Simular acesso" });
+  await editor.getByRole("button", { name: /Abrir menu de/ }).click();
   await simulate.click();
   await editor.getByRole("menuitem", { name: "Outra empresa" }).click();
   await expect(editor.getByText("Acesso negado", { exact: true })).toBeVisible();
   await expect(editor.getByRole("button", { name: piece, exact: true })).toHaveCount(0);
+  await editor.getByRole("button", { name: /Abrir menu de/ }).click();
   await simulate.click();
   await editor.getByRole("menuitem", { name: "Diego Martins" }).click();
   await expect(editor.getByText(/Prévia de Diego Martins/)).toBeVisible();

@@ -1,12 +1,12 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { projectFields, type SharedProject } from "@/lib/contracts/initiative-projects";
 import { useSharedProjects } from "./use-shared-projects";
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
@@ -348,7 +348,7 @@ export function InitiativesWorkspace({ scope }: { scope: string }) {
   }
   return (
     <section className="space-y-6">
-      <AppTopbarActionsPortal>
+      <AppPageHeader title="Iniciativas" actions={<>
         <Input
           type="search"
           aria-label="Buscar iniciativas"
@@ -369,7 +369,7 @@ export function InitiativesWorkspace({ scope }: { scope: string }) {
           <Plus className="size-4" />
           Nova iniciativa
         </Button>
-      </AppTopbarActionsPortal>
+      </>} />
       {remote.error && !creating && (
         <p role="alert" className="text-sm text-destructive">
           {remote.error}{" "}

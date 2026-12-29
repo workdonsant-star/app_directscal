@@ -7,7 +7,7 @@ Página autenticada para listar, filtrar, criar e configurar diagnósticos Matur
 ## Convenções locais
 
 - Usar breadcrumb `Overview / Diagnósticos`.
-- Manter o seletor de status e a ação `Criar diagnóstico` na `AppTopbar`, antes do sino; o corpo da página começa diretamente pela mensagem de retorno ou pela tabela.
+- O título Coletas, o seletor de status e a ação Criar diagnóstico ficam em AppPageHeader. A mensagem de retorno e a tabela aparecem abaixo.
 - Usar o mesmo recuo horizontal das páginas de Dimensões (`px-6 lg:px-10`), com conteúdo em largura total e sem `max-width` ou centralização adicional.
 - A tabela segue o mesmo tratamento visual da tabela de perguntas em Dimensões: raio de 5 px, contorno `ring-foreground/10`, cabeçalho `bg-muted/30`, células `px-4 py-4` e ausência de sombra. Preserve overflow horizontal para as dez colunas operacionais.
 - Linhas e nomes não navegam para uma tela de compartilhamento. Links por grupo são copiados diretamente da tabela.
@@ -23,4 +23,4 @@ Página autenticada para listar, filtrar, criar e configurar diagnósticos Matur
 
 - A coluna Dados CSV baixa as respostas concluídas de cada pesquisa via `/omdx/[id]/respostas`, mesmo antes de publicar o relatório. Sem respostas, o botão fica desativado. Na demo, fica desativado porque as contagens são agregadas fictícias.
 
-- Os filtros de status na topbar usam `TabsList variant="selector"` compacto (intervalo de 4px, sem container nem pílula no contador), no mesmo padrão visual dos filtros de Action Points. A contagem aparece como número simples em `text-muted-foreground`.
+- Os filtros de status no cabeçalho usam `TabsList variant="selector"` compacto (intervalo de 4px, sem container nem pílula no contador), no mesmo padrão visual dos filtros de Action Points. A contagem aparece como número simples em `text-muted-foreground`.

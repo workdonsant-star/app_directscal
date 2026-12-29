@@ -18,7 +18,7 @@ A direção do produto é que a execução e o acompanhamento da aderência seja
 - Edição: somente o Superadmin da empresa (`cliente`), via `PATCH /api/action-points`. O papel `admin` da empresa vê a página, sem o formulário.
 - Responsável: escolhido numa lista ao vivo das pessoas do Slack (`GET /api/action-points/slack-users`). Só a referência do Slack e um registro de nome e foto são gravados. Sem Slack conectado, ou com instalação anterior às permissões `users:read` e `im:write`, o painel orienta a conectar ou reconectar em `/configuracoes`.
 - A página calcula o status do Slack no servidor (`desconectado`, `reconectar`, `conectado`) e a data de hoje no servidor, para não divergir na hidratação.
-- Estrutura: `AppTopbar` (título `Action Points`, sem breadcrumb) e `AppPage` com largura total. Sem `Card` em volta da tabela.
+- A raiz de Rotinas usa AppPageHeader sem breadcrumb. A tabela ocupa a largura de AppPage, sem Card externo.
 - Lista, abas, agrupamento e painel de detalhes: `src/components/gantt/CLAUDE.md`.
 - A cadência fica gravada, mas ainda não dispara nada. Não prometa acompanhamento ativo na interface antes do agendador e da mensagem privada existirem.
 - Mantenha `Action Points` como item independente da sidebar; não promova para módulo próprio sem nova decisão explícita.
@@ -33,7 +33,7 @@ A04: acordos publicados aparecem abaixo da lista, mediante autorização RLS do 
 
 A06: a página lê execução/acordos/registros em paralelo após resolver a publicação autorizada. Resumo real soma oportunidades explícitas vencidas dos últimos trinta dias; não usa média de percentuais nem meta ilustrativa. Timeline existente recebe somente mensagens registradas, com contexto do ciclo; acordo mostra relato integral, evidência, confirmação e revisões. Sem ciclos mantém ausência de base. Ver docs/conversa-de-execucao-rotinas.md.
 
-O botão Baixar Action Points ocupa as actions da AppTopbar, somente quando há fonte publicada. Preserva o diagnosticId da coleta; não há download duplicado nem link Voltar ao relatório no corpo. /v2 herda a mesma composição.
+O botão Baixar Action Points ocupa as ações do AppPageHeader, somente quando há fonte publicada. Preserva o diagnosticId da coleta; não há download duplicado nem link Voltar ao relatório no corpo. /v2 herda a mesma composição.
 
 Os action points manuais cadastrados pelo consultor são visíveis na página principal do cliente pelo mesmo `ActionPointsPeopleView` da demo: resumo, tabela por pessoa, expansão e painel lateral. Sem execução real, o resumo e a tabela informam ausência de medição; o painel mostra ativo, prazo/frequência e os textos cadastrados. A leitura filtra as organizações acessíveis antes de usar service role; não atribui aderência, check-ins ou conversas a ações sem acompanhamento. Eles não entram no PDF da entrega, que continua vinculado à coleta publicada.
 

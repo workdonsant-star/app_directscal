@@ -5,6 +5,57 @@ description: "Infraestrutura existente do agente de rotinas e extensão para o a
 
 Esta referência técnica acompanha o [catálogo de agentes](/agentes). O Gestor de projetos compartilha a infraestrutura de rotinas para contatos individuais. A homologação externa continua pendente.
 
+## Painel de conversas na demo
+
+A [barra lateral do dono](/agentes#conversas-na-barra-lateral) e a busca de `TodayNavigation` abrem uma conversa por função. `TodayProvider` mantém a seleção exclusiva entre Sua vez e os três agentes e guarda um rascunho por função em memória. `TurnPanel` apresenta `AgentConversation` em uma coluna no desktop ou em uma folha lateral abaixo de 1.100 px.
+
+- `AgentMark` usa o mesmo `BoardIcon` e catálogo Lucide das esteiras. O fundo circular herda a cor do símbolo com 15% de opacidade no tema claro e 20% no escuro. O símbolo mantém a opacidade total. Para as esteiras, `demoDrBoardIdentity` usa o cinza padrão ou a cor salva pelo dono.
+- `agent-conversation-data.ts` usa as iniciativas de Hoje, os relatos de `demoBoard` e os documentos publicados do cenário. O histórico combina exemplos iniciais com as trocas locais. Ações de consulta incluem a origem disponível. As respostas são determinísticas.
+- `recordExchange` recusa a prévia de colaborador. `updateDemoPublication` grava `agentThreads`, campo opcional da versão 2 do estado local. O contrato Zod `demoAgentThreads` em `src/lib/contracts/local-agents.ts` limita o histórico a 50 trocas por função. O Assistente e a hiperpersonalização mantêm armazenamento separado.
+- `tests/unit/demo-agent-conversation.test.ts` cobre referências, persistência, limites e restrições. `tests/e2e/project-routines.spec.ts` verifica navegação, filtros, alternância com Sua vez, recarga e celular.
+
+A demonstração não altera operações HTTP, contratos do painel autenticado ou banco de dados. Nenhuma mensagem é enviada à IA ou ao Slack.
+
+## Agentes nas tarefas da demo
+
+Em [Copywriting](/esteiras#agentes-nas-tarefas-da-demo), `demoTaskAgentWork` em `src/lib/data/demo/demo-specialists.ts` associa os exemplos t5, t1 e t13 à etapa e ao agente. A consulta usa o ID original, a etapa atual e o arquivamento. Voltar à etapa do exemplo restaura o indicador. Cópias e subtarefas têm outros IDs. Um comentário antigo, por si só, não indica trabalho em curso.
+
+`DemoDrTaskAgent` usa o mesmo `AgentMark` da navegação. O botão no Kanban e na Lista abre `DemoDrTaskDialog` com foco em Comentários. Abaixo de 52 rem, o painel rola até a conversa. O título da tarefa mantém a abertura padrão.
+
+O contrato Zod de comentários em `demo-dr-operations.ts` valida a autoria opcional `agent.id` com `demoSpecialist`. Rejeita `decision.offerId` em mensagens de agente e em qualquer resposta. O painel da tarefa verifica a permissão da liderança ao gravar uma [decisão](/decisoes-de-lideranca) no comentário principal. O relato confirmado da VSL t6 recebe a identificação de Projetos e conserva a autoria registrada. Mensagens de agentes permitem respostas e reações, sem edição ou exclusão pelo perfil local.
+
+As três tarefas simulam o Gestor de Projetos. Na t5, a negociação de Camila com Rafael e o agente tem um tópico próprio. A decisão de Marina sobre a oferta continua em outro tópico. `hooksReschedule` fornece o prazo inicial da tarefa e os horários anterior e novo do acordo. `demoDrDeadlineChange` associa a mudança ao ID da mensagem do agente. A resposta e a aba Atividade mostram o mesmo evento, sem gravá-lo outra vez. Uma edição posterior das datas prevalece no cartão e preserva o acordo no histórico.
+
+Na leitura de conversas salvas, o contrato descarta o antigo campo `agent.kind`. Quando encontra uma cópia da mensagem de agente do exemplo, `demoDrTaskComments` recompõe o diálogo pelos IDs das mensagens fictícias. Preserva decisões, textos editados, exclusões, reações e mensagens adicionadas no navegador.
+
+`tests/unit/demo-task-agents.test.ts` cobre presença por etapa, prazos, reabertura de conversas anteriores, autoria das decisões e recibo da VSL. A validação local em Chromium e WebKit conferiu os dois temas, teclado, acordo de prazo, troca de etapa, arquivamento e abertura da conversa em 375 px. Sem mudanças em operações HTTP, painel autenticado ou banco de dados.
+
+## Hiperpersonalização na demo
+
+**Interface local.** `DemoAgentPersonalization` em `src/components/demo/agent-personalization.tsx` atende [Configurações → Agentes](/agentes#hiperpersonalizacao-na-demo) em `/demo/agentes`. `TodayNavigation` mantém o atalho na busca do dono e omite o painel Sua vez nessa página. A prévia de colaborador não monta o editor. As consultas antigas `agente` e `aba` não selecionam perfis nessa rota. Os sufixos `/projetos` e `/rotinas` redirecionam para o editor.
+
+O texto simples da empresa fictícia usa a chave independente `symbach:agents:demo:personalization` no localStorage. A gravação remove os espaços externos e preserva as quebras de linha internas. Texto vazio remove a chave. `resetDemo` limpa o prefixo dos agentes. Use somente exemplos fictícios em navegadores compartilhados.
+
+- O rascunho fica no componente. `useSyncExternalStore` observa os eventos `storage` e `symbach:agents`. Antes de gravar, o editor relê o valor e confere a prévia de colaborador. Usa Web Locks quando disponível. Sem esse recurso a comparação e a gravação não são atômicas.
+- Uma divergência exibe a versão salva e mantém o rascunho até o dono escolher. Falha de leitura bloqueia a edição e permite nova tentativa. Falha de gravação mantém o texto para reenvio.
+- `tests/e2e/project-routines.spec.ts` cobre o percurso do dono, exemplos, recarga, restauração, reinício, falhas locais, conflito entre abas, celular e restrição de acesso.
+
+Sem alterações em operações HTTP, contratos Zod, banco, IA ou Slack. A orientação fica separada do catálogo, das rotinas e dos contatos. A persistência por empresa e a aplicação nas mensagens dependem das próximas etapas do [plano de entrega](/entrega-agentes).
+
+## Prévia de autonomia em Agentes
+
+`AgentSettings` monta a lista e o detalhe em `/agentes` e no estudo anterior em `/demo/estudos/agentes`. O parâmetro `agente` define a seleção, e a ausência dele abre o Gestor de projetos. A troca usa `history.pushState` e `useSearchParams`, sem nova requisição ao servidor. Na demo, `useAgentPanel` preenche o prop opcional `panel` com o agente de consulta, a situação, as decisões pendentes, a autonomia e a atividade. O painel autenticado não recebe esse prop e mostra somente perfis e rotinas reais. Os níveis são indexados pelo especialista e pela ação em TodayProvider. Os registros da atividade são exemplos fixos e não mudam ao trocar um nível. A simulação não altera a política de contatos, as rotinas persistidas, o Slack ou o painel autenticado. Sem alterações de API ou de contratos.
+
+## Galeria e delegação na demo
+
+**Implementação local.** O fluxo de [experimentação de especialistas](/agentes#experimentar-um-especialista-na-demo) permanece disponível para o dono em `/demo/estudos/agentes`, fora do menu. `DemoAgents` bloqueia a prévia de colaborador antes de montar a interface. A aba `?aba=galeria` preserva o agente selecionado ao alternar de volta. Adicionar um modelo abre `?agente=<uuid>` na equipe. O histórico do navegador preserva a volta à galeria.
+
+- `src/components/demo/agent-models.ts` define os seis modelos e os cenários dos três agentes iniciais. Cada pedido referencia iniciativas de `today-data.ts`. `agent-gallery.tsx` lê a oferta, a iniciativa e a observação em `TodayProvider`. O texto da resposta e o próximo passo da equipe vêm do exemplo selecionado.
+- `AgentDialog` reutiliza `localAgentInput` e a revisão do perfil. A chave `symbach:agents:demo:catalog` usa `demoAgents` em `src/lib/contracts/local-agents.ts`. O campo opcional `templateId` aceita `briefing`, `copy`, `criativos`, `conversao`, `prazos` ou `resumo`. UUIDs e modelos presentes devem ser únicos. Perfis anteriores continuam válidos. Renomear ou desativar conserva a especialidade e as rotinas por UUID.
+- A prévia da galeria não grava dados. **Simular entrega** conserva a última resposta e o contexto exibido por agente em `TodayProvider.deliveries`, apenas em memória. A recarga limpa as respostas. Reiniciar limpa também o catálogo local. A autonomia ilustrativa não controla as respostas, e a simulação não executa tarefas nem modifica a fila de decisões.
+
+Sem mudanças nas operações HTTP, no banco ou nas integrações. Os contratos da empresa `agentSnapshot` e `agentRequest` permanecem estritos e recusam o campo da demo. `tests/unit/demo-agent-gallery.test.ts` cobre essa separação, os identificadores e as iniciativas. `tests/e2e/project-routines.spec.ts` verifica busca, filtro, cancelamento, personalização, recarga, delegação, desativação, reativação, reinício e bloqueio na prévia de colaborador.
+
 ## Estrutura existente
 
 | Responsabilidade | Implementação da gestão de rotinas |
@@ -122,11 +173,11 @@ Os critérios de aceite da evolução para operação real estão na página [Ag
 
 O [ensaio nativo de Memória e Agentes](/producao-symbach#memoria-e-agentes-no-banco-restaurado) verifica o catálogo persistido por empresa via PostgREST. Uma edição simultânea conserva a primeira revisão. Outra dona lê os perfis sem as chaves de importação da primeira. O membro recebe 403 e a sessão de outra empresa não recebe os perfis. Repetir a importação do mesmo perfil mantém uma única cópia desativada. As rotinas importadas ficam desligadas e as rotinas nativas são preservadas. O banco termina sem séries, contatos, vínculos ou entregas Slack. As APIs de Agentes seguem com os mesmos contratos.
 
-Para o dono e na demo de cliente, `AppSidebar` mantém um único link Agentes em Configurações, após Relatórios, com o ícone `Sparkle`. A seleção mantém o link ativo. O teste `project-routines.spec.ts` verifica a entrada única e a abertura e o fechamento dos dois gestores na mesma página.
+Para o dono, `AppSidebar` mantém um único link Agentes em Configurações, após Relatórios, com o ícone `Sparkle`. Na demo, Configurações → Agentes abre a hiperpersonalização. No estudo anterior, `project-routines.spec.ts` verifica a troca de agente, a autonomia, a passagem para Sua vez e a volta do detalhe no celular.
 
-A página `/agentes` exige sessão definitiva e `canManageOrganization`. A demo usa `/demo/agentes` com `DemoHeaderControls`. O parâmetro opcional `agente` aceita `projetos`, `rotinas` ou o UUID de um agente cadastrado no escopo atual. Ausente, repetido ou desconhecido, exibe apenas a tabela. Os antigos caminhos com sufixo `/projetos` ou `/rotinas` redirecionam para a seleção equivalente em cada ambiente. A demo usa localStorage. No painel, a chave anterior por usuário e nome da empresa serve apenas à importação explícita. Esse armazenamento local não oferece isolamento de segurança em navegadores compartilhados.
+A página `/agentes` exige sessão definitiva e `canManageOrganization`. O estudo anterior usa `/demo/estudos/agentes` com o menu Demo de `AppPageUtilities`. Nessas duas telas de perfis, o parâmetro opcional `agente` aceita `projetos`, `rotinas` ou o UUID de um agente cadastrado no escopo atual. A demo também aceita `consulta`. Ausente, repetido ou desconhecido, abre o Gestor de projetos. Em telas estreitas, a ausência do parâmetro mostra apenas a lista da equipe. No painel autenticado, os caminhos com sufixo `/projetos` ou `/rotinas` redirecionam para a seleção equivalente. O estudo usa localStorage. No painel, a chave anterior por usuário e nome da empresa serve apenas à importação explícita. Esse armazenamento local não oferece isolamento de segurança em navegadores compartilhados.
 
-As tabelas usam `Table variant="operational" density="compact"` como na Lista das esteiras. **Novo** valida nome e função com `localAgentInput` em `src/lib/contracts/local-agents.ts`. O catálogo local em `symbach:agents:<escopo>:catalog` usa `localAgents` com UUIDs únicos. Nomes repetidos são recusados sem distinguir maiúsculas. Falha de leitura bloqueia o cadastro para preservar os dados. Cada agente local começa sem rotinas e usa o editor de acompanhamento de rotinas. Reiniciar a demo remove apenas as chaves de agentes com prefixo `symbach:agents:demo:` neste módulo.
+A tabela de rotinas usa `Table variant="operational" density="compact"` como na Lista das esteiras. **Novo** valida nome e função com `localAgentInput` em `src/lib/contracts/local-agents.ts`. A importação do catálogo anterior usa `localAgents` e a demonstração usa `demoAgents`. Nomes repetidos são recusados sem distinguir maiúsculas. Falha de leitura bloqueia o cadastro para preservar os dados. Cada agente local começa sem rotinas e usa o editor de acompanhamento de rotinas. Reiniciar a demo remove apenas as chaves de agentes com prefixo `symbach:agents:demo:` neste módulo.
 
 Em `src/lib/contracts/local-agents.ts`, o contrato Zod `agentRoutines` valida a lista de cada agente com IDs únicos. Cada item inclui nome obrigatório de até 100 caracteres, dias da semana (segunda = 0), horários em formato HH:mm, pergunta de até 280 caracteres e as opções de impedimentos e confirmação. Ao ler a preferência antiga, o componente mantém os campos em uma linha inicial. Na demo a primeira gravação salva a lista na mesma chave. A edição usa o ID e atualiza a tabela após gravar com sucesso. As chaves de projetos e rotinas permanecem independentes.
 
@@ -308,3 +359,60 @@ Validação local de política com PostgreSQL descartável, duas organizações 
 Em 26/12/2026, o adaptador de `src/lib/integrations/slack.ts` consultou a instalação ativa sem usar token alternativo. O ensaio confirmou a equipe e a identidade do bot por auth.test, o perfil ativo por users.info e o destinatário devolvido por conversations.open. Uma chamada de chat.postMessage retornou o canal esperado e uma marca de tempo. O histórico da conversa confirmou uma única mensagem de teste no intervalo conferido.
 
 O ensaio não criou ocorrência nem inseriu trabalho na fila de rotinas. Para a homologação completa, verificar identidade, revisão publicada, política, janela e cota com contas de teste. Conciliar recibo, evento, resposta e versão antes de liberar recorrência. Não houve alteração de contrato HTTP, configuração de agenda ou permissão.
+
+## Coordenação da produção de ofertas
+
+**Proposta técnica em validação.** Ver [regras de produto](/agentes#coordenacao-da-producao-de-ofertas). Não há novos contratos HTTP nesta especificação.
+
+### Dados e integrações
+
+| Responsabilidade | Reaproveitamento e extensão proposta |
+| --- | --- |
+| Migração | Começar com leitura do ClickUp. Mapear hierarquia, tarefas, subtarefas, campos, comentários, referências a arquivos, pessoas, datas e estados disponíveis. Guardar empresa, conexão, tipo e ID de origem para retomar uma importação sem duplicar objetos. Reconciliar importados, pendentes e falhas por lote. Não escrever na origem. Conferir totais por esteira e vínculos da leva 01, importar alterações finais uma vez e encerrar a leitura na virada. Preservar IDs para auditoria, sem sincronização recorrente nem exclusão no ClickUp. |
+| Estratégia | Associar à oferta uma sequência de versões com texto, autor ou origem sugerida, fontes, situação de confirmação e vigência. Vincular a versão usada à entrega e à decisão da liderança. Registrar separadamente as ações executadas pelo agente. Preservar o histórico ao revisar. Verificar acesso à oferta e às fontes antes da recuperação e da resposta. |
+| Produção | Reutilizar os serviços de portfólio, esteiras, itens, comentários e squads. Usar o ID da oferta como identidade da VSL. Relacionar produto a várias ofertas e cada oferta às tarefas de pesquisa, lead, microlead, edição, levas, peças e testes. Preservar a tarefa de VSL existente como trabalho vinculado. Usar as regras existentes de composição e transferência de peças. |
+| Comunicação | Estender o processamento de eventos e interações do Slack. Correlacionar empresa, workspace, canal, conversa, pessoa e tarefa. Usar apenas canais autorizados, interações diretas com o agente e comentários acessíveis. Não reproduzir conversas privadas em canais coletivos. |
+| Operações | Aproveitar eventos, Evolução e resumos gerenciais. Relacionar métricas de mídia a peças e ofertas por vínculo verificável. Para Meta Ads, limitar as ferramentas dos agentes à leitura. Não inferir teste realizado apenas pela conclusão da edição. |
+
+### Regras de execução propostas
+
+- Separar configuração administrativa da DirectScal e execução no contexto da empresa. Preservar a restrição do superadmin global às rotas administrativas. O texto de hiperpersonalização não concede ferramentas nem amplia acesso. Planejar a transição dos perfis e rotinas já configurados pelo dono.
+- Reutilizar a fila e os controles de contato. Uma solicitação entre agentes traz empresa, objeto, finalidade e identificador de correlação. Apenas o gestor responsável pela tarefa aplica a mudança. Revalidar versão e permissões antes de gravar. Exigir confirmação de liderança para movimentação entre ofertas ou squads e mudança de prioridade. A criação e a atribuição ordinárias dispensam confirmação. Registrar estado anterior, novo estado, justificativa, origem, autor e horário.
+- Estimar capacidade com entregas concluídas por período e etapa, lead time de itens comparáveis, trabalho em andamento e disponibilidade. Usar o gargalo para limitar o plano. Exibir janela, tamanho da amostra e origem dos dados reais da empresa. Sem histórico suficiente, suspender a previsão numérica. Não preencher lacunas com referências externas. Não converter duração média em volume sem conhecer o paralelismo.
+- Para avisos, comparar a previsão atual com a última comunicada. Agrupar impactos da mesma causa e suprimir repetições. Manter o cálculo de prazos separado da geração de texto.
+
+### Processamento de pedidos e eventos
+
+1. Direcionar eventos do Slack e pedidos do painel ao especialista interno adequado. Preservar uma identidade pública e registrar internamente o especialista executor. Unificar as entregas do mesmo evento recebido por mais de um caminho para evitar ações duplicadas.
+2. Resolver empresa, alçada, produto e oferta. Para uma nova oferta, comparar os recursos do produto com os requisitos de página, checkout e tracking. Registrar vínculo, disponibilidade e pendências por recurso. Criar somente as tarefas necessárias e acompanhar a liberação para Tráfego. Não alterar recursos compartilhados em uso.
+3. Para a atribuição, comparar entregas concluídas por pessoa na mesma oferta e tipo de tarefa. Considerar elegibilidade, experiência no nicho e carga atual. Como critério proposto para uma oferta sem histórico, usar trabalhos semelhantes do mesmo produto e formato dentro da equipe habilitada. Registrar a base usada na escolha.
+4. Reutilizar a gravação de levas e peças e o encaminhamento entre esteiras. Persistir uma chave por pedido e ação para distinguir reenvio da mensagem de um novo pedido legítimo. Avisar após confirmar a gravação, incluindo links, responsáveis, previsão disponível e riscos. Falha na notificação não repete a criação.
+5. Para a meta, identificar a leva de número 01 pelo vínculo com a oferta, independentemente da ordem de importação. Exigir pelo menos uma peça e todas as peças dessa leva prontas. Guardar uma vez por empresa e oferta o primeiro instante em que essa condição e a edição da VSL estiverem simultaneamente atendidas, com as peças consideradas. Reconstituir a data pelo histórico dos eventos, inclusive na importação. Se faltar evidência de data ou composição inicial, sinalizar a lacuna sem usar a data da importação. Separar o evento de produção do evento de teste.
+
+### Medição por esteira
+
+Proposta de cálculo para validação com a operação. Agrupar por empresa e ID da esteira de execução. Para cada passagem concluída no período, medir o tempo corrido entre a entrada da demanda nessa esteira e sua conclusão ali, incluindo fila. A transferência de Copywriting para Vídeo inicia um relógio próprio. Não herdar a data inicial da tarefa mãe. Exibir média, número de passagens concluídas e idade dos itens abertos em separado. Quando houver início efetivo, decompor em espera e execução. Sinalizar históricos incompletos e excluir durações desconhecidas da média. Preservar o indicador atual de [Ofertas](/esteiras), calculado a partir do início agendado.
+
+### Registro de silêncio e reuniões
+
+- Slack: reaproveitar a janela da política do contato. O fluxo atual de [supervisão de projetos](/agente-gestao-projetos) usa 24 horas. Confirmar entrega e consultar respostas da conversa antes de registrar silêncio. Usar uma ocorrência única por empresa e contato, com destinatário, origem, horários, rotina e tarefa opcional. Projetar nas duas visões com as permissões correspondentes. Falha ou entrega incerta segue para conciliação. Uma resposta tardia complementa o histórico.
+- Google Meet: estender a [integração de Memória](/implementacao-memoria-organizacional) que hoje importa transcrições e admite sugestões opcionais via Groq. A leitura das notas do Gemini é planejada. Localizar as [anotações da conferência](https://developers.google.com/workspace/meet/api/reference/rest/v2/conferenceRecords.smartNotes) e ler o documento de destino pelo Google Docs apenas com autorização. Deduplicar por empresa, conexão, conferência e sessão de notas. Conferir vínculos com compromissos existentes antes de gerar ações.
+- Conservar as restrições de acesso da Memória. Não publicar o conteúdo privado no Slack ou na tarefa. Uma sugestão automática não equivale à confirmação de liderança. Sem acesso às notas, indicar indisponibilidade e manter a transcrição autorizada como fonte separada.
+
+### Cenários de aceite propostos
+
+1. Reimportar o mesmo lote após interrupção não duplica ofertas nem tarefas. Duas ofertas homônimas sem vínculo seguro ficam para revisão.
+2. Uma hipótese extraída de um comentário aparece como rascunho. Após revisão da estratégia, a entrega anterior conserva sua referência original.
+3. Reprocessar o pedido de duas levas com um hook e dois bodies por leva mantém duas levas e quatro peças. Uma oferta ambígua exige esclarecimento antes da criação.
+4. Um atraso negociado atualiza a previsão. A prioridade permanece intacta até a confirmação de um líder autorizado. Uma confirmação desatualizada exige nova avaliação.
+5. Um colaborador conclui sua participação pelo Slack sem aprovar a própria copy automaticamente. Consultas de outra empresa não recuperam fontes nem tarefas.
+6. Uma mudança que ameaça a meta gera um aviso contextualizado. Um evento repetido não gera outro aviso nem ação de mídia.
+7. Um head pede uma leva em canal autorizado sem mencionar o bot. O agente cria e atribui sem pedir autorização, publica um único retorno e identifica internamente o executor. Uma discussão hipotética não cria demanda.
+8. Para a mesma oferta, a pessoa com mais entregas de copy e a com mais edições são diferentes. Cada tarefa recebe o profissional da especialidade correta. Uma transferência entre squads aguarda confirmação sem retirar ninguém da origem.
+9. Duas ofertas do mesmo produto reutilizam checkout e página. Se faltar tracking, só essa pendência técnica é aberta. Para produto sem estrutura, as três frentes são planejadas sem escrita externa.
+10. A edição termina na terça e os criativos iniciais na quinta. A oferta conta na quinta. Inverter a ordem preserva a regra da última entrega. Nova microlead, nova leva e início do tráfego não aumentam essa contagem.
+11. Uma empresa sem histórico não recebe meta numérica calculada com dados de outra operação. Com histórico suficiente, a previsão identifica o gargalo e sugere uma intervenção mensurável.
+
+## Infraestrutura e memória dos agentes
+
+O [plano de desenvolvimento](/infraestrutura-agentes) consolida armazenamento, busca híbrida, execução, integrações, autoria por trecho e critérios de liberação. A [divisão das responsabilidades](/agentes#escopo-dos-primeiros-agentes) mantém a interface única e separa a execução de tarefas da publicação de procedimentos.

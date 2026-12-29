@@ -3,7 +3,7 @@
 import { Icon, type IconNode } from "lucide-react";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { lucideIconNames } from "@/lib/asset-navigation-icons";
+import { boardIconNames, resolveBoardIconName } from "@/lib/asset-navigation-icons";
 import catalog from "@/lib/lucide-icon-catalog.json";
 import { cn } from "@/lib/utils";
 import styles from "./demo/demo-dr-task-dialog.module.css";
@@ -28,7 +28,7 @@ const colorLabel: Record<IconColor, string> = {
 };
 
 export function BoardIcon({ offer, className }: { offer: { icon: string; color: IconColor }; className?: string }) {
-  return <Icon iconNode={iconNodes[offer.icon] ?? iconNodes.target} aria-hidden="true" data-icon-color={offer.color === "gray" ? undefined : offer.color}
+  return <Icon iconNode={iconNodes[resolveBoardIconName(offer.icon)] ?? iconNodes.target} aria-hidden="true" data-icon-color={offer.color === "gray" ? undefined : offer.color}
     className={cn("size-4 shrink-0", iconTone[offer.color], className)} />;
 }
 
@@ -39,7 +39,8 @@ export function BoardIconPicker({ value, onChange }: {
   const [search, setSearch] = useState("");
   const [visibleCount, setVisibleCount] = useState(pageSize);
   const query = search.trim().toLocaleLowerCase("pt-BR");
-  const matching = query ? lucideIconNames.filter((entry) => entry.includes(query)) : lucideIconNames;
+  const selected = resolveBoardIconName(value.icon);
+  const matching = query ? boardIconNames.filter((entry) => entry.includes(query)) : boardIconNames;
 
   return (
     <div className="space-y-2">
@@ -65,11 +66,11 @@ export function BoardIconPicker({ value, onChange }: {
       }}>
         <div className="grid grid-cols-7 gap-0.5" aria-label="Ícones Lucide">
           {matching.slice(0, visibleCount).map((icon) => (
-            <button key={icon} type="button" aria-label={icon} title={icon} aria-pressed={icon === value.icon}
+            <button key={icon} type="button" aria-label={icon} title={icon} aria-pressed={icon === selected}
               onClick={() => onChange({ icon })}
               className={cn(
                 "inline-flex size-8 cursor-pointer items-center justify-center rounded-md outline-none hover:bg-action-neutral-hover focus-visible:ring-2 focus-visible:ring-ring",
-                icon === value.icon && "bg-action-neutral-hover",
+                icon === selected && "bg-action-neutral-hover",
               )}>
               <BoardIcon offer={{ icon, color: value.color }} />
             </button>

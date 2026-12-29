@@ -30,6 +30,15 @@ export function DocumentTableOfContents({
 
     function updateActiveSection() {
       const top = scrollContainer?.getBoundingClientRect().top ?? 0;
+      // No fim do documento os últimos títulos podem não alcançar o topo.
+      if (scrollContainer && scrollContainer.scrollTop > 0 &&
+        scrollContainer.scrollTop + scrollContainer.clientHeight >= scrollContainer.scrollHeight - 1) {
+        const target = sections.find(section => `#${section.id}` === window.location.hash &&
+          section.getBoundingClientRect().top >= top);
+        const last = target ?? sections.at(-1);
+        if (last) setActiveHref(`#${last.id}`);
+        return;
+      }
       let activeSection = sections[0];
       for (const section of sections) {
         const margin = Number.parseFloat(getComputedStyle(section).scrollMarginTop) || 32;

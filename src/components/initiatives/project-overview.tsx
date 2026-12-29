@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { Ban, Check, Circle, CircleDot } from "lucide-react";
@@ -492,17 +493,13 @@ export function ProjectOverview({
 
   return (
     <section aria-labelledby="projetos-title" className="flex w-full flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 id="projetos-title" className="w-fit text-ui-page">
-            Projetos
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+      <AppPageHeader
+        titleId="projetos-title" title="Projetos"
+        description={<p>
             {filterCounts.rodando} {filterCounts.rodando === 1 ? "projeto" : "projetos"} rodando · {filterCounts.acao}{" "}
             {filterCounts.acao === 1 ? "precisa" : "precisam"} de ação
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+        </p>}
+        actions={<div className="flex flex-wrap items-center gap-2">
           <label htmlFor="projetos-periodo" className="text-xs font-medium text-muted-foreground">
             Período
           </label>
@@ -527,8 +524,8 @@ export function ProjectOverview({
               ))}
             </SelectContent>
           </Select>
-        </div>
-      </header>
+        </div>}
+      />
 
       <OverviewExecutiveCards metrics={metrics} presentation="overview" />
 

@@ -26,3 +26,7 @@ export function AppRuntimeProvider({ value, children }: { value: AppRuntime; chi
 export function useAppRuntime() {
   return useContext(AppRuntimeContext);
 }
+
+export function AppPageUtilities() {
+  return useAppRuntime().utilities ?? null;
+}

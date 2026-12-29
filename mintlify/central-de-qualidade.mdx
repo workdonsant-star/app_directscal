@@ -1,0 +1,71 @@
+---
+title: "Central de Qualidade dos agentes"
+description: "Como explicar uma decisão, reportar um problema à DirectScal e auditar as orientações do cliente."
+---
+
+**Em especificação para o [Beta do Gestor de Projetos](/beta-gestor-projetos).** A Central de Qualidade será uma área administrativa da DirectScal. A fila atual de lacunas do Assistente trata respostas sobre documentos. A nova central deve permitir investigar ações operacionais, como atribuições e mudanças de prazo.
+
+## Entender uma ação
+
+Em cada ação relevante, oferecer **Por que tomei essa decisão?** e **Reportar ação**. A pessoa pode reportar diretamente, sem precisar abrir a explicação.
+
+A explicação apresenta o que aconteceu, quais dados estavam disponíveis no momento, qual regra foi aplicada, quais alternativas foram consideradas e o que ainda depende de aprovação. Mostrar as fontes que a pessoa pode consultar. Respeitar as permissões atuais mesmo ao explicar uma ação antiga.
+
+Exemplo de uma substituição em Vídeo
+
+> Sugeri a Marina porque ela já editou quatro peças dessa oferta e consegue começar hoje. A outra opção só estaria disponível amanhã, depois do prazo. A tarefa continua com o responsável original enquanto o Head de Edição avalia a troca.
+
+O histórico identifica a sugestão, a aprovação ou recusa e a execução como acontecimentos distintos. Uma explicação posterior deve usar a fila e as regras da época, mesmo que a disponibilidade tenha mudado.
+
+## Reportar ação
+
+Clientes e colaboradores podem reportar uma ação à qual tenham acesso. O agente e a equipe de suporte da DirectScal recebem o mesmo reporte. **Uma pessoa do suporte precisa analisar cada caso.** O agente pode reunir os fatos da ação, mas não pode encerrar o caso por conta própria.
+
+Fluxo proposto para o primeiro teste
+
+1. Na tarefa, na conversa ou em [Atividade dos agentes](/beta-gestor-projetos#atividade-dos-agentes), usar o ícone **Reportar ação**. O formulário já identifica o agente, a tarefa, a ação e o horário.
+2. Descrever o problema. Por exemplo, “A pessoa indicada já está comprometida com outra edição no mesmo horário”.
+3. Após a gravação, receber um protocolo. A central recebe o caso e o agente recebe a referência para localizar a ação.
+4. Acompanhar a análise e consultar a resposta do suporte a partir do protocolo. A pessoa vê a devolutiva destinada a ela. As notas internas ficam restritas à DirectScal.
+
+O reporte pode ser feito sem propor uma correção. O relato é evidência para investigar o caso e fica separado das orientações gravadas na memória do agente.
+
+## Corrigir um registro do agente
+
+**O reporte é obrigatório para corrigir uma ação do agente.** A liberação ocorre assim que o sistema confirma o protocolo. A análise manual da DirectScal continua obrigatória e pode ocorrer depois da correção.
+
+Exemplo de fluxo proposto no painel e no Slack
+
+1. O Gestor vinculou uma entrega à abertura 1 da Aurora. O colaborador informa que entregou a abertura 2.
+2. Mostrar o vínculo atual e o proposto. Oferecer **Reportar e corrigir** com o motivo e a ação original preenchidos para conferência.
+3. Antes do reporte, o agente mantém a decisão original. Se outro canal aplicar uma mudança sem reporte, o Gestor restabelece o vínculo que decidiu enquanto essa versão estiver vigente. Explicar como liberar a correção. Se a gravação do reporte falhar, preservar o rascunho e permitir nova tentativa.
+4. Com o protocolo registrado, conferir acesso às duas tarefas e aplicar o ajuste autorizado. Mostrar onde ficou a entrega. Se a correção falhar, permitir repetir o ajuste com o mesmo protocolo. O agente deve respeitar o novo vínculo nos próximos acompanhamentos.
+5. Conservar ação original, protocolo, autor, data, valores anterior e corrigido e efeitos nas duas tarefas. Quem acompanha o caso consegue ver que a entrega já foi corrigida mesmo com o reporte ainda em análise.
+
+O protocolo libera apenas a correção da ação e versão reportadas. Se outra decisão válida já mudou o trabalho, mostrar o estado atual antes de prosseguir. A equipe pode continuar registrando progresso e fazendo entregas normalmente. Reportar uma substituição não dispensa a aprovação do head para trocar o responsável.
+
+## Análise manual pela DirectScal
+
+**Desenho proposto para o painel administrativo.** Na fila, filtrar por empresa, agente, situação e responsável. Abrir um caso mostra a ação reportada, a versão afetada, a justificativa da decisão, os efeitos posteriores e o histórico da análise. Restringir as evidências ao necessário para investigar o caso.
+
+| Situação | Ação do suporte | Registro |
+| --- | --- | --- |
+| Aberto | Conferir o problema e identificar a entrega afetada. | Protocolo, empresa, ação, autor e data. |
+| Em análise | Assumir o caso, comparar a orientação vigente com o resultado e solicitar contexto se necessário. | Responsável, evidências consultadas e próximos passos. |
+| Resolvido | Registrar a conclusão e comunicar o resultado. Se houver correção, vincular a autorização e o efeito observado. | Pessoa que concluiu, justificativa, evidência, horário e devolutiva. |
+
+Se o suporte identificar que a causa é uma orientação da empresa, pode explicar a divergência e encaminhar a revisão ao dono ou líder autorizado. Encerrar o caso não concede ao suporte o direito de reescrever essa orientação.
+
+## Orientações e histórico
+
+Somente o dono da empresa e líderes do cliente com alçada sobre o assunto podem adicionar, alterar ou retirar uma orientação operacional. Uma instrução explícita, autorizada e inequívoca é gravada imediatamente e já vale para a próxima decisão aplicável. O agente confirma o que registrou e a quais situações se aplica.
+
+| Mensagem | Efeito esperado |
+| --- | --- |
+| Um colaborador reporta “Esse editor não era a melhor opção”. | O suporte recebe um caso para revisão manual. A regra de distribuição permanece igual. |
+| O Head de Edição orienta “Nesta leva, passe a revisão para Marina”. | Aplicar somente à leva indicada, respeitando permissões e aprovações. |
+| O Head de Edição orienta “Não atribua ao Rafael edições de VSL do nicho de emagrecimento”. | Registrar a restrição no escopo indicado e considerá-la na próxima distribuição. Outros nichos continuam elegíveis. |
+
+Em **Orientações do agente**, o dono e os líderes autorizados consultam o que está em vigor e o histórico de alterações. Cada entrada mostra quem mudou o quê, quando, em qual agente, com qual escopo e por qual canal. Exibir valor anterior e novo, inclusive na retirada de uma regra. A remoção encerra a vigência e preserva o histórico. Uma ação anterior mantém a referência à versão que a fundamentou.
+
+Consultar a [memória dos agentes](/memoria-dos-agentes#orientacoes-explicitas-do-cliente) e os [testes de governança](/plano-beta-gestor-projetos#testes-de-governanca-do-gestor).

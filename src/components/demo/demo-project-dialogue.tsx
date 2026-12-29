@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useAgentPanel } from "./agent-overview";
 import { DemoContactPreview } from "./demo-contact-preview";
 import { AgentSettings } from "@/components/agent-settings";
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
-import { DemoHeaderControls } from "./demo-shell";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { demoDrTaskComments, demoDrTasks } from "@/lib/data/demo/demo-dr-operations";
@@ -43,29 +43,38 @@ function unavailable(state: DemoState) {
   );
 }
 
-export function DemoAgents({ selected }: { selected?: string | string[] }) {
+export function DemoAgents() {
   const { state } = useDemo();
+  const panel = useAgentPanel();
   if (state.previewPersonId) {
     return (
       <AppPage>
-        <AppPageHeader variant="cover" title="Agentes" leading={<DemoHeaderControls />} />
+        <AppPageHeader variant="cover" title="Agentes" />
         <p>Área restrita ao dono da empresa. Saia da prévia para continuar.</p>
       </AppPage>
     );
   }
   return (
-    <>
-      <AgentSettings selected={selected} scope="demo" coverControls={<DemoHeaderControls />} />
-      {selected === "projetos" && <>
-        <DemoContactPreview
-          title={state.drTaskDetails?.t6?.title ?? task.title}
-          owner={state.drTaskDetails?.t6?.owner ?? task.owner}
-          unavailable={unavailable(state)}
-          policy={state.adminContactPolicies?.at(-1)}
-        />
-        <DemoProjectDialogue />
-      </>}
-    </>
+    <AgentSettings scope="demo" panel={{
+      ...panel,
+      after: agent => <>
+        {panel.after(agent)}
+        {agent === "projetos" && (
+          <details className="border-t pt-4 text-sm">
+            <summary className="w-fit cursor-pointer rounded-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring">Testar o acompanhamento</summary>
+            <div className="mt-5 space-y-8">
+              <DemoContactPreview
+                title={state.drTaskDetails?.t6?.title ?? task.title}
+                owner={state.drTaskDetails?.t6?.owner ?? task.owner}
+                unavailable={unavailable(state)}
+                policy={state.adminContactPolicies?.at(-1)}
+              />
+              <DemoProjectDialogue />
+            </div>
+          </details>
+        )}
+      </>,
+    }} />
   );
 }
 
@@ -123,6 +132,7 @@ function DemoProjectDialogue() {
       const entry = {
         id: receipt.id,
         author: agent,
+        agent: { id: "projetos" } as const,
         createdAt: receipt.repliedAt,
         text:
           "Simulação do Slack · " + owner + " confirmou o envio para revisão. https://exemplo.invalid/vsl",
@@ -142,7 +152,7 @@ function DemoProjectDialogue() {
     setResult(saved ? (canMove ? "moved" : "comment") : "changed");
   }
   return (
-    <section aria-labelledby="dialogue-heading" className="mx-6 mb-8 space-y-4 lg:mx-10">
+    <section aria-labelledby="dialogue-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="dialogue-heading" className="font-semibold">

@@ -8,13 +8,13 @@ Depois de autorizar a sessão e conferir o onboarding, o layout autenticado envo
 
 A Visão geral `/inicio` abre Operação e conserva rotinas e consultas aos ativos na segunda aba. O dono acessa Evolução empresarial em /evolucao. Os links antigos continuam disponíveis, incluindo `/omdx` para os resultados de Maturidade. A administração conserva o menu autorizado e as rotas próprias.
 
-A navegação principal de cliente e admin da empresa reúne Biblioteca, Playbooks e Nomenclaturas em Ativos de gestão. Para o dono, Coletas e Relatórios ficam em Configurações; a sidebar mantém essa navegação ao abrir seus destinos e detalhes. Admins da empresa conservam esses dois atalhos na navegação principal, conforme as permissões existentes. Resultados conserva a navegação principal. Quando há itens abaixo da área visível, um degradê no fim da lista indica que ela pode rolar acima do perfil. Voltar fica no início da navegação de Configurações. Esteiras abre /operacoes/esteiras para contas de cliente. Sessões definitivas usam /api/operations. A apresentação permanece isolada.
+A navegação principal de cliente e admin da empresa reúne Biblioteca, Playbooks e Nomenclaturas em Ativos de gestão. Para o dono, Coletas e Relatórios ficam em Configurações; a sidebar mantém essa navegação ao abrir seus destinos e detalhes. Admins da empresa conservam esses dois atalhos na navegação principal, conforme as permissões existentes. Resultados conserva a navegação principal. A lista rola acima do perfil, sem degradê. Voltar fica no início da navegação de Configurações. Esteiras abre /operacoes/esteiras para contas de cliente. Sessões definitivas usam /api/operations. A apresentação permanece isolada.
 
 O layout redireciona donos (`cliente`) com empresa e configuração inicial pendente para `/onboarding`, antes de ler ativos ou renderizar navegação. A dispensa vem da conclusão privada ou instalação Slack ativa da empresa. Admin convidado, superadmin global e sessão demo sem empresa preservam seus fluxos.
 
 O gate usa `requiresOnboarding`: conclusão persistida ou Slack ativo da própria empresa dispensam a preparação. O vínculo de workspace de outra empresa nunca é reaproveitado.
 
-O shell ocupa 100svh. O main ou app-content abaixo da topbar é o contêiner de rolagem. A topbar fixa mantém breadcrumb, ações e botão de navegação; a sidebar usa painel móvel e recolhe para ícones no desktop.
+O shell ocupa 100svh. O conteúdo rola em main ou app-content. AppPageHeader integra breadcrumb de detalhe, ações e botão de navegação móvel. A sidebar recolhe para ícones no desktop.
 
 - `organization_asset_navigation` persiste ordem e ícones por empresa com RLS e grants somente service_role. `asset-navigation` define payload estrito e catálogo fechado; Biblioteca lê pela empresa da sessão, PUT /api/settings/asset-navigation exige dono cliente e ignora qualquer tentativa de escolher organização no payload. Sem localStorage nem modificação de documentos/categorias.
 
@@ -26,6 +26,6 @@ O shell ocupa 100svh. O main ou app-content abaixo da topbar é o contêiner de 
 ## Carregamento compartilhado
 
 Os `loading.tsx` das rotas autenticadas mostram skeletons no formato do conteúdo de cada página, sem dados protegidos. O fallback inicial do layout usa o skeleton do shell. `error.tsx` oferece nova tentativa sem detalhes internos.
-O fallback replica a faixa escura de 256px expandida ou 48px compacta, a marca e a topbar de 56px. Ele não consulta nem exibe identidade antes da autorização.
+O fallback mantém a faixa lateral, a marca e o espaço do cabeçalho sem acrescentar uma barra. Não consulta nem exibe identidade antes da autorização.
 
 Memória autenticada e Configurações → Google Meet são exclusivas de cliente com vínculo de dono e sessão definitiva. A demo permanece separada.

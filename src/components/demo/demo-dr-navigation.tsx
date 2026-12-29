@@ -8,12 +8,12 @@ import { useRef, useState } from "react";
 import { IntentPrefetchLink } from "@/components/intent-prefetch-link";
 import { SidebarPipelines } from "@/components/sidebar-pipelines";
 import { SidebarCreatePopover } from "@/components/sidebar-create-popover";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import {
-  SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, useSidebar,
+  SidebarGroupLabel, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, useSidebar,
 } from "@/components/ui/sidebar";
 import {
   demoDrBoardIdentity, demoDrBoardNameLimit, demoDrHref, resolveDemoDrOffers, demoDrPipelineIds,
@@ -42,8 +42,8 @@ function BoardNavigationItem({ scope, url, active, onNavigate, onDuplicate, onDe
   onDelete: (id: DemoDrPipelineId) => void;
 }) {
   const { state } = useDemo();
-  const identity = demoDrBoardIdentity(scope, state.drBoardViews);
   const view = state.drBoardViews?.[scope];
+  const identity = demoDrBoardIdentity(scope, state.drBoardViews);
   const [draft, setDraft] = useState<string | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [deleting, setDeleting] = useState(false);
@@ -61,7 +61,7 @@ function BoardNavigationItem({ scope, url, active, onNavigate, onDuplicate, onDe
       {draft === null ? (
         <SidebarMenuButton render={<IntentPrefetchLink href={url} />} tooltip={identity.name}
           isActive={active} aria-current={active ? "page" : undefined} onClick={onNavigate}>
-          <DemoDrOfferIcon offer={identity} className="invisible group-data-[collapsible=icon]:visible" />
+          <DemoDrOfferIcon offer={identity} />
           <span>{identity.name}</span>
         </SidebarMenuButton>
       ) : (
@@ -190,31 +190,36 @@ export function DemoDrNavigation({ pathname }: { pathname: string }) {
   return (
     <SidebarPipelines readyHref={readyAdsHref} readyActive={pathname === readyAdsHref} onNavigate={closeMobile}
       footer={error && <p role="alert" className="px-2 py-1 text-xs text-destructive">{error}</p>}
-      header={!state.previewPersonId && <SidebarCreatePopover groupLabel="Esteiras operacionais" label="Adicionar esteira" maxLength={demoDrBoardNameLimit}
+      header={!state.previewPersonId && <SidebarCreatePopover groupLabel="Esteiras" label="Adicionar esteira" maxLength={demoDrBoardNameLimit}
         open={creating} onOpenChange={(open) => { setCreating(open); if (!open) setName(""); }}
         name={name} onNameChange={setName} onSubmit={(event) => { event.preventDefault(); createBoard(); }} />}
     >
-        <SidebarMenuItem>
-          <DropdownMenu>
-            <DropdownMenuTrigger render={<SidebarMenuButton tooltip="Simular acesso" />} aria-label="Simular acesso">
-              <UsersRound aria-hidden="true" />
-              <span>{state.previewPersonId ? "Como " + demoDrCurrentAuthor(state) : "Simular acesso"}</span>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="right" align="start" className="w-56">
-              <p className="px-2 py-1 text-xs text-muted-foreground">Prévia das esteiras nesta aba</p>
-              <DropdownMenuItem onClick={() => previewDemoPerson()}>Meu perfil (dono)</DropdownMenuItem>
-              {demoDrPipelinePeople.slice(1).map(person => (
-                <DropdownMenuItem key={person.id} onClick={() => previewDemoPerson(person.id)}>{person.name}</DropdownMenuItem>
-              ))}
-              <DropdownMenuItem onClick={() => previewDemoPerson("external")}>Outra empresa</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </SidebarMenuItem>
+        {state.previewPersonId && <SidebarGroupLabel>Esteiras</SidebarGroupLabel>}
         {/* Sem a visão consolidada: só as esteiras, a partir da primeira depois de Ofertas. */}
         {demoDrPipelineIds(state.drBoardViews, state.drDeletedPipelineIds).filter((id) => id !== "kickoff").map((pipeline) => (
           <BoardNavigationItem key={pipeline} scope={pipeline} url={url(pipeline)} onNavigate={closeMobile} onDuplicate={duplicateBoard} onDelete={deleteBoard}
             active={pathname === demoDrHref("esteiras", undefined, undefined, pipeline)} />
         ))}
     </SidebarPipelines>
+  );
+}
+
+export function DemoPersonPicker(){
+  const { state } = useDemo();
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger aria-label="Simular acesso">
+        <UsersRound aria-hidden="true" />
+        <span>{state.previewPersonId ? "Como " + demoDrCurrentAuthor(state) : "Simular acesso"}</span>
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="w-56">
+              <p className="px-2 py-1 text-xs text-muted-foreground">Prévia das esteiras nesta aba</p>
+              <DropdownMenuItem onClick={() => previewDemoPerson()}>Meu perfil (dono)</DropdownMenuItem>
+              {demoDrPipelinePeople.slice(1).map(person => (
+                <DropdownMenuItem key={person.id} onClick={() => previewDemoPerson(person.id)}>{person.name}</DropdownMenuItem>
+              ))}
+              <DropdownMenuItem onClick={() => previewDemoPerson("external")}>Outra empresa</DropdownMenuItem>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   );
 }

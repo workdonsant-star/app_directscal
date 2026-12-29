@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import Link from "next/link";
 import { ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
@@ -7,7 +8,6 @@ import { useRouter } from "next/navigation";
 import { AdminCompanyActionPointForm } from "@/components/admin/admin-company-action-point-form";
 import { AdminCompanyTabs } from "@/components/admin/admin-company-tabs";
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import type { AdminRoutineWorkspace } from "@/lib/contracts/admin-adherence";
@@ -57,9 +57,8 @@ export function AdminActionPointsWorkspace({ workspace, manual, saveManual, test
   }
 
   return <>
-    <AppTopbar breadcrumb={[{ label: "Empresas", href: "/admin/empresas" }, { label: workspace.companyName }]} />
-    <AppPage><div className="flex w-full flex-col gap-8">
-      <h1 className="text-ui-page">{workspace.companyName}</h1>
+        <AppPage><div className="flex w-full flex-col gap-8">
+      <AppPageHeader title={workspace.companyName} breadcrumb={[{ label: "Empresas", href: "/admin/empresas" }, { label: workspace.companyName }]} />
       <AdminCompanyTabs companyId={workspace.companyId} active="action-points" hasOrganization showActionPoints showReport actions={<Button type="button" onClick={() => setEditing("new")} disabled={!manual.slackConnected || manual.assets.length === 0 || manual.leaders.length === 0}><Plus aria-hidden="true" />Nova rotina</Button>} />
       <section aria-label="Rotinas cadastradas">
         {followupError ? <p role="alert" className="mb-3 text-sm text-destructive">{followupError}</p> : null}

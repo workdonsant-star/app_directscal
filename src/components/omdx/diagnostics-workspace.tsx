@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useAppRuntime } from "@/components/app-runtime";
 import { useEffect, useMemo, useState } from "react";
 
-import { AppTopbar } from "@/components/app-topbar";
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
 import {
@@ -264,48 +263,46 @@ export function DiagnosticsWorkspace({
 
   return (
     <>
-      <AppTopbar
-        actions={
-          <div className="flex min-w-0 items-center gap-2">
-            <Tabs
-              value={filter}
-              onValueChange={(value) =>
-                setFilter(value as DiagnosticsFilter)
-              }
-            >
-              {/* Selector compacto na topbar: mesmo padrão de Rotinas,
-                  com intervalo menor que o de 32px usado no corpo da página. */}
-              <TabsList
-                variant="selector"
-                className="gap-1"
-                aria-label="Filtrar pesquisas por status"
-              >
-                {filters.map((item) => (
-                  <TabsTrigger
-                    key={item.value}
-                    value={item.value}
-                    className="px-2.5"
-                  >
-                    {item.label}
-                    <span className="font-normal text-muted-foreground tabular-nums">
-                      {counts[item.value]}
-                    </span>
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-
-            <Button onClick={openCreate} disabled={pending}>
-              <Plus className="size-4" />
-              Criar diagnóstico
-            </Button>
-          </div>
-        }
-      />
-
       <AppPage>
         <div className="flex w-full flex-col gap-5">
-          <AppPageHeader title="Coletas" description="Acompanhe as respostas e compartilhe os links dos diagnósticos." />
+          <AppPageHeader variant="cover"
+            title="Coletas"
+            description="Acompanhe as respostas e compartilhe os links dos diagnósticos."
+            actions={
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <Tabs className="max-w-full overflow-x-auto"
+                  value={filter}
+                  onValueChange={(value) =>
+                    setFilter(value as DiagnosticsFilter)
+                  }
+                >
+                  <TabsList
+                    variant="selector"
+                    className="gap-1"
+                    aria-label="Filtrar pesquisas por status"
+                  >
+                    {filters.map((item) => (
+                      <TabsTrigger
+                        key={item.value}
+                        value={item.value}
+                        className="px-2.5"
+                      >
+                        {item.label}
+                        <span className="font-normal text-muted-foreground tabular-nums">
+                          {counts[item.value]}
+                        </span>
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
+
+                <Button onClick={openCreate} disabled={pending}>
+                  <Plus className="size-4" />
+                  Criar diagnóstico
+                </Button>
+              </div>
+            }
+          />
           {notice && (
             <div className="flex items-center gap-2 rounded-lg bg-card px-3 py-2 text-sm text-foreground">
               <Check className="size-4 text-primary" />

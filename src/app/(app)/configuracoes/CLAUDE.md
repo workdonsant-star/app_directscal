@@ -19,9 +19,9 @@ Página autenticada que concentra os dados empresariais da conta cliente.
 - Cadastro e reenvio de convites passam por `/api/settings/sectors`; a organização nunca vem do navegador.
 - Cada convite define `Superadmin` (`cliente`) ou `Admin` (`admin`). O primeiro possui acesso completo da empresa; o segundo não acessa Configurações nem Contratos.
 - `Posição na empresa` continua em `/perfil`, por ser informação ligada à pessoa autenticada.
-- O CTA `Salvar alterações` fica na topbar, imediatamente antes do sino; mensagens de retorno permanecem no formulário.
+- O CTA `Salvar alterações` fica nas ações do AppPageHeader; mensagens de retorno permanecem no formulário.
 
-- Navegação contextual: `/configuracoes` abre Setores e lideranças, `?secao=empresa` abre os dados oficiais/comerciais e `?secao=slack` abre a conexão. Valores desconhecidos abrem setores; retornos OAuth `?slack=...` abrem Slack. Cada seção renderiza apenas seus controles e ações. Raízes não usam breadcrumb; Cada seção tem título e descrição no `AppPageHeader`, sem capa. Novas opções devem ser adicionadas à navegação contextual e à seleção explícita da página.
+- Navegação contextual: `/configuracoes` abre Setores e lideranças, `?secao=empresa` abre os dados oficiais/comerciais e `?secao=integracoes` abre o catálogo. Os detalhes usam `slack`, `meet` e `meta`, com retorno a Integrações. Valores desconhecidos abrem setores; retornos OAuth `?slack=...` abrem Slack. Cada seção renderiza apenas seus controles e ações. Raízes não usam breadcrumb; Cada seção tem título e descrição no `AppPageHeader`, com fundo uniforme. Novas opções devem ser adicionadas à navegação contextual e à seleção explícita da página.
 
 A página só consulta as dependências da seção visível: Empresa não aguarda diretório de setores/Slack; Setores consulta estrutura; Slack consulta instalação. Busca de perfil e parâmetros começa em paralelo.
 
@@ -46,3 +46,7 @@ A página passa o escopo da conta, papel e organização como chave do formulár
 A consulta da instalação do Slack registra apenas a falha da operação. Nunca encaminhe o erro recebido ao console.
 
 O formulário do Google Meet usa `profileScope` gerado no servidor para o dono e a empresa. Mantenha o campo oculto em todas as ações. O resultado `sessao` pede que a pessoa confira a conta atual antes de tentar outra vez.
+
+## Integrações
+
+`IntegrationSettings` monta apenas para o dono na seção `integracoes`. Resolve em paralelo a instalação da organização no Slack, o vínculo individual do Meet e a autorização temporária da Meta no navegador. O catálogo não consulta a Graph API. Não propagar tokens, erros de provedor ou escopos brutos ao catálogo. Preserve o formulário e o `profileScope` do Meet, o fluxo OAuth da Meta e o link de instalação Slack. Os retornos existentes mantêm a seção específica e a trilha do catálogo. Notion, ClickUp e Drive são planejados no painel. Nenhuma nova operação HTTP.

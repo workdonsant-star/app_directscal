@@ -1,11 +1,11 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { personalProfileSavedSchema, profileWriteHeaders } from "@/lib/contracts/profile";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
 import { ProfileImageField } from "@/components/profile/profile-image-field";
 import { useProfileConfirmation } from "@/components/profile/profile-confirmation";
 import { Button } from "@/components/ui/button";
@@ -75,10 +75,8 @@ export function AdminProfileSettings({ profile, scope, saveProfile }: { scope?: 
   }
 
   return (
-    <>
-      <AppTopbarActionsPortal>
-        <Button type="button" onClick={save} disabled={saving || isReadingImage}>{saving ? "Salvando" : "Salvar alterações"}</Button>
-      </AppTopbarActionsPortal>
+    <div className="flex flex-col gap-6">
+      <AppPageHeader title="Perfil" description="Edite seu nome e sua foto de perfil." actions={<Button type="button" onClick={save} disabled={saving || isReadingImage}>{saving ? "Salvando" : "Salvar alterações"}</Button>} />
       <Card className="min-w-0 w-full">
         <CardContent className="grid min-w-0 gap-5">
           <ProfileImageField
@@ -104,6 +102,6 @@ export function AdminProfileSettings({ profile, scope, saveProfile }: { scope?: 
           {notice && <p role="status" className={notice.tone === "error" ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>{notice.message}</p>}
         </CardContent>
       </Card>
-    </>
+    </div>
   );
 }

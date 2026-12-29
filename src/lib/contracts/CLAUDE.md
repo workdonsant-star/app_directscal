@@ -35,7 +35,7 @@ As ações em massa usam schemas estritos em `management-assets.ts`: empresa UUI
 
 - `organization_asset_navigation` persiste ordem e ícones por empresa com RLS e grants somente service_role. `asset-navigation` define payload estrito e catálogo fechado; layout lê pela empresa da sessão, PUT /api/settings/asset-navigation exige dono cliente e ignora qualquer tentativa de escolher organização no payload. Sem localStorage nem modificação de documentos/categorias.
 
-- Seletor de ícone usa catálogo completo da versão instalada lucide-react (1.14.0, 1952 entradas), em grade sem nomes visíveis; aria-label preserva identificação. Busca por nome Lucide e carregamento incremental de 120 itens. JSONs lucide-icon-catalog/names são gerados das exportações __iconNode de dist/esm/dynamicIconImports.mjs (licença ISC do Lucide); regenerar ao atualizar a dependência. Contrato valida nomes canônicos e preserva aliases dos 15 ícones legados.
+- Os contratos usam o catálogo Lucide completo para validar preferências salvas e o valor `previous` na troca de ícone. O filtro `boardIconNames` vale apenas na interface. Ver `src/lib/asset-navigation-icons.ts`.
 
 
 - management-asset-update.ts define payload estrito do cliente: expectedVersionId UUID, título de 1–200 caracteres, resumo de 1–2000 e RichTextDocument validado. Empresa, ator e permissões nunca vêm do payload.
@@ -148,6 +148,10 @@ demo-meta.ts valida perfis, permissões e publicações simuladas de DemoState.m
 meta-ads.ts contém contratos da Graph API e das ações connect e disconnect da área autenticada, separados de demo-meta.ts.
 
 local-agents.ts valida nome e função obrigatórios e UUIDs únicos no catálogo de agentes local.
+
+Em `local-agents.ts`, demoAgentThreads admite apenas as chaves de demoSpecialist e até 50 trocas por função. demoExchange valida UUID, data ISO, pergunta de até 2.000 caracteres, resposta de até 4.000 e referências locais opcionais. Mantenha esse contrato fora das operações da empresa.
+
+Em local-agents.ts, demoAgents estende o perfil apenas para o navegador da demo com templateId opcional e único por modelo. Preserve os perfis anteriores sem essa chave. localAgents, agentSnapshot e agentRequest continuam recusando templateId no painel e na importação da empresa.
 
 metaAdsPage valida status e insights por anúncio. Preserve a ausência de valor de compra.
 

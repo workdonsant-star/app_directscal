@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus, SquarePen, Trash2 } from "lucide-react";
 
 import { amountInput, CashEmpty, CashError, CashField, CashPagination, CategoryOptions, dateLabel, money, type SaveCash } from "@/components/admin/finance/cash-ui";
 import { Button } from "@/components/ui/button";
@@ -240,7 +240,7 @@ export function CashPlanning({ data, flow, today, saving, save }: {
                 <TableCell>{scheduleLabel(item)}</TableCell>
                 <TableCell className="text-right tabular-nums">{money(item.amount, true)}</TableCell>
                 <TableCell><div className="flex gap-1">
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Editar ${item.description}`} onClick={() => setEditing(item)}><Pencil aria-hidden /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Editar ${item.description}`} onClick={() => setEditing(item)}><SquarePen aria-hidden /></Button>
                   <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remover ${item.description}`} onClick={() => { setRemovalError(""); setRemoving(item); }}><Trash2 aria-hidden /></Button>
                 </div></TableCell>
               </TableRow>

@@ -1,7 +1,33 @@
-import { costQuery, costWorkspace, costWrite, type CostSources } from "@/lib/contracts/monthly-costs";
+import { costQuery, costWorkspace, costWrite, type CostSheet, type CostSources } from "@/lib/contracts/monthly-costs";
 import { demoDrResolvedTasks } from "./demo-dr-offer-summary";
 import { resolveDemoDrOffers } from "./demo-dr-operations";
 import { demoDrPipelinePeople, type DemoState } from "./demo-state";
+import { demoUser } from "./demo-workspaces";
+
+function decemberExample(links: Record<string, string>): CostSheet {
+  const expenses: CostSheet["expenses"] = [
+    { type: "fixo", name: "Aluguel do estúdio", amount: 840_000, person: null, basisPoints: null },
+    { type: "fixo", name: "Licenças de software", amount: 560_000, person: null, basisPoints: null },
+    { type: "fixo", name: "Infraestrutura em nuvem", amount: 400_000, person: null, basisPoints: null },
+    { type: "fixo", name: "Contabilidade", amount: 160_000, person: null, basisPoints: null },
+    { type: "fixo", name: "Produção audiovisual terceirizada", amount: 1_200_000, person: null, basisPoints: null },
+  ];
+  const salaries = {
+    [demoUser.id]: 1_800_000,
+    "demo-camila": 1_500_000,
+    "demo-diego": 1_300_000,
+    "demo-rafael": 1_400_000,
+  };
+  for (const [id, salary] of Object.entries(salaries)) {
+    const person = links["person/" + id];
+    expenses.push(
+      { type: "salario", name: "Salário base", amount: salary, person, basisPoints: null },
+      { type: "encargos", name: "Encargos da folha", amount: salary * 0.4, person, basisPoints: null },
+      { type: "beneficio", name: "Vale-alimentação", amount: 110_000, person, basisPoints: null },
+    );
+  }
+  return { month: "2026-12", capacityHours: 360, expenses, options: [], intervals: [], productivity: null };
+}
 
 function editorialForMonth(state: DemoState, month: string) {
   const editorial: CostSources["editorial"] = {
@@ -67,12 +93,16 @@ export function demoMonthlyCosts(state: DemoState, month: string, input?: unknow
         write.sheet.intervals.some(row => !person(row.person) || !sources.tasks.some(t => t.id === row.task)))
       return fail(400);
   }
+  const seed = !write && month === "2026-12" && !versions.length;
   const next = write ? [{
     version: write.revision + 1, recordedAt: new Date().toISOString(), reason: write.reason, sheet: write.sheet, sources,
-  }, ...versions] : versions;
+  }, ...versions] : seed ? [{
+    version: 1, recordedAt: "2026-12-01T12:00:00.000Z", reason: "Custos de exemplo da operação",
+    sheet: decemberExample(ids), sources,
+  }] : versions;
   const body = costWorkspace.parse({ sources, versions: next });
   return { status: 200, body, state: {
     ...state, costLinks: ids,
-    ...(write ? { costMonths: { ...state.costMonths, [month]: body.versions } } : {}),
+    ...(write || seed ? { costMonths: { ...state.costMonths, [month]: body.versions } } : {}),
   } };
 }

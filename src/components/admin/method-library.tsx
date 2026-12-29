@@ -6,7 +6,6 @@ import { EditorialGeneration } from "./editorial-generation";
 import { AppPageHeader } from "@/components/app-page-header";
 import { RichTextEditor } from "@/components/management-assets/rich-text-editor";
 import { RichTextView } from "@/components/management-assets/rich-text-view";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -73,7 +72,7 @@ export function MethodLibrary({ initial, saveDemo }: {
     } finally { setBusy(false); }
   }
   return <>
-    <AppPageHeader variant="cover" title="Modelos internos" leading={<SidebarTrigger className="mb-4" />}
+    <AppPageHeader variant="cover" title="Modelos internos"
       description="Biblioteca metodológica da DirectScal. Publicar aqui mantém o modelo restrito à equipe interna.">
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {!draft ? <>

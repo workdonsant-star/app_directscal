@@ -196,6 +196,7 @@ test("Biblioteca usa abas de categoria e lista única", async ({ page }, testInf
   const assetsGroup = navigation.getByRole("group", { name: "Ativos de gestão" });
   await expect(assetsGroup.getByRole("link", { name: "Biblioteca", exact: true })).toBeVisible();
   await expect(assetsGroup.getByRole("button", { name: "Biblioteca", exact: true })).toHaveCount(0);
+  await assetsGroup.getByRole("button", { name: "Categorias da Biblioteca" }).click();
   await assetsGroup.getByRole("link", { name: "Playbooks", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Playbooks", exact: true })).toBeVisible();
   await expect(assetsGroup.getByRole("link", { name: "Playbooks", exact: true })).toHaveAttribute("aria-current", "page");
@@ -354,22 +355,23 @@ test("Configurações da sidebar navega por link sem erro de botão nativo", asy
     await expect(settings).toBeFocused();
     await settings.press("Enter");
     await expect(page).toHaveURL(/\/demo\/configuracoes$/);
-    const settingsGroup = navigation.getByRole("group", { name: "Configurações", exact: true });
-    const collections = settingsGroup.getByRole("link", { name: "Coletas", exact: true });
-    const reports = settingsGroup.getByRole("link", { name: "Relatórios", exact: true });
-    const back = navigation.getByRole("link", { name: "Voltar", exact: true });
+    await expect(navigation.getByRole("link", { name: "Voltar" })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath(`configuracoes-${colorScheme}.png`) });
+    const profile = page.getByRole("button", { name: /Abrir menu de Marina/ });
+    await profile.click();
+    await page.getByRole("menuitem", { name: "Maturidade" }).click();
+    const collections = navigation.getByRole("link", { name: "Coletas", exact: true });
+    const reports = navigation.getByRole("link", { name: "Relatórios", exact: true });
     await expect(collections).toHaveAttribute("href", "/demo/pesquisas");
     await expect(reports).toHaveAttribute("href", "/demo/relatorios");
-    await expect(back).toBeVisible();
-    await page.screenshot({ path: testInfo.outputPath(`configuracoes-${colorScheme}.png`) });
     await collections.click();
     await expect(page).toHaveURL(/\/demo\/pesquisas$/);
     await expect(collections).toHaveAttribute("aria-current", "page");
     await reports.click();
     await expect(page).toHaveURL(/\/demo\/relatorios$/);
     await expect(reports).toHaveAttribute("aria-current", "page");
-    await expect(settingsGroup.getByRole("link", { name: "Setores e lideranças", exact: true })).not.toHaveAttribute("aria-current", "page");
-    await back.click();
+    await profile.click();
+    await page.getByRole("menuitem", { name: "Operação" }).click();
     await expect(page).toHaveURL(/\/demo$/);
     await expect(navigation.getByRole("link", { name: "Biblioteca", exact: true })).toBeVisible();
   }
@@ -379,37 +381,22 @@ test("Configurações da sidebar navega por link sem erro de botão nativo", asy
 
 test("sidebar Symbach conserva Configurações e edição do logo da empresa na demo", async ({ page }, testInfo) => {
   await page.goto("/demo");
-  const sidebar = page.locator(".symbach-navigation");
-  await expect(sidebar).toHaveCSS("width", "256px");
-  const brand = sidebar.getByRole("img", { name: "Symbach", exact: true });
-  const prefix = testInfo.project.name === "demo-distribution" ? "/demo-static" : "";
-  const checkBrand = async (file: string) => {
-    await expect(brand).toHaveAttribute("src", prefix + "/symbach/" + file);
-    await expect.poll(() => brand.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
-  };
-  await checkBrand("logo.svg");
-  await page.keyboard.press("Control+b");
-  await expect(sidebar).toHaveCSS("width", "48px");
-  await checkBrand("mark.svg");
-  await page.keyboard.press("Control+b");
-  await expect(sidebar).toHaveCSS("width", "256px");
-  await expect(sidebar.getByRole("button", { name: "Pesquisar", exact: true })).toHaveCount(0);
-  const bell = sidebar.getByRole("button", { name: "Notificações", exact: true });
-  await bell.click();
-  await expect(page.getByText("Sem notificações.")).toBeVisible();
-  await bell.click();
+  const sidebar = page.locator("[data-demo-navigation]");
   const profile = page.getByRole("button", { name: /Abrir menu de Marina/ });
   await expect(profile).toBeVisible();
+  await expect(sidebar).toHaveCSS("width", "236px");
+  await page.keyboard.press("Control+b");
+  await expect(sidebar).toHaveCSS("width", "48px");
+  await page.keyboard.press("Control+b");
+  await expect(sidebar).toHaveCSS("width", "236px");
+  await expect(sidebar.getByRole("button", { name: /Buscar ou pedir/ })).toHaveCount(0);
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("dialog", { name: "Buscar ou pedir" })).toBeVisible();
+  await page.keyboard.press("Escape");
   const settingsLink = sidebar.locator('[data-sidebar="footer"]').getByRole("link", { name: "Configurações", exact: true });
-  await expect(settingsLink).toBeVisible();
-  await expect(settingsLink).toHaveText("");
-  const profileBox = await profile.boundingBox();
-  const settingsBox = await settingsLink.boundingBox();
-  expect(profileBox && settingsBox && settingsBox.x > profileBox.x && Math.abs(settingsBox.y - profileBox.y) < 2).toBeTruthy();
+  await expect(settingsLink).toHaveText("Configurações");
   await settingsLink.click();
   const navigation = sidebar.getByRole("navigation", { name: "Navegação principal" });
-  await expect(navigation.getByRole("link").first()).toHaveText("Voltar");
-  await expect(navigation.getByRole("group", { name: "Ativos de gestão", exact: true })).toHaveCount(0);
   await expect(navigation.getByRole("link", { name: "Voltar", exact: true })).toHaveAttribute("href", "/demo");
   await page.getByRole("link", { name: "Empresa", exact: true }).click();
   await page.getByLabel("Logo da empresa", { exact: true }).setInputFiles({

@@ -3,6 +3,7 @@ import { editorialRows } from "@/lib/contracts/editorial-generation";
 import { methodCatalog } from "@/lib/contracts/method-catalog";
 import { engineSchema, assignmentsSchema } from "@/lib/contracts/ai-catalog";
 import { demoMetaSchema } from "@/lib/contracts/demo-meta";
+import { demoAgentThreads } from "@/lib/contracts/local-agents";
 import { administrativeCostsSchema, costMonthSchema } from "@/lib/contracts/administrative-cost";
 import { evolutionSchema } from "@/lib/contracts/demo-evolution";
 import { processWorkspace } from "@/lib/contracts/process-workspace";
@@ -195,7 +196,16 @@ const demoStateV1Schema = z.object({
   uploadedDocuments: customerDocumentSchema.array().max(100).optional(),
 });
 export const DEMO_STATE_VERSION = 2;
-export const demoStateSchema = demoStateV1Schema.extend({ version: z.literal(DEMO_STATE_VERSION) });
+export const demoStateSchema = demoStateV1Schema.extend({
+  version: z.literal(DEMO_STATE_VERSION),
+  agentThreads: demoAgentThreads.optional(),
+  simulatedConnections: z.strictObject({
+    notion: z.boolean().optional(),
+    clickup: z.boolean().optional(),
+    drive: z.boolean().optional(),
+    meet: z.boolean().optional(),
+  }).optional(),
+});
 export type DemoState = z.infer<typeof demoStateSchema> & { previewPersonId?: string };
 
 export function demoDrPreviewRole(state: DemoState, pipeline: DemoDrPipelineId) {

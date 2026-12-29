@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 
 import { AdminLeadDetail } from "@/components/admin/admin-lead-detail";
 import { AppPage } from "@/components/app-page";
-import { AppTopbar } from "@/components/app-topbar";
 import { isFeatureAcquisitionEnabled } from "@/lib/env";
 import { getAdminPageSnapshot } from "@/lib/data/admin-page-data";
 
@@ -29,19 +28,10 @@ export default async function AdminLeadDetailPage({
   if (!initialSnapshot.leads.some((lead) => lead.id === id)) notFound();
 
   return (
-    <>
-      <AppTopbar
-        breadcrumb={[
-          { label: "Leads", href: "/admin/leads" },
-          { label: "Detalhe" },
-        ]}
-      />
-
-      <AppPage>
-        <div className="w-full">
-          <AdminLeadDetail leadId={id} initialSnapshot={initialSnapshot} />
-        </div>
-      </AppPage>
-    </>
+    <AppPage>
+      <div className="w-full">
+        <AdminLeadDetail leadId={id} initialSnapshot={initialSnapshot} />
+      </div>
+    </AppPage>
   );
 }

@@ -63,6 +63,8 @@
                 "group": "Agentes",
                 "pages": [
                   "agentes",
+                  "beta-gestor-projetos",
+                  "central-de-qualidade",
                   "agente-gestao-rotinas",
                   "agente-gestao-projetos",
                   "agente-de-consulta"
@@ -85,17 +87,34 @@
                 ]
               },
               {
+                "group": "Agentes · desenvolver agora",
+                "pages": [
+                  "plano-beta-gestor-projetos",
+                  "entrega-agentes",
+                  "infraestrutura-agentes",
+                  "memoria-dos-agentes",
+                  "implementacao-agentes-operacionais",
+                  "implementacao-agente"
+                ]
+              },
+              {
                 "group": "Fluxos e integrações",
                 "pages": [
                   "implementacao-pesquisas",
-                  "implementacao-agente",
-                  "implementacao-agentes-operacionais",
                   "implementacao-nomenclaturas",
                   "implementacao-mapa-de-processos",
                   "implementacao-memoria-organizacional",
                   "implementacao-squads",
                   "implementacao-configuracoes-custos"
                 ]
+              },
+              {
+                "group": "Referências para artigos",
+                "pages": ["estudos-agentes"]
+              },
+              {
+                "group": "Futuro · fora da entrega",
+                "pages": ["alternativas-futuras-ia"]
               }
             ]
           }

@@ -1,22 +1,30 @@
 "use client";
 
-import { type ReactNode, useSyncExternalStore, useState } from "react";
+import { type MouseEvent, type ReactElement, type ReactNode, useRef, useSyncExternalStore, useState } from "react";
 import Link from "next/link";
-import { MessageSquareText, Plus, X } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { ArrowLeft, Bot, CalendarCheck, ListChecks, MessageSquareText, Plus, X, type LucideIcon } from "lucide-react";
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ProjectContacts } from "@/components/operations/project-contacts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { blockerQuestion, agentRoutine as routine, agentRoutines as collection, legacyAgentSettings as settings, localAgentInput, localAgents, builtIns, defaults, type AgentChange, type AgentSnapshot, type LocalAgent, type AgentRoutine as Routine } from "@/lib/contracts/local-agents";
+import { blockerQuestion, agentRoutine as routine, agentRoutines as collection, legacyAgentSettings as settings, localAgentInput, localAgents, demoAgents, builtIns, defaults, type AgentChange, type AgentSnapshot, type LocalAgent, type DemoAgent, type DemoTemplateId, type AgentRoutine as Routine } from "@/lib/contracts/local-agents";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 const weekdays = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+function dayRange(days: number[]) {
+  const last = days.length - 1;
+  return days.length > 2 && days[last] - days[0] === last
+    ? `${weekdays[days[0]]} a ${weekdays[days[last]].toLowerCase()}`
+    : days.map(day => weekdays[day]).join(", ");
+}
+
 function subscribe(listener: () => void) {
   window.addEventListener("storage", listener);
   window.addEventListener("symbach:agents", listener);
@@ -34,9 +42,9 @@ function readCatalog(key: string) {
   }
 }
 
-export function parseCatalog(raw: string) {
+export function parseCatalog(raw: string, demo = false): DemoAgent[] | null {
   try {
-    return localAgents.parse(JSON.parse(raw));
+    return (demo ? demoAgents : localAgents).parse(JSON.parse(raw));
   } catch {
     return null;
   }
@@ -50,76 +58,177 @@ type CompanyAgents = {
   importer: ReactNode;
 };
 
-export function AgentSettings({ selected, scope, coverControls, company }: {
-  selected?: string | string[];
-  scope: string;
-  coverControls?: ReactNode;
-  company?: CompanyAgents;
-}) {
-  const catalogKey = `symbach:agents:${scope}:catalog`;
-  const raw = useSyncExternalStore(subscribe, () => company ? "[]" : readCatalog(catalogKey), () => null);
-  const custom = company?.snapshot.catalog.profiles ?? parseCatalog(raw ?? "[]");
-  const agents = [...builtIns, ...(custom ?? [])];
-  const current = agents.find(agent => agent.id === selected);
-  const storageKey = `symbach:agents:${scope}:${current?.id}`;
+const agentIcons: Record<string, LucideIcon> = { projetos: ListChecks, rotinas: CalendarCheck };
 
-  return <>
-    <AppPage className="gap-6">
-      <AppPageHeader variant="cover" leading={coverControls ?? <SidebarTrigger className="mb-4 md:hidden" />}
-        title="Agentes" className="bg-linear-to-b from-muted/75 to-background" />
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-end gap-3">
-          {!custom && <p role="alert" className="text-sm text-destructive">Não foi possível carregar os agentes deste navegador.</p>}
-          {company?.importer}
-          <AgentDialog company={company} catalogKey={catalogKey} disabled={raw === null || !custom} />
-        </div>
-        <Table variant="operational" density="compact" aria-label="Agentes">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Agente</TableHead>
-              <TableHead className="hidden md:table-cell">Função</TableHead>
-              <TableHead className="text-right"><span className="sr-only">Ações</span></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {agents.map(agent => {
-              const editable = "revision" in agent ? agent : undefined;
-              const expanded = current === agent;
-              const action = expanded ? "Fechar" : "Configurar";
-              return (
-                <TableRow key={agent.id}>
-                  <TableCell className="max-w-64 wrap-anywhere whitespace-normal font-medium">{agent.name}</TableCell>
-                  <TableCell className="hidden max-w-xl wrap-anywhere whitespace-normal text-muted-foreground md:table-cell">{agent.description}</TableCell>
-                  <TableCell className="text-right">
-                    {editable && <AgentDialog company={company} catalogKey={catalogKey} agent={editable} />}
-                    {editable && !editable.active ? (
-                      <span className="inline-block text-xs text-muted-foreground">Desativado</span>
-                    ) : <Button variant="outline" size="xs" nativeButton={false}
-                      render={<Link href={expanded ? "?" : `?agente=${agent.id}`} scroll={false} />}
-                      aria-label={`${action} ${agent.name}`}>{action}</Button>}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
-      {raw !== null && current && (!("active" in current) || current.active) && <AgentForm key={storageKey} agent={current.id} title={current.name}
-        storageKey={storageKey} company={company} />}
-    </AppPage>
-  </>;
+type AgentTemplate = {
+  id: DemoTemplateId;
+  name: string;
+  description: string;
+  trigger: ReactElement;
+  preview: ReactNode;
+};
+
+export type AgentGalleryProps = {
+  profiles: DemoAgent[];
+  renderAdd: (template: AgentTemplate) => ReactNode;
+};
+
+export type AgentPanel = {
+  profiles?: { id: string; name: string; description: string; icon: LucideIcon }[];
+  gallery: (props: AgentGalleryProps) => ReactNode;
+  templateIcon: (id: DemoTemplateId) => LucideIcon;
+  delegate: (agent: string, name: string, templateId?: DemoTemplateId) => ReactNode;
+  status: Record<string, string>;
+  waiting: Record<string, number>;
+  before: (agent: string, templateId?: DemoTemplateId) => ReactNode;
+  after: (agent: string) => ReactNode;
+};
+
+function AgentMark({ id, icon, large }: { id: string; icon?: LucideIcon; large?: boolean }) {
+  const Icon = icon ?? agentIcons[id] ?? Bot;
+  return (
+    <span aria-hidden="true" className={cn("grid shrink-0 place-items-center rounded-lg border bg-background",
+      large ? "size-11 [&>svg]:size-5" : "size-8 [&>svg]:size-4")}><Icon /></span>
+  );
 }
 
-function AgentDialog({ catalogKey, disabled, agent, company }: {
+// A troca de agente não depende do servidor. O histórico mantém o endereço e o botão Voltar.
+export function selectAgent(event: MouseEvent<HTMLAnchorElement>) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  window.history.pushState(null, "", event.currentTarget.href);
+}
+
+export function AgentSettings({ scope, company, panel }: {
+  panel?: AgentPanel;
+  scope: string;
+  company?: CompanyAgents;
+}) {
+  const page = useRef<HTMLElement>(null);
+  const search = useSearchParams();
+  const params = search.getAll("agente");
+  const selected = params.length === 1 ? params[0] : undefined;
+  const catalogKey = `symbach:agents:${scope}:catalog`;
+  const raw = useSyncExternalStore(subscribe, () => company ? "[]" : readCatalog(catalogKey), () => null);
+  const custom: DemoAgent[] | null = company?.snapshot.catalog.profiles ?? parseCatalog(raw ?? "[]", true);
+  const extra = panel?.profiles ?? [];
+  const agents = [...builtIns, ...extra, ...(custom ?? [])];
+  const chosen = agents.find(agent => agent.id === selected);
+  const current = chosen ?? agents[0];
+  const editable = "revision" in current ? current : undefined;
+  const icon = (agent: typeof current) => "templateId" in agent && agent.templateId
+    ? panel?.templateIcon(agent.templateId) : extra.find(item => item.id === agent.id)?.icon;
+  const storageKey = `symbach:agents:${scope}:${current.id}`;
+  const dialogProps = { catalogKey, company, reserved: extra };
+  const disabled = raw === null || !custom;
+
+  const team = (
+    <div className="grid items-start gap-5 @lg:grid-cols-[minmax(180px,30%)_minmax(0,1fr)] @3xl:gap-8">
+      <div className={cn("min-w-0 flex-col gap-3 @lg:flex", chosen ? "hidden" : "flex")}>
+        <nav aria-label="Agentes" className="grid gap-1">
+          {agents.map(agent => {
+            const waiting = panel?.waiting[agent.id] ?? 0;
+            return (
+              <Link key={agent.id} href={`?agente=${agent.id}`} prefetch={false} onClick={selectAgent}
+                aria-current={agent === current ? "true" : undefined}
+                className={cn("flex items-start gap-3 rounded-lg p-3 text-sm outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring",
+                  agent === current && "@lg:bg-muted")}>
+                <AgentMark id={agent.id} icon={icon(agent)} />
+                <span className="min-w-0 flex-1 wrap-anywhere">
+                  <span className="block font-semibold">{agent.name}</span>
+                  <span className="mt-0.5 block text-[13px] text-muted-foreground">{panel?.status[agent.id] ?? agent.description}</span>
+                  {"active" in agent && !agent.active && <span className="mt-1 block text-xs text-muted-foreground">Desativado</span>}
+                </span>
+                {waiting > 0 && (
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-xs font-medium text-primary-foreground tabular-nums">
+                    {waiting}<span className="sr-only"> {waiting === 1 ? "decisão espera você" : "decisões esperam você"}</span>
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+        {!custom && <p role="alert" className="text-sm text-destructive">Não foi possível carregar os agentes deste navegador.</p>}
+        <div className="flex flex-wrap items-center gap-2 px-3">
+          <AgentDialog {...dialogProps} disabled={disabled} />
+          {company?.importer}
+        </div>
+      </div>
+      <article key={current.id} aria-labelledby="agent-title"
+        className={cn("min-w-0 flex-col gap-8 @lg:flex @lg:border-l @lg:pl-5 @3xl:pl-8", chosen ? "flex" : "hidden")}>
+        <Link href="?" prefetch={false} onClick={selectAgent} className="-mb-4 flex items-center gap-2 self-start rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring @lg:hidden">
+          <ArrowLeft className="size-4" />Todos os agentes
+        </Link>
+        <header className={cn("flex items-start gap-4", panel && "flex-wrap")}>
+          <AgentMark id={current.id} icon={icon(current)} large />
+          <div className={cn("min-w-0 flex-1 wrap-anywhere", panel && "basis-40")}>
+            <h2 id="agent-title" className="text-ui-title">{current.name}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">{current.description}</p>
+          </div>
+          <div className="flex items-center gap-2 empty:hidden">
+            {editable?.active !== false && panel?.delegate(current.id, current.name, editable?.templateId)}
+            {editable && <AgentDialog {...dialogProps} agent={editable} />}
+          </div>
+        </header>
+        {editable?.active !== false && panel?.before(current.id, editable?.templateId)}
+        {editable && !editable.active
+          ? <p className="text-sm text-muted-foreground">Este perfil está desativado. As rotinas foram preservadas e voltam quando você ativar o perfil em Editar.</p>
+          : raw !== null && !extra.some(item => item.id === current.id) && <AgentForm key={storageKey} agent={current.id} title={current.name}
+            storageKey={storageKey} company={company} />}
+        {panel?.after(current.id)}
+      </article>
+    </div>
+  );
+
+  return (
+    <AppPage ref={page} className="@container gap-6">
+      <AppPageHeader variant="cover"
+        title="Agentes"
+        description={panel && "Acompanhe o trabalho dos agentes e escolha quais tarefas delegar ao Symbach."} />
+      {panel ? (
+        <Tabs className="min-w-0 gap-6" value={search.get("aba") === "galeria" ? "galeria" : "equipe"}
+          onValueChange={value => {
+            const url = new URL(window.location.href);
+            if (value === "galeria") url.searchParams.set("aba", "galeria");
+            else url.searchParams.delete("aba");
+            window.history.pushState(null, "", url);
+          }}>
+          <TabsList variant="selector" aria-label="Agentes">
+            <TabsTrigger value="equipe">Minha equipe</TabsTrigger>
+            <TabsTrigger value="galeria">Galeria de agentes</TabsTrigger>
+          </TabsList>
+          <TabsContent value="equipe" keepMounted className="min-w-0">{team}</TabsContent>
+          <TabsContent value="galeria" className="min-w-0">
+            {!custom && <p role="alert" className="mb-4 text-destructive">Não foi possível carregar os agentes deste navegador.</p>}
+            {panel.gallery({
+              profiles: custom ?? [],
+              renderAdd: template => <AgentDialog {...dialogProps} disabled={disabled} template={template}
+                onAdded={id => {
+                  window.history.pushState(null, "", `?agente=${id}`);
+                  page.current?.scrollTo(0, 0);
+                }} />,
+            })}
+          </TabsContent>
+        </Tabs>
+      ) : team}
+    </AppPage>
+  );
+}
+
+function AgentDialog({ catalogKey, disabled, agent, company, template, reserved, onAdded }: {
   company?: CompanyAgents;
   catalogKey: string;
   disabled?: boolean;
-  agent?: LocalAgent;
+  agent?: DemoAgent;
+  reserved: { name: string }[];
+  template?: AgentTemplate;
+  onAdded?: (id: string) => void;
 }) {
   const [pending, setPending] = useState(false);
   const [original, setOriginal] = useState<LocalAgent>();
   const [active, setActive] = useState(true);
   const [open, setOpen] = useState(false);
+  const [customize, setCustomize] = useState(false);
   const [error, setError] = useState("");
 
   function save(form: FormData) {
@@ -135,26 +244,33 @@ function AgentDialog({ catalogKey, disabled, agent, company }: {
         .finally(() => setPending(false));
       return;
     }
-    const rows = parseCatalog(readCatalog(catalogKey));
+    const rows = parseCatalog(readCatalog(catalogKey), true);
     if (!rows) return setError("Não foi possível carregar os agentes deste navegador.");
     if (original && rows.find(row => row.id === original.id)?.revision !== original.revision) {
       return setError("Este agente mudou em outra aba. Copie suas alterações e reabra o perfil.");
     }
-    if ([...builtIns, ...rows].some(row => row.id !== original?.id && row.name.localeCompare(input.data.name, "pt-BR", { sensitivity: "accent" }) === 0)) {
+    if ([...builtIns, ...reserved, ...rows.filter(row => row.id !== original?.id)].some(row =>
+      row.name.localeCompare(input.data.name, "pt-BR", { sensitivity: "accent" }) === 0)) {
       return setError("Já existe um agente com esse nome.");
     }
+    if (template && rows.some(row => row.templateId === template.id)) {
+      return setError("Este modelo já está na equipe.");
+    }
+    let id: string;
     try {
+      id = original?.id ?? crypto.randomUUID();
       const next = original
         ? rows.map(row => row.id === original.id
           ? { ...row, ...input.data, active, revision: row.revision + 1 }
           : row)
-        : [...rows, { ...input.data, id: crypto.randomUUID() }];
-      localStorage.setItem(catalogKey, JSON.stringify(localAgents.parse(next)));
+        : [...rows, { ...input.data, id, templateId: template?.id }];
+      localStorage.setItem(catalogKey, JSON.stringify(demoAgents.parse(next)));
     } catch {
       return setError("Não foi possível salvar neste navegador.");
     }
     window.dispatchEvent(new Event("symbach:agents"));
     setOpen(false);
+    onAdded?.(id);
   }
 
   return (
@@ -162,49 +278,67 @@ function AgentDialog({ catalogKey, disabled, agent, company }: {
       if (value) {
         setOriginal(agent);
         setActive(agent?.active ?? true);
+        setCustomize(false);
       }
       setError("");
       setOpen(value);
     }}>
-      {agent ? (
-        <DialogTrigger render={<Button variant="ghost" size="xs" className="mr-2" aria-label={`Editar ${agent.name}`} />}>
+      {template ? <DialogTrigger disabled={disabled} render={template.trigger} /> : agent ? (
+        <DialogTrigger render={<Button variant="outline" size="sm" aria-label={`Editar ${agent.name}`} />}>
           Editar
         </DialogTrigger>
-      ) : <DialogTrigger render={<Button disabled={disabled} />}><Plus /> Novo</DialogTrigger>}
-      <DialogContent>
-        <DialogTitle>{original ? "Editar agente" : "Novo agente"}</DialogTitle>
-        <DialogDescription>{original
-          ? "Desativar preserva as rotinas. Salvar não agenda contatos nem envia mensagens."
-          : company ? "O perfil ficará salvo na empresa. Nenhum contato será agendado." : "O agente ficará salvo apenas neste navegador."}</DialogDescription>
-        <form className="grid gap-4 text-sm" onInput={() => setError("")} onSubmit={event => {
-          event.preventDefault();
-          const form = new FormData(event.currentTarget);
-          if (!company && navigator.locks) {
-            void navigator.locks.request(catalogKey, () => save(form))
-              .catch(() => setError("Não foi possível salvar neste navegador."));
-          } else {
-            save(form);
-          }
-        }}>
-          <label className="grid gap-2 font-medium">Nome
-            <Input name="name" defaultValue={original?.name} required maxLength={100} placeholder="Ex. Gestor de qualidade" />
-          </label>
-          <label className="grid gap-2 font-medium">Função
-            <Input name="description" defaultValue={original?.description} required maxLength={280} placeholder="Ex. Acompanha a revisão das entregas." />
-          </label>
-          {original && (
-            <label className="flex items-center justify-between gap-2 font-medium">
-              Perfil ativo
-              <Switch aria-label="Perfil ativo" checked={active} onCheckedChange={setActive} />
-            </label>
-          )}
-          {error && <p role="alert" className="text-destructive">{error}</p>}
+      ) : <DialogTrigger render={<Button variant="outline" size="sm" disabled={disabled} />}><Plus /> Novo</DialogTrigger>}
+      {template && !customize ? (
+        <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto">
+          <DialogTitle>{template.name}</DialogTitle>
+          <DialogDescription>{template.description}</DialogDescription>
+          {template.preview}
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
-            <Button type="submit" disabled={pending}>{original ? "Salvar alterações" : "Criar agente"}</Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
+            <Button onClick={() => setCustomize(true)}>Usar modelo</Button>
           </DialogFooter>
-        </form>
-      </DialogContent>
+        </DialogContent>
+      ) : (
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+          <DialogTitle>{original ? "Editar agente" : template ? "Adicionar à equipe" : "Novo agente"}</DialogTitle>
+          <DialogDescription>{original
+            ? "Desativar preserva as rotinas. Salvar não agenda contatos nem envia mensagens."
+            : company ? "O perfil ficará salvo na empresa. Nenhum contato será agendado."
+            : template ? "Personalize o perfil para esta demo. Ele fica neste navegador e começa sem rotinas ou envios."
+            : "O agente ficará salvo apenas neste navegador."}</DialogDescription>
+          <form className="grid gap-4 text-sm" onInput={() => setError("")} onSubmit={event => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            if (!company && navigator.locks) {
+              void navigator.locks.request(catalogKey, () => save(form))
+                .catch(() => setError("Não foi possível salvar neste navegador."));
+            } else {
+              save(form);
+            }
+          }}>
+            <label className="grid gap-2 font-medium">Nome
+              <Input name="name" autoFocus={!!template} defaultValue={original?.name ?? template?.name} required maxLength={100} placeholder="Ex. Gestor de qualidade" />
+            </label>
+            <label className="grid gap-2 font-medium">Função
+              {template || agent?.templateId ? (
+                <textarea name="description" defaultValue={original?.description ?? template?.description} required maxLength={280} rows={3}
+                  className="w-full rounded-lg bg-input px-2.5 py-2 font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+              ) : <Input name="description" defaultValue={original?.description} required maxLength={280} placeholder="Ex. Acompanha a revisão das entregas." />}
+            </label>
+            {original && (
+              <label className="flex items-center justify-between gap-2 font-medium">
+                Perfil ativo
+                <Switch aria-label="Perfil ativo" checked={active} onCheckedChange={setActive} />
+              </label>
+            )}
+            {error && <p role="alert" className="text-destructive">{error}</p>}
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
+              <Button type="submit" disabled={pending || disabled}>{original ? "Salvar alterações" : template ? "Adicionar à equipe" : "Criar agente"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      )}
     </Dialog>
   );
 }
@@ -263,10 +397,10 @@ function AgentForm({ agent, storageKey, title, company }: {
 
   return (
     <>
-    <section className="flex min-w-0 flex-col gap-4" aria-label={title}>
+    <section className="flex min-w-0 flex-col gap-3" aria-labelledby="agent-routines">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <Button variant="outline" disabled={!stored} onClick={() => setEditing({ ...defaults(projects), id: crypto.randomUUID(), name: "" })}>
+        <h3 id="agent-routines" className="text-sm font-semibold">Quando faz contato</h3>
+        <Button variant="outline" size="sm" disabled={!stored} onClick={() => setEditing({ ...defaults(projects), id: crypto.randomUUID(), name: "" })}>
           <Plus /> Nova rotina
         </Button>
       </div>
@@ -277,26 +411,25 @@ function AgentForm({ agent, storageKey, title, company }: {
         <TableHeader>
           <TableRow>
             <TableHead>Rotina</TableHead>
-            <TableHead>Dias da semana</TableHead>
+            <TableHead>Dias</TableHead>
             <TableHead>Horários de Brasília</TableHead>
-            <TableHead className="hidden lg:table-cell">Pergunta inicial</TableHead>
             <TableHead className="w-20 text-center">Ativa</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {stored && !rows.length && <TableRow><TableCell colSpan={5} className="text-muted-foreground">Nenhuma rotina cadastrada.</TableCell></TableRow>}
+          {stored && !rows.length && <TableRow><TableCell colSpan={4} className="text-muted-foreground">Nenhuma rotina cadastrada.</TableCell></TableRow>}
           {rows.map(row => <TableRow key={row.id} className="cursor-pointer"
             onClick={event => {
               if (event.target instanceof Element && event.target.closest('button, input, [role="switch"]')) return;
               setEditing(row);
             }}>
-            <TableCell>
-              <button className="block max-w-64 cursor-pointer truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            <TableCell className="max-w-72 py-2.5">
+              <button className="block max-w-full cursor-pointer truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                 title={row.name} onClick={() => setEditing(row)}>{row.name}</button>
+              <span className="mt-0.5 block truncate text-[13px] text-muted-foreground" title={row.question}>{row.question}</span>
             </TableCell>
-            <TableCell>{row.days.map(day => weekdays[day]).join(", ")}</TableCell>
+            <TableCell>{dayRange(row.days)}</TableCell>
             <TableCell className="max-w-56 whitespace-normal tabular-nums">{row.times.join(", ")}</TableCell>
-            <TableCell className="hidden max-w-64 truncate text-muted-foreground lg:table-cell" title={row.question}>{row.question}</TableCell>
             <TableCell className="text-center">
               <Switch
                 className="align-middle"

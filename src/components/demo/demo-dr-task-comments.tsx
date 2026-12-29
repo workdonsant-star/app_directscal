@@ -1,6 +1,6 @@
 "use client";
 
-import { Gavel, SmilePlus } from "lucide-react";
+import { ArrowRight, CalendarClock, Gavel, SmilePlus } from "lucide-react";
 import dynamic from "next/dynamic";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { useState } from "react";
@@ -8,9 +8,10 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CommentEditor, CommentOptions, CommentRemoval, CommentReply } from "@/components/task-comment-controls";
 import { Popover, PopoverContent } from "@/components/ui/popover";
-import { demoDrOwners, demoDrTaskComments, type DemoDrTaskComment } from "@/lib/data/demo/demo-dr-operations";
+import { demoDrDeadlineChange, demoDrOwners, demoDrTaskComments, type DemoDrTaskComment } from "@/lib/data/demo/demo-dr-operations";
 import { cn } from "@/lib/utils";
 import styles from "./demo-dr-task-dialog.module.css";
+import { AgentMark } from "./agent-conversation";
 import { DemoDrEmoji, demoDrEmojiChar } from "./demo-dr-emoji";
 import { useDemoDrOffers } from "./demo-dr-offer-picker";
 import { DemoDrAvatar } from "./demo-dr-person";
@@ -58,6 +59,7 @@ export function DemoDrTaskComments({ taskId, comments, onAnnounce }: {
   if (!comments.length) return <p className="text-sm text-muted-foreground">Ainda não há comentários. Use @ para mencionar alguém.</p>;
 
   const roots = comments.filter((comment) => !comment.parentId || !comments.some(({ id }) => id === comment.parentId));
+  const changeOfDeadline = demoDrDeadlineChange(taskId, comments);
   const repliesOf = (id: string) => comments.filter((comment) => comment.parentId === id);
 
   function change(update: (comments: DemoDrTaskComment[]) => DemoDrTaskComment[], message: string | null, announcement: string) {
@@ -117,7 +119,7 @@ export function DemoDrTaskComments({ taskId, comments, onAnnounce }: {
   }
 
   function renderComment(comment: DemoDrTaskComment, root: DemoDrTaskComment, threaded = false) {
-    const mine = comment.author === me;
+    const mine = !comment.agent && comment.author === me;
     const deleted = !!comment.deletedAt;
     // Decisão não se edita nem se apaga como comentário comum: fica no histórico da oferta.
     const decisionOffer = comment.decision ? offers.find(({ id }) => id === comment.decision!.offerId) : undefined;
@@ -127,25 +129,29 @@ export function DemoDrTaskComments({ taskId, comments, onAnnounce }: {
     const replying = mode?.id === comment.id && mode.kind === "reply";
     return (
       <div className="group/comment">
-        <div className="flex items-center gap-2">
-          <DemoDrAvatar name={comment.author} className={nested ? "data-[size=sm]:size-5" : undefined} />
+        <div className="flex items-start gap-2">
+          {comment.agent
+            ? <AgentMark agent={comment.agent.id} />
+            : <DemoDrAvatar name={comment.author} className={nested ? "data-[size=sm]:size-5" : undefined} />}
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-medium">{comment.author}</span>
-            <time dateTime={comment.createdAt} className="text-xs text-muted-foreground">
-              {entryDate.format(new Date(comment.createdAt))}
-            </time>
-            {comment.editedAt && !deleted && (
-              <span className="text-xs text-muted-foreground" title={`Editado em ${entryDate.format(new Date(comment.editedAt))}`}>
-                (editado)
+            <div className="flex min-w-0 flex-[1_1_9rem] flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-medium break-words">{comment.author}</span>
+              <time dateTime={comment.createdAt} className="text-xs text-muted-foreground tabular-nums">
+                {entryDate.format(new Date(comment.createdAt))}
+              </time>
+              {comment.editedAt && !deleted && (
+                <span className="text-xs text-muted-foreground" title={`Editado em ${entryDate.format(new Date(comment.editedAt))}`}>
+                  (editado)
+                </span>
+              )}
+            </div>
+            {comment.decision && (
+              <span className="inline-flex h-6 items-center gap-1 rounded-[5px] bg-brand-600/10 px-2 text-xs font-medium text-brand-700 dark:bg-brand-400/15 dark:text-brand-200"
+                title={decisionOffer ? `Decisão registrada na oferta ${decisionOffer.name}` : undefined}>
+                <Gavel className="size-3" aria-hidden="true" />Decisão do líder
               </span>
             )}
           </div>
-          {!!comment.decision && (
-            <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-[5px] bg-brand-600/10 px-2 text-xs font-medium text-brand-700 dark:bg-brand-400/15 dark:text-brand-200"
-              title={decisionOffer ? `Decisão registrada na oferta ${decisionOffer.name}` : "Decisão registrada"}>
-              <Gavel className="size-3" aria-hidden="true" />Decisão
-            </span>
-          )}
           {mine && !deleted && !editing && !confirming && !comment.decision && (
             <CommentOptions edit={() => open({ id: comment.id, kind: "edit" }, comment.text)}
               remove={() => open({ id: comment.id, kind: "delete" })} />
@@ -161,6 +167,16 @@ export function DemoDrTaskComments({ taskId, comments, onAnnounce }: {
               onSubmit={() => saveEdit(comment)} onCancel={() => setMode(null)} />
           ) : (
             <DemoDrCommentText text={comment.text} />
+          )}
+          {changeOfDeadline?.id === comment.id && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs tabular-nums">
+              <CalendarClock aria-hidden="true" className="size-3.5 text-muted-foreground" />
+              <span className="sr-only">Prazo alterado de </span>
+              <span className="text-muted-foreground line-through">{changeOfDeadline.from}</span>
+              <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
+              <span className="sr-only"> para </span>
+              <span className="font-medium">{changeOfDeadline.to}</span>
+            </div>
           )}
           {confirming && (
             <CommentRemoval cancel={() => setMode(null)} remove={() => remove(comment)} />

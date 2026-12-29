@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { Check, Copy, ExternalLink, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -93,6 +94,30 @@ export function AdminCampaignsWorkspace({
 
   return (
     <div className="flex flex-col gap-8">
+      <AppPageHeader
+        title="Campanhas de aquisição"
+        description="Cada campanha tem um link público e um formulário próprio."
+        actions={
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={<Link href={runtime.href("/admin/leads")} />}
+            >
+              Ver leads
+            </Button>
+            <Button
+              size="sm"
+              disabled={modules.length === 0}
+              onClick={openCreateCampaign}
+            >
+              <Plus className="size-4" />
+              Criar campanha
+            </Button>
+          </div>
+        }
+      />
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label="Campanhas"
@@ -121,35 +146,6 @@ export function AdminCampaignsWorkspace({
       </section>
 
       <section className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-ui-title text-foreground">
-              Campanhas de aquisição
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              Cada campanha tem um link público e um formulário próprio.
-            </p>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              nativeButton={false}
-              render={<Link href={runtime.href("/admin/leads")} />}
-            >
-              Ver leads
-            </Button>
-            <Button
-              size="sm"
-              disabled={modules.length === 0}
-              onClick={openCreateCampaign}
-            >
-              <Plus className="size-4" />
-              Criar campanha
-            </Button>
-          </div>
-        </div>
-
         <div className="min-w-0">
           <Table>
             <TableHeader>

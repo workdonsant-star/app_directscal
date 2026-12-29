@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth/session", () => ({ getCurrentAuthSession: mocks.session }));
 vi.mock("@/lib/auth/access-control", () => ({ canAccessCustomerApp: mocks.access }));
 vi.mock("@/lib/data/customer-documents-data-source", () => ({ listCustomerDocumentsForUser: mocks.documents }));
-vi.mock("@/components/app-topbar", () => ({ AppTopbar: () => null }));
 
 import ReportsPage from "@/app/(app)/relatorios/page";
 

@@ -62,10 +62,12 @@ function describeScores(data: ReportBarDatum[]) {
 export function OmdxReportView({
   editorial,
   example = false,
+  hideTitle = false,
   report,
 }: {
   editorial: AdminDeliveryReportDraft;
   example?: boolean;
+  hideTitle?: boolean;
   report: DiagnosticReport;
 }) {
   const charts = buildNativeReportCharts(report);
@@ -102,8 +104,10 @@ export function OmdxReportView({
             <span>{example ? "Exemplo · Empresa fictícia" : "Maturidade"}</span>
             <span>Atualizado em {new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "long", year: "numeric" }).format(new Date(report.diagnostic.closedAt ?? report.diagnostic.updatedAt))}</span>
           </div>
+          {!hideTitle && <>
           <h1>{report.diagnostic.name}</h1>
           <p className={styles.lead}>Análise da estrutura de gestão, das principais vulnerabilidades da operação e dos mecanismos necessários para sustentar o crescimento da empresa.</p>
+          </>}
         </div>
       </header>
 

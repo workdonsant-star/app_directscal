@@ -1,0 +1,43 @@
+---
+title: "AWS e comercialização de IA"
+description: "Alternativas de longo prazo, isoladas do plano de desenvolvimento dos primeiros agentes."
+---
+
+**Fora da primeira versão. Sem implementação encomendada.** Esta página guarda hipóteses para uma revisão posterior da estratégia. A equipe pode concluir o [plano de entrega](/entrega-agentes) sem executar qualquer item daqui. Nesta fase, a DirectScal usa suas APIs e absorve integralmente a despesa de IA.
+
+## O que pode justificar uma revisão
+
+O ponto de partida é uma carteira pequena e a vontade de colocar os agentes em operação. Uma nova discussão pode fazer sentido quando um cliente exigir contratação própria, quando surgir uma exigência de implantação em nuvem específica, quando o risco compartilhado se tornar incompatível com a operação ou quando a empresa decidir mudar a oferta comercial. Nenhum desses motivos obriga a adotar todas as alternativas juntas.
+
+| Decisão futura | Alternativas em estudo | Pergunta que justificaria o investimento |
+| --- | --- | --- |
+| Onde executar os modelos | APIs diretas, Amazon Bedrock ou combinação autorizada | Há uma necessidade de disponibilidade, região, contratação ou acesso a modelos que os adaptadores atuais não atendem? |
+| Quem contrata o processamento | DirectScal ou infraestrutura contratada pelo cliente | Algum cliente exige faturamento próprio e gestão das permissões de nuvem? |
+| Como oferecer o produto | Licença com IA incluída, franquia com excedente, créditos ou uso pós-pago | Qual formato é compreensível para o cliente e sustentável para a empresa? |
+| Como escolher modelos | Configuração por atividade ou seleção dinâmica após ensaios | Os testes mostram ganho de qualidade sobre a regra simples? |
+
+## Amazon Bedrock
+
+O Bedrock foi estudado como possibilidade de acesso a famílias diferentes de modelos. Uma comparação futura pode incluir Qwen para classificação e Claude para planejamento. Conferir disponibilidade por região, tratamento dos dados, modalidade de contratação, suporte a ferramentas, formato da resposta e desempenho em português. Não assumir equivalência entre modelos pelo nome ou pelo tamanho.
+
+Um [perfil de inferência de aplicação](https://docs.aws.amazon.com/bedrock/latest/userguide/cost-mgmt-application-inference-profiles.html) pode atribuir utilização de modelos compatíveis a uma aplicação por etiquetas nos relatórios da AWS. As etiquetas precisam ser ativadas e não retroagem. O perfil serve para atribuição de uso. Não equivale a uma conta independente nem garante isolamento de suspensão.
+
+Se a empresa contratante mantiver sua conta AWS, [acesso delegado por função](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_third-party.html) é uma opção a avaliar. O cliente poderia delimitar permissões e revogar o acesso. A DirectScal continuaria responsável pela configuração dos agentes. Avaliar as obrigações de cada prestador antes de aceitar credenciais ou dados. Evitar que uma desconexão transfira trabalho silenciosamente para outra conta.
+
+## Hipótese de monetização
+
+Uma eventual decisão de cobrar pelo uso exigiria definir a unidade de valor. Uma resposta curta e uma atualização de playbook podem mobilizar modelos diferentes, múltiplas leituras e diferentes quantidades de texto. Um crédito comercial, um token de entrada e uma tarefa concluída representam coisas diferentes.
+
+| Modalidade | Vantagem possível | Problema a resolver antes da oferta |
+| --- | --- | --- |
+| Licença com IA incluída | Experiência simples | A DirectScal assume a variação da despesa |
+| Franquia e excedente | Previsibilidade inicial | Definir claramente quando começa o adicional e como obter concordância |
+| Pré-pago | Cliente controla o desembolso | Planejar continuidade diante de saldo insuficiente |
+| Pós-pago | Continuidade do trabalho | Tratar divergências, contestação e exposição financeira |
+| Infraestrutura do cliente | Contratação direta com o fornecedor | Separar licenciamento e gestão daquilo que o cliente já pagou |
+
+Se essa discussão for reaberta, distinguir o uso informado pelo fornecedor, a atividade que produziu valor e a regra de preço aceita pelo cliente. Falhas, tentativas técnicas, reenvios, cancelamentos, migração e reprocessamento precisam de tratamento explícito. Um eventual sistema de faturamento exigiria reconciliação e prevenção de duplicidade. A [documentação da Stripe](https://docs.stripe.com/billing/subscriptions/usage-based/recording-usage-api) exemplifica o processamento assíncrono de eventos de uso.
+
+Revisar os [termos da AWS](https://aws.amazon.com/agreement/) e os [termos dos modelos de terceiros no Bedrock](https://aws.amazon.com/legal/bedrock/third-party-models/) vigentes na negociação. Distinguir a entrega do software próprio da revenda do serviço do fornecedor. Validar o enquadramento contratual antes de anunciar preço ou compartilhar credenciais.
+
+**Não há preço, margem, volume mínimo ou data de implantação aprovados.** As simulações discutidas durante o planejamento não representam resultados do Symbach. Não criar instrumentação, tabelas, painel interno, integrações, dependências, limites financeiros ou testes de faturamento antecipadamente.

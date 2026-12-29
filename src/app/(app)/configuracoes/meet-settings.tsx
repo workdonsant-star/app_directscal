@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { integrationBreadcrumb } from "@/components/settings/settings-navigation";
 import { AppPageHeader } from "@/components/app-page-header";
 import { Button } from "@/components/ui/button";
 import { profileScope } from "@/lib/data/profile-scope";
@@ -19,15 +20,29 @@ const messages = new Map([
 ]);
 
 export async function MeetSettings({ result }: { result?: string }) {
-  const actor = await meetOwner();
-  const connection = actor && meetConfigured() ? await meetDb().from("meet_connections")
+  const { panel } = await meetIntegration(result);
+  return <>
+    <AppPageHeader breadcrumb={integrationBreadcrumb("Google Meet")} title="Google Meet"
+      description="Importe para a Memória as transcrições das reuniões que você organiza na agenda principal." />
+    {panel}
+  </>;
+}
+
+export async function meetIntegration(result?: string) {
+  const actor = meetConfigured() ? await meetOwner() : null;
+  const connection = actor ? await meetDb().from("meet_connections")
     .select("automatic,ai_notes,last_success,failed").match(actor.owner).maybeSingle() : null;
   const row = connection?.data;
-  return (
-    <>
-      <AppPageHeader title="Google Meet" description="Importe para a Memória as transcrições das reuniões que você organiza na agenda principal." />
-      <div className="max-w-2xl space-y-4 text-sm">
-        {!actor || !connection || connection.error ? <p role="status">Integração indisponível. Verifique a configuração do servidor e o acesso de dono da empresa.</p> : <>
+  if (!actor || !connection || connection.error) {
+    return {
+      status: connection?.error ? "error" as const : "unavailable" as const,
+      panel: <p role="status" className="text-sm">A conexão com o Google Meet está indisponível. Confira seu acesso com a equipe da DirectScal.</p>,
+    };
+  }
+  return {
+    status: row?.failed ? "attention" as const : row ? "connected" as const : "available" as const,
+    panel: (
+      <div className="min-w-0 max-w-2xl space-y-4 text-sm wrap-anywhere">
           <h2 className="text-base font-medium">{row ? "Conta conectada" : "Conectar Google Agenda e Meet"}</h2>
           <p>{actor.email}</p>
           <p className="text-muted-foreground">Só você pode consultar os textos aqui. Eventos marcados como privados ou confidenciais são ignorados. A importação começa na data da conexão e depende da transcrição do Meet.</p>
@@ -50,12 +65,11 @@ export async function MeetSettings({ result }: { result?: string }) {
             </div>
             <h2 className="text-base font-medium">Início automático da transcrição</h2>
             <p className="text-muted-foreground">Com sua autorização, o Symbach ativa a transcrição nas salas das próximas 24 horas a cada sincronização. O Meet avisa os participantes. A configuração vale para a sala inteira, inclusive se o link for reutilizado. Desconectar ou mudar de modo não desfaz ajustes anteriores. Revise essas salas no Google Agenda.</p>
-            <Button type="submit" variant="outline" name="action" value={row?.automatic ? "connect" : "automatic"}>
+            <Button type="submit" className="h-auto min-h-8 whitespace-normal" variant="outline" name="action" value={row?.automatic ? "connect" : "automatic"}>
               {row?.automatic ? "Voltar a apenas importar" : "Autorizar início automático e importação"}
             </Button>
           </form>
-        </>}
       </div>
-    </>
-  );
+    ),
+  };
 }

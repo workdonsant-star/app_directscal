@@ -1,12 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
-import { useAppRuntime } from "@/components/app-runtime";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { OfferDecisionCard, OfferPeopleTable, OfferField, OfferMetric, type DecisionChange } from "@/components/offer-details";
 import { demoDrBoardIdentity, demoDrHref } from "@/lib/data/demo/demo-dr-operations";
 import {
@@ -17,7 +14,6 @@ import { DemoDrBoardViewProvider } from "./demo-dr-board-settings";
 import { useDemoDrNow } from "./demo-dr-lead-time";
 import { demoDrOfferMetrics } from "./demo-dr-offer-metrics";
 import { saveDemoDrOffer, useDemoDrOffers } from "./demo-dr-offer-picker";
-import { DemoHeaderControls } from "./demo-shell";
 import { DemoDrAvatar } from "./demo-dr-person";
 import { demoDrOfferChartClass, demoDrStatusViews } from "./demo-dr-statuses";
 import { resolveDemoDrTask } from "./demo-dr-subtasks";
@@ -26,20 +22,6 @@ import { DemoDrLeadTimeChart } from "./demo-dr-lead-time-chart";
 import { DemoDrStatusFlowChart } from "./demo-dr-status-flow-chart";
 import { DemoDrTaskDialog } from "./demo-dr-task-dialog";
 import { useDemo } from "./demo-store";
-
-// Breadcrumb dentro da capa, acima do título, como as páginas sem topbar.
-function OfferBreadcrumb({ kickoffHref, name }: { kickoffHref: string; name: string }) {
-  const runtime = useAppRuntime();
-  return (
-    <Breadcrumb className="mb-3">
-      <BreadcrumbList>
-        <BreadcrumbItem><BreadcrumbLink render={<Link href={runtime.href(kickoffHref)} />}>Ofertas</BreadcrumbLink></BreadcrumbItem>
-        <BreadcrumbSeparator />
-        <BreadcrumbItem><BreadcrumbPage>{name}</BreadcrumbPage></BreadcrumbItem>
-      </BreadcrumbList>
-    </Breadcrumb>
-  );
-}
 
 function OfferDecisions({ decisions, state, changesOf, onOpen }: {
   decisions: DemoDrOfferDecision[];
@@ -94,8 +76,8 @@ export function DemoDrOfferPage({ offerId }: { offerId: string }) {
       <>
 
         <AppPage>
-          <AppPageHeader variant="cover" className="bg-linear-to-b from-muted/75 to-background"
-            leading={<><DemoHeaderControls /><OfferBreadcrumb kickoffHref={kickoffHref} name="Oferta indisponível" /></>}
+          <AppPageHeader variant="cover"
+            breadcrumb={[{ label: "Ofertas", href: kickoffHref }, { label: "Oferta indisponível" }]}
             title="Oferta indisponível" description="Esta oferta não existe nesta demonstração." />
         </AppPage>
       </>
@@ -140,12 +122,10 @@ export function DemoDrOfferPage({ offerId }: { offerId: string }) {
 
   return (
     <>
-
       <AppPage className="min-w-0 gap-8">
         <AppPageHeader
           variant="cover"
-          className="bg-linear-to-b from-muted/75 to-background pb-0"
-          leading={<><DemoHeaderControls /><OfferBreadcrumb kickoffHref={kickoffHref} name={offer.name} /></>}
+          breadcrumb={[{ label: "Ofertas", href: kickoffHref }, { label: offer.name }]}
           title={<OfferField field="title" value={offer.name} maxLength={60} save={name => saveDemoDrOffer(offer.id, { name })} />}
           description={<OfferField field="description" value={offer.description ?? ""} maxLength={400} save={description => saveDemoDrOffer(offer.id, { description })} />}
         />

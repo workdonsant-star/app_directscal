@@ -23,7 +23,7 @@ C3: cycle-three.spec.ts cobre a operação de rotinas com fixtures (ver fixtures
 
 `theme-system.spec.ts` valida na demo que o padrão Sistema reage a mudanças de claro/escuro do dispositivo e que uma escolha manual pode voltar a Sistema pelo menu do usuário.
 
-`demo-files.spec.ts` também verifica a marca Symbach, o acesso a Configurações no rodapé por link e teclado sem erro `nativeButton` nos temas claro e escuro, o atalho Voltar, Coletas e Relatórios dentro de Configurações com estado ativo durante a navegação e o envio, salvamento, recarga e remoção do logo na demo.
+`demo-files.spec.ts` também verifica a ausência do botão de busca, o atalho Ctrl + K, o acesso a Configurações no rodapé por link e teclado sem erro `nativeButton` nos temas claro e escuro, o atalho Voltar, Coletas e Relatórios dentro de Configurações com estado ativo durante a navegação e o envio, salvamento, recarga e remoção do logo na demo.
 
 `demo-files.spec.ts` também verifica as abas e lista única da Biblioteca, o CRUD de categorias e o fluxo de criação de tarefa mãe, leva de criativos e oferta nova. Os cenários de migração verificam a gravação automática da versão 2 após abrir a demo, a preservação do cartão na recarga e a proteção de uma versão futura durante edições. O cenário de VSL verifica o formulário antes de selecionar a oferta, a validação por Enter, a prévia e o cartão criado.
 
@@ -80,7 +80,11 @@ O teste do gravador em organizational-memory.spec.ts usa áudio sintético e int
 
 O teste online rejeita uma aba sem áudio e mede tons de 440 e 880 Hz no arquivo decodificado para confirmar a mistura das fontes.
 
-O cenário de navegação de project-routines.spec.ts abre Agentes por Configurações e verifica a ausência do link na navegação principal. Novo cobre a tabela compacta, cancelamento, validação, cadastro, recarga, rotina própria e reinício da demo.
+Em `project-routines.spec.ts`, os cenários “Painel dos agentes” cobrem a abertura pelo nome, a alternância com Sua vez, os filtros, os rascunhos por função, a recarga e os links de origem. Verifique o painel compacto a 375 px e a ausência dos agentes na prévia de colaborador.
+
+`project-routines.spec.ts` abre Configurações → Agentes na demo. Confira um único campo, inserção de exemplos, gravação explícita, recarga, descarte, restauração, reinício, bloqueio da prévia, falhas de leitura e gravação e preservação do rascunho entre abas. Verifique o celular a 375 px, os dois temas e a ausência de chamadas de escrita à API.
+
+Os casos anteriores de `project-routines.spec.ts` e as simulações de perfis e projetos de `work-pipelines.spec.ts` usam o estudo em `/demo/estudos/agentes`. Novo cobre cancelamento, validação, cadastro, recarga, rotina própria e reinício da demo. Em Galeria de agentes, confira filtros, prévia sem gravação, nome reservado, personalização, delegação, recarga, desativação, reativação e reinício sem chamadas de API. Preserve o vínculo das decisões com Sua vez e a última simulação de cada especialista. Confira a volta pelo histórico em 375 px e o bloqueio por link direto na prévia de colaborador.
 
 demo-task-selection.spec.ts verifica nos dois temas que ocultar Canal em Ads prontos remove cabeçalho e células, persiste após recarregar e permite restaurar a ordem e os valores.
 
@@ -130,7 +134,7 @@ Use `npm run test:sprint` na raiz com Node.js 24 e Chromium do Playwright. O run
 
 Os cinco arquivos de teste executam em série. A pasta de evidências aparece no terminal e fica separada da cópia descartada. Confira também a publicação pelo editor após rejeitar um dos dois rascunhos. O runner não autoriza operações em serviços externos.
 
-Em project-contacts.spec.ts, o cenário de custos retém uma consulta do mês até verificar o bloqueio dos campos. Libere a consulta em finally e confira o rateio depois de preencher a capacidade.
+Em project-contacts.spec.ts, o cenário de custos avança de novembro para dezembro de 2026 e retém a consulta até verificar o bloqueio de navegação, capacidade e salvamento. Libere a consulta em finally. cost-steps.ts compartilha o exemplo de rateio, produtividade e salvamento com demo-costs.spec.ts. Na demo, cubra também o mês vazio, correção de remuneração, bônus pendente, descarte, restauração do rascunho ao voltar do histórico e a largura de 375 px.
 
 work-pipelines.spec.ts verifica a recuperação de erro, os atalhos por perfil, a abertura e o recolhimento da sidebar, a criação pelo modelo e pelo +, a persistência e Ads prontos em claro e escuro. O cenário de transferência de Copy para Vídeo verifica a abertura da edição concluída na fila consolidada.
 
@@ -203,6 +207,10 @@ O runner completo separa --core e --pipelines em processos sequenciais para libe
 Em Visão geral, confira a capacidade ao reabrir o diálogo e o percentual após recarregar.
 
 Em --pipelines o banco temporário publica dois SOPs de teste. Os cenários de Biblioteca usam as funções SQL de publicação, atualização do dono e alteração de tipo em lote. Conferem a margem dos seletores, rejeição e repetição do lote, cancelamento, conflito de versões após atualização ao recuperar o foco, Markdown vigente e leitura sem escrita pelo admin da empresa. A primeira falha do lote é simulada no navegador. demo-asset-selection.spec.ts cobre a Biblioteca e o editor da entrega nos dois temas.
+
+Em `work-pipelines.spec.ts`, aguarde a confirmação de salvamento e o retorno do botão Editar ativo antes de atualizar a aba concorrente. O H1 contém o campo de título durante a edição e pode refletir texto ainda local. Verifique também que o leitor sem permissão de escrita conserva o download e não recebe controles de bloco.
+
+`demo-asset-document.spec.ts` exercita a página da Biblioteca em 1440px e 375px, temas claro e escuro, sumário, teclado no menu de `/`, inserção pelo +, manipulação de blocos, formatação, tabela e descarte. O teste confere a versão local após recarregar e o Markdown baixado sem escrita em APIs. O arraste é exercitado em Chromium e o comando equivalente em WebKit.
 
 Categorias transferem arquivos privados usa metadados de PDF e DOCX no PostgreSQL descartável, simula falha de consulta e verifica o destino em duas sessões. demo-files confere os bytes do download local depois de transferir para uma pasta nova.
 
@@ -380,6 +388,8 @@ Em demo-evolution.spec.ts, mantenha a verificação da agenda de Resumos em mese
 
 Em demo-evolution, confira setembro e outubro em Copy e Vídeo, a referência legada sem month, o histórico após recarga e os avisos de ordem inválida e período sem amostra.
 
+Em demo-costs.spec.ts, dezembro de 2026 tem 17 lançamentos iniciais. Confira o total, a edição após recarga e o histórico. Use novembro de 2026 para o rateio e janeiro de 2027 para o primeiro lançamento em mês vazio.
+
 demo-costs.spec.ts usa /demo/configuracoes sem sessão, lançamento em duas abas, histórico congelado e prévia de colaborador. Repete o salvamento, arquiva a VSL em Copywriting e confere o rateio em duas capacidades sem alterar o histórico. Exige zero requisições a /api/. O cenário autenticado permanece em project-contacts.spec.ts.
 
 Em demo-evolution, cubra revogação seguida de novo objetivo e leitura da ata com evento storage atrasado. Confira o custo e a validade no histórico após revogar uma autorização e recarregar. A restauração não concede autorização de etapa.
@@ -427,3 +437,17 @@ Em --account, valide o formato do recorte conforme a capacidade do canvas e comp
 ## Levas e Ads prontos na distribuição
 
 `demo-creative-review.spec.ts` usa uma demo limpa por cenário. Ative o modo individual pela interface antes de concluir duas peças e repetir o lote. Confira os pares por `editingSourceId`, a sequência na mesma oferta após recarregar e o reinício em outra oferta. No segundo cenário, mantenha o bloqueio das integrações Meta. Compare o estado das origens e das edições vizinhas após devolver a segunda para Vídeo. A seleção da terceira usa a área externa do checkbox. Verifique histórico, link fictício, comentário e status depois de concluir e restaurar. Para testar o painel separadamente, siga a seção Levas e revisão de criativos em `mintlify/producao-symbach.mdx`.
+
+## Cabeçalhos do Symbach
+
+`page-headers.spec.ts` usa a demo local. Compara o cabeçalho das telas de cliente e administração ao de Analytics, verifica o retorno de Ofertas, as ações de Configurações, a troca de capa, a navegação móvel e o acesso público. As verificações usam 1440 e 375 px nos temas claro e escuro. Os arquivos de imagem ficam na saída do Playwright.
+
+## Decisões na demonstração
+
+Em `demo-costs.spec.ts` e `settings-integrations.spec.ts`, verifique nos temas claro e escuro os estilos calculados dos três indicadores e dos seis aplicativos. Cada card deve ter borda de largura zero e nenhuma sombra.
+
+`demo-founder-today.spec.ts` abre `/demo` diretamente em 1440 e 375 px nos dois temas. Confere os tamanhos de fonte do título, data, resumo, seções, tabela e placar, além do peso regular do resumo e do negrito nos três títulos de seção. Verifica a autoria e a saudação do Symbach, a mudança da mensagem por oferta e aprovação, as três ofertas recolhidas, a expansão exclusiva e o detalhe por teclado. Confere a posição da coluna Entrega, a largura em 1200 px, filtros, totais, prazos, origem da decisão, simulação reversível, retorno de Analytics, perfis e compatibilidade de `/demo/hoje`. A fila permanece global ao filtrar uma oferta. O cenário dispensa autenticação e exige zero requisições a `/api/`.
+
+`turn-decisions.spec.ts` abre a fila de duas decisões em Analytics no desktop claro e escuro e no celular escuro. Verifica uma superfície por mensagem, o balão cinza sobre fundo preto e a ausência de título de grupo e aviso de simulação. Cobre fonte, resposta, teto, pedido de revisão, desfazer, teclado, plano simulado e acesso à iniciativa. Também verifica a abertura de uma tarefa pelo cartão de Ofertas. Ao consultar artigos do detalhe de um agente em `project-routines.spec.ts`, limite a busca a main para distinguir o detalhe dos cartões do painel lateral.
+
+`settings-integrations.spec.ts` percorre a navegação a partir de Custos, busca e filtros, cancelamento e confirmação, persistência, desconexão, prévia restrita e layout móvel. Bloqueie chamadas a provedores reais. `page-headers.spec.ts` inclui o catálogo na geometria das capas.

@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import Link from "next/link";
 import { useAppRuntime } from "@/components/app-runtime";
 
@@ -121,6 +122,7 @@ export function AdminLeadDetail({ leadId, initialSnapshot }: AdminLeadDetailProp
   if (!lead) {
     return (
       <div className="flex flex-col gap-6">
+        <AppPageHeader title="Lead indisponível" />
         <div>
           <Button
             variant="outline"
@@ -138,7 +140,7 @@ export function AdminLeadDetail({ leadId, initialSnapshot }: AdminLeadDetailProp
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex justify-end">
+      <AppPageHeader title="Detalhe do lead" breadcrumb={[{ label: "Leads", href: "/admin/leads" }, { label: "Detalhe" }]} actions={
         <Button
           variant="outline"
           nativeButton={false}
@@ -146,7 +148,7 @@ export function AdminLeadDetail({ leadId, initialSnapshot }: AdminLeadDetailProp
         >
           Voltar para leads
         </Button>
-      </div>
+      } />
 
       <section className="grid gap-4 lg:grid-cols-3">
         <Card>

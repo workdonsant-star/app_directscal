@@ -1,5 +1,6 @@
 import { authorizeDemoIntervention, applyDemoEditorial, demoEditorialRows } from "@/lib/data/demo/demo-editorial";
 import { demoMonthlyCosts } from "@/lib/data/demo/demo-monthly-costs";
+import { demoDrStructure } from "@/lib/data/demo/demo-dr-costs";
 import { monthlyCosts } from "@/lib/data/monthly-costs";
 import { costWorkspace } from "@/lib/contracts/monthly-costs";
 import { interviewSources, readProcessInterview, recordDemoDiagnosis } from "@/lib/data/demo/demo-processes";
@@ -646,8 +647,36 @@ it("autoriza só a síntese, fixa a versão e reaproveita o rascunho em lotes re
   expect(answerDemoQuestion("legendagem", rejected.assets).assetId).toBeNull();
 });
 
-it("custos da demo isolam a prévia, rejeitam vínculos inválidos e congelam o mês por revisão", () => {
+it("detalha a estimativa inicial de dezembro uma vez e respeita a remoção dos lançamentos", () => {
   const month = "2026-12";
+  const initial = createDemoState();
+  const preview = demoMonthlyCosts({ ...initial, previewPersonId: "demo-camila" }, month);
+  expect(preview.status).toBe(403);
+  expect(preview.state.costMonths).toBeUndefined();
+  const start = demoMonthlyCosts(initial, month);
+  const { versions, sources } = costWorkspace.parse(start.body);
+  expect(versions).toHaveLength(1);
+  const { sheet } = versions[0];
+  expect(sheet.expenses).toHaveLength(17);
+  expect(sheet.intervals).toEqual([]);
+  expect({ totalCents: monthlyCosts(sheet, sources).total, capacityHours: sheet.capacityHours })
+    .toEqual(demoDrStructure(initial, month));
+  for (const { id } of sources.people) {
+    expect(sheet.expenses.filter(row => row.person === id).map(row => row.type))
+      .toEqual(["salario", "encargos", "beneficio"]);
+  }
+  const restored = restoreDemoState(JSON.stringify(start.state));
+  expect(costWorkspace.parse(demoMonthlyCosts(restored, month).body).versions).toEqual(versions);
+  const cleared = demoMonthlyCosts(restored, month, {
+    sheet: { ...sheet, expenses: [] }, reason: "Remover exemplos", revision: 1,
+  });
+  const reopened = costWorkspace.parse(demoMonthlyCosts(cleared.state, month).body);
+  expect(reopened.versions.map(v => v.sheet.expenses.length)).toEqual([0, 17]);
+  expect(costWorkspace.parse(demoMonthlyCosts(cleared.state, "2027-01").body).versions).toEqual([]);
+});
+
+it("custos da demo isolam a prévia, rejeitam vínculos inválidos e congelam o mês por revisão", () => {
+  const month = "2026-11";
   const start = demoMonthlyCosts(createDemoState(), month);
   const { sources } = costWorkspace.parse(start.body);
   expect(sources.offers.some(row => row.name === "Atlas Essencial")).toBe(true);
@@ -681,16 +710,16 @@ it("custos da demo isolam a prévia, rejeitam vínculos inválidos e congelam o 
   const other = "2027-01";
   const january = demoMonthlyCosts(edited, other, { ...write, sheet: { ...sheet, month: other, capacityHours: 120 } });
   expect(january.status).toBe(200);
-  const december = costWorkspace.parse(demoMonthlyCosts(january.state, month).body);
-  expect(december.versions).toHaveLength(1);
-  expect(december.versions[0].sheet).toEqual(sheet);
-  expect(december.versions[0].sources.offers).toEqual(sources.offers);
-  expect(december.sources.offers[0].name).toBe("Nova Atlas");
-  expect(december.sources.people[0].id).toBe(person);
+  const november = costWorkspace.parse(demoMonthlyCosts(january.state, month).body);
+  expect(november.versions).toHaveLength(1);
+  expect(november.versions[0].sheet).toEqual(sheet);
+  expect(november.versions[0].sources.offers).toEqual(sources.offers);
+  expect(november.sources.offers[0].name).toBe("Nova Atlas");
+  expect(november.sources.people[0].id).toBe(person);
 });
 
 it("arquivar a tarefa mantém as horas na oferta da competência e permite corrigir o custo", () => {
-  const month = "2026-12";
+  const month = "2026-11";
   const start = demoMonthlyCosts(createDemoState(), month);
   const { sources } = costWorkspace.parse(start.body);
   const task = sources.tasks.find(row => row.name === "VSL - Atlas Essencial")!;

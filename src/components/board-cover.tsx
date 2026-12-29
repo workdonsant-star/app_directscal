@@ -7,7 +7,6 @@ import { useRef, useState, type ReactNode } from "react";
 import { AppPageHeader } from "@/components/app-page-header";
 import { menuSurfaceClass } from "@/components/ui/menu-surface";
 import { Popover, PopoverContent } from "@/components/ui/popover";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import styles from "./demo/demo-dr-board.module.css";
 
@@ -40,21 +39,16 @@ async function compressCover(file: File) {
 export type BoardAppearance = { cover?: DemoDrTagColor; coverImage?: string; description?: string };
 type Save = (patch: BoardAppearance) => void;
 
-export function BoardCover({ title, cover, coverImage, description, save, leading, children, actions, busy, shared }: BoardAppearance & {
+export function BoardCover({ title, cover, coverImage, description, save, children, actions, busy, shared }: BoardAppearance & {
   busy?:boolean; shared?:boolean;
-  title: string; save?: Save; leading?: ReactNode; children?: ReactNode; actions?: ReactNode;
+  title: string; save?: Save; children?: ReactNode; actions?: ReactNode;
 }) {
   const kind = coverImage ? "image" : cover ?? "none";
   return (
     <AppPageHeader variant="cover" title={title} data-cover={kind}
       className={cn(styles.cover, !coverImage && cover && coverClass[cover], coverImage && styles.coverImage, "group/cover")}
-      style={coverImage ? { backgroundImage: `var(--cover-scrim), url(${coverImage})` } : undefined}
-      leading={leading ?? (
-        <>
-          {save && <CoverPicker busy={busy} shared={shared} saveView={save} cover={cover} hasImage={!!coverImage} />}
-          <SidebarTrigger aria-label="Abrir navegação" className="-ml-1 mb-2 cursor-pointer md:hidden" />
-        </>
-      )}
+      style={coverImage ? { backgroundImage: `url(${coverImage})` } : undefined}
+      actions={save && <CoverPicker busy={busy} shared={shared} saveView={save} cover={cover} hasImage={!!coverImage} />}
       description={save ? <CoverDescription busy={busy} shared={shared} saveView={save} value={description ?? ""} /> : description}
     >
       <div className="mt-5 flex flex-wrap items-center gap-1">
@@ -105,8 +99,8 @@ function CoverPicker({ cover, hasImage, saveView, busy, shared }: { busy?:boolea
   return (
     <Popover open={open} onOpenChange={(next) => { setOpen(next); if (!next) setError(""); }}>
       <PopoverPrimitive.Trigger disabled={busy} className={cn(
-        "absolute top-7 right-6 cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-muted-foreground opacity-0 outline-none transition-opacity",
-        "group-hover/cover:opacity-100 hover:bg-background/70 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring data-popup-open:opacity-100 lg:right-10",
+        "cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-muted-foreground opacity-0 outline-none transition-opacity",
+        "group-hover/cover:opacity-100 hover:bg-background/70 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring data-popup-open:opacity-100 [@media(hover:none)]:opacity-100",
       )}>
         {cover || hasImage ? "Trocar capa" : "Adicionar capa"}
       </PopoverPrimitive.Trigger>

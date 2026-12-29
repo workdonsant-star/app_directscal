@@ -47,20 +47,22 @@ export function AnalyticsOverview({
 
   return (
     <div className="flex w-full flex-col gap-10">
-      {hideHeader ? null : <div className="flex flex-wrap items-start justify-between gap-4">
+      {!hideHeader && (
         <AppPageHeader
           title={concise ? "Pesquisa" : "Percepção e acompanhamento"}
           description={concise ? undefined : showProcessUsage
             ? "Resultados da pesquisa na escala de 1 a 5, separados das consultas aos ativos e da execução."
             : "Resultados da pesquisa na escala de 1 a 5."}
+          actions={
+            <OverviewDiagnosticFilter
+              diagnostics={diagnosticOptions}
+              id="collection-diagnostic-filter"
+              value={selectedDiagnostic}
+              allowAll={illustrativeImpact}
+            />
+          }
         />
-        <OverviewDiagnosticFilter
-          diagnostics={diagnosticOptions}
-          id="collection-diagnostic-filter"
-          value={selectedDiagnostic}
-          allowAll={illustrativeImpact}
-        />
-      </div>}
+      )}
 
       <div className="grid gap-10 xl:grid-cols-2 xl:gap-4">
         <AnalyticsLevel id="nivel-gap" title="Onde está o gap">

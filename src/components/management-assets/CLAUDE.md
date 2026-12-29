@@ -20,13 +20,13 @@ As páginas de categoria também listam arquivos PDF/DOCX enviados pelo superadm
 - Todos os tipos, incluindo Matriz RACI, apontam para leitura individual (`getManagementAssetHref`). A RACI reutiliza a leitura RichText existente, incluindo tabelas.
 - A busca e o filtro são client-side sobre dados recebidos da página server-side.
 - Na Biblioteca, as abas Todos e categorias precedem a busca. O filtro dropdown fica reservado às antigas rotas por tipo.
-- `ManagementAssetDocumentView` renderiza a leitura com sumário por âncoras (títulos H2) e `RichTextView`, sem HTML livre.
-- `ManagementAssetDocumentView` oferece Baixar MD abaixo do sumário lateral, com 24px de intervalo e `Button variant="secondary"` (cinza). Em larguras sem sumário lateral, o botão aparece acima do artigo. O link nativo `/ativos-de-gestao/download/<tipo>/<id>` exporta em Markdown (.md, UTF-8) a versão publicada acessível à sessão, para todos os tipos.
+- `ManagementAssetDocumentView` reúne tipo, título, resumo, quatro propriedades somente para leitura e corpo em um artigo de até 768px. A leitura usa `RichTextView`, sem HTML livre. Título, resumo e conteúdo são substituídos pelos campos na própria coluna ao editar.
+- `ManagementAssetEditableReader` oferece Baixar MD na capa durante a leitura. O link `/ativos-de-gestao/download/<tipo>/<id>` exporta em Markdown (UTF-8) a versão publicada acessível à sessão. O callback opcional `onDownload` recebe o documento atual para exportações locais.
 - `RichTextView` transforma o documento do editor (`RichTextDocument`) em elementos React com tokens do sistema. É server-compatible e também alimenta a prévia do admin.
 - Na leitura e nas prévias de SOPs, parágrafos iniciados por `Informação:` (com ou sem o símbolo introdutório) usam fundo azul sutil, enquanto `Atenção:` usa fundo amarelo sutil. Ambos têm 20px de respiro e raio de 10px; outros tipos de ativo preservam a renderização textual padrão.
 - `RichTextEditor` (client) usa Tiptap com vocabulário restrito: Título de seção (H2), Subtítulo (H3), parágrafo, negrito, itálico, link (http, https, mailto), listas, destaque e tabela simples sem mescla visual. Listas, destaques e células aceitam só parágrafos e listas; conteúdo colado fora disso é descartado. Não adicione marcas de cor, tamanho ou alinhamento.
 - O JSON do editor é validado por `richTextDocumentSchema` no servidor. `tests/unit/fixtures/tiptap-editor-output.json` guarda uma saída real do editor; atualize o fixture se mudar extensões.
-- O detalhe do ativo segue o frame `191:3421`: índice lateral de 220px, 40px de distância até o artigo de 768px, cabeçalho com categoria, metadados de líder responsável, versão, atualização e editor organizados em duas colunas e seções separadas por espaçamento, sem divisórias horizontais entre os títulos H2.
+- O leitor usa `RichTextEditor variant="document"` carregado sob demanda. `document-blocks.tsx` define os tipos e o menu de `/` com filtro e teclado para parágrafo vazio de primeiro nível. `document-block-controls.tsx` segue o ponteiro ou o cursor e oferece inserção abaixo, arraste e menu de mover, duplicar e excluir. Preserve os nós completos de listas e tabelas e o histórico de desfazer nas transações. `BubbleMenu` reúne formatação, links e ações de tabela. A variante padrão mantém a barra do admin.
 - Use apenas tokens do sistema e primitives existentes; não introduza cores próprias para categorias.
 - O estado vazio inicial é diferente do estado sem resultados causado pelos filtros.
 
@@ -38,7 +38,7 @@ Os cards das bibliotecas preservam `bg-sidebar` no claro e usam `dark:bg-card` n
 
 - Hovers usam cores neutras, nunca azul: texto `foreground` e superfícies `action-neutral-hover` com texto `action-neutral-foreground`. O sumário documental também mantém o item ativo em `foreground`, branco no escuro e escuro no claro.
 
-- Sumário lateral e Baixar MD alinhados à margem esquerda da página, sem recuo horizontal interno nem padding superior; sticky usa `top-8` (32px), acompanhando o recuo do conteúdo no scroll interno do shell.
+- O sumário Nesta página usa as âncoras H2 de `getRichTextOutline`. A partir de 1040px no contêiner, fica fixo à direita durante a rolagem. Em larguras menores, use o `details` abaixo das propriedades. Omita o sumário na edição ou sem seções.
 
 - A foto do responsável é hidratada pela página de leitura a partir do diretório da organização acessível, com correspondência única pelo nome registrado no ativo. Homônimos, nomes ausentes e falhas de leitura preservam as iniciais. Na demo, a mesma regra usa setores locais.
 
@@ -49,7 +49,7 @@ Os cards das bibliotecas preservam `bg-sidebar` no claro e usam `dark:bg-card` n
 
 - ManagementAssetCategoryTabs oferece menu de categoria ao dono cliente ao selecionar uma aba. Preferências compartilhadas por empresa no banco; admin lê a mesma ordem. A Biblioteca resolve organização e preferências, PUT revalida dono e organização. Falhas mantêm o estado anterior e exibem erro. LocalStorage não governa essa navegação. Criação e renomeação seguem o registro persistido descrito abaixo.
 
-- Seletor de ícone usa catálogo completo da versão instalada lucide-react (1.14.0, 1952 entradas), em grade sem nomes visíveis; aria-label preserva identificação. Busca por nome Lucide e carregamento incremental automático de 120 itens ao se aproximar do fim da rolagem, sem botão Carregar mais. JSONs lucide-icon-catalog/names são gerados das exportações __iconNode de dist/esm/dynamicIconImports.mjs (licença ISC do Lucide); regenerar ao atualizar a dependência. Contrato valida nomes canônicos e preserva aliases dos 15 ícones legados.
+- Use `SquarePen` nas ações de edição e na propriedade de leitura **Editado por**. As abas da Biblioteca preservam os nomes das categorias em texto.
 
 - Categorias são reordenadas por arraste horizontal na aba, sem alça visual, com Pointer Events, limiar de 5px, prévia neutra, captura do ponteiro e salvamento compartilhado ao soltar. Cancelamento não salva. A aba aceita Alt + setas esquerda/direita para reordenar pelo teclado; clique sem movimento continua navegando. Menu não mostra mais Mover para cima/baixo. Falha restaura a ordem persistida.
 
@@ -58,7 +58,7 @@ Os cards das bibliotecas preservam `bg-sidebar` no claro e usam `dark:bg-card` n
 - A reordenação é otimista: ao soltar, a ordem local assume imediatamente a nova posição enquanto o PUT salva. Eventos posteriores de liberação da captura não restauram a ordem antiga. Falha do servidor reverte para as preferências anteriores e mostra erro.
 
 
-- O leitor oferece Editar ativo na topbar para cliente (dono). Reutiliza RichTextEditor para os quatro tipos, incluindo RACI. Título, resumo e conteúdo são publicados como nova versão ao salvar; cancelar com alterações pede confirmação. Falhas mantêm o texto no editor e beforeunload avisa sobre alterações. Não altera categoria, autor ou responsável.
+- Editar ativo exige dono com sessão definitiva no painel. Nos quatro tipos, mantenha a base de edição e o `expectedVersionId` durante atualizações por foco. Valide o conteúdo com `richTextDocumentSchema` antes do envio. Salvar atualização publica uma nova versão com título, resumo e conteúdo. Desabilite a edição durante o envio. Falhas e conflito 409 mantêm o texto local. O cancelamento com alterações exige confirmação e `beforeunload` avisa sobre a saída.
 
 - A Biblioteca oferece lista única usando `Table variant="operational" density="compact"`, compartilhada com a Lista das Esteiras. Ativo, tipo, categoria em Todos, autoria e atualização são apresentados na mesma tabela, incluindo PDFs/DOCX recebidos. As abas `TabsList variant="selector"` escolhem Todos ou uma categoria; a busca filtra os itens da aba. A tabela e as abas permitem rolagem horizontal em telas estreitas.
 
@@ -77,13 +77,13 @@ Os cards das bibliotecas preservam `bg-sidebar` no claro e usam `dark:bg-card` n
 
 - O + ao lado das abas abre um popover de criação de categoria ancorado ao botão. O botão de três pontos oferece ações da categoria ativa.
 
-- Leitor (`rich-text-view.tsx`) e editor (`rich-text-editor.tsx`) usam os mesmos tokens de documento: `font-doc`/`font-doc-heading`, `text-doc-h2`, `text-doc-h3`, `text-doc-body` (16/28 no editor, 16/24 na leitura) em `muted-foreground`, `strong` em 700 e `text-doc-table`. Na leitura, os blocos têm intervalo de 12px, com 12px adicionais antes dos títulos H2 não iniciais. O cabeçalho documental usa `text-doc-title`. Os rótulos dos metadados usam Funnel Sans (`font-sans text-sm`), com duas linhas de informações e 24px de intervalo vertical. O líder responsável exibe avatar de 32px com iniciais quando a foto não está disponível. Ver `docs/tokens-de-tipografia.md`.
+- Na página do ativo, leitura e edição usam `font-doc`/`font-doc-heading`, `text-doc-title`, `text-doc-h2`, `text-doc-h3`, `text-doc-body` (16/28 em `foreground`) e `text-doc-table`. As propriedades têm fonte de interface, uma por linha, com avatar de 20px para o líder. A leitura separa blocos por 12px e acrescenta 20px antes de H2 não iniciais.
 
 Apresentação isolada: os mesmos componentes são reutilizados em /demo via AppRuntimeProvider. Links e requisições usam useAppRuntime; o default mantém as URLs/fetch do produto. A fonte local recusa operações desconhecidas, sem encaminhar para serviços reais. Não inserir condições visuais específicas de demo nestes componentes.
 
-C2: o leitor oferece Consultar agente como botão circular fixo no canto inferior direito durante a leitura, inclusive para admin da empresa. `AssetAssistantChat` abre a conversa em popover não modal na página e reutiliza `AiChatWorkspace`, com o título do ativo como contexto da pergunta. Na demo, `ManagementAssetEditableReader` recebe a configuração `cover` de `DemoAssets` e usa `AppPageHeader variant="cover"`, alinhando breadcrumb, título e resumo com a coluna documental (260px após a margem esquerda no desktop). A categoria aparece no breadcrumb e o artigo começa pelos metadados. Na aplicação autenticada, o leitor usa a mesma capa com categoria, breadcrumb e controles integrados. As consultas passam pelo AppRuntime com a autorização existente. Durante a edição, o chat fica indisponível.
+Na demo e no painel, `ManagementAssetEditableReader` recebe `cover` e usa `AppPageHeader variant="cover"` com a categoria na trilha. Consultar agente abre `AssetAssistantChat` em popover não modal, inclusive para o admin da empresa. A conversa reutiliza `AiChatWorkspace`, o título do ativo e as permissões do AppRuntime. Durante a edição, o chat fica indisponível.
 
-Na sidebar Symbach, a seção Ativos de gestão oferece Biblioteca, Playbooks e Nomenclaturas como links diretos. Playbooks usa a listagem por tipo existente. Nomenclaturas usa a listagem compacta de ativos e arquivos da categoria homônima (identificada pelo nome normalizado), com estado vazio se a categoria ainda não existir. As categorias e o botão de criar ficam na página Biblioteca. A navegação do shell usa a altura disponível. Um degradê no fim da lista indica quando a pessoa pode rolar para ver mais itens.
+Na sidebar Symbach, a seção Ativos de gestão oferece Biblioteca, Playbooks e Nomenclaturas como links diretos. Playbooks usa a listagem por tipo existente. Nomenclaturas usa a listagem compacta de ativos e arquivos da categoria homônima (identificada pelo nome normalizado), com estado vazio se a categoria ainda não existir. As categorias e o botão de criar ficam na página Biblioteca. A navegação do shell usa a altura disponível.
 
 ## Nomenclaturas
 

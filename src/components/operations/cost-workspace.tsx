@@ -1,232 +1,284 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
+import { CalendarDays, ChevronLeft, ChevronRight, SquarePen } from "lucide-react";
 import { useAppRuntime } from "@/components/app-runtime";
 import { AppPageHeader } from "@/components/app-page-header";
-import { SidebarTrigger } from "@/components/ui/sidebar";
+import { PeriodPicker } from "@/components/evolution-ui";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent } from "@/components/ui/popover";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { costSheet, costWorkspace, type CostSheet, type CostWrite, type CostSources, type CostWorkspace as Workspace } from "@/lib/contracts/monthly-costs";
+import { costSheet, costWorkspace, costWrite, type CostSheet, type CostWrite, type CostSources, type CostWorkspace as Workspace } from "@/lib/contracts/monthly-costs";
 import { monthlyCosts } from "@/lib/data/monthly-costs";
-import { Choice, options } from "./controls";
+import { Choice } from "./controls";
+import { CostEntries, money, number } from "./cost-entries";
+import { Productivity } from "./cost-productivity";
 
-const money = (n: number) => (n/100).toLocaleString("pt-BR",{ style: "currency", currency: "BRL" });
-const number = (n: number) => n.toLocaleString("pt-BR",{ maximumFractionDigits: 3 });
-const types = { salario: "Remuneração", encargos: "Encargos", beneficio: "Benefício", bonus: "Bônus", fixo: "Custo fixo" };
-const blank = (month: string): CostSheet => ({ month, capacityHours: 0, intervals: [], expenses: [], options: [], productivity: null });
-const cents = (s: FormDataEntryValue | null) => Math.round(Number(s)*100);
-const items = (rows: CostSources["people"]) => [{ id: "", title: "Selecionar" }, ...rows.map(r => ({ id: r.id, title: r.name }))];
-const title = (rows: CostSources["people"],id: string) => rows.find(row => row.id === id)?.name ?? "Vínculo indisponível";
+const blank = (month: string): CostSheet => ({ month, capacityHours: 0, expenses: [], options: [], intervals: [], productivity: null });
+const currentMonth = () => new Date(Date.now() - 10800000).toISOString().slice(0, 7);
+const monthName = (month: string) => new Date(month + "-01T12:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+
+function MonthPicker({ month, busy, load }: { month: string; busy: boolean; load: (month: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [selected, select] = useState(month);
+  function move(offset: number) {
+    const date = new Date(month + "-01T00:00:00Z");
+    date.setUTCMonth(date.getUTCMonth() + offset);
+    load(date.toISOString().slice(0, 7));
+  }
+  return <div className="flex items-center gap-1" role="group" aria-label="Mês de referência">
+    <Button variant="ghost" size="icon" aria-label="Mês anterior" disabled={busy || month === "2000-01"} onClick={() => move(-1)}><ChevronLeft /></Button>
+    <Popover open={open} onOpenChange={next => { if (next) select(month); setOpen(next); }}>
+      <PopoverPrimitive.Trigger render={<Button variant="ghost" disabled={busy} className="gap-2 px-2 text-base" />}>
+        <CalendarDays className="text-muted-foreground" aria-hidden /><span className="first-letter:uppercase">{monthName(month)}</span>
+      </PopoverPrimitive.Trigger>
+      <PopoverContent side="bottom" aria-label="Escolher mês" className="grid w-fit gap-3">
+        <PeriodPicker label="referência" value={selected} change={select} />
+        <Button disabled={busy} onClick={() => { setOpen(false); load(selected); }}>{selected === month ? "Recarregar mês" : "Abrir mês"}</Button>
+      </PopoverContent>
+    </Popover>
+    <Button variant="ghost" size="icon" aria-label="Próximo mês" disabled={busy || month === "2099-12"} onClick={() => move(1)}><ChevronRight /></Button>
+  </div>;
+}
+
+function MonthMetric({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
+  return <Card className="gap-1 px-4 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:items-center max-sm:py-3">
+    <p className="text-muted-foreground">{label}</p>
+    <div className="flex min-h-8 items-center gap-2 text-xl font-semibold tracking-tight max-sm:col-start-2 max-sm:row-span-2 sm:text-2xl">{children}</div>
+    <p className="text-muted-foreground max-sm:text-xs">{hint}</p>
+  </Card>;
+}
 
 async function access(request: ReturnType<typeof useAppRuntime>["request"], month: string, write?: CostWrite) {
   const response = await request("/api/operations/costs" + (write ? "" : "?month=" + month), {
     method: write ? "PUT" : "GET", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(write),
   });
   if (response.status === 401 || response.status === 403) throw new Error("acesso");
-  if (!response.ok) throw new Error(response.status === 409 ? "A versão mudou. Reabra o mês para conferir." : "Confira os vínculos e os dados do mês.");
+  if (response.status === 409) throw new Error("conflito");
+  if (response.status === 400) throw new Error("vínculos");
+  if (!response.ok) throw new Error("indisponível");
   return costWorkspace.parse(await response.json());
 }
 
 export function CostWorkspace({ demo = false }: { demo?: boolean }) {
   const { request } = useAppRuntime();
-  const [month,setMonth] = useState("");
-  const [data,setData] = useState<Workspace>();
-  const [sheet,setSheet] = useState<CostSheet>();
-  const [reason,setReason] = useState("");
-  const [history,setHistory] = useState("");
-  const [busy,setBusy] = useState(true);
-  const [message,setMessage] = useState("");
+  const [data, setData] = useState<Workspace>();
+  const [sheet, setSheet] = useState<CostSheet>();
+  const [history, setHistory] = useState("");
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const [receipt, setReceipt] = useState("");
+  const [dialog, setDialog] = useState<"capacity" | "save">();
+  const [tab, setTab] = useState("expenses");
+
+  const receive = useCallback((result: Workspace, month: string, saved: boolean) => {
+    const latest = result.versions[0];
+    setData(result);
+    setSheet(latest?.sheet ?? blank(month));
+    setHistory("");
+    setDialog(undefined);
+    if (!saved) setTab(latest && (!demo || latest.sheet.intervals.length > 0) ? "allocation" : "expenses");
+  }, [demo]);
+
   useEffect(() => {
     let active = true;
-    const current = new Date(Date.now()-10800000).toISOString().slice(0,7);
-    access(request, current).then(result => {
-      if (!active) return;
-      setMonth(current); setData(result); setSheet(result.versions[0]?.sheet ?? blank(current));
-    }).catch(() => { if (active) setMessage("Custos indisponíveis. Confira o acesso de dono."); })
-      .finally(() => { if (active) setBusy(false); });
+    const month = currentMonth();
+    access(request, month).then(result => {
+      if (active) receive(result, month, false);
+    }).catch(() => {
+      if (active) setError("Custos indisponíveis. Confira o acesso de dono.");
+    }).finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
-  }, [request]);
+  }, [request, receive]);
+
   const previous = data?.versions.find(v => String(v.version) === history);
   const latest = data?.versions[0];
-  const dirty = sheet && JSON.stringify(sheet) !== JSON.stringify(latest?.sheet ?? blank(sheet.month));
-  async function update(write?: CostWrite) {
-    if (!write && dirty && !window.confirm("Descartar alterações locais e abrir o mês?")) return;
-    setBusy(true); setMessage("");
-    try {
-      const result = await access(request,month,write);
-      setSheet(result.versions[0]?.sheet ?? blank(month));
-      setData(result); setHistory(""); setReason("");
-      if (write) setMessage("Competência salva · versão " + result.versions[0].version);
-    } catch (error) {
-      if (error instanceof Error && error.message === "acesso") { setSheet(undefined); setData(undefined); setReason(""); }
-      setMessage("Não foi possível acessar a competência. " + (error instanceof Error ? error.message : ""));
-    } finally { setBusy(false); }
-  }
-  function save() {
-    const result = costSheet.safeParse(sheet);
-    if (!result.success || !reason.trim()) return setMessage("Informe capacidade positiva, motivo e valores válidos. Confira duplicidades, horários e pacotes.");
-    void update({ revision: latest?.version ?? 0, sheet: result.data, reason });
-  }
+  const dirty = !!sheet && JSON.stringify(sheet) !== JSON.stringify(latest?.sheet ?? blank(sheet.month));
   const view = previous?.sheet ?? sheet;
   const sources = previous?.sources ?? data?.sources;
+  const result = view && sources && monthlyCosts(view, sources);
+
+  async function update(month: string, write?: CostWrite) {
+    if (!write && dirty && !window.confirm("Descartar as alterações não salvas e abrir " + monthName(month) + "?")) return;
+    setBusy(true);
+    setError("");
+    setReceipt("");
+    try {
+      const response = await access(request, month, write);
+      receive(response, month, !!write);
+      if (write) setReceipt("Mês salvo · versão " + response.versions[0].version);
+    } catch (cause) {
+      const code = cause instanceof Error ? cause.message : "";
+      if (code === "acesso") {
+        setSheet(undefined);
+        setData(undefined);
+        setDialog(undefined);
+        setError("Acesso indisponível. Apenas o dono pode consultar os custos.");
+      } else if (code === "conflito") {
+        setError("A versão mudou. Recarregue o mês pelo calendário para conferir a última versão.");
+      } else if (code === "vínculos") {
+        setError("Confira se os colaboradores, produtos e tarefas ainda estão disponíveis.");
+      } else {
+        setError(write ? "Não foi possível confirmar o salvamento. Tente novamente." : "Não foi possível abrir " + monthName(month) + ". Tente novamente.");
+      }
+    } finally { setBusy(false); }
+  }
+
+  function change(next: CostSheet) {
+    setError("");
+    setReceipt("");
+    setSheet(next);
+  }
+
+  function apply(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!sheet || previous || busy) return;
+    const form = new FormData(event.currentTarget);
+    const capacityHours = Number(form.get("capacity"));
+    if (!costSheet.shape.capacityHours.safeParse(capacityHours).success) {
+      return setError("Informe mais de zero e até 1.000.000 de horas disponíveis.");
+    }
+    const next = { ...sheet, capacityHours };
+    if (dialog === "capacity") {
+      change(next);
+      setDialog(undefined);
+      return;
+    }
+    const reason = String(form.get("reason")).trim();
+    if (!reason) return setError("Descreva o motivo para identificar esta versão no histórico.");
+    const write = costWrite.safeParse({ sheet: next, revision: latest?.version ?? 0, reason });
+    if (!write.success) return setError("Revise os lançamentos do mês antes de salvar.");
+    void update(next.month, write.data);
+  }
+
+  const locked = !!previous;
+  const shared = { locked, change, primary: !dirty };
+  const editCapacity = () => { setError(""); setDialog("capacity"); };
   return <>
-    <AppPageHeader variant="cover" title="Custos e produtividade" leading={<SidebarTrigger className="mb-4" />}
-      description={demo ? "Simulação local do dono. Use somente valores fictícios." : "Valores mensais restritos ao dono da empresa."}>
-      <div className="mt-4 flex flex-wrap items-end gap-3 text-sm">
-        <label>Competência<Input disabled={busy} type="month" value={month} onChange={event => setMonth(event.target.value)} /></label>
-        <Button disabled={busy || !month} variant="outline" onClick={() => update()}>Abrir mês</Button>
-        {data && <Choice disabled={busy} label="Histórico" value={history} change={setHistory} items={[{ id: "", title: "Edição" },
-          ...data.versions.map(row => ({ id: String(row.version), title: "Versão " + row.version }))]} />}
-        {sheet && !previous && <>
-          <label>Capacidade (h)<Input disabled={busy} type="number" min="0" step="0.01" value={sheet.capacityHours || ""}
-            onChange={event => setSheet({ ...sheet, capacityHours: Number(event.target.value) })} /></label>
-          <label className="min-w-48 flex-1">Motivo do registro<Input disabled={busy} value={reason} maxLength={400} onChange={e => setReason(e.target.value)} /></label>
-          <Button disabled={busy || month !== sheet.month} onClick={save}>Salvar competência</Button>
-        </>}
+    <AppPageHeader variant="cover" title="Custos e produtividade"
+      description={demo ? "Simulação local. Use somente valores fictícios." : "Valores mensais restritos ao dono da empresa."}
+      actions={view && !locked && <Button disabled={busy || (!dirty && !latest)} variant={dirty ? "default" : "outline"}
+        onClick={() => { setError(""); setDialog("save"); }}>Salvar mês</Button>} />
+    {error && !dialog && <div role="alert" className="flex flex-wrap items-center gap-3 py-2 text-sm">
+      <p className="text-destructive">{error}</p>
+      <Button variant="outline" disabled={busy} onClick={() => update(sheet?.month ?? currentMonth())}>Recarregar mês</Button>
+    </div>}
+    {!view && busy && <div role="status" className="space-y-4 py-3"><span className="sr-only">Carregando custos</span>
+      <Skeleton className="h-8 w-56" /><Skeleton className="h-28 w-full" /><Skeleton className="h-8 w-1/2" /></div>}
+    {view && data && sources && result && <div className="min-w-0 space-y-5 pt-2 text-sm tabular-nums" aria-busy={busy}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <MonthPicker month={view.month} busy={busy} load={update} />
+        <div className="flex flex-wrap items-center gap-3">
+          <span role="status" className="text-muted-foreground">
+            {busy ? (dialog ? "Salvando…" : "Carregando mês…") : previous ? "Somente leitura" : dirty ? "Alterações não salvas" : receipt || (latest ? "Versão " + latest.version + " salva" : "Novo mês")}
+          </span>
+          {latest && <Choice disabled={busy} label="Histórico" value={history} change={setHistory}
+            items={[{ id: "", title: "Histórico" }, ...data.versions.map(v => ({ id: String(v.version), title: "Versão " + v.version }))]} />}
+          {previous && <Button disabled={busy} variant="outline" onClick={() => setHistory("")}>Voltar à edição</Button>}
+        </div>
       </div>
-    </AppPageHeader>
-    {message && <p role="status" className="my-2 text-sm">{message}</p>}
-    {view && sources && <div inert={busy} className="space-y-4 text-sm tabular-nums">
-      <p>{view.month} · {number(view.capacityHours)} h de capacidade · {previous ? previous.reason + " · " + new Date(previous.recordedAt).toLocaleString("pt-BR")
-        : dirty ? "Alterações locais" : latest ? "Versão " + latest.version + " com vínculos atuais" : "Novo mês"}</p>
-      <CostEditor key={view.month + history + latest?.version} sheet={view} sources={sources} locked={!!previous}
-        change={next => { setMessage(""); setSheet(next); }} />
+      {previous && <p className="rounded-lg bg-muted px-4 py-3 wrap-anywhere">
+        {new Date(previous.recordedAt).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · {previous.reason}
+      </p>}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <MonthMetric label={result.complete ? "Custo administrativo" : "Subtotal parcial"}
+          hint={!result.complete ? "Bônus pendente de apuração" : view.expenses.length === 1 ? "1 lançamento" : view.expenses.length + " lançamentos"}>
+          {money(result.total)}
+        </MonthMetric>
+        <MonthMetric label="Horas trabalhadas" hint={!view.capacityHours ? "Tempo registrado nas tarefas"
+          : result.used > view.capacityHours ? number(result.used - view.capacityHours) + " h acima da capacidade" : number(100 * result.used / view.capacityHours) + "% da capacidade"}>
+          {number(result.used)} h
+        </MonthMetric>
+        <MonthMetric label="Capacidade da equipe" hint="Total de horas disponíveis no mês">
+          {!!view.capacityHours && <span>{number(view.capacityHours)} h</span>}
+          {!locked && (view.capacityHours
+            ? <Button disabled={busy} variant="ghost" size="icon-sm" aria-label="Editar capacidade" onClick={editCapacity}><SquarePen /></Button>
+            : <Button disabled={busy} variant="outline" size="sm" onClick={editCapacity}>Definir horas</Button>)}
+        </MonthMetric>
+      </div>
+      <div inert={busy}>
+        <Tabs value={tab} onValueChange={value => setTab(String(value))} className="min-w-0 gap-5">
+          <TabsList variant="selector" aria-label="Custos e produtividade"
+            className="max-w-full flex-wrap justify-start gap-y-1 group-data-horizontal/tabs:h-auto max-sm:gap-1 max-sm:[&>button]:px-1 [&>button[data-active]]:text-foreground">
+            <TabsTrigger value="expenses">Custos</TabsTrigger>
+            <TabsTrigger value="intervals">Horas</TabsTrigger>
+            <TabsTrigger value="options">Produtos</TabsTrigger>
+            <TabsTrigger value="allocation">Rateio</TabsTrigger>
+            <TabsTrigger value="metrics">Produtividade</TabsTrigger>
+          </TabsList>
+          {(["expenses", "intervals", "options"] as const).map(kind => <TabsContent key={kind} value={kind}>
+            <CostEntries {...shared} kind={kind} sheet={view} sources={sources} commercial={result.commercial} />
+          </TabsContent>)}
+          <TabsContent value="allocation">
+            <Allocation sheet={view} sources={sources} result={result} locked={locked} editCapacity={editCapacity} showCosts={() => setTab("expenses")} />
+          </TabsContent>
+          <TabsContent value="metrics">
+            <Productivity {...shared} sheet={view} editorial={sources.editorial} stats={result.productivity} />
+          </TabsContent>
+        </Tabs>
+      </div>
+      {dialog && !locked && <Dialog open onOpenChange={open => { if (!open && !busy) { setDialog(undefined); setError(""); } }}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto text-sm">
+          <DialogHeader>
+            <DialogTitle>{dialog === "save" ? "Salvar " + monthName(view.month) : "Capacidade da equipe"}</DialogTitle>
+            <DialogDescription>{dialog === "save" ? "Confira as horas disponíveis e identifique esta versão no histórico." :
+              "Some as horas disponíveis de toda a equipe em " + monthName(view.month) + ". Duas pessoas com 160 horas cada somam 320 horas."}</DialogDescription>
+          </DialogHeader>
+          <form className="grid gap-4" onSubmit={apply} onChange={() => setError("")}>
+            <label className="grid gap-1.5 font-medium">Capacidade da equipe (h)
+              <Input disabled={busy} type="number" step="any" name="capacity" defaultValue={view.capacityHours || ""} placeholder="Ex. 320" />
+            </label>
+            {dialog === "save" && <label className="grid gap-1.5 font-medium">Motivo do registro
+              <Input disabled={busy} name="reason" maxLength={400} placeholder="Ex. Fechamento da folha" />
+            </label>}
+            {error && <p role="alert" className="text-destructive">{error}</p>}
+            <DialogFooter>
+              <Button type="button" disabled={busy} variant="outline" onClick={() => { setDialog(undefined); setError(""); }}>Cancelar</Button>
+              <Button disabled={busy} type="submit">{busy ? "Salvando…" : dialog === "save" ? "Confirmar e salvar" : "Aplicar"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>}
     </div>}
   </>;
 }
 
-function CostEditor({ sheet,sources,locked,change }: {
-  sheet: CostSheet; sources: CostSources; locked: boolean; change: (sheet: CostSheet) => void;
+function Allocation({ sheet, sources, result, locked, editCapacity, showCosts }: {
+  sheet: CostSheet; sources: CostSources; result: ReturnType<typeof monthlyCosts>; locked: boolean;
+  editCapacity: () => void; showCosts: () => void;
 }) {
-  const [type,setType] = useState("salario");
-  const [person,setPerson] = useState("");
-  const [product,setProduct] = useState("");
-  const [profile,setProfile] = useState("afiliado");
-  const [task,setTask] = useState("");
-  const [warning,warn] = useState("");
-  const result = monthlyCosts(sheet,sources);
-  function add(event: FormEvent<HTMLFormElement>, kind: "expenses" | "options" | "intervals") {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const amount = form.get("amount") === "" ? null : cents(form.get("amount"));
-    const row = kind === "expenses" ? { type, name: form.get("name"), amount,
-      person: type === "fixo" ? null : person, basisPoints: type === "bonus" ? cents(form.get("rate")) : null }
-      : kind === "options" ? { product, level: form.get("level"), units: Number(form.get("units")), profile, amount }
-      : { task, person, start: form.get("start"), end: form.get("end") };
-    const next = { ...sheet, [kind]: [...sheet[kind],row] };
-    if (!costSheet.safeParse({ ...next, capacityHours: sheet.capacityHours || 1 }).success)
-      return warn("Confira os campos. Evite lançamentos repetidos, custos unitários conflitantes e intervalos fora do mês.");
-    change(next); warn(""); event.currentTarget.reset();
+  if (!result.complete || !sheet.capacityHours) {
+    return <div className="space-y-3 border-t py-6">
+      <h2 className="font-heading text-lg font-bold">Rateio pendente</h2>
+      <p>{result.complete ? "Defina a capacidade da equipe para distribuir os custos pelas horas trabalhadas." : "Falta o valor de um ou mais bônus para distribuir os custos."}</p>
+      {!locked && <Button variant="outline" onClick={result.complete ? editCapacity : showCosts}>{result.complete ? "Informar capacidade" : "Revisar custos"}</Button>}
+    </div>;
   }
-  const remove = (kind: "expenses" | "options" | "intervals",index: number) => !locked &&
-    <Button variant="ghost" size="sm" onClick={() => change({ ...sheet, [kind]: sheet[kind].filter((_,i) => i !== index) })}>Remover</Button>;
-  const employee = <div>Colaborador<Choice label="Colaborador" items={items(sources.people)} value={person} change={setPerson} /></div>;
-  return <Tabs defaultValue="allocation" onValueChange={() => warn("")} className="gap-5">
-    <TabsList variant="selector" className="max-w-full justify-start overflow-x-auto">
-      <TabsTrigger value="allocation">Rateio</TabsTrigger><TabsTrigger value="expenses">Pessoas e custos fixos</TabsTrigger>
-      <TabsTrigger value="products">Produtos</TabsTrigger><TabsTrigger value="time">Horas</TabsTrigger>
-      <TabsTrigger value="metrics">Produtividade</TabsTrigger>
-    </TabsList>
-    {warning && <p role="alert">{warning}</p>}
-    <TabsContent value="allocation" className="space-y-3">
-      <h2 className="text-xl font-semibold">{result.complete ? "Custo administrativo" : "Subtotal parcial"} · {money(result.total)}</h2>
-      <p>{number(result.used)} h utilizadas de {number(sheet.capacityHours)} h · Excedente {number(Math.max(0,result.used-sheet.capacityHours))} h</p>
-      {!result.complete ? <p>Apure os bônus em dinheiro para liberar o rateio.</p> : !sheet.capacityHours ? <p>Informe a capacidade do mês.</p> : <>
-        {sources.offers.map(offer => <div key={offer.id} className="border-b pb-3">
-          <p>{offer.name} · {money(result.byOffer.get(offer.id) ?? 0)}</p>
-          {result.commercial.filter(o => o.product === offer.product).map(o => <p key={o.level+":"+o.units} className="text-muted-foreground">
-            {o.level} · {o.units} un. · {o.profile === "afiliado" ? "CPA" : "Custo direto"} por venda · {o.perSale === null ? "Desconhecido" : money(o.perSale)}
-          </p>)}
-        </div>)}
-        <p>Trabalho sem oferta · {money(result.byOffer.get(null) ?? 0)}</p>
-        <p>Saldo não atribuído · {money(result.remaining ?? 0)}</p>
-        <p>Conciliação · {money(result.allocated)} distribuídos + {money(result.remaining ?? 0)} de saldo = {money(result.total)}</p>
-      </>}
-      <p className="text-muted-foreground">O tempo simultâneo da mesma pessoa é dividido entre as tarefas. Valores por venda ficam fora do rateio.</p>
-    </TabsContent>
-    <TabsContent value="expenses" className="space-y-4">
-      {!locked && <form className="flex flex-wrap items-end gap-3" onSubmit={e => add(e,"expenses")}>
-        <div>Tipo<Choice label="Tipo de custo" value={type} change={setType} items={options(types)} /></div>
-        {type !== "fixo" && employee}
-        <label>Identificação<Input required name="name" maxLength={100} /></label>
-        {type === "bonus" && <label>Percentual<Input required name="rate" min="0" max="100" step="0.01" type="number" /></label>}
-        <label>Valor mensal (R$)<Input name="amount" type="number" min="0" step="0.01" required={type !== "bonus"} /></label>
-        <Button type="submit" variant="outline">Adicionar custo</Button>
-      </form>}
-      <p className="text-muted-foreground">Registre cada origem uma vez. Deixe o valor do bônus em branco se a apuração estiver pendente.</p>
-      {sheet.expenses.map((row,i) => <p key={i}>{types[row.type]} · {row.person && title(sources.people,row.person) + " · "}{row.name} · {row.basisPoints !== null && row.basisPoints/100 + "% · "}
-        {row.amount === null ? "Pendente" : money(row.amount)} {remove("expenses",i)}</p>)}
-    </TabsContent>
-    <TabsContent value="products" className="space-y-4">
-      <p>Cadastre o produto na esteira e vincule a oferta. Para o produtor, deixe o custo vazio quando desconhecido.</p>
-      {!locked && <form className="flex flex-wrap items-end gap-3" onSubmit={e => add(e,"options")}>
-        <div>Produto<Choice label="Produto" value={product} change={setProduct} items={items(sources.products)} /></div>
-        <Choice label="Perfil" value={profile} change={setProfile} items={options({ afiliado: "Afiliado", produtor: "Produtor" })} />
-        <label>Nível<Input name="level" maxLength={100} required /></label>
-        <label>Unidades<Input name="units" type="number" min="1" required /></label>
-        <label>{profile === "afiliado" ? "CPA por venda (R$)" : "Custo unitário (R$)"}<Input name="amount" type="number" min="0" step="0.01" required={profile === "afiliado"} /></label>
-        <Button type="submit" variant="outline">Adicionar pacote</Button>
-      </form>}
-      {result.commercial.map((row,i) => <p key={i}>{title(sources.products,row.product)} · {row.profile} · {row.level} · {row.units} un. · {row.perSale === null ? "Desconhecido" : money(row.perSale) + " por venda"} {remove("options",i)}</p>)}
-    </TabsContent>
-    <TabsContent value="time" className="space-y-4">
-      <p>Registre intervalos efetivamente trabalhados no mês, no horário de Brasília. Exclua pausas.</p>
-      {!locked && <form className="flex flex-wrap items-end gap-3" onSubmit={e => add(e,"intervals")}>
-        {employee}<div>Tarefa<Choice label="Tarefa" value={task} change={setTask} items={items(sources.tasks)} /></div>
-        <label>Início<Input type="datetime-local" name="start" required /></label>
-        <label>Fim<Input type="datetime-local" name="end" required /></label>
-        <Button type="submit" variant="outline">Adicionar intervalo</Button>
-      </form>}
-      {sheet.intervals.map((row,i) => <p key={i}>{title(sources.people,row.person)} · {title(sources.tasks,row.task)} · {row.start.replace("T"," ")} a {row.end.replace("T"," ")} {remove("intervals",i)}</p>)}
-    </TabsContent>
-    <TabsContent value="metrics"><Productivity sheet={sheet} sources={sources} change={change} locked={locked} /></TabsContent>
-  </Tabs>;
-}
-
-const metrics = {
-  previousAccepted: "Aceitas antes", accepted: "Aceitas agora", previousHours: "Horas antes", hours: "Horas agora",
-  previousManager: "Gestor antes (h)", manager: "Gestor agora (h)", previousTeam: "Equipe antes (h)", team: "Equipe agora (h)",
-  consultant: "Consultoria sem revisão (h)", ai: "IA (R$)", reviewCost: "Revisão humana (R$)", cash: "Saída de caixa (R$)", savings: "Economia realizada (R$)",
-};
-const monetary = new Set(["ai","reviewCost","cash","savings"]);
-function Productivity({ sheet,sources,change,locked }: {
-  sheet: CostSheet; sources: CostSources; locked: boolean; change: (sheet: CostSheet) => void;
-}) {
-  const p = sheet.productivity;
-  const stats = monthlyCosts(sheet,sources).productivity;
-  const e = sources.editorial;
-  const [error,setError] = useState("");
-  return <div className="max-w-5xl space-y-4">
-    <h3 className="font-semibold">Ativos gerados no mês pela DirectScal</h3>
-    <p>{e.drafts} documentos · {e.generationMs} ms de geração · {e.reviews} revisados · {e.reviewMinutes} min de revisão · {e.corrections} correções</p>
-    <p>Compare períodos com entregas equivalentes e a mesma regra de aceite. Informe horas de coordenação separadas por grupo. Valores de caixa e economia exigem apuração própria e ficam fora do rateio.</p>
-    {!locked && <form key={JSON.stringify(p)} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={event => {
-      event.preventDefault();
-      const form = new FormData(event.currentTarget);
-      const productivity = { unit: form.get("unit"), limits: form.get("limits"),
-        ...Object.fromEntries(Object.keys(metrics).map(key => [key, monetary.has(key) ? cents(form.get(key)) : Number(form.get(key))])) };
-      const parsed = costSheet.shape.productivity.safeParse(productivity);
-      if (!parsed.success) return setError("Informe entregas inteiras, horas positivas e limites da comparação.");
-      setError(""); change({ ...sheet, productivity: parsed.data });
-    }}>
-      <label>Unidade comparável<Input required name="unit" maxLength={100} defaultValue={p?.unit} /></label>
-      {(Object.keys(metrics) as (keyof typeof metrics)[]).map(key => <label key={key}>{metrics[key]}
-        <Input name={key} type="number" required min="0" step={key.toLowerCase().includes("accepted") ? 1 : 0.01}
-          defaultValue={p ? p[key]/(monetary.has(key) ? 100 : 1) : undefined} /></label>)}
-      <label className="sm:col-span-2">Períodos, fontes e limites<Input required name="limits" maxLength={500} defaultValue={p?.limits} /></label>
-      <Button className="self-end" type="submit" variant="outline">Aplicar comparação</Button>
-    </form>}
-    {error && <p role="alert">{error}</p>}
-    {p && stats && <div className="space-y-2">
-      <h3 className="font-semibold">{stats.current < stats.previous ? "Queda de produtividade" : stats.current === stats.previous ? "Produtividade estável" : "Aumento de produtividade"}</h3>
-      <p>{p.unit} · {p.previousAccepted} em {p.previousHours} h → {p.accepted} em {p.hours} h · {number(stats.previous)} → {number(stats.current)} por hora</p>
-      <p>Coordenação da gestão e equipe · {number(p.previousManager+p.previousTeam)} → {number(p.manager+p.team)} h</p>
-      <p>{stats.coordination >= 0 ? "Capacidade liberada" : "Esforço adicional"} · {number(Math.abs(stats.coordination))} h</p>
-      <p>Consultoria com revisão registrada · {number(stats.consulting)} h{e.reviews < e.drafts && " · parcial"}</p>
-      <p>IA · {money(p.ai)} · Revisão humana · {money(p.reviewCost)}</p>
-      <p>Saída de caixa · {money(p.cash)} · Economia realizada informada · {money(p.savings)}</p>
-      <p>Limites · {p.limits}</p>
-    </div>}
+  return <div className="space-y-4">
+    <div>
+      <h2 className="font-heading text-lg font-bold">Distribuição dos custos</h2>
+      <p className="mt-1 text-muted-foreground">{number(result.used)} h utilizadas de {number(sheet.capacityHours)} h · Excedente {number(Math.max(0, result.used - sheet.capacityHours))} h</p>
+    </div>
+    <Table variant="operational" aria-label="Rateio por oferta">
+      <TableHeader><TableRow><TableHead>Destino</TableHead><TableHead>Por venda, fora do rateio</TableHead><TableHead className="text-right">Custo alocado</TableHead></TableRow></TableHeader>
+      <TableBody>
+        {sources.offers.map(offer => <TableRow key={offer.id}>
+          <TableCell className="whitespace-normal">{offer.name}</TableCell>
+          <TableCell className="text-muted-foreground">{result.commercial.filter(o => o.product === offer.product).map(o =>
+            <p key={o.level + ":" + o.units}>{o.level} · {o.units} un. · {o.profile === "afiliado" ? "CPA" : "Custo direto"} por venda · {o.perSale === null ? "Desconhecido" : money(o.perSale)}</p>)}</TableCell>
+          <TableCell className="text-right">{money(result.byOffer.get(offer.id) ?? 0)}</TableCell>
+        </TableRow>)}
+        <TableRow><TableCell colSpan={2}>Trabalho sem oferta</TableCell><TableCell className="text-right">{money(result.byOffer.get(null) ?? 0)}</TableCell></TableRow>
+        <TableRow><TableCell colSpan={2}>Saldo não atribuído</TableCell><TableCell className="text-right">{money(result.remaining ?? 0)}</TableCell></TableRow>
+      </TableBody>
+    </Table>
+    <p className="font-medium">{money(result.allocated)} distribuídos + {money(result.remaining ?? 0)} de saldo = {money(result.total)}</p>
+    <p className="text-muted-foreground">O tempo simultâneo da mesma pessoa é dividido entre as tarefas.</p>
   </div>;
 }

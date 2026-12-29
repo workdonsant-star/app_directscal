@@ -183,17 +183,27 @@ async function verifyAllocation(baseURL, storageState, outputDir) {
     const page = await browser.newPage({ baseURL, storageState, viewport: { width: 1440, height: 960 } });
     page.setDefaultTimeout(12000);
     await page.goto("/configuracoes/custos");
-    await page.getByLabel("Competência", { exact: true }).fill("2025-11");
-    await page.getByRole("button", { name: "Abrir mês" }).click();
+    await page.getByRole("group", { name: "Mês de referência" }).getByRole("button", { name: /de 20/ }).click();
+    for (const [label, value] of [["Ano de referência", "2025"], ["Mês de referência", "Novembro"]]) {
+      await page.getByRole("combobox", { name: label }).click();
+      await page.getByRole("option", { name: value, exact: true }).click();
+      await page.getByRole("listbox").waitFor({ state: "hidden" });
+    }
+    await page.getByRole("button", { name: /^(Abrir|Recarregar) mês$/ }).click();
     const visible = text => page.getByText(text, { exact: true }).waitFor({ state: "visible" });
-    await visible("Saldo não atribuído · R$ 0,00");
-    await visible("Curso fictício · R$ 400,00");
-    await visible("Trabalho sem oferta · R$ 400,00");
+    const allocated = (name, amount) => page.getByRole("row").filter({ has: page.getByRole("cell", { name, exact: true }) })
+      .getByRole("cell", { name: "R$ " + amount, exact: true }).waitFor({ state: "visible" });
+    await allocated("Saldo não atribuído", "0,00");
+    await allocated("Curso fictício", "400,00");
+    await allocated("Trabalho sem oferta", "400,00");
     await page.getByRole("combobox", { name: "Histórico" }).click();
     await page.getByRole("option", { name: "Versão 1", exact: true }).click();
-    for (const text of ["Custo administrativo · R$ 800,00", "6 h utilizadas de 8 h · Excedente 0 h",
-      "Curso fictício · R$ 300,00", "Trabalho sem oferta · R$ 300,00", "Saldo não atribuído · R$ 200,00",
-      "A · 2 un. · CPA por venda · R$ 35,00"]) await visible(text);
+    await visible("R$ 800,00");
+    await visible("6 h utilizadas de 8 h · Excedente 0 h");
+    await allocated("Curso fictício", "300,00");
+    await allocated("Trabalho sem oferta", "300,00");
+    await allocated("Saldo não atribuído", "200,00");
+    await visible("A · 2 un. · CPA por venda · R$ 35,00");
     for (const colorScheme of ["light", "dark"]) {
       await page.emulateMedia({ colorScheme });
       await page.locator("html." + colorScheme).waitFor();

@@ -2,11 +2,11 @@ import { DemoCosts } from "@/components/demo/demo-shell";
 import { z } from "zod";
 import { localDemoServices } from "./local-services";
 import { DemoAgents } from "@/components/demo/demo-project-dialogue";
+import { DemoAgentPersonalization } from "@/components/demo/agent-personalization";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
-import { AppTopbar } from "@/components/app-topbar";
 import { ActionPointsPeopleView } from "@/components/action-points/action-points-people-view";
 import { ActionPointsDownload } from "@/components/action-points/action-points-download";
 import { AiChatWorkspace } from "@/components/ai-chat/ai-chat-workspace";
@@ -52,7 +52,9 @@ type DemoRouteProps = {
 };
 
 export async function generateMetadata({ params }: Pick<DemoRouteProps, "params">): Promise<Metadata> {
- return (await params).path?.length ? {} : { title: { absolute: "Symbach — Vertex Logistics" } };
+ const { path } = await params;
+ if (path?.join("/") === "hoje") return { title: "Hoje" };
+ return path?.length ? {} : { title: { absolute: "Symbach — Vertex Logistics" } };
 }
 
 export default async function DemoPage({ params, searchParams }: DemoRouteProps) {
@@ -65,13 +67,14 @@ export default async function DemoPage({ params, searchParams }: DemoRouteProps)
   return <AppPage><DemoOrganizationalMemory recordingEnabled={recordingEnabled} /></AppPage>;
  }
  if (path[0] === "agentes" && path.length === 2 && (path[1] === "projetos" || path[1] === "rotinas")) {
-  redirect(`/demo/agentes?agente=${path[1]}`);
+  redirect("/demo/agentes");
  }
- if (section === "agentes") return <DemoAgents selected={query.agente} />;
+ if (section === "agentes") return <DemoAgentPersonalization />;
+ if (section === "estudos/agentes") return <DemoAgents />;
  if (path[0] === "admin") {
   if (path[1] === "metodologia" && path.length === 2) return <AppPage><DemoMethodLibrary /></AppPage>;
-  if (path[1] === "geradores" && path.length === 3 && isGeneratorKind(path[2])) return <><AppTopbar /><AppPage><GeneratorBriefingWorkspace key={path[2]} kind={path[2]} /></AppPage></>;
-  if (path[1] === "motores-de-ia" && path.length === 2) return <><AppTopbar /><AppPage><DemoAiEngines /></AppPage></>;
+  if (path[1] === "geradores" && path.length === 3 && isGeneratorKind(path[2])) return <AppPage><GeneratorBriefingWorkspace key={path[2]} kind={path[2]} /></AppPage>;
+  if (path[1] === "motores-de-ia" && path.length === 2) return <AppPage><DemoAiEngines /></AppPage>;
   if (path[1] === "empresas" && path[2] === "demo-vertex") {
    if (path[3] === "relatorio" && path.length === 4) return <DemoAdminCompany section="reports" />;
    if (path[3] === "rotinas" && path.length === 4) return <DemoAdminCompany section="routines" />;
@@ -82,7 +85,7 @@ export default async function DemoPage({ params, searchParams }: DemoRouteProps)
    if (!path[3] || path[3] === "dados") redirect(`/demo/admin/entregas/${path[2]}/relatorio`);
    return <DemoAdminDelivery deliveryId={path[2]} step={path[3]} assetId={path[4]} />;
   }
-  if (path[1] === "guia" && path.length === 2) return <><AppTopbar /><AppPage><ProductGuide audience="operation" /></AppPage></>;
+  if (path[1] === "guia" && path.length === 2) return <AppPage><ProductGuide audience="operation" /></AppPage>;
 
   const adminSection = path.length === 1 ? "home"
    : path.length === 2 && ["empresas", "especialistas", "operacao", "perfil", "campanhas", "leads"].includes(path[1]) ? path[1]
@@ -91,15 +94,14 @@ export default async function DemoPage({ params, searchParams }: DemoRouteProps)
    : path.length === 4 && path[1] === "empresas" && path[2] === "demo-vertex" && path[3] === "operacao" ? "empresa-operacao"
    : null;
   if (!adminSection) notFound();
-  const breadcrumb = adminSection === "empresa" || adminSection === "empresa-operacao" ? [{ label: "Empresas", href: "/demo/admin/empresas" }, { label: "Vertex Logistics" }] : adminSection === "lead-detail" ? [{ label: "Leads", href: "/demo/admin/leads" }, { label: "Detalhe" }] : undefined;
-  return <><AppTopbar breadcrumb={breadcrumb} /><AppPage><DemoAdmin diagnosticId={query.diagnostico} leadId={adminSection === "lead-detail" ? path[2] : undefined} section={adminSection as "home" | "empresas" | "especialistas" | "operacao" | "empresa" | "empresa-operacao" | "perfil" | "campanhas" | "leads" | "lead-detail"} /></AppPage></>;
+  return <AppPage><DemoAdmin diagnosticId={query.diagnostico} leadId={adminSection === "lead-detail" ? path[2] : undefined} section={adminSection as "home" | "empresas" | "especialistas" | "operacao" | "empresa" | "empresa-operacao" | "perfil" | "campanhas" | "leads" | "lead-detail"} /></AppPage>;
  }
  if (section === "entrar") return <DemoAuth mode="login" />;
  if (section === "criar-conta") return <DemoAuth mode="signup" />;
  if (section === "recuperar-senha") return <DemoAuth mode="reset" />;
  if (path[0] === "a" && path[1] && (path.length === 2 || (path.length === 3 && path[2] === "completar"))) return <DemoAcquisition slug={path[1]} googleCompletion={path[2] === "completar"} />;
  if (section === "pesquisas") return <DemoSurveys />;
- if (section === "projetos") return <><AppTopbar /><AppPage><DemoProjects /></AppPage></>;
+ if (section === "projetos") return <AppPage><DemoProjects /></AppPage>;
  if (path[0] === "operacoes") {
   if (path[1] === "ofertas" && path.length === 3) return <DemoDrOfferPage offerId={decodeURIComponent(path[2])} />;
   if (section === "operacoes/esteiras/ads-prontos") return <DemoDrReadyAds localOrigin={localOrigin} />;
@@ -110,7 +112,7 @@ export default async function DemoPage({ params, searchParams }: DemoRouteProps)
   if (!area) notFound();
   return <DemoDrOperations area={area} pipelineId={pipeline} offerId={query.oferta} questionId={query.pergunta} />;
  }
- if (section === "equipe" || section === "evolucao") return <><AppTopbar /><AppPage><DemoComingSoon area={section} /></AppPage></>;
+ if (section === "equipe" || section === "evolucao") return <AppPage><DemoComingSoon area={section} /></AppPage>;
  if (section === "responder") return <DemoResponse token={`${query.pesquisa ?? "demo-survey-active"}~operacao`} />;
  if (path[0] === "r" && path[1]) return path[2] === "obrigado" ? <PublicResponseThankYou /> : <DemoResponse token={decodeURIComponent(path[1])} />;
  if (section === "configuracoes/custos") return <AppPage><DemoCosts /></AppPage>;
@@ -131,12 +133,12 @@ export default async function DemoPage({ params, searchParams }: DemoRouteProps)
   if (!report) notFound();
   return <ReportWorkspace compact report={report} editorial={demoReportEditorial(report)} specialist={{ name: "Clara Mendes", email: "clara@directscal.example", title: "Consultora de estruturação", location: "São Paulo, SP", avatarUrl: null }} reportsHref="/demo/relatorios" actionPointsHref={`/demo/action-points?diagnostico=${report.diagnostic.id}`} downloadHref={`/demo/relatorio/download?diagnostico=${report.diagnostic.id}`} />;
  }
- if (!section) return <AppPage><DemoOverview /></AppPage>;
+ if (!section || section === "hoje") return <AppPage className="max-md:mb-16"><DemoOverview /></AppPage>;
  let content;
- if (section === "action-points") content = <ActionPointsPeopleView board={demoBoard} overview />;
+ if (section === "action-points") content = <ActionPointsPeopleView board={demoBoard} overview actions={demoBoard.source && <ActionPointsDownload diagnosticId={demoBoard.source.diagnosticId} />} />;
  else if (section === "pesquisas/resultados") content = <AnalyticsOverview {...buildAnalyticsExample(query.diagnostico)} processUsage={null} showProcessUsage={false} initialDimension={{ cultura: "Cultura", visao: "Visão", comunicacao: "Comunicação", processos: "Processos", lideranca: "Liderança", performance: "Performance" }[query.dimensao ?? "cultura"] ?? "Cultura"} />;
- else if (section === "agente") return <><AppTopbar /><AppPage className="min-h-0 gap-5"><AppPageHeader title="Assistente" description="Tire dúvidas sobre os processos e documentos publicados pela empresa." /><AiChatWorkspace user={{ ...demoUser, avatar: demoUser.avatarUrl }} /></AppPage></>;
+ else if (section === "agente") return <><AppPage className="min-h-0 gap-5"><AppPageHeader title="Assistente" description="Tire dúvidas sobre os processos e documentos publicados pela empresa." /><AiChatWorkspace user={{ ...demoUser, avatar: demoUser.avatarUrl }} /></AppPage></>;
  else if (section === "relatorios") content = <section aria-labelledby="reports-title" className="space-y-6"><AppPageHeader title="Diagnósticos" titleId="reports-title" description="Consulte os diagnósticos em PDF enviados pela Directscal." /><DemoUploadedReports /></section>;
  else notFound();
- return <><AppTopbar actions={section === "action-points" && demoBoard.source ? <ActionPointsDownload diagnosticId={demoBoard.source.diagnosticId} /> : undefined} /><AppPage>{content}</AppPage></>;
+ return <AppPage>{content}</AppPage>;
 }

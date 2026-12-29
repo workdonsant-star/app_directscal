@@ -1,5 +1,8 @@
 import { adColumns } from "@/lib/ad-performance";
+import { copywritingIcon } from "@/lib/asset-navigation-icons";
+import { demoSpecialist } from "@/lib/contracts/local-agents";
 import { z } from "zod";
+import { specialistNames } from "./demo-specialists";
 
 export const demoDrAreas = [
   { id: "conversa", label: "Conversa" },
@@ -36,7 +39,7 @@ export type DemoDrCreatedOffer = z.infer<typeof demoDrCreatedOffersSchema>[numbe
 
 export const demoDrPipelines = [
   { id: "kickoff", label: "Ofertas", icon: "rocket" },
-  { id: "copywriting", label: "Copywriting", icon: "pen-line" },
+  { id: "copywriting", label: "Copywriting", icon: copywritingIcon },
   { id: "video", label: "Vídeo", icon: "clapperboard" },
   { id: "devops", label: "DevOps", icon: "code-xml" },
   { id: "contingencia", label: "Contingência", icon: "life-buoy" },
@@ -444,9 +447,12 @@ const taskCommentSchema = taskEntrySchema.extend({
   parentId: z.uuid().optional(),
   // Comentário de decisão de um líder: a oferta fica fixada no registro, mesmo que a tarefa troque de oferta depois.
   decision: z.object({ offerId: z.string().min(1).max(60) }).optional(),
+  // A autoria identifica o especialista. Na leitura, z.object descarta o antigo campo kind.
+  agent: z.object({ id: demoSpecialist }).optional(),
   editedAt: z.iso.datetime().optional(),
   deletedAt: z.iso.datetime().optional(),
-}).refine((comment) => comment.deletedAt ? comment.text === "" : comment.text.length > 0);
+}).refine((comment) => !comment.decision || (!comment.agent && !comment.parentId))
+  .refine((comment) => comment.deletedAt ? comment.text === "" : comment.text.length > 0);
 export type DemoDrTaskComment = z.infer<typeof taskCommentSchema>;
 // Linha de Atividade; `move` registra a mudança de status (de/para, pelos IDs) para o histórico de fases.
 const activityEntrySchema = taskEntrySchema.extend({
@@ -484,12 +490,20 @@ export const demoDrTaskDetailsSchema = z.record(z.string(), demoDrTaskFieldsSche
   })).max(30).optional(),
 }));
 
+// A demo começa após o acordo. A conversa e a atividade conservam o prazo negociado
+// mesmo quando alguém altera as datas da tarefa depois.
+const hooksReschedule = {
+  commentId: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a33",
+  from: { dueOn: "2026-12-17", dueTime: "18:00" },
+  to: { dueOn: "2026-12-18", dueTime: "10:00" },
+};
+
 export const demoDrTaskSeeds: Record<string, Partial<DemoDrTaskFields>> = {
   t1: { priority: "Alta", startOn: "2026-12-14", startTime: "09:00", dueOn: "2026-12-18", dueTime: "18:00", tags: ["vsl", "meta-ads", "brasil", "produtor", "financas"], relatedTaskIds: ["t2", "t5"] },
   t2: { priority: "Normal", startOn: "2026-12-15", dueOn: "2026-12-22", tags: ["ads-video", "meta-ads", "brasil"], relatedTaskIds: ["t5"] },
   t3: { priority: "Normal", dueOn: "2026-12-19", tags: ["meta-ads", "ads-imagem", "eua", "afiliado"] },
   t4: { priority: "Baixa", tags: ["semanal"] },
-  t5: { priority: "Urgente", startOn: "2026-12-16", dueOn: "2026-12-17", tags: ["ads-video", "meta-ads", "brasil", "produtor", "financas", "tatica"], relatedTaskIds: ["t1", "t2"] },
+  t5: { priority: "Urgente", startOn: "2026-12-16", ...hooksReschedule.to, tags: ["ads-video", "meta-ads", "brasil", "produtor", "financas", "tatica"], relatedTaskIds: ["t1", "t2"] },
   t6: { priority: "Normal", dueOn: "2026-12-23", tags: ["vsl", "eua", "afiliado", "educacao"] },
   t7: { priority: "Alta", dueOn: "2026-12-18", tags: ["meta-ads", "vsl", "brasil", "produtor", "financas"] },
   t8: { priority: "Normal", dueOn: "2026-12-21", tags: ["native-ads", "advertorial", "eua", "afiliado", "educacao"] },
@@ -497,7 +511,7 @@ export const demoDrTaskSeeds: Record<string, Partial<DemoDrTaskFields>> = {
   t10: { priority: "Normal", startOn: "2026-12-17", dueOn: "2026-12-22", tags: ["native-ads", "advertorial", "brasil", "produtor"] },
   t11: { priority: "Normal", startOn: "2026-12-14", dueOn: "2026-12-17", tags: ["meta-ads", "ads-imagem", "eua", "afiliado", "educacao"] },
   t12: { priority: "Alta", startOn: "2026-12-15", dueOn: "2026-12-18", tags: ["google-ads", "brasil", "produtor", "financas"] },
-  t13: { priority: "Urgente", startOn: "2026-12-15", dueOn: "2026-12-17", tags: ["meta-ads", "ads-video", "brasil", "produtor", "tatica"] },
+  t13: { priority: "Urgente", startOn: "2026-12-15", dueOn: "2026-12-17", dueTime: "13:00", tags: ["meta-ads", "ads-video", "brasil", "produtor", "tatica"] },
   t14: { priority: "Alta", startOn: "2026-12-16", dueOn: "2026-12-18", tags: ["meta-ads", "vsl", "eua", "afiliado"] },
   t15: { priority: "Baixa", dueOn: "2026-12-28", tags: ["native-ads", "advertorial", "brasil", "financas"] },
   t16: { priority: "Baixa", dueOn: "2026-12-29", tags: ["meta-ads", "ads-video", "franca", "educacao"] },
@@ -533,10 +547,30 @@ export const demoDrChecklist: Record<string, DemoDrWorkItem[]> = {
     { id: "vsl-revisao", title: "Registrar os ajustes da revisão", done: false },
   ],
 };
-// Decisões fictícias da liderança (Marina Alves, o perfil da demo) com respostas em thread na tarefa (um nível). Valem enquanto a tarefa não tem
-// comentários salvos no estado local; o primeiro comentário novo parte delas (`demoDrTaskComments`).
+// O primeiro comentário salvo parte da conversa fictícia da tarefa (`demoDrTaskComments`).
 const decision = (offerId: string) => ({ decision: { offerId } });
+const projectManager = { author: specialistNames.projetos, agent: { id: "projetos" } } as const;
 export const demoDrCommentSeeds: Record<string, DemoDrTaskComment[]> = {
+  t1: [
+    { id: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a51", author: "Camila Rocha", createdAt: "2026-12-17T18:05:00.000Z",
+      text: "Aqui o prazo da VSL é amanhã às 18h, mas o Diego pediu a abertura antes. Até que horas preciso mandar?" },
+    { id: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a52", ...projectManager,
+      createdAt: "2026-12-17T18:08:00.000Z", parentId: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a51",
+      text: "A abertura, hoje até as 17h. O Diego começa o primeiro corte amanhã às 9h. Para o restante do roteiro, mantive o prazo de amanhã às 18h." },
+    { id: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a53", author: "Camila Rocha",
+      createdAt: "2026-12-17T18:10:00.000Z", parentId: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a51",
+      text: "Beleza. @Diego Martins, te mando a abertura até as 16h30." },
+  ],
+  t13: [
+    { id: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a61", ...projectManager, createdAt: "2026-12-17T13:02:00.000Z",
+      text: "@Camila Rocha, o estúdio precisa das duas aberturas corrigidas até as 13h para gravar às 15h. Consegue entregar a tempo?" },
+    { id: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a62", author: "Camila Rocha",
+      createdAt: "2026-12-17T13:05:00.000Z", parentId: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a61",
+      text: "Consigo, mas aí não termino os três hooks da próxima leva hoje." },
+    { id: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a63", ...projectManager,
+      createdAt: "2026-12-17T13:07:00.000Z", parentId: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a61",
+      text: "Fechamos as duas correções para as 13h. Vou alinhar com o Rafael o horário da próxima leva." },
+  ],
   t24: [
     { id: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a01", author: "Marina Alves", createdAt: "2026-12-18T14:10:00.000Z", ...decision("atlas"),
       text: "Escalar o Criativo 01 para R$ 300 por dia a partir de segunda. Os próximos hooks de problema entram como variações dele." },
@@ -564,6 +598,14 @@ export const demoDrCommentSeeds: Record<string, DemoDrTaskComment[]> = {
   t5: [
     { id: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a31", author: "Marina Alves", createdAt: "2026-12-10T12:30:00.000Z", ...decision("atlas"),
       text: "Priorizar hooks de problema na próxima leva. Curiosidade fica para depois do teste." },
+    { id: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a32", author: "Camila Rocha", createdAt: "2026-12-17T13:12:00.000Z",
+      text: "Vou passar a manhã nos ajustes da gravação das 15h. Posso entregar os três hooks amanhã às 10h em vez de hoje às 18h?" },
+    { id: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a34", author: "Rafael Nunes",
+      createdAt: "2026-12-17T13:14:00.000Z", parentId: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a32",
+      text: "Começo a editar essa leva amanhã às 14h. Só preciso que a copy já esteja revisada até lá." },
+    { id: hooksReschedule.commentId, ...projectManager,
+      createdAt: "2026-12-17T13:16:00.000Z", parentId: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a32",
+      text: "Pode, @Camila Rocha. Mudei a entrega para amanhã às 10h e reservei das 10h às 12h para a revisão da Marina. A edição continua às 14h." },
   ],
   t30: [
     { id: "6f1d2a40-1c0a-4c55-9a11-0d2b7e4f1a41", author: "Marina Alves", createdAt: "2026-12-17T13:00:00.000Z", ...decision("horizonte"),
@@ -573,9 +615,36 @@ export const demoDrCommentSeeds: Record<string, DemoDrTaskComment[]> = {
   ],
 };
 
-/** Comentários da tarefa: os salvos no estado local ou, sem eles, as decisões fictícias iniciais. */
+/** Comentários da tarefa: os salvos no estado local ou, sem eles, a conversa inicial. */
 export function demoDrTaskComments(details: { comments?: DemoDrTaskComment[] } | undefined, taskId: string): DemoDrTaskComment[] {
-  return details?.comments ?? demoDrCommentSeeds[taskId] ?? [];
+  const seeds = demoDrCommentSeeds[taskId] ?? [];
+  if (!details?.comments) return seeds;
+  if (!seeds.some(seed => seed.agent)) return details.comments;
+  // Uma resposta ou reação salva cópias da conversa. Reconcilie apenas exemplos conhecidos.
+  const saved = new Map(details.comments.map(comment => [comment.id, comment]));
+  if (!seeds.some(seed => seed.agent && saved.has(seed.id))) return details.comments;
+  const examples = seeds.map(seed => {
+    const comment = saved.get(seed.id);
+    saved.delete(seed.id);
+    if (comment?.decision) return comment;
+    if (comment?.editedAt || comment?.deletedAt) return { ...comment, parentId: seed.parentId };
+    return comment?.reactions ? { ...seed, reactions: comment.reactions } : seed;
+  });
+  return [...examples, ...saved.values()];
+}
+
+export function demoDrDeadlineChange(taskId: string, comments: DemoDrTaskComment[]) {
+  if (taskId !== "t5") return;
+  const comment = comments.find(item => item.id === hooksReschedule.commentId && item.agent?.id === "projetos");
+  if (!comment || comment.deletedAt) return;
+  const label = ({ dueOn, dueTime }: typeof hooksReschedule.to) =>
+    `${dueOn.slice(8)}/${dueOn.slice(5, 7)} às ${dueTime}`;
+  const from = label(hooksReschedule.from);
+  const to = label(hooksReschedule.to);
+  return {
+    id: comment.id, author: comment.author, createdAt: comment.createdAt, from, to,
+    text: `Alterou o prazo de ${from} para ${to}. A edição foi mantida às 14h.`,
+  };
 }
 
 export const demoDrSubtasks: Record<string, DemoDrWorkItem[]> = {

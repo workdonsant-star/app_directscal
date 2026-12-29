@@ -5,6 +5,8 @@ description: "Especificação do acompanhamento de tarefas no Slack e atualizaç
 
 **Estado** · Validado em PostgreSQL local com transporte Slack simulado. A ativação depende de homologação da instalação, agenda e consumidor.
 
+Esta página descreve o contato estruturado por tarefa. Para o próximo Beta, a [rotina diária da equipe](/beta-gestor-projetos#rotina-diaria-da-equipe) prevê dispensar contatos redundantes, registrar progresso espontâneo inequívoco sem confirmação, esclarecer ambiguidades na thread e respeitar o expediente e o modo Não perturbe. Essas regras ainda não estão implementadas no agendamento descrito abaixo.
+
 ## Agendar um contato
 
 O dono abre **Agentes → Gestor de projetos → Consultar tarefas** e escolhe uma tarefa com responsável. Informe a hora local a partir da qual o envio pode ocorrer e uma pergunta. Cada versão admite um contato avulso ou uma rotina ativa. Um avulso, mesmo cancelado, ocupa a versão. Opcionalmente, selecione uma rotina ativa e clique em **Usar rotina**. O formulário copia a pergunta inicial, inclui a pergunta sobre impedimentos quando marcada e sugere o próximo horário futuro dos dias selecionados em Brasília. Confira a equivalência com a hora do navegador e edite os campos se necessário. Se as perguntas somarem mais de 280 caracteres, encurte o texto para prosseguir.
@@ -78,7 +80,7 @@ Consulte a [referência técnica](/implementacao-agentes-operacionais).
 
 ## Simulação da VSL
 
-Em `/demo/agentes?agente=projetos`, use o perfil principal e procure **Acompanhamento pelo Slack** abaixo das rotinas. A conversa simula o atraso da VSL Horizonte Pro com o responsável da tarefa de Copywriting.
+No estudo em `/demo/estudos/agentes?agente=projetos`, use o perfil principal, abra **Testar o acompanhamento** e procure **Acompanhamento pelo Slack** abaixo das rotinas. A conversa simula o atraso da VSL Horizonte Pro com o responsável da tarefa de Copywriting.
 
 1. Escolha **Simular acompanhamento** e **Responder “Está quase”**. O agente pede esclarecimento.
 2. Selecione **Enviar link fictício**. **Revogar acesso** ou **Recusar** deixa a tarefa intacta. A opção de simular 24 horas sem resposta mostra uma pendência de supervisão no painel.

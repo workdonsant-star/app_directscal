@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 
 import { AppPage } from "@/components/app-page";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ManagementAssetEditableReader } from "@/components/management-assets/management-asset-editable-reader";
 import { getCurrentAuthSession } from "@/lib/auth/session";
 import { canAccessCustomerApp, canManageOrganization } from "@/lib/auth/access-control";
@@ -34,13 +33,10 @@ export async function ManagementAssetReaderPage({
   const canEdit = !!session && canManageOrganization(session.user) && !session.acquisition && !session.leadershipInvitation;
 
   return (
-    <>
-      <AppPage className="min-w-0">
-        <ManagementAssetEditableReader cover={{
-          breadcrumb:[{ label: folder.title, href: folder.href }, { label: asset.title }],
-          controls:<SidebarTrigger className="md:hidden" />,
-        }} asset={{ ...asset, operationalOwnerAvatarUrl }} canEdit={canEdit} chatUser={session && canAccessCustomerApp(session.user) ? { id: session.user.id, name: session.user.name, avatar: session.user.avatarUrl ?? undefined } : undefined} />
-      </AppPage>
-    </>
+    <AppPage className="min-w-0">
+      <ManagementAssetEditableReader cover={{
+        breadcrumb:[{ label: folder.title, href: folder.href }, { label: asset.title }],
+      }} asset={{ ...asset, operationalOwnerAvatarUrl }} canEdit={canEdit} chatUser={session && canAccessCustomerApp(session.user) ? { id: session.user.id, name: session.user.name, avatar: session.user.avatarUrl ?? undefined } : undefined} />
+    </AppPage>
   );
 }

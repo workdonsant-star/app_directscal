@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { companySpecialistAssignmentSchema } from "@/lib/contracts/admin-operations";
 import { AdminCompanyTabs } from "@/components/admin/admin-company-tabs";
 import { useAppRuntime } from "@/components/app-runtime";
@@ -117,10 +118,7 @@ export function AdminCompanyDetail({ context }: { context: AdminCompanyContext }
         </Button>
       </AppTopbarActionsPortal>
 
-      <header className="space-y-1">
-        <h1 className="text-ui-page">{company.name}</h1>
-        <p className="text-sm text-muted-foreground">Atribuição, diagnósticos encerrados e entregas.</p>
-      </header>
+      <AppPageHeader title={company.name} breadcrumb={[{ label: "Empresas", href: "/admin/empresas" }, { label: company.name }]} description="Atribuição, diagnósticos encerrados e entregas." />
 
       <AdminCompanyTabs companyId={company.id} active="operation" hasOrganization={Boolean(company.organizationId)} />
 

@@ -18,15 +18,15 @@ function EmptySummary({ title, children }: { title: string; children: ReactNode 
 }
 
 export function OperationsOverview({
-  board, usage, greeting, routinesHref, illustrative, coverControls, children,
+  board, usage, greeting, routinesHref, illustrative, children, people,
 }: {
+  people?: ReactNode;
   board: AdherenceBoard | null;
   usage: ProcessUsageAnalytics | null;
   greeting: ReactNode;
   routinesHref: string;
   illustrative?: boolean;
   children?: ReactNode;
-  coverControls?: ReactNode;
 }) {
   const management = (
     <div className="flex min-w-0 flex-col gap-8">
@@ -74,19 +74,19 @@ export function OperationsOverview({
     <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
       <AppPageHeader
         title={greeting}
-        variant={coverControls ? "cover" : undefined}
-        leading={coverControls}
-        className={coverControls ? "bg-linear-to-b from-muted/75 to-background" : undefined}
+        variant="cover"
         description={children ? "Acompanhe o desempenho da operação e veja onde a equipe precisa agir." : "Acompanhe a execução das rotinas e o uso dos documentos da empresa."}
       />
 
       {children ? (
         <Tabs defaultValue="operation" className="min-w-0 gap-6">
-          <TabsList variant="selector" aria-label="Visão geral" className="max-sm:gap-2">
+          <TabsList variant="selector" aria-label="Visão geral" className="max-w-full justify-start overflow-x-auto max-sm:gap-2">
             <TabsTrigger value="operation">Operação</TabsTrigger>
+            {people && <TabsTrigger value="people">Pessoas</TabsTrigger>}
             <TabsTrigger value="management">Rotinas e ativos de gestão</TabsTrigger>
           </TabsList>
           <TabsContent value="operation" className="min-w-0">{children}</TabsContent>
+          {people && <TabsContent value="people" className="min-w-0">{people}</TabsContent>}
           <TabsContent value="management" className="min-w-0">{management}</TabsContent>
         </Tabs>
       ) : management}

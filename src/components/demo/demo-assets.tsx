@@ -10,15 +10,15 @@ import { SquadBoard } from "@/components/management-assets/squad-board";
 import { demoDrPipelinePeople, demoNamingRules } from "@/lib/data/demo/demo-state";
 import { squadBoardSchema } from "@/lib/contracts/squads";
 
-import { DemoHeaderControls } from "./demo-shell";
 import { NomenclatureEditor } from "@/components/management-assets/nomenclature-editor";
 import { updateDemo, updateDemoPublication, useDemo } from "./demo-store";
-import { AppTopbar } from "@/components/app-topbar";
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
 import { ManagementAssetsLibrary } from "@/components/management-assets/management-assets-library";
 import { ManagementAssetCategoryTabs } from "@/components/management-assets/management-asset-navigation";
 import { ManagementAssetEditableReader } from "@/components/management-assets/management-asset-editable-reader";
+import { buildManagementAssetMarkdown } from "@/lib/data/management-asset-markdown";
+import type { ManagementAssetDocument } from "@/lib/contracts";
 import { demoAssets } from "@/lib/data/demo/demo-data";
 import { demoFolders, demoUser, demoSectors } from "@/lib/data/demo/demo-workspaces";
 import { getManagementAssetsInCategory, normalizeManagementAssetCategory } from "@/lib/data/management-asset-categories";
@@ -44,7 +44,7 @@ function DemoProcesses() {
  return <>
   {error && <p role="alert" className="px-6 py-3 text-sm">{error}</p>}
   <ProcessMapper exampleTranscript={readProcessInterview(interviewSources[0].source)}
-    leading={<DemoHeaderControls />} maps={maps} persistent={persistent}
+    maps={maps} persistent={persistent}
     onSave={processMaps => updateDemo(current => ({ ...current, processMaps }))}
     memory={{
       meetings: interviewSources,
@@ -68,6 +68,15 @@ function DemoProcesses() {
  </>;
 }
 
+function downloadDemoAsset(asset: ManagementAssetDocument) {
+ const file = new Blob([buildManagementAssetMarkdown(asset)], { type: "text/markdown;charset=utf-8" });
+ const link = document.createElement("a");
+ link.href = URL.createObjectURL(file);
+ link.download = `${asset.id}-demo.md`;
+ link.click();
+ window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 export function DemoAssets({ categoryHref, assetId, adminContext = false }: { categoryHref?: string; assetId?: string; adminContext?: boolean }) {
  const { state, persistent } = useDemo();
  if (categoryHref === "/ativos-de-gestao/processos") {
@@ -89,7 +98,7 @@ export function DemoAssets({ categoryHref, assetId, adminContext = false }: { ca
  const isNomenclaturas = categoryHref === "/ativos-de-gestao/nomenclaturas";
  const standalone = isPlaybooks || isNomenclaturas;
  const folder = folders.find(f => isNomenclaturas ? normalizeManagementAssetCategory(f.title) === "nomenclaturas" : f.href === categoryHref);
- if (assetId && !asset) return <AppPage><AppPageHeader variant="cover" leading={<DemoHeaderControls />} className="bg-linear-to-b from-muted/75 to-background" title="Ativo não encontrado" /></AppPage>;
+ if (assetId && !asset) return <AppPage><AppPageHeader variant="cover" title="Ativo não encontrado" /></AppPage>;
  const adminBase = "/demo/admin/empresas/demo-vertex";
  const breadcrumb = adminContext && asset ? [{ label: "Empresas", href: "/demo/admin/empresas" }, { label: DEMO_COMPANY, href: adminBase }, { label: "Arquivos", href: `${adminBase}/criacao-dos-ativos` }, { label: asset.title }] : asset ? [{ label: asset.category ?? "Ativos de gestão", href: folders.find(f => f.title === asset.category)?.href ?? "/ativos-de-gestao" }, { label: asset.title }] : [];
  const uploaded = isPlaybooks || (isNomenclaturas && !folder) ? [] : (state.uploadedDocuments ?? []).filter(document => document.kind === "asset" && (!folder || (folders.find(entry => entry.key === document.categoryKey)?.key ?? "sem categoria") === folder.key));
@@ -97,20 +106,18 @@ export function DemoAssets({ categoryHref, assetId, adminContext = false }: { ca
  const library = <ManagementAssetsLibrary key={folder?.key ?? categoryHref ?? "all"} assets={authored} files={uploaded} categoryFilter={isPlaybooks} showCategory={!folder && !standalone} folders={folders} canEdit />;
  return (
   <>
-   {asset && adminContext && <AppTopbar breadcrumb={breadcrumb} />}
    <AppPage className={asset ? "min-w-0" : undefined}>
     {adminContext && asset && (
      <div className="mb-8 space-y-6">
-      <h1 className="text-ui-page">{DEMO_COMPANY}</h1>
+      <AppPageHeader title={DEMO_COMPANY} breadcrumb={breadcrumb} />
       <AdminCompanyTabs companyId="demo-vertex" active="assets" hasOrganization showActionPoints showReport />
      </div>
     )}
-    {asset ? <ManagementAssetEditableReader asset={asset} canEdit chatUser={adminContext ? undefined : { id: demoUser.id, name: state.profile?.name ?? demoUser.name, avatar: state.profile ? state.profile.avatarUrl ?? undefined : demoUser.avatarUrl }} cover={adminContext ? undefined : { breadcrumb, controls: <DemoHeaderControls inline /> }} /> : (
+    {asset ? <ManagementAssetEditableReader key={asset.id} asset={asset} onDownload={downloadDemoAsset} canEdit chatUser={adminContext ? undefined : { id: demoUser.id, name: state.profile?.name ?? demoUser.name, avatar: state.profile ? state.profile.avatarUrl ?? undefined : demoUser.avatarUrl }} cover={adminContext ? undefined : { breadcrumb }} /> : (
      <section className="space-y-6">
       <AppPageHeader
        variant="cover"
-       leading={<DemoHeaderControls />}
-       className="bg-linear-to-b from-muted/75 to-background"
+
        title={isPlaybooks ? "Playbooks" : isNomenclaturas ? "Nomenclaturas" : "Ativos de gestão"}
        description={isPlaybooks ? "Consulte orientações práticas para decisões e situações recorrentes da operação." : isNomenclaturas ? "Consulte os padrões de nomenclatura da empresa." : "Consulte os ativos da empresa organizados por categoria."}
       />

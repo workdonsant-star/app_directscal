@@ -2,31 +2,57 @@
 
 import { useAppRuntime } from "@/components/app-runtime";
 
-import { Pencil } from "lucide-react";
-import Link from "next/link";
+import { Download, SquarePen } from "lucide-react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Fragment, useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { AssetAssistantChat } from "@/components/ai-chat/asset-assistant-chat";
 import { AppPageHeader } from "@/components/app-page-header";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { AppTopbarActionsPortal } from "@/components/app-topbar-actions-portal";
 import { ManagementAssetDocumentView } from "./management-asset-document-view";
 const RichTextEditor = dynamic(() => import("./rich-text-editor").then((module) => module.RichTextEditor), { loading: () => <p role="status" className="py-6 text-sm text-muted-foreground">Carregando editor…</p> });
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
-import type { ManagementAssetDocument } from "@/lib/contracts";
+import { richTextDocumentSchema, type ManagementAssetDocument } from "@/lib/contracts";
+import { isRichTextEmpty } from "@/lib/data/rich-text";
 
 const subscribe = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
 
-export function ManagementAssetEditableReader({ asset, canEdit, cover, chatUser }: {
+function PageField({ label, value, disabled, maxLength, onChange }: {
+  label: string;
+  value: string;
+  disabled: boolean;
+  maxLength: number;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <span className="relative grid">
+      <span aria-hidden="true" className="invisible min-w-0 whitespace-pre-wrap">{value + " "}</span>
+      <textarea
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        maxLength={maxLength}
+        disabled={disabled}
+        rows={1}
+        onChange={event => onChange(event.target.value.replace(/[\r\n]+/g, " "))}
+        onKeyDown={event => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
+        }}
+        className="absolute inset-0 size-full wrap-anywhere resize-none overflow-hidden rounded-sm bg-transparent [letter-spacing:inherit] outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      />
+    </span>
+  );
+}
+
+export function ManagementAssetEditableReader({ asset, canEdit, cover, chatUser, onDownload }: {
   asset: ManagementAssetDocument;
   canEdit: boolean;
+  onDownload?: (asset: ManagementAssetDocument) => void;
   chatUser?: { id: string; name: string; avatar?: string };
-  cover?: { breadcrumb: { label: string; href?: string }[]; controls: ReactNode };
+  cover?: { breadcrumb: { label: string; href?: string }[] };
 }) {
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const router = useRouter();
@@ -61,13 +87,18 @@ export function ManagementAssetEditableReader({ asset, canEdit, cover, chatUser 
 
   async function save() {
     if (saving || !base || base.id !== asset.id) return;
+    const parsed = richTextDocumentSchema.safeParse(content);
+    if (!parsed.success || isRichTextEmpty(parsed.data)) {
+      setError(parsed.success ? "Escreva o conteúdo antes de salvar." : "Revise os blocos, links e tabelas antes de salvar.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
       const response = await runtime.request(`/api/management-assets/${asset.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expectedVersionId: base.versionId, title, summary, content }),
+        body: JSON.stringify({ expectedVersionId: base.versionId, title: title.trim(), summary: summary.trim(), content: parsed.data }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message ?? "Não foi possível salvar o ativo.");
@@ -82,54 +113,51 @@ export function ManagementAssetEditableReader({ asset, canEdit, cover, chatUser 
   }
 
   const actions = <>
+    {!editing && (
+      <Button
+        nativeButton={!!onDownload}
+        variant="ghost"
+        className="text-muted-foreground"
+        onClick={onDownload ? () => onDownload(asset) : undefined}
+        render={onDownload ? undefined : <a href={runtime.href(`/ativos-de-gestao/download/${asset.type}/${asset.id}`)} download />}
+      >
+        <Download aria-hidden="true" />
+        Baixar MD
+      </Button>
+    )}
     {canEdit && (editing ? <>
       <Button variant="secondary" disabled={saving} onClick={() => dirty ? setDiscardOpen(true) : setBase(null)}>Cancelar</Button>
       <Button disabled={saving || !dirty || !title.trim() || !summary.trim()} onClick={save}>{saving ? "Salvando…" : "Salvar atualização"}</Button>
-    </> : <Button variant="secondary" disabled={!ready || refreshing} onClick={startEditing}><Pencil className="size-4" aria-hidden="true" />Editar ativo</Button>)}
+    </> : <Button variant="secondary" disabled={!ready || refreshing} onClick={startEditing}><SquarePen className="size-4" aria-hidden="true" />Editar ativo</Button>)}
   </>;
-  const editorTitle = "Atualizar ativo de gestão";
-  const editorDescription = "Ao salvar, uma nova versão será publicada. A versão anterior permanece no histórico.";
 
   return <>
     {cover ? (
       <AppPageHeader
         variant="cover"
-        className="bg-linear-to-b from-muted/75 to-background lg:pl-[300px]"
-        title={editing ? editorTitle : asset.title}
-        description={editing ? editorDescription : asset.summary}
-        leading={
-          <div className="mb-3 flex min-h-8 flex-wrap items-center gap-2">
-            <Breadcrumb className="min-w-0 flex-1 lg:min-w-[min(100%,16rem)]">
-              <BreadcrumbList>
-                {cover.breadcrumb.map((item, index) => (
-                  <Fragment key={index}>
-                    {index > 0 && <BreadcrumbSeparator />}
-                    <BreadcrumbItem>
-                      {item.href ? <BreadcrumbLink render={<Link href={runtime.href(item.href)} />}>{item.label}</BreadcrumbLink> : <BreadcrumbPage>{item.label}</BreadcrumbPage>}
-                    </BreadcrumbItem>
-                  </Fragment>
-                ))}
-              </BreadcrumbList>
-            </Breadcrumb>
-            <div className="order-last ml-auto flex w-full flex-wrap items-center justify-end gap-2 md:order-none md:w-auto">{actions}</div>
-            {cover.controls}
-          </div>
-        }
+        title={null}
+        breadcrumb={cover.breadcrumb}
+        actions={actions}
+        className="z-20 md:sticky md:-top-8"
       />
     ) : <AppTopbarActionsPortal>{actions}</AppTopbarActionsPortal>}
-    {notice && <p role="status" className="mb-6 text-sm text-muted-foreground">{notice}</p>}
-    {editing ? <div className="w-full max-w-[1028px] lg:pl-[260px]">
-      {!cover && <>
-        <h1 className="text-ui-page">{editorTitle}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{editorDescription}</p>
-      </>}
-      <div className="my-6 space-y-5">
-        <div className="space-y-2"><label htmlFor="asset-title" className="text-sm font-medium">Título</label><Input id="asset-title" value={title} maxLength={200} disabled={saving} onChange={(event) => setTitle(event.target.value)} /></div>
-        <div className="space-y-2"><label htmlFor="asset-summary" className="text-sm font-medium">Resumo</label><Input id="asset-summary" value={summary} maxLength={2000} disabled={saving} onChange={(event) => setSummary(event.target.value)} /></div>
-      </div>
-      {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
-      <RichTextEditor initialContent={base.content} editable={!saving} ariaLabel="Conteúdo do ativo de gestão" onChange={setContent} />
-    </div> : <ManagementAssetDocumentView asset={asset} hideHeader={!!cover} downloadHref={runtime.href(`/ativos-de-gestao/download/${asset.type}/${asset.id}`)} />}
+    <ManagementAssetDocumentView
+      asset={base ?? asset}
+      titleField={editing ? <PageField label="Título" value={title} disabled={saving} maxLength={200} onChange={setTitle} /> : undefined}
+      summaryField={editing ? <PageField label="Resumo" value={summary} disabled={saving} maxLength={2000} onChange={setSummary} /> : undefined}
+      message={editing ? (
+        <p className="mt-4 text-sm text-muted-foreground">Digite <kbd className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">/</kbd> em uma linha vazia para inserir um bloco. Ao salvar, você publica uma nova versão.</p>
+      ) : notice && <p role="status" className="mt-4 text-sm text-muted-foreground">{notice}</p>}
+    >
+      {editing ? <RichTextEditor
+        variant="document"
+        initialContent={base.content}
+        editable={!saving}
+        ariaLabel="Conteúdo do ativo de gestão"
+        onChange={setContent}
+      /> : null}
+    </ManagementAssetDocumentView>
+    {editing && error && <p role="alert" className="sticky bottom-2 z-20 mx-auto max-w-3xl rounded-lg border bg-background px-4 py-2 text-sm text-destructive">{error}</p>}
     {!editing && chatUser && <AssetAssistantChat key={asset.id} assetTitle={asset.title} user={chatUser} />}
     <Dialog open={discardOpen} onOpenChange={setDiscardOpen}>
       <DialogContent>

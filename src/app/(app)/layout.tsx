@@ -23,7 +23,7 @@ function AppShellFallback() {
   return (
     <div role="status" aria-label="Carregando aplicativo" className="flex h-svh overflow-hidden bg-background">
       <aside aria-hidden="true" className="dark hidden shrink-0 flex-col gap-5 bg-sidebar md:flex md:w-12 xl:w-64">
-        <div className="flex h-14 items-center justify-center xl:justify-start xl:px-5">
+        <div className="flex h-20 items-center justify-center xl:justify-start xl:px-5">
           <div className="xl:hidden"><SymbachLogo compact /></div>
           <div className="hidden xl:block"><SymbachLogo /></div>
         </div>
@@ -35,11 +35,8 @@ function AppShellFallback() {
         ))}
       </aside>
       <div aria-hidden="true" className="min-w-0 flex-1">
-        <div className="flex h-14 items-center border-b px-6 lg:px-10">
-          <Skeleton className="size-6 rounded-md" />
-        </div>
-        <div className="px-6 pt-8 lg:px-10">
-          <Skeleton className="h-7 w-64 max-w-full" />
+        <div className="px-6 pt-[22px] lg:px-10">
+          <Skeleton className="h-9 w-64 max-w-full" />
           <Skeleton className="mt-3 h-4 w-96 max-w-full" />
           <div className="mt-10 grid gap-4 xl:grid-cols-2">
             <Skeleton className="h-72 rounded-xl" />

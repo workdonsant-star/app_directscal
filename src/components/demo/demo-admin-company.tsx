@@ -1,5 +1,6 @@
 "use client";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { ManagementAssetsWorkspace } from "@/components/admin/management-assets-workspace";
 import { CompanyFilesWorkspace } from "@/components/admin/company-files-workspace";
 import { AdminCompanyReportsWorkspace } from "@/components/admin/admin-company-reports-workspace";
@@ -13,15 +14,14 @@ import { demoFolders } from "@/lib/data/demo/demo-workspaces";
 import { DEMO_COMPANY, DEMO_DATE } from "@/lib/data/demo/demo-data";
 import { useDemo } from "./demo-store";
 import { DemoAdminActionPoints } from "./demo-admin-action-points";
-import { AppTopbar } from "@/components/app-topbar";
 import { AppPage } from "@/components/app-page";
 
 export function DemoAdminCompany({ section, assetId, deliveryId }: { section: "assets" | "questions" | "routines" | "action-points" | "reports"; assetId?: string; deliveryId?: string }) {
   const { state } = useDemo();
   const company = { id: "demo-vertex", name: DEMO_COMPANY, organizationId: DEMO_ADMIN_ORGANIZATION_ID };
   const specialists = (state.adminSpecialists ?? demoAdminSpecialists).filter(item => item.status === "ativo" && !item.archived);
-  if (state.deletedCompanyIds?.includes(company.id)) return <><AppTopbar /><AppPage>Empresa não encontrada.</AppPage></>;
-  if (section === "reports") return <><AppTopbar breadcrumb={[{ label: "Empresas", href: "/admin/empresas" }, { label: company.name }]} /><AppPage><div className="flex w-full flex-col gap-8"><h1 className="text-ui-page">{company.name}</h1><AdminCompanyReportsWorkspace companyId={company.id} documents={(state.uploadedDocuments ?? []).filter(document => document.kind === "report")} /></div></AppPage></>;
+  if (state.deletedCompanyIds?.includes(company.id)) return <AppPage><AppPageHeader title="Empresa não encontrada." /></AppPage>;
+  if (section === "reports") return <AppPage><div className="flex w-full flex-col gap-8"><AppPageHeader title={company.name} breadcrumb={[{ label: "Empresas", href: "/admin/empresas" }, { label: company.name }]} /><AdminCompanyReportsWorkspace companyId={company.id} documents={(state.uploadedDocuments ?? []).filter(document => document.kind === "report")} /></div></AppPage>;
   if (section === "action-points") return <DemoAdminActionPoints />;
   if (section === "routines") return <AdminRoutinesWorkspace initial={demoRoutineWorkspace(state)} initialPolicy={demoContactPolicy(state)} initialBaselines={state.adminBaselines ?? []} checkedAt={DEMO_DATE} />;
   if (section === "questions") {
@@ -30,7 +30,7 @@ export function DemoAdminCompany({ section, assetId, deliveryId }: { section: "a
   }
   if (assetId) {
     const asset = getDemoAdminAssets(state).find(asset => asset.id === demoAdminAssetId(assetId));
-    return asset ? <ManagementAssetEditorWorkspace key={assetId} companyId={company.id} initialAsset={asset} specialists={specialists} embedded={Boolean(deliveryId)} deliveryId={deliveryId} /> : <><AppTopbar /><AppPage>Ativo não encontrado.</AppPage></>;
+    return asset ? <ManagementAssetEditorWorkspace key={assetId} companyId={company.id} initialAsset={asset} specialists={specialists} embedded={Boolean(deliveryId)} deliveryId={deliveryId} /> : <AppPage><AppPageHeader title="Ativo não encontrado." /></AppPage>;
   }
   const folders = demoFolders(state);
   if (!deliveryId) return <CompanyFilesWorkspace company={company} assets={demoAdminAssetList(state)} documents={state.uploadedDocuments ?? []} folders={folders} showActionPoints actionsInTabs />;

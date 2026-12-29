@@ -109,6 +109,8 @@ Antes de migrar dados locais, decidir o que é pessoal e o que a empresa pode im
 
 ## Integrações que podem avançar separadamente
 
+Em 29/12/2026, o [catálogo de Configurações](/arquitetura#navegacao-de-configuracoes) reúne as autorizações existentes do dono. A validação local cobriu a interface da demo em Chromium e WebKit e os estados do painel com provedores simulados. Notion, ClickUp e Google Drive têm apenas simulação no navegador. A conexão real e a sincronização desses serviços permanecem planejadas.
+
 ### Google Meet e Memória
 
 1. Seguir a [referência de OAuth, escopos e sincronização](/implementacao-memoria-organizacional). Configurar o retorno em `/api/integrations/google-meet`, habilitar Calendar e Meet, validar domínio e aplicar `20261221170000_google_meet_memory.sql`. Manter `MEET_ENCRYPTION_KEY` estável por ambiente.
@@ -451,6 +453,10 @@ O build Webpack do aplicativo em diretório isolado passou sem arquivos de ambie
 A distribuição da apresentação foi gerada por `scripts/demo/prepare.mjs` em outra pasta. TypeScript, 29 testes e build Webpack passaram no pacote. Execute `npm run test:sprint -- --demo-evolution` na raiz do app para testar a demo de Evolução em Chromium. A execução das aprovações usa dados simulados. Uma compilação local não comprova a versão do ambiente remoto.
 
 ## Conferência de agentes antes de liberar
+
+O [painel de conversas da demo](/implementacao-agentes-operacionais#painel-de-conversas-na-demo) usa dados fictícios e registra as trocas no navegador. O histórico simulado não comprova execução de tarefas, uso de IA ou entrega no Slack.
+
+A [hiperpersonalização na demo](/implementacao-agentes-operacionais#hiperpersonalizacao-na-demo) valida o formulário com uma empresa fictícia. Os ensaios do catálogo no servidor cobrem perfis e rotinas. A persistência das orientações entre donos e a aplicação do texto em mensagens reais seguem em planejamento.
 
 Inclua na comparação de versões as migrações locais `20261225155538_company_agent_profiles` e `20261225160647_project_contact_schedules`, nessa ordem. Confira uma tarefa com dois horários, silêncio entre eles, suspensão e recarga. O ensaio usa PostgreSQL descartável e transporte simulado. Uma atualização de catálogo deve suspender as autorizações das rotinas alteradas. A ativação de Slack e do agendador permanece separada.
 

@@ -8,7 +8,7 @@ import {
   Download,
   MoreHorizontal,
   Lock,
-  Pencil,
+  SquarePen,
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -366,7 +366,7 @@ export function DiagnosticsTable({
                         <DropdownMenuItem
                           onClick={() => onConfigure?.(d)}
                         >
-                          <Pencil className="size-4" />
+                          <SquarePen className="size-4" />
                           Continuar configuração
                         </DropdownMenuItem>
                       )}

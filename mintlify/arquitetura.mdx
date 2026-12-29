@@ -20,7 +20,23 @@ Para mudanças técnicas, comece pelo `CLAUDE.md` da pasta afetada. Para testar 
 
 ## Navegação da empresa e do perfil
 
+O layout raiz em `src/app/layout.tsx` define o favicon global em `/directscal/favicon.svg`. A distribuição isolada da demo serve o mesmo arquivo em `/demo-static/directscal/favicon.svg`.
+
 O `AppSidebar` usa `SymbachLogo` no cabeçalho. O componente compartilhado mostra “beta” em 12 px à direita da marca completa e apenas o símbolo na variante `compact`. O ícone de Configurações fica à direita do perfil no rodapé para o dono; Voltar fica no início da navegação de Configurações. O contexto e as permissões continuam definidos pelo servidor. `NavUser` mantém o menu pessoal no rodapé, inclusive na sidebar recolhida. Ver [Acesso e permissões](/acesso-e-permissoes).
+
+### Ícones de navegação e edição
+
+O painel e a demo usam `TextInitial` em [Copywriting](/esteiras) e `SquarePen` nas ações de edição. O ESLint bloqueia as importações do lápis solto e seus aliases do Lucide.
+
+Em `src/lib/asset-navigation-icons.ts`, `boardIconNames` filtra as opções de `BoardIconPicker`. `resolveBoardIconName` substitui o símbolo antigo por `text-initial` na tela e na seleção, preservando a cor. Os contratos Zod continuam aceitando o catálogo original para ler preferências e comparar `previous` na troca de ícone. A exibição não grava dados nem altera operações HTTP. Os testes ficam em `tests/unit/board-icons.test.ts`.
+
+### Cabeçalho compartilhado do Symbach
+
+`AppPageHeader` inicia o conteúdo de `AppPage` na demo, no painel autenticado e no superadmin. A variante padrão `cover` usa o fundo sólido do tema, 22 px acima do título, 24 px nas laterais e 40 px a partir de `lg`. O título usa `font-heading text-3xl font-bold tracking-tight`. A descrição é opcional. Nas páginas de detalhe, `AppBreadcrumb` monta a trilha acima do título com links resolvidos pelo runtime.
+
+O cabeçalho recebe `actions` ou ações de componentes filhos via `AppTopbarActionsPortal`. `AppPageUtilities` lê os controles do ambiente. Na apresentação, o menu **Demo** fica junto às ações. No celular, `SidebarTrigger` abre a navegação e as ações podem ocupar uma segunda linha. `AppPageHeaderSkeleton` reserva a posição do título durante o carregamento. O acesso público mantém `AuthPageShell`, com título e fundo uniformes, sem os controles do painel.
+
+A mudança é visual e não altera rotas, permissões, APIs, contratos Zod ou dados salvos. `tests/e2e/page-headers.spec.ts` verifica a posição, a tipografia, o fundo, a navegação e os controles na demonstração local.
 
 ### Atualização do logo da empresa
 
@@ -36,9 +52,26 @@ Implementação verificada em Chromium e WebKit locais. Sem alterações de cont
 
 ## Navegação de Configurações
 
-O `AppSidebar` compartilhado mostra a navegação de Configurações na rota `/configuracoes` e, para o dono, nas páginas de Coletas (`/omdx/diagnosticos`, conforme o módulo habilitado) e Relatórios (`/relatorios`), incluindo seus detalhes. O estado ativo acompanha o pathname; as seções Setores, Empresa e Slack acompanham `secao` apenas em `/configuracoes`. Admins da empresa conservam os atalhos Coletas e Relatórios na navegação principal, que também permanece nas páginas de Biblioteca e resultados. Biblioteca abre diretamente `/ativos-de-gestao` e usa `ManagementAssetCategoryTabs` para categorias, com `ManagementAssetsLibrary` em lista compacta compartilhando `Table density="compact"` com Esteiras. A página carrega os dados empresariais e as preferências de categoria sob autorização; os menus de categoria e a criação continuam pelas APIs existentes. As permissões continuam definidas no servidor. Os atalhos Playbooks (`/ativos-de-gestao/playbooks`) e Nomenclaturas (`/ativos-de-gestao/nomenclaturas`) usam a listagem existente por tipo e por nome de categoria, respectivamente, sob a mesma autorização da biblioteca. A demo resolve seus equivalentes pelo runtime. Estado implementado no código compartilhado.
+Os indicadores de [Custos e produtividade](/configuracoes-custos) e os cards de Integrações usam `bg-card` e o espaçamento da grade. `demo-costs.spec.ts` e `settings-integrations.spec.ts` verificam a ausência de bordas e sombras nos temas claro e escuro. A regra preserva o foco de teclado e as divisórias das tabelas.
 
-Na demo, `DemoAssets` fornece breadcrumb e controles da apresentação ao `ManagementAssetEditableReader`, que usa `AppPageHeader variant="cover"` no detalhe. A capa alinha o conteúdo à coluna documental de `ManagementAssetDocumentView`. Os metadados têm duas colunas e rótulos em Funnel Sans. `ManagementAssetDocument` aceita `operationalOwnerAvatarUrl` opcional. A página de leitura resolve a foto por correspondência única de nome no diretório da organização autorizada, em paralelo com a leitura das categorias. A demo usa os setores do estado local. Sem correspondência ou foto disponível, o Avatar exibe iniciais. A leitura de `RichTextView` usa entrelinha de 24px e 12px entre blocos, sem bordas entre seções. O leitor compartilhado monta `AssetAssistantChat` durante a leitura, que mantém o contexto do ativo e reutiliza `AiChatWorkspace` e as operações HTTP existentes. Ver [Implementação do agente de consulta](/implementacao-agente).
+O [catálogo de integrações](/acesso-e-permissoes#integracoes-da-empresa) está implementado em `/configuracoes?secao=integracoes` e `/demo/configuracoes?secao=integracoes`. `AppSidebar` e `TodayNavigation` usam os mesmos destinos de Organização. Setores continua como padrão. `secao=meta`, `secao=slack`, `secao=meet` e o retorno autenticado `?slack=…` mantêm o item Integrações ativo.
+
+- **Servidor.** Após a verificação do dono, `IntegrationSettings` resolve em paralelo a instalação ativa do Slack na organização, a conexão do Meet pelo par usuário e organização e a validade do cookie principal da Meta vinculado ao dono. A lista não testa permissões na Graph API. Uma falha de leitura afeta apenas o aplicativo correspondente. Os formulários reutilizam as autorizações existentes e o Meet preserva `profileScope`.
+- **Interface.** `IntegrationCatalog` recebe estados, ações e painéis. A busca local considera nome, categoria, descrição e termos relacionados. Uma conexão que exige revisão permanece no filtro Conectadas. Aplicativos planejados não oferecem autorização no painel.
+- **Demo.** `DemoIntegrations` usa `slackConnected`, perfis da Meta e o campo opcional `simulatedConnections` do estado v2. O objeto estrito aceita apenas booleanos para `meet`, `drive`, `clickup` e `notion`. A busca global pode informar `app` para iniciar o filtro pelo nome. A origem de desenvolvimento habilita a consulta da Meta em **Ver contas**, sob as restrições existentes. Na distribuição isolada, todos os vínculos são fictícios.
+- **Verificação.** `tests/unit/settings-integrations.test.ts` usa provedores substituídos. `tests/e2e/settings-integrations.spec.ts` verifica navegação, persistência e acesso na demo. Sem mudanças nas operações HTTP, contratos de transporte, migrações ou permissões do painel.
+
+O `AppSidebar` compartilhado mostra a navegação de Configurações na rota `/configuracoes` e, para o dono, nas páginas de Coletas (`/omdx/diagnosticos`, conforme o módulo habilitado) e Relatórios (`/relatorios`), incluindo seus detalhes. O estado ativo acompanha o caminho. Na raiz de Configurações, `settings-navigation.ts` resolve a seção pelos parâmetros da URL. Admins da empresa conservam os atalhos Coletas e Relatórios na navegação principal, que também permanece nas páginas de Biblioteca e resultados. Biblioteca abre diretamente `/ativos-de-gestao` e usa `ManagementAssetCategoryTabs` para categorias, com `ManagementAssetsLibrary` em lista compacta compartilhando `Table density="compact"` com Esteiras. A página carrega os dados empresariais e as preferências de categoria sob autorização; os menus de categoria e a criação continuam pelas APIs existentes. As permissões continuam definidas no servidor. Os atalhos Playbooks (`/ativos-de-gestao/playbooks`) e Nomenclaturas (`/ativos-de-gestao/nomenclaturas`) usam a listagem existente por tipo e por nome de categoria, respectivamente, sob a mesma autorização da biblioteca. A demo resolve seus equivalentes pelo runtime. Estado implementado no código compartilhado.
+
+## Documentos da Biblioteca
+
+O leitor compartilhado da [Biblioteca](/ativos-de-gestao#ler-e-editar-por-blocos) está implementado no painel da empresa e na demo. `ManagementAssetEditableReader` usa `AppPageHeader` com `title={null}` para agrupar a trilha de navegação e as ações. `ManagementAssetDocumentView` mantém o único H1, resumo, propriedades e corpo no artigo de até 768 px. O sumário deriva dos H2 de `getRichTextOutline`. Com pelo menos 1.040 px disponíveis no contêiner, fica à direita. Em larguras menores, é recolhível.
+
+A página resolve `operationalOwnerAvatarUrl` por correspondência única de nome no diretório autorizado, em paralelo com a leitura das categorias. A demo usa os setores locais. O avatar recorre às iniciais quando necessário. Durante a leitura, `AssetAssistantChat` reutiliza `AiChatWorkspace` com o ativo em contexto. Ver [Implementação do agente de consulta](/implementacao-agente).
+
+Ao editar, o leitor carrega `RichTextEditor` na variante `document`. Os comandos de inserção e a alça operam sobre os nós de primeiro nível do Tiptap em transações do ProseMirror. A seleção controla a barra contextual. A variante padrão conserva a barra do editor administrativo. Os documentos existentes dispensam conversão.
+
+O corpo passa por `richTextDocumentSchema`. O salvamento explícito usa o contrato `customerManagementAssetUpdateSchema` e o mesmo `PATCH /api/management-assets/[id]` com a versão de origem. O download autenticado mantém `GET /ativos-de-gestao/download/[type]/[id]`. A demo usa o estado local e gera o arquivo com `buildManagementAssetMarkdown` e `Blob` no navegador. Nenhuma operação HTTP, permissão ou estrutura de banco mudou.
 
 ## Esteiras operacionais da demonstração
 
@@ -56,7 +89,7 @@ Nas [esteiras da demo](/esteiras), `demoDrBoardViewSchema` valida `drBoardViews[
 
 `useDemoDrBoardView` separa `board` e `saveBoard` para o cabeçalho e cadastro de abas de `view` e `save` para as preferências da seleção ativa. `withBoardPreferences` aplica mudanças ao estado atual, inclusive durante arrastes. Filtros, ordenação, agrupamento, grupos recolhidos, propriedades visíveis, ordem de cartões e colunas e apresentação dos status são locais à aba. Alterações nas tarefas e no cadastro de status continuam compartilhadas. Excluir a aba remove suas preferências e limpa a referência se era favorita. Verifique em `tests/e2e/demo-task-selection.spec.ts` nos dois temas. Sem mudança em permissões ou operações HTTP.
 
-Quando há `coverImage`, `DemoDrBoardCover` aplica a classe `.coverImage` de `demo-dr-board.module.css`. No tema claro, `--cover-scrim` combina gradientes laterais com uma elipse proporcional à largura e uma transição vertical até `--background`. A aba ativa usa fundo neutro. O tema escuro mantém os dois gradientes laterais. O recorte central da imagem permanece igual nos dois temas. As capas de cor e o estado sem capa mantêm os estilos próprios.
+Em esteiras, `BoardCover` compõe `AppPageHeader`. O CSS de `demo-dr-board.module.css` aplica uma cor uniforme ou a imagem de `coverImage` centralizada sob uma camada uniforme da cor de fundo do tema. A imagem tem prioridade sobre a cor. Sem personalização, a superfície acompanha o fundo da página nos dois temas.
 
 Na demo, `demoDrTaskProperties` em `demo-state.ts` resolve os [campos personalizados](/esteiras#campos-personalizados-da-tarefa) pela esteira. O catálogo inclui os seis campos de `demoDrTaskDefaults`. A leitura de configurações anteriores reaproveita IDs e nomes equivalentes sem distinguir caixa e acentos. A primeira edição do catálogo grava `taskDefaultsApplied`, preservando futuras remoções e renomeações. O limite de 18 acomoda 12 campos anteriores e seis padrões. Os valores continuam nos registros da tarefa. País e Mercado têm IDs de opções distintos.
 
@@ -199,9 +232,51 @@ Use PUBLIC_APP_URL com a origem exata da aplicação, HTTPS fora de localhost e 
 - Ambos exigem sessão Auth.js definitiva e vínculo de dono na organização primária, com 403 para acesso negado. O resultado volta por 303 para `/configuracoes?secao=meta&meta=conectado` ou outro indicador de resultado, incluindo cancelado, expirado, invalido, indisponivel, vazia, falha e desconectado. Não retornam JSON ou credenciais à interface.
 - A Graph API v25.0 fornece contas por GET /me/adaccounts, com Bearer, paginação por cursor e deduplicação por account_id. A listagem é consultada na conexão e ao abrir a seção. O cookie HttpOnly cifrado com Auth.js tem escopo de dono e organização, caminho /configuracoes e duração máxima de uma hora. Não há persistência no banco, renovação, escrita de campanhas ou ingestão de vendas.
 
+## Hoje na demonstração
+
+O fluxo de [Hoje](/esteiras#hoje-na-demonstracao) fica no cliente de `/demo`. `DemoOverview` abre `FounderToday` para o dono e `Today` para o time. Parâmetros de painel desconhecidos mantêm a página inicial do perfil. As decisões ficam no painel Sua vez. As respostas ficam em memória no `TodayProvider` até recarregar. Não há API envolvida.
+
+No painel **Sua vez**, `TurnDecisions` renderiza cada `DecisionEntry` diretamente sobre o fundo do tema. No tema escuro, o painel usa `bg-background` e cada balão usa `dark:bg-popover`. No claro, o balão usa `bg-card`. A referência, as ações e a justificativa recolhida ficam no mesmo balão. O horário usa o fuso de São Paulo. Em Ofertas, `OfferDecisionCard` mantém o fundo original, o botão que abre a tarefa e a linha curva de `DecisionThread`.
+
+A lista preserva a ordem de `queue` após responder. O número da iniciativa e o contador da barra lateral usam `pending`. O cartão mostra a resposta de `answers` na mesma posição e move o foco para **Desfazer**. Ao desfazer, o foco retorna à primeira opção. O plano de **Pergunte ou delegue** fica no componente enquanto estiver montado. Não há mudança em API, contrato Zod, permissões ou persistência.
+
+Ao abrir uma iniciativa do portfólio fora dos cinco combinados, o dono vê `Today` com `Summary`, `OfferTable` e o histórico ilustrativo do dia. O filtro por oferta vale para os três blocos. `OwnerBrief` (`today-brief.tsx`) e `TodaySchedule` (`today-schedule.tsx`) são estudos anteriores, fora da página.
+
+Nas visões do dono e do time, OfferTable usa uma única Table operacional compacta. OfferTable mantém uma única oferta aberta e limpa o detalhe da iniciativa ao alternar. Somente as demais ofertas recebem data-dimmed enquanto a oferta aberta estiver visível no filtro. A linha secundária usa escala de cinza, com opacidade reduzida fora do hover e do foco por teclado. Preferências de contraste preservam a apresentação sem atenuação. As divisórias usam rule-fade-b com recuo entre iniciativas no desktop. Na tabela, um link com `?iniciativa=<id>` abre os dois níveis. OfferProgress usa a média das frações de etapas concluídas das iniciativas visíveis da oferta, arredondada em pontos percentuais. Cada segmento segue a ordem das linhas expandidas. Uma iniciativa finalizada vale 100% e a etapa atual em curso ainda não conta. StageRail combina o índice da etapa com o estado de atraso nas linhas filhas. Os indicadores e as réguas compartilham os tons de azul e verde definidos em today.module.css para cada tema e o token destructive para atraso. A ordenação das datas relativas vale para o cenário de 17 de dezembro.
+
+A coluna Etapa da oferta usa o contexto `kickoff` e o marcador de Ofertas. O campo `offer` da iniciativa corresponde ao nome original da oferta em `demoDrOffers`. O ID da oferta liga esse registro à tarefa de kickoff em `demoDrResolvedTasks`. Sem tarefa ativa ou com etapa removida, a linha vinculada mostra “Sem etapa”. As 21 ofertas exclusivas do cenário usam os IDs de etapa de `scenarioPhases`. A execução permanece independente dos testes de criativos e das mudanças de etapa. A leitura usa apenas o estado local da demo.
+
+Metric agrupa os rótulos e valores em uma lista de definições. DelayPreview usa Popover do Base UI no aviso da oferta e na etapa atrasada. O clique não se propaga à linha. A prévia e o detalhe expandido usam InitiativeFacts com os mesmos dados locais. Verifique a abertura por hover, foco e toque e o fechamento por Esc ou toque fora.
+
+Em `src/components/demo`, DemoShell conserva AppShell e usa TodayNavigation para o cliente. O superadmin continua em AppSidebar. TodayProvider usa demoDrCurrentAuthor para compartilhar o nome entre a navegação e a saudação. No portfólio, o cabeçalho omite a data e o botão de produção informa o estado do detalhamento com aria-expanded. TodayProvider mantém a fila e as entregas em memória durante a navegação. A troca de perfil reutiliza previewPersonId e a ação Reiniciar demo limpa o cenário. A prévia simula visibilidade e não concede permissões.
+
+Em `today.module.css`, a variável `--workspace-edge` define as margens verticais de 20 px do painel no desktop. O cabeçalho centraliza o avatar de 32 px. O rodapé desconta os 8 px entre a base do ícone e a do botão de Configurações. Verifique os dois alinhamentos ao expandir e recolher a barra. TodayNavigation mantém o perfil sem fundo no hover. O CSS limita o fundo transparente do botão de menu ao rodapé e preserva o foco e o atributo `aria-current`.
+
+DemoOverview lê `?iniciativa=<id>` para abrir uma linha e `?painel=trabalho` para mostrar os resultados e envios da pessoa. Em `work-results.tsx`, WorkResults restringe os registros fictícios aos participantes por ID. A autoria independe do responsável atual na esteira. PeopleResults aparece no espaço opcional people de OperationsOverview somente na demo do dono. A lista de entregas usa priorities e sent, sem antecipar aprovação. O pedido de revisão usa a combinação de pessoa e registro no estado reviews do TodayProvider. O texto não integra a cópia do resumo. A troca de perfil na mesma aba permite testar a leitura pelo gestor. Recarregar ou reiniciar descarta as contestações. Não há API, persistência nem controle de acesso de produção para esse estudo.
+
+Em Hoje, today-data.ts calcula o recorte das fixtures e today.tsx usa Progress do Base UI. A conclusão considera as finalizadas, as atrasadas e as em curso com entrega hoje no denominador. O painel Sua vez acompanha o deslocamento da área de trabalho com transições de largura e opacidade. Fechado, o painel fica inerte. No desktop, a largura varia de 380 a 440 px e a margem vertical usa a mesma variável da área de trabalho. Abaixo de 1100 px, usa Sheet com 92% da largura da janela até 440 px. As duas variantes respeitam a preferência por movimento reduzido. O pedido gera um plano fixo local. Sem novas operações HTTP, contratos persistidos, integrações ou migrações.
+
+Para usar dados reais, ainda é preciso relacionar iniciativas e ofertas, definir como as etapas das peças compõem a régua e registrar decisões com destinatário, prazo e histórico. A capacidade por entrega e os tempos estimados também precisam de uma fonte operacional. Os testes demo-today e demo-today-shell cobrem as fixtures, a prévia, o filtro e a entrada em Analytics.
+
+### Combinados de Hoje
+
+A [tabela de combinados](/esteiras#combinados-de-hoje) abre diretamente em `/demo`. O endereço anterior `/demo/hoje` usa o mesmo `DemoOverview` dentro de `AppPage`. O perfil principal recebe os cinco combinados de `founder-today-data.ts`. Se houver `previewPersonId`, a página e a fila usam o recorte do time, inclusive no acesso direto. O cenário não altera `/inicio`.
+
+`FounderToday` reutiliza `OfferTable` e o contexto de kickoff do portfólio. O modo `commitments` agrupa os cinco itens em três ofertas, com atraso primeiro. A expansão local mostra uma oferta e um detalhe por vez. O filtro abre a oferta selecionada. A etapa da oferta vem do portfólio ou de `scenarioPhases` e a progressão usa a média das etapas concluídas dos combinados. `deliveryDay` considera a parte da data antes da vírgula em prazos com horário. A classe `.commitments` mantém as colunas fixas acima de 860 px e organiza os itens em linhas recuadas nas larguras menores.
+
+O título de `AppPageHeader` mantém 30 px. `FounderToday` usa `text-ui-label` (12 px) na data e nos horários, `text-base` (16 px, peso 400) no resumo e `text-ui-title` (16 px, peso 700) nos títulos das seções. `SymbachMessage` usa a marca compacta e separa o horário do remetente da data da página. O primeiro nome vem de `useToday`. O texto varia com o filtro e a aprovação da Rota Leve. As atualizações usam `aria-live="polite"`. As mensagens são locais, sem geração por IA ou envio externo. O placar distingue o realizado (24 px em negrito) da meta (14 px). O teste `demo-founder-today.spec.ts` verifica a escala tipográfica, a entrada direta, a densidade, o teclado e a navegação em 1440 e 375 px. Também verifica a tabela expandida em 1200 px.
+
+`founderOverview` soma os valores realizados e as metas mensais das ofertas selecionadas. O schema Zod local `monthlyGoals` exige pares de inteiros com realizado não negativo e meta positiva. Os totais incluem publicações anteriores aos cinco combinados. Os horários e a visita das 8h são fixos. O histórico deriva dos eventos das iniciativas em ordem decrescente de horário.
+
+`?oferta=Atlas+Essencial` seleciona a oferta. Uma `iniciativa` reconhecida tem prioridade, seleciona sua oferta e abre o detalhe. Valores desconhecidos são ignorados. O filtro atualiza a URL pelo histórico do navegador. Fechar o detalhe aberto pela referência mantém a oferta.
+
+`DemoShell` passa a `TodayProvider` a indicação de que a página é Hoje e o ID da iniciativa. O provedor escolhe a mesma fonte para a página e a fila. Os cinco combinados têm prioridade sobre os IDs coincidentes do portfólio. `TurnDecisions` usa `decisionRows` e abre `/demo?iniciativa=<id>` mesmo quando outra oferta está selecionada. A chave `fundador-rota` em `answers` separa a aprovação de R$ 1.200 da decisão `rota` do portfólio. As respostas duram até recarregar ou reiniciar. Sem novas operações HTTP, persistência, integrações ou migrações.
+
+Para verificar, execute `npx playwright test demo-founder-today.spec.ts turn-decisions.spec.ts` com a demo local. Os cenários cobrem filtro, totais, detalhes, teclado, acesso à origem, resposta reversível, isolamento de perfis e as duas larguras de apresentação.
+
 ## Visão geral da operação
 
-Em `/demo`, DemoOverview passa DemoPerformance a OperationsOverview. Quando recebe esse conteúdo, OperationsOverview usa TabsList com a variante selector. A aba inicial Operação contém DemoPerformance e a aba Rotinas e ativos de gestão contém os resumos de gestão e o acompanhamento por liderança. O componente lê o DemoState local via useDemo e deriva os indicadores no calendário do navegador. Em `/inicio`, WorkPerformance fornece ao mesmo PerformancePanel os eventos autorizados pela [API de operações](/api-operacoes#visao-geral). A aba de gestão preserva rotinas e consultas. A leitura de Custos é exclusiva do dono. Sem rateio completo, o indicador fica indisponível. Os cálculos a seguir descrevem a apresentação.
+Em `/demo?painel=analytics`, DemoOverview passa DemoPerformance a OperationsOverview. Quando recebe esse conteúdo, OperationsOverview usa TabsList com a variante selector. A aba inicial Operação contém DemoPerformance e a aba Rotinas e ativos de gestão contém os resumos de gestão e o acompanhamento por liderança. O componente lê o DemoState local via useDemo e deriva os indicadores no calendário do navegador. Em `/inicio`, WorkPerformance fornece ao mesmo PerformancePanel os eventos autorizados pela [API de operações](/api-operacoes#visao-geral). A aba de gestão preserva rotinas e consultas. A leitura de Custos é exclusiva do dono. Sem rateio completo, o indicador fica indisponível. Os cálculos a seguir descrevem a apresentação.
 
 - Exclua arquivados e esteiras removidas. No Tráfego, considere criativos marcados e cartões locais não operacionais. A primeira entrada registrada em Em produção define o teste por peça. O menor instante por oferta define seu primeiro teste.
 - A taxa usa a última fase registrada por peça quando a decisão ocorreu no mês. Concluída representa validação e Ajuste representa rejeição. Sem decisões, a taxa fica indisponível.
@@ -245,7 +320,7 @@ Testado com respostas simuladas em `tests/unit/meta-ads.test.ts` e `tests/e2e/de
 
 ## Navegação das esteiras autenticadas
 
-AppSidebar compartilha a estrutura das [esteiras](/esteiras), o sino e o controle lateral com a apresentação. O app usa a [API de operações](/api-operacoes) e reaproveita a leitura do workspace. A apresentação mantém dados locais. A prévia de acesso só filtra atalhos. A autorização continua no servidor. A seleção por modelo não cria registros durante a leitura.
+AppSidebar e TodayNavigation compartilham a estrutura das [esteiras](/esteiras) e o controle lateral. O app usa a [API de operações](/api-operacoes) e reaproveita a leitura do workspace. A apresentação mantém dados locais. A prévia de acesso só filtra atalhos. A autorização continua no servidor. A seleção por modelo não cria registros durante a leitura.
 
 ## Evolução e portfólio autenticados
 
@@ -381,7 +456,7 @@ Na [Biblioteca](/ativos-de-gestao), AssetCheckbox usa TableSelectionCheckbox na 
 
 ManagementAssetEditableReader conserva o documento inicial durante a edição. A atualização de dados ao recuperar o foco pode renovar os dados de leitura, mas preserva a versão de origem enviada em `expectedVersionId`. Se a versão mudou, o servidor responde com 409 e a pessoa pode copiar o texto antes de recarregar. Permanecem os contratos Zod de `src/lib/contracts/management-asset-update.ts` e as operações PATCH de atualização individual e em lote.
 
-Para reproduzir, execute `npm run test:sprint -- --pipelines --grep="Biblioteca altera|Playbook preserva"` em banco descartável e `npx playwright test demo-asset-selection` na demonstração.
+Para reproduzir, execute `npm run test:sprint -- --pipelines --grep="Biblioteca altera|Playbook preserva"` em banco descartável e `npx playwright test demo-asset-selection demo-asset-document` na demonstração.
 
 ## Categorias e arquivos privados
 

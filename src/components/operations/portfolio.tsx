@@ -9,15 +9,6 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { CommentText } from "./conversation";
 import { statusId } from "./stages";
 import { Button } from "@/components/ui/button";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import { Table, TableHeader, TableRow, TableBody, TableHead, TableCell } from "@/components/ui/table";
 import { DemoDrStatusFlowChart } from "@/components/demo/demo-dr-status-flow-chart";
 import { formatDemoDrDuration as duration, useDemoDrNow } from "@/components/demo/demo-dr-lead-time";
@@ -158,9 +149,11 @@ export function Portfolio({ decisionRevision, pipelines, board, people, rows, al
   );
   if (detail && !offer)
     return (
-      <p>
-        Oferta indisponível. <Link href={back}>Voltar para Ofertas</Link>
-      </p>
+      <AppPageHeader
+        title="Oferta indisponível"
+        breadcrumb={[{ label: "Ofertas", href: back }, { label: "Oferta indisponível" }]}
+        description={<Link href={back} className="underline">Voltar para Ofertas</Link>}
+      />
     );
   if (offer) {
     const { metrics, linked, windows, share } = summary(offer);
@@ -208,23 +201,7 @@ export function Portfolio({ decisionRevision, pipelines, board, people, rows, al
       <div className="min-w-0 space-y-8">
         <AppPageHeader
           variant="cover"
-          className="bg-linear-to-b from-muted/75 to-background pb-0"
-          leading={
-            <>
-              <SidebarTrigger className="md:hidden" />
-              <Breadcrumb className="mb-3">
-                <BreadcrumbList>
-                  <BreadcrumbItem>
-                    <BreadcrumbLink render={<Link href={back} />}>Ofertas</BreadcrumbLink>
-                  </BreadcrumbItem>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem>
-                    <BreadcrumbPage>{offer.title}</BreadcrumbPage>
-                  </BreadcrumbItem>
-                </BreadcrumbList>
-              </Breadcrumb>
-            </>
-          }
+          breadcrumb={[{ label: "Ofertas", href: back }, { label: offer.title }]}
           title={<OfferField field="title" value={offer.title} maxLength={200} disabled={busy}
             save={title => change([{ ...editCommand(offer), title }])} />}
           description={<OfferField field="description" value={offer.description} maxLength={20000} disabled={busy}

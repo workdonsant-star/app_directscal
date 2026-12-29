@@ -4,7 +4,7 @@ import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 import { useRouter } from "next/navigation";
 import { useAppRuntime } from "@/components/app-runtime";
-import { MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
+import { MoreHorizontal, Plus, SquarePen, Trash2, X } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
@@ -241,7 +241,7 @@ export function ManagementAssetCategoryTabs({ folders, initialPreferences, canMa
               {activeFolder && <DropdownMenu>
                 <DropdownMenuTrigger ref={optionsButton} disabled={saving} aria-label={`Opções de ${activeFolder.title}`} title={`Opções de ${activeFolder.title}`} render={<Button variant="ghost" size="icon" className="size-8" />}><MoreHorizontal aria-hidden="true" /></DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52">
-                  <DropdownMenuItem onClick={() => { setError(null); setCategoryName(activeFolder.title); setNameAnchor(optionsButton.current); setNameEditor({ folder: activeFolder }); }}><Pencil aria-hidden="true" />Renomear categoria</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => { setError(null); setCategoryName(activeFolder.title); setNameAnchor(optionsButton.current); setNameEditor({ folder: activeFolder }); }}><SquarePen aria-hidden="true" />Renomear categoria</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => openDelete(activeFolder)}><Trash2 aria-hidden="true" />Excluir categoria</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>}

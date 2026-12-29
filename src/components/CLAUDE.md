@@ -26,8 +26,9 @@ src/components/
 ├── sops/                  ← legado inativo da antiga experiência de SOPs
 ├── app-sidebar.tsx        ← sidebar global do app autenticado
 ├── app-page.tsx           ← recuo e estrutura padrão do conteúdo autenticado
-├── app-topbar.tsx         ← topbar limpa com trigger, breadcrumb condicional e ações
-├── app-topbar-actions-portal.tsx ← leva ações client-side para a topbar
+├── app-page-header.tsx    ← título, descrição, ações e navegação móvel da página
+├── app-topbar.tsx         ← AppBreadcrumb adapta os links de detalhe ao ambiente
+├── app-topbar-actions-portal.tsx ← leva ações client-side para o cabeçalho
 ├── document-table-of-contents.tsx ← sumário documental com âncoras suaves e item ativo
 ├── nav-main.tsx           ← navegação principal da sidebar
 ├── nav-modules.tsx        ← navegação expansível legada, fora da sidebar atual
@@ -52,7 +53,7 @@ Cada subpasta de domínio tem seu próprio `CLAUDE.md`. Crie um quando adicionar
 
 - **Server Components por padrão.** `"use client"` somente quando o componente precisar (`useState`, `usePathname`, eventos, etc.).
 - O shell autenticado usa o bloco **shadcn `sidebar-07`** como base visual, adaptado para Directscal.
-- Abaixo de `1280px`, a sidebar inicia na variante de ícones já existente e volta a ela depois de uma navegação. O trigger da topbar pode expandi-la quando necessário. Em `1280px` ou mais, inicia expandida e preserva o comportamento desktop colapsável.
+- Abaixo de `1280px`, a sidebar inicia na variante de ícones já existente e volta a ela depois de uma navegação. O controle de navegação pode expandi-la quando necessário. Em `1280px` ou mais, inicia expandida e preserva o comportamento desktop colapsável.
 - O dono vê Visão geral, Ofertas, Evolução empresarial e Memória, seguidas de Esteiras operacionais e Ativos de gestão. Configurações reúne Agentes, Assistente, Rotinas e os links de diagnóstico disponíveis. O admin da empresa mantém acesso aos atalhos permitidos na navegação principal.
 - Ativos de gestão apresenta Biblioteca, Playbooks, Nomenclaturas e, para o dono, Processos e Squads. As categorias são geridas na Biblioteca pelo dono com sessão definitiva.
 - /docs continua disponível por acesso direto.
@@ -69,10 +70,11 @@ Cada subpasta de domínio tem seu próprio `CLAUDE.md`. Crie um quando adicionar
 - A seção administrativa `Agentes` inclui os cinco formulários de briefing em `/admin/geradores/[tipo]` e a configuração existente de Motores de IA, também na demo isolada. Diagnósticos monta rascunho local revisável a partir do CSV; nenhum gerador publica ou salva documentos nesta fase.
 - O menu principal mantém `gap-1` (4 px) entre itens e começa abaixo do header de 72px (8px no topo, switcher de 48px e 16px na base), com 8px de padding no grupo. O perfil usa avatar de 20px, nome de 14px e uma linha de 32px.
 - O dropdown de `NavUser` atende todos os papéis: Meu perfil, um item de tema e saída ficam disponíveis. Esse item e o botão `ThemeToggle` do onboarding avançam a cada clique por Sistema → Claro → Escuro → Sistema, mostrando o estado atual por texto ou ícone. Sistema é o padrão e acompanha `prefers-color-scheme`, inclusive quando o dispositivo muda de tema.
-- A topbar do app autenticado fica dentro da superfície arredondada (`bg-background`), com `h-14` e o mesmo recuo horizontal de `AppPage` (`px-6 lg:px-10`): trigger móvel/compacto, ações contextuais e breadcrumb apenas quando há pelo menos dois níveis de página. O conteúdo do `AppPage` começa logo após a topbar. Páginas raiz não exibem nome nem breadcrumb na topbar; o título da página fica no conteúdo. Filtros globais de página devem ficar na topbar via `actions`. Analytics é uma exceção: o filtro de diagnóstico fica somente no cabeçalho de Resultado de coletas, sem duplicação na topbar. Não adicionar busca/notificações sem decisão explícita.
-- CTAs de salvamento que representam a página inteira ficam na topbar, imediatamente antes do sino. Quando a lógica pertence a um Client Component abaixo da página, use `AppTopbarActionsPortal`; não duplique o handler nem mantenha outro CTA no rodapé do card.
-- `AppTopbarActionsPortal` resolve o container no efeito de montagem, depois que a topbar renderizada pelo servidor existe no DOM. A exceção local de lint é deliberada para essa sincronização de portal; não consulte o target durante o primeiro render, pois isso quebra hidratação ou navegações limpas.
-- `AppPageHeader` compartilha o título e a descrição breve das páginas. A capa e sua edição pertencem aos quadros de Esteiras. Na Biblioteca, as abas de categoria e a busca ficam abaixo da descrição, seguidas pela lista compacta.
+- Use um único `AppPageHeader` no início de `AppPage`, inclusive em Hoje, Analytics, Configurações e no superadmin. A variante padrão `cover` usa `bg-background` sem gradiente. O título começa a 22px do topo interno, com `px-6 lg:px-10`, `font-heading text-3xl font-bold tracking-tight` e descrição opcional em `text-sm`. Não acrescente outra barra. Em carregamentos use `AppPageHeaderSkeleton`.
+- Em documentos da Biblioteca, `AppPageHeader` recebe `title={null}` para manter `AppBreadcrumb compact` junto às ações. Trunque apenas a trilha e deixe o único H1 completo no artigo. `DocumentTableOfContents` acompanha a rolagem interna e preserva o destino selecionado no fim da página quando a seção não alcança o topo.
+- Coloque as ações da página em `actions`. Use `AppTopbarActionsPortal` quando o estado estiver em um componente filho. Evite repetir o botão no rodapé.
+- `AppTopbarActionsPortal` resolve o container no efeito de montagem, depois que a área de ações renderizada pelo servidor existe no DOM. A exceção local de lint é deliberada para essa sincronização de portal; não consulte o target durante o primeiro render, pois isso quebra hidratação ou navegações limpas.
+- Detalhes fornecem `breadcrumb` a partir da raiz imediata. Raízes não mostram trilha. O título, as ações e o botão móvel compartilham a linha superior. Em telas estreitas, as ações podem ocupar outra linha. Abas e controles locais ficam abaixo da descrição. As esteiras preservam as capas personalizadas com cor uniforme ou imagem sob uma camada uniforme de contraste.
 - `AppPage` é o wrapper semântico padrão do conteúdo autenticado. Ele aplica `px-6 py-8 lg:px-10`; dashboards, tabelas, perfil e admin mantêm o filho em largura total, como as páginas de Dimensões.
 - **Exports nomeados.** Default exports apenas onde o framework exige (página, layout).
 - **Composição com `render` prop**, não `asChild`. A versão atual do shadcn usa base-ui — vide `src/components/ui/CLAUDE.md`.
@@ -80,8 +82,9 @@ Cada subpasta de domínio tem seu próprio `CLAUDE.md`. Crie um quando adicionar
 - **Menus dropdown de opções e ações** mantêm uma lista contínua sem divisórias horizontais entre os itens. O menu de perfil segue esse padrão.
 - **Cursor de interação:** todo elemento clicável ou interativo deve mostrar `cursor-pointer`; use `cursor-default` apenas em elementos visualmente parecidos com controle, mas sem ação real.
 - **Use tokens, nunca hex literal.** `bg-card`, `text-muted-foreground`, `border`, `text-primary`, etc.
+- **Cards sem linhas nos dois temas.** Separe os blocos pelo fundo `bg-card` e pelo espaçamento. Evite bordas, divisórias decorativas, anéis permanentes e sombras em `Card` e em cards com marcação própria. Preserve o indicador de foco dos controles.
 - **Use `cn()` de `@/lib/utils`** para compor classes condicionalmente.
-- **Ícones:** sempre Lucide, tamanho `size-4` (16px) por padrão, `size-3` em chips/badges, `size-5` raramente. Stroke padrão 1.5 (definido pela biblioteca).
+- **Ícones:** sempre Lucide, tamanho `size-4` (16px) por padrão, `size-3` em chips/badges, `size-5` raramente. Stroke padrão 1.5 (definido pela biblioteca). Use `SquarePen` para edição. O ESLint bloqueia o lápis solto e seus aliases.
 - **Tabular numerals** em qualquer número alinhável (`tabular-nums`).
 - **Toda tabela nova usa `Table variant="operational"`**, conforme o componente `252:438` do Figma DirectScal App, frame `252:2`: cabeçalho de 44px com raio de 5px nos quatro cantos externos; linhas de 55px com divisória inferior de 0,5px; sem contorno externo, Card ou fundo no hover. A regra anterior do wrapper com borda foi substituída. Preserve títulos e ações no fluxo da página e números alinháveis com `tabular-nums`.
 - **Novos seletores de abas usam `TabsList variant="selector"`**, conforme o componente `252:79` do mesmo frame: controles de 32px, intervalo de 32px, fundo neutro apenas na opção ativa e nenhum sublinhado. Dropdowns continuam usando `Select`. Implementação e critérios de aceite em `docs/padroes-de-tabelas-e-seletores.md`.
@@ -123,13 +126,13 @@ Não use spinners centrais. Skeletons localizados são mais informativos.
 - **`aria-label`** em ações sem texto visível (ícones isolados).
 - **Contraste WCAG AA** em todos os textos. Tokens `--muted-foreground` e abaixo já estão calibrados.
 
-- A sidebar administrativa inclui `Empresas / Empresas cadastradas`, `Equipe / Especialistas` e `Aquisição / Campanhas`. Na apresentação isolada, a visão administrativa continua acessível pelo controle Demo da topbar. Leads e Entregas não aparecem nela. A produção de ativos fica em `/admin/empresas/[id]/criacao-dos-ativos`, dentro da empresa escolhida.
+- A sidebar administrativa inclui `Empresas / Empresas cadastradas`, `Equipe / Especialistas` e `Aquisição / Campanhas`. Na apresentação isolada, a visão administrativa continua acessível pelo controle Demo do cabeçalho. Leads e Entregas não aparecem nela. A produção de ativos fica em `/admin/empresas/[id]/criacao-dos-ativos`, dentro da empresa escolhida.
 
-- O shell usa sidebar expandida de 256px, topbar de 56px e raio de 20px. O frame `318:2` posiciona a topbar dentro da superfície de conteúdo, com recuo externo de 20px no desktop. O frame `252:545` orienta switcher e alinhamento da topbar ao conteúdo. Avatar do perfil circular. Iniciativas fica fora da sidebar; as pastas por categoria reutilizam dados publicados existentes, sem migração.
+- O shell usa sidebar expandida de 256px, com cabeçalho integrado à superfície de conteúdo no desktop. Avatar do perfil circular. Iniciativas fica fora da sidebar; as pastas por categoria reutilizam dados publicados existentes, sem migração.
 
 - NavUser mostra a identidade do servidor. Nos perfis autenticados, a confirmação validada do PUT atualiza o menu enquanto o layout ainda traz o nome e a foto anteriores. A foto nula confirmada remove a imagem. Preserve a atualização ao recuperar foco e a cada minuto enquanto visível. Dados antigos do localStorage não substituem a conta da sessão.
 
-A topbar mantém o controle de navegação no aplicativo autenticado; na demo o controle desktop fica na borda da sidebar. O glifo Symbach e o perfil compacto continuam visíveis recolhidos.
+No desktop, o controle de recolher fica na borda da sidebar. No celular, o botão Abrir navegação fica ao lado do título.
 
 - Hovers usam cores neutras, nunca azul: texto `foreground` e superfícies `action-neutral-hover` com texto `action-neutral-foreground`. O sumário documental também mantém o item ativo em `foreground`, branco no escuro e escuro no claro.
 
@@ -144,9 +147,9 @@ A topbar mantém o controle de navegação no aplicativo autenticado; na demo o 
 
 - Action Points usa ListChecks na sidebar para diferenciar ações executáveis do SquarePlus de Pesquisas.
 
-- Para o dono, Configurações reúne Setores e lideranças, Empresa, Slack, Coletas e Relatórios, com Voltar no início da navegação. Ao abrir Coletas ou Relatórios, a sidebar mantém Configurações e indica a página ativa. Biblioteca permanece em Ativos de gestão. Admins da empresa conservam Coletas e Relatórios na navegação principal, pois não acessam Configurações. A seleção de Setores, Empresa e Slack acompanha `secao` na URL com Suspense localizado; Coletas e Relatórios mantêm suas próprias rotas e permissões.
+- Para o dono, Configurações começa com Voltar. Organização reúne Setores e lideranças, Empresa e Integrações. Operação reúne custos e ferramentas. No painel, Maturidade agrupa os atalhos de diagnóstico disponíveis. Ao abrir Coletas ou Relatórios, a sidebar mantém Configurações e indica a página ativa. Biblioteca permanece em Ativos de gestão. Admins da empresa conservam Coletas e Relatórios na navegação principal, pois não acessam Configurações. A seleção de Setores, Empresa e Integrações acompanha `secao` na URL com Suspense localizado. Coletas e Relatórios mantêm suas próprias rotas e permissões.
 
-AppRuntimeProvider define uma fronteira opcional de URLs, pathname, requisições e saída para apresentações isoladas. Sem provider, URLs e fetch preservam o comportamento operacional. Sidebar, NavMain, NavUser e AppTopbar são compartilhados; a demo não deve manter cópias visuais. Utilities é vazio no produto e recebe somente controles da apresentação na demo.
+AppRuntimeProvider define uma fronteira opcional de URLs, pathname, requisições e saída para apresentações isoladas. Sem provider, URLs e fetch preservam o comportamento operacional. Sidebar, NavMain, NavUser e AppPageHeader são compartilhados; a demo não deve manter cópias visuais. Utilities é vazio no produto e recebe somente controles da apresentação na demo.
 
 `AppSidebar` mostra Motores de IA ao superadmin global e à apresentação isolada. O sistema real usa `/admin/motores-de-ia`; a demo mantém o catálogo fictício em `/demo/admin/motores-de-ia`.
 
@@ -165,17 +168,17 @@ C2: help/ProductGuide reúne guias de uso e operação com links por público. O
 
 A sidebar do superadmin global mostra Financeiro / Caixa da DSC na aplicação autenticada. O workspace em `admin/finance/` usa os seletores e tabelas operacionais existentes. O item não é incluído na demo isolada.
 
-`AppShell`, `AppSidebar` e `AppTopbar` compõem o shell Symbach nas áreas autenticadas e na demo. O cabeçalho da sidebar mantém a marca Symbach e o controle da topbar alinhados a 56px em ambos os estados. `SymbachLogo` exibe o novo vetor da marca Symbach (`public/symbach/`): tipografia escura no claro, branca em superfícies `.dark` (incluindo a sidebar) e o primeiro glifo quando compacto. Perfil e tema ficam no rodapé. Navegação e breadcrumbs usam os caminhos existentes, com adaptação de rotas somente pelo runtime da demo.
+`AppShell`, `AppSidebar` e `AppPageHeader` compõem o shell Symbach nas áreas autenticadas e na demo. `SymbachLogo` exibe o novo vetor da marca Symbach (`public/symbach/`): tipografia escura no claro, branca em superfícies `.dark` (incluindo a sidebar) e o primeiro glifo quando compacto. Perfil e tema ficam no rodapé. Navegação e breadcrumbs usam os caminhos existentes, com adaptação de rotas somente pelo runtime da demo.
 
 `OperationsOverview` é a apresentação de `/inicio` e `/demo`, com resumos, gráficos e acompanhamento em grade alinhada. A fonte de cada superfície entrega seus dados, sem usar fixtures no ambiente autenticado.
 
-A sidebar mantém a navegação do cliente ao abrir um quadro. Na demo, o primeiro grupo da sidebar contém Visão geral, Ofertas e Memória; Assistente e Rotinas permanecem acessíveis por suas rotas. `operationsNavigation` adiciona a seção fixa Esteiras operacionais. Na navegação principal, Ativos de gestão contém os links diretos Biblioteca, Playbooks e Nomenclaturas. Biblioteca abre a lista completa; Playbooks lista os ativos desse tipo e Nomenclaturas reúne documentos da categoria homônima. As abas Todos e categorias ficam na página, na ordem configurada. Coletas e Relatórios ficam em Configurações na demo e para o dono autenticado; admins da empresa conservam os atalhos na navegação principal. A navegação ocupa a altura disponível acima do rodapé fixo com o perfil compacto. Enquanto há itens abaixo, um degradê no fim da lista indica a continuação. A lista rola diretamente e a marca Symbach permanece visível. Resultados continua acessível pela rota existente, fora da sidebar.
+A sidebar mantém a navegação do cliente ao abrir um quadro. Na demo, o primeiro grupo da sidebar contém Visão geral, Ofertas e Memória; Assistente e Rotinas permanecem acessíveis por suas rotas. `operationsNavigation` adiciona a seção fixa Esteiras operacionais. Na navegação principal, Ativos de gestão contém os links diretos Biblioteca, Playbooks e Nomenclaturas. Biblioteca abre a lista completa; Playbooks lista os ativos desse tipo e Nomenclaturas reúne documentos da categoria homônima. As abas Todos e categorias ficam na página, na ordem configurada. Coletas e Relatórios ficam em Configurações na demo e para o dono autenticado; admins da empresa conservam os atalhos na navegação principal. A navegação ocupa a altura disponível acima do rodapé fixo com o perfil compacto. A lista rola diretamente e a marca Symbach permanece visível. Resultados continua acessível pela rota existente, fora da sidebar.
 
-AppSidebar usa SidebarTools com sino e estado vazio, SidebarPipelines para o grupo operacional e SidebarRail na borda. No desktop, a linha de 80px alinha logo e sino com a capa. AppShell oculta gatilhos duplicados no desktop e preserva o botão móvel. DemoHeaderControls fica exclusivo da apresentação.
+AppSidebar usa SidebarTools com sino e estado vazio, SidebarPipelines para o grupo operacional e SidebarRail na borda. No desktop, a linha de 80px alinha logo e sino com a capa. AppShell oculta gatilhos duplicados no desktop e preserva o botão móvel. AppPageUtilities lê os controles exclusivos da apresentação no AppRuntime.
 
 Recolher e abrir a sidebar anima: a largura desliza em 260ms (`cubic-bezier(0.2, 0, 0, 1)`, sem mola) e cabeçalho, navegação e rodapé reaparecem com fade enquanto a faixa termina (`symbach-shell.css`). `AppSidebar` só liga `symbach-navigation-motion` depois da primeira troca, para nada piscar ao carregar. Movimento reduzido desliga a animação.
 
-`AppPageHeader variant="cover"` estende a superfície até as bordas superiores e laterais de `AppPage`, mantendo o título alinhado ao conteúdo. Cada tela define seu fundo e os controles da capa.
+`AppPageHeader variant="cover"` estende a superfície até as bordas superiores e laterais de `AppPage`, mantendo o título alinhado ao conteúdo. Só as capas configuráveis de esteiras personalizam o fundo.
 
 `SidebarCreatePopover` padroniza a criação pelos botões + das seções da sidebar. O gatilho tem tamanho fixo, sem deslocamento ao pressionar. O popover abre junto ao botão com foco no campo. Campo com indicação de criação e ação Adicionar compartilham uma linha. Esc ou clique fora fecha. A seção chamadora controla o valor, a persistência e as falhas.
 
@@ -183,13 +186,15 @@ Os ícones da sidebar Symbach usam o mesmo cinza das esteiras e opacidade de 80%
 Os primeiros itens da navegação do cliente usam um espaço de 12 px no lugar do título do grupo. No NavMain, hideLabel usa esse espaço compacto e null omite a linha. O item Assistente usa uma estrela de quatro pontas preenchida.
 
 ## Agentes
-AppSidebar inclui Agentes em Configurações após Relatórios para o dono e na demo. AgentSettings usa Table operational compact nas duas tabelas, como a Lista das esteiras. Configurar seleciona um gestor pelo parâmetro agente e Fechar remove a seleção. Novo abre o diálogo de cadastro local com nome e função. Agentes adicionados começam sem rotinas.
+AppSidebar inclui Agentes no grupo Operação de Configurações para o dono autenticado. Na demo, Configurações → Agentes mostra DemoAgentPersonalization com um campo por empresa fictícia, exemplos editáveis e salvamento local. O estudo anterior fica em `/demo/estudos/agentes`. No painel autenticado e nesse estudo, AgentSettings seleciona um perfil pelo parâmetro agente e usa Table operational compact para as rotinas. Novo abre o cadastro com nome e função. Agentes adicionados começam sem rotinas.
 
 Os dois gestores usam a mesma Table operational e o mesmo Sheet. A configuração antiga vira a primeira linha de cada lista, com chaves separadas por agente e escopo. Clique na linha ou Enter no nome abre o editor. O Switch Ativa grava imediatamente por ID sem abrir o painel.
 
 AgentEditor mostra dias, horários lado a lado com quebra automática, contagem de horários distintos e chaves de impedimentos e confirmação antes da pergunta. A legenda da agenda usa sr-only. O contrato times valida e ordena horários únicos para todos os dias selecionados e aceita dados antigos com time na leitura. A prévia usa a pergunta em edição. Em rotinas, usa também o nome informado e a confirmação antes do registro do relato. Em projetos, a confirmação antecede a mudança de status.
 
-AgentSettings usa AppPageHeader cover nos dois ambientes, com coverControls na demo e SidebarTrigger móvel no app. O editor relê as rotinas antes de gravar e mantém o rascunho em caso de conflito entre abas. Nova rotina aparece ao lado do gestor selecionado.
+AgentSettings usa AppPageHeader cover sem gradiente nos dois ambientes, com o menu Demo fornecido pelo runtime e SidebarTrigger móvel compartilhado. O editor relê as rotinas antes de gravar e mantém o rascunho em caso de conflito entre abas. Nova rotina aparece ao lado do gestor selecionado.
+
+Somente o prop panel do estudo anterior fornece Minha equipe, Galeria de agentes e Delegar tarefa. Mantenha o painel da equipe montado ao alternar as abas para preservar os testes de acompanhamento. AgentDialog recebe a prévia pelo modelo e só grava após Adicionar à equipe. O cadastro livre e a edição continuam disponíveis. Preserve a leitura estrita de localAgents na importação autenticada e reserve demoAgents ao catálogo da apresentação.
 
 ## Squads
 
@@ -201,9 +206,7 @@ A sidebar mostra Processos em Ativos de gestão na demo e para o dono. Bibliotec
 
 NavMain abre Memória da demo em novo documento na mesma aba durante o desenvolvimento para aplicar a política de microfone específica da página.
 
-AppSidebar oferece Google Meet em Configurações e Memória em Trabalho para cliente autenticado. A demo preserva a Memória fictícia e não exibe a integração.
-
-Meta Ads usa secao=meta em SettingsNavigation. A demo mantém perfis fictícios e a área autenticada oferece leitura da Meta.
+Use `settings/settings-navigation.ts` na navegação de Configurações do painel e da demo. O catálogo em `?secao=integracoes` é o único item para aplicativos. Os detalhes de Meta Ads, Slack e Google Meet e o retorno OAuth do Slack conservam Integrações ativa. Memória permanece em Trabalho no painel.
 
 Em OperationsOverview, children ativa as abas superiores Operação (inicial) e Rotinas e ativos de gestão na demo. Sem children, /inicio preserva a apresentação das rotinas e consultas.
 
@@ -231,7 +234,7 @@ evolution-ui compartilha tabela, seletor, abas e detalhes com a demo. A sidebar 
 
 AdUrl exibe o modelo de URL ilustrativa na demonstração e na lista autenticada de anúncios concluídos. O botão de cópia não submete formulários.
 
-BoardIcon e BoardIconPicker compartilham o catálogo Lucide e seis cores entre a demo e a navegação autenticada. A persistência cabe ao componente consumidor.
+`BoardIcon` e `BoardIconPicker` compartilham o catálogo Lucide e seis cores entre a demo e o painel. O seletor usa `boardIconNames`. A prévia, a seleção e o ícone exibido usam `resolveBoardIconName` para substituir os lápis antigos por `TextInitial` sem gravar a troca. O componente consumidor controla a persistência.
 
 board-view-controls.tsx contém a apresentação compartilhada dos menus de ordenação, opções e visibilidade. Recebe valores e callbacks dos dois ambientes. Não deve acessar a sessão nem o store da demo.
 
@@ -257,7 +260,7 @@ Em Gestor de projetos, AgentForm passa revisão e rotinas ativas ao ProjectConta
 
 PerformancePanel e ClearPerformanceAlert compartilham os alertas de Tráfego e Copywriting. Cada alerta identifica uma fila na URL sem gravar a seleção na aba.
 
-Em AppTopbar, os controles exclusivos de demonstração precedem as ações da página. O espaço de ações vazio permanece no DOM para o portal e não cria intervalo adicional. Mantenha o botão principal na mesma posição nos dois ambientes.
+Em `AppPageHeader`, o menu Demo aparece depois das ações da página. O espaço `app-topbar-actions` permanece disponível para o portal e não cria intervalo quando está vazio.
 
 PlanOverview e ApprovalCenter em evolution-ui compartilham título e controles, tabela de etapas, consumo, campos, proposta e ações. Mantenha a estrutura da demo. Os ambientes fornecem controles, dados e persistência.
 
@@ -278,3 +281,9 @@ Em Configurações, marque Custos e produtividade pelo pathname do AppRuntime. O
 AgentSettings repassa o contexto do catálogo para ProjectContacts. A simulação da demo usa apenas o adaptador local. A troca de contexto invalida o painel autenticado.
 
 MeetingRecorder observa cada fonte desde a aquisição, inclusive durante a espera pelo microfone. Perda antes de gravar descarta a tentativa e libera também permissões tardias. Durante a gravação, interrompe e permite revisar o trecho válido.
+
+AgentSettings mostra a lista de agentes e o detalhe lado a lado, na demo e no painel. Cada agente aparece uma vez. Sem seleção, abre o primeiro perfil. Quando a área fica estreita, mostra a lista ou o detalhe, com volta por Todos os agentes. O prop panel acrescenta, só na demo, perfis, situação, decisões, autonomia e atividade. Não passe esses dados fictícios ao painel autenticado. OperationsOverview aceita people para a aba Pessoas. Sem esses conteúdos, preserve os fluxos autenticados e a ordem das abas existentes.
+
+## Cartões de decisão
+
+`DecisionEntry` compartilha avatar, autor e horário. Em Ofertas, preserve o fundo padrão e use `trigger` para abrir a tarefa pelo cartão inteiro. `DecisionThread` alinha a linha curva ao avatar em Ofertas. Em Sua vez, use `className` para o balão cinza e mantenha links e botões internos com foco independente.

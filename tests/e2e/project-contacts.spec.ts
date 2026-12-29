@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { costSteps } from "./cost-steps";
 
 const owner = process.env.DIRECTSCAL_E2E_OWNER_STATE;
 test.use({ storageState: owner || { cookies: [], origins: [] } });
@@ -80,79 +81,32 @@ test("relatório com recorrência, fonte e período vazio", async ({ page },info
 });
 
 test("salva competência, concilia a oferta e verifica produtividade", async ({ page, browser, baseURL },info) => {
-  test.setTimeout(90000);
+  test.setTimeout(180000);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  const button = (name: string) => page.getByRole("button", { name, exact: true });
-  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
-  const fill = (name: string, value: string) => page.getByLabel(name, { exact: true }).fill(value);
-  async function choose(name: string, value: string) {
-    await page.getByRole("combobox", { name, exact: true }).click();
-    await page.getByRole("option", { name: value, exact: true }).click();
-    await expect(page.getByRole("listbox")).toHaveCount(0);
-  }
+  const { button, tab, choose, sample, save, openDecember } = costSteps(page);
+  await page.clock.setFixedTime(new Date("2026-11-15T12:00:00Z"));
   await page.goto("/configuracoes/custos");
-  await expect(page.getByLabel("Capacidade (h)")).toBeVisible();
-  await fill("Competência","2026-12");
+  await expect(button("novembro de 2026")).toBeEnabled();
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
   await page.route("**/api/operations/costs?month=2026-12", async route => {
     await gate;
     await route.continue();
   }, { times: 1 });
-  await button("Abrir mês").click();
+  await button("Próximo mês").click();
   try {
-    await expect(page.getByLabel("Capacidade (h)")).toBeDisabled();
-    await expect(page.getByLabel("Motivo do registro")).toBeDisabled();
+    await expect(button("Mês anterior")).toBeDisabled();
+    await expect(button("Definir horas")).toBeDisabled();
+    await expect(button("Salvar mês")).toBeDisabled();
+    await expect(page.getByLabel("Motivo do registro")).toHaveCount(0);
   } finally {
     release();
   }
-  await expect(page.getByLabel("Capacidade (h)")).toBeEnabled();
-  await expect(page.getByText(/2026-12 ·/)).toBeVisible();
-  await fill("Capacidade (h)","8");
-  await fill("Motivo do registro","Conferência");
-  await tab("Pessoas e custos fixos");
-  await choose("Colaborador","Pedro Teste");
-  await fill("Identificação","Base");
-  await fill("Valor mensal (R$)","800");
-  await button("Adicionar custo").click();
-  await expect(page.getByText(/Remuneração · Pedro Teste/)).toBeVisible();
-  await choose("Tipo de custo", "Encargos");
-  await fill("Identificação", "Encargo de teste");
-  await fill("Valor mensal (R$)", "160");
-  await button("Adicionar custo").click();
-  await expect(page.getByText(/Encargos · Pedro Teste/)).toBeVisible();
-  await tab("Produtos");
-  await choose("Produto","Produto Alfa");
-  await fill("Nível","A");
-  await fill("Unidades","6");
-  await fill("CPA por venda (R$)","140");
-  await button("Adicionar pacote").click();
-  await tab("Horas");
-  for (const task of ["VSL 1","VSL 2"]) {
-    await choose("Tarefa",task);
-    await fill("Início","2026-12-10T09:00");
-    await fill("Fim","2026-12-10T13:00");
-    await button("Adicionar intervalo").click();
-  }
-  await tab("Rateio");
-  await expect(page.getByText(/Oferta Alfa · R\$\s*240,00/)).toBeVisible();
-  await expect(page.getByText(/Trabalho sem oferta · R\$\s*240,00/)).toBeVisible();
-  await expect(page.getByText(/Saldo não atribuído · R\$\s*480,00/)).toBeVisible();
-  await expect(page.getByText(/CPA por venda · R\$\s*140,00/)).toBeVisible();
-  await expect(page.getByText("4 h utilizadas de 8 h", { exact: false })).toBeVisible();
-  await page.screenshot({ path: info.outputPath("custos.png"), animations: "disabled" });
-  await tab("Produtividade");
-  await fill("Unidade comparável","VSL");
-  const inputs = page.getByRole("tabpanel").getByRole("spinbutton");
-  for (const [i,value] of [10,15,20,40,10,5,2,6,3,2,8,300,0].entries()) await inputs.nth(i).fill(String(value));
-  await fill("Períodos, fontes e limites","Amostra mensal");
-  await button("Aplicar comparação").click();
-  await expect(page.getByText("Queda de produtividade")).toBeVisible();
-  await expect(page.getByText("Capacidade liberada · 1 h")).toBeVisible();
-  await expect(page.getByText(/Saída de caixa · R\$\s*300,00 · Economia realizada informada · R\$\s*0,00/)).toBeVisible();
+  await expect(button("dezembro de 2026")).toBeEnabled();
+  await sample(info, "Pedro Teste", "Produto Alfa", ["VSL 1", "VSL 2"], "Oferta Alfa");
   const submission = page.waitForRequest(r => r.method() === "PUT" && r.url().endsWith("/api/operations/costs"));
-  await button("Salvar competência").click();
-  await expect(page.getByText(/Competência salva/)).toBeVisible();
+  await save("Conferência");
+  await expect(page.getByText(/Mês salvo/)).toBeVisible();
   const endpoint = "/api/operations/costs";
   const query = endpoint + "?month=2026-12";
   const current = await page.request.get(query);
@@ -173,8 +127,9 @@ test("salva competência, concilia a oferta e verifica produtividade", async ({ 
       expect(await read.text()).not.toMatch(/Encargo de teste|Pedro Teste|Oferta Alfa/);
       if (role === "admin") {
         await session.goto("/configuracoes/custos");
-        await expect(session).toHaveURL(/\/inicio/);
-        await expect(session.getByLabel("Capacidade (h)")).toHaveCount(0);
+        // A primeira visita do admin também compila /inicio no laboratório local.
+        await expect(session).toHaveURL(/\/inicio/, { timeout: 60000 });
+        await expect(session.getByRole("button", { name: "Salvar mês" })).toHaveCount(0);
       } else {
         expect((await read.json()).versions).toEqual([]);
       }
@@ -186,9 +141,7 @@ test("salva competência, concilia a oferta e verifica produtividade", async ({ 
     }
   }
   await page.reload();
-  await expect(page.getByLabel("Capacidade (h)")).toBeVisible();
-  await fill("Competência","2026-12");
-  await button("Abrir mês").click();
+  await openDecember();
   await choose("Histórico","Versão 1");
   await tab("Produtividade");
   await expect(page.getByText("Queda de produtividade")).toBeVisible();

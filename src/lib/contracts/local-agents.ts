@@ -1,5 +1,21 @@
 import { z } from "zod";
 
+export const demoSpecialist = z.enum(["projetos", "operacoes", "processos"]);
+export type DemoSpecialist = z.infer<typeof demoSpecialist>;
+
+export const demoExchange = z.strictObject({
+  id: z.uuid(),
+  at: z.iso.datetime(),
+  question: z.string().trim().min(1).max(2000),
+  reply: z.string().min(1).max(4000),
+  initiative: z.string().optional(),
+  asset: z.string().optional(),
+  section: z.string().optional(),
+  overview: z.enum(["rotinas", "hoje"]).optional(),
+});
+export type DemoExchange = z.infer<typeof demoExchange>;
+export const demoAgentThreads = z.partialRecord(demoSpecialist, demoExchange.array().max(50));
+
 export const localAgentInput = z.strictObject({
   name: z.string().trim().min(1).max(100),
   description: z.string().trim().min(1).max(280),
@@ -14,6 +30,18 @@ export type LocalAgent = z.infer<typeof localAgent>;
 
 export const localAgents = z.array(localAgent)
   .refine(rows => new Set(rows.map(row => row.id)).size === rows.length);
+
+// A especialidade ilustrativa não faz parte do catálogo nem da importação da empresa.
+const demoTemplate = z.enum(["briefing", "copy", "criativos", "conversao", "prazos", "resumo"]);
+export type DemoTemplateId = z.infer<typeof demoTemplate>;
+const demoAgent = localAgent.extend({ templateId: demoTemplate.optional() });
+export type DemoAgent = z.infer<typeof demoAgent>;
+export const demoAgents = z.array(demoAgent)
+  .refine(rows => new Set(rows.map(row => row.id)).size === rows.length)
+  .refine(rows => {
+    const templates = rows.flatMap(row => row.templateId ? [row.templateId] : []);
+    return new Set(templates).size === templates.length;
+  });
 
 export const blockerQuestion = "Algum impedimento precisa de atenção?";
 

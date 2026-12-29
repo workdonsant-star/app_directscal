@@ -27,15 +27,15 @@ Maturidade avalia maturidade operacional em **6 dimensões** (Cultura, Visão, C
 | `ReportDownloadMenu` | `report-download-menu.tsx` | Overview e Compartilhar | Menu contextual para baixar o relatório consolidado em PDF ou CSV. O CSV usa `/omdx/[id]/relatorio?formato=csv`. |
 | `ResponseCounters` | `response-counters.tsx` | Compartilhar e acompanhamento futuro | Total de respostas, respostas por grupo e aviso de base de Fundador para análise. |
 | `PublicResponseForm` | `public-response-form.tsx` | `/r/[token]` | Formulário público anônimo em lista contínua minimalista, com perguntas embaralhadas por carregamento, controle Likert em linha exibindo todos os rótulos, modal inicial, progresso discreto, validação com âncora na primeira pendência, envio para API, trava leve em `localStorage` e redirecionamento para `/r/[token]/obrigado` após sucesso. |
-| `DimensionInsightWorkspace` | `dimension-insight-workspace.tsx` | `/insights/[dimensao]` | Controla o filtro da dimensão, renderiza topbar e injeta o dashboard. |
+| `DimensionInsightWorkspace` | `dimension-insight-workspace.tsx` | `/insights/[dimensao]` | Controla o filtro da dimensão, renderiza AppPageHeader e injeta o dashboard. |
 | `DimensionInsightDashboard` | `dimension-insight-dashboard.tsx` | `/insights/[dimensao]` | Dashboard compacto por dimensão, recebendo o diagnóstico filtrado por prop. |
-| `DimensionDiagnosticFilter` | `dimension-diagnostic-filter.tsx` | Topbar de Insights | Select do sistema para alternar entre todos os diagnósticos e diagnóstico individual. Insights usa a topbar; Overview também usa o cabeçalho da seção, conforme o frame `252:545`. |
+| `DimensionDiagnosticFilter` | `dimension-diagnostic-filter.tsx` | Cabeçalho de Insights | Select do sistema para alternar entre todos os diagnósticos e diagnóstico individual. Insights usa a topbar; Overview também usa o cabeçalho da seção, conforme o frame `252:545`. |
 | `DimensionScoreTrend` | `dimension-score-trend.tsx` | Disponível para telas futuras | Barras comparando a dimensão entre diagnósticos. Não é exibido no dashboard atual de Insights. |
 | `LayerInsightComparison` | `layer-insight-comparison.tsx` | Disponível para telas futuras | Comparação entre fundador, liderança e operação. Não é exibido no dashboard atual de Insights. |
 | `DimensionQuestionResultsTable` | `dimension-question-results-table.tsx` | Insights | Tabela por pergunta da dimensão, sem título ou descrição introdutória, respeitando o filtro de diagnóstico e acumulando Diretoria, Liderança e Time em uma barra horizontal empilhada, além de gap médio e status. |
 | `DimensionQuestionLayerChart` | `dimension-question-layer-chart.tsx` + `dimension-question-layer-echarts.tsx` | Tabela de Insights | Wrapper client com carregamento dinâmico da barra horizontal ECharts por pergunta, três séries empilhadas com espessura uniforme de 16 px, escala fixa de 0 a 15, tooltip e tema dinâmico. A identificação das camadas, os valores e o total aparecem somente no hover. |
 | `OverviewExecutiveCards` | `overview-executive-cards.tsx` | `/omdx` e `/insights/[dimensao]` | Indicadores executivos em superfície neutra sem borda ou sombra. No Overview e em Insights usa a apresentação numérica compacta, sem gauge, ícone ou status visível. Com três métricas, a grade desktop usa três colunas. |
-| `OverviewDiagnosticFilter` | `overview-diagnostic-filter.tsx` | `/omdx` | Wrapper client do filtro compacto de diagnósticos, reutilizando `DimensionDiagnosticFilter`. Na Overview aparece na topbar e no cabeçalho de Resultado de coletas, com IDs distintos e a mesma query string. |
+| `OverviewDiagnosticFilter` | `overview-diagnostic-filter.tsx` | `/omdx` | Wrapper client do filtro compacto de diagnósticos, reutilizando `DimensionDiagnosticFilter`. O seletor da visão geral fica nas ações de AppPageHeader. |
 | `OverviewDimensionResultsTable` | `overview-dimension-results-table.tsx` | `/omdx` | Tabela compacta de leitura executiva por dimensão, exibindo dimensão, pontuação consolidada, status e gap entre camadas. |
 | `LayerScoreDashboard` | `layer-score-dashboard.tsx` | Workspace admin da entrega | Apresentação `distilled` com os cinco visuais anteriores. Saiu de `/omdx` em 18/10/2026, substituído por `AnalyticsOverview`. |
 | `LayerScoreBarChart` | `layer-score-bar-chart.tsx` | `/omdx` | SVG responsivo de barras horizontais para Fundador, Liderança e Tático em escala fixa de 0 a 5, com geometria e cores do Figma. |
@@ -109,7 +109,7 @@ Para o respondente, prever:
 ## Fluxo de criação/configuração
 
 - `/omdx` é dashboard executivo e não deve conter o formulário nem a tabela operacional completa.
-- O conteúdo de Coletas abre com título e descrição no `AppPageHeader`; filtros e criação ficam na topbar.
+- O conteúdo de Coletas abre com título e descrição no `AppPageHeader`; filtros e criação ficam nas ações do mesmo cabeçalho.
 - `/omdx/diagnosticos` é a área operacional para listar, filtrar e agir sobre diagnósticos, acessada pela sidebar.
 - `Criar diagnóstico` abre o modal centralizada em modo criação.
 - `Continuar configuração` abre o modal centralizada em modo edição preenchido com o rascunho.
@@ -134,7 +134,7 @@ Para o respondente, prever:
 - `/insights/[dimensao]` é compatibilidade e redireciona à aba da dimensão em `/omdx`.
 - As seis dimensões são abas na tabela Afirmações coletadas do Analytics.
 - O filtro padrão é `Todos os diagnósticos`; o usuário pode selecionar um diagnóstico individual.
-- Filtros dos Insights ficam na `AppTopbar`, usando a área `actions`. A Overview também repete o controle no cabeçalho de Resultado de coletas, conforme `252:545`, sem estado independente.
+- Em Insights e na visão geral, passe o filtro ao AppPageHeader em actions. Preserve os parâmetros de seleção da coleta.
 - O filtro de diagnóstico em Insights controla a query string `?diagnostico=...`; `todos` remove o parâmetro.
 - O MVP deve permanecer compacto: KPIs e tabela de perguntas.
 - A tabela de perguntas usa `getDimensionQuestionResults()` e deve respeitar o filtro atual. Em `Todos os diagnósticos`, agrega por `dimensionId + text`; em diagnóstico individual, mostra apenas as perguntas daquele diagnóstico. A tabela fica diretamente no fluxo da página, com o mesmo contorno de 1 px em `foreground/10` dos cards e raio de 5 px, sem card, wrapper com overflow ou rolagem própria. As colunas visíveis são `Pergunta`, `Pontuação empilhada`, `Gap médio` e `Status`. O grupo analítico ocupa a porção direita da tabela, e cada título segue o conteúdo da coluna, com pontuação, gap e status alinhados à esquerda. A barra é renderizada com Apache ECharts, acumula as três médias em escala total de 0 a 15 e usa os tokens de camada (rampa teal) do chart empilhado do dashboard. A legenda não aparece acima da tabela; a identificação das camadas, os valores e o total ficam restritos ao tooltip. Camadas sem base permanecem ausentes.

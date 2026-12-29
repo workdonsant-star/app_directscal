@@ -1,0 +1,68 @@
+---
+title: "Como uma operação aprende com o próprio trabalho"
+description: "Exemplos de Direct Response, referências primárias e limites das evidências para artigos sobre agentes e memória."
+---
+
+**Base de referência de 29/12/2026.** Os casos abaixo são fictícios. Demonstram a lógica planejada do Symbach. Os resultados de terceiros pertencem aos experimentos citados. A documentação de [produto](/agentes) e o [plano de entrega](/entrega-agentes) distinguem o que existe no repositório do que ainda será desenvolvido.
+
+## 1. O que vale a pena guardar de uma reunião de duas horas?
+
+Uma reunião pode terminar com três decisões relevantes, uma ideia descartada e dezenas de comentários que só faziam sentido naquele momento. Guardar a transcrição permite voltar à fonte. Para coordenar a operação, o agente ainda precisa identificar quem decidiu, quando a decisão vale, quais entregas ela afeta e que orientação anterior foi substituída.
+
+**Caso para ilustrar.** Às 10h, a equipe cogita interromper os criativos com depoimentos. Às 10h40, o head restringe a mudança à próxima leva da Aurora. Às 11h, o editor confirma o combinado. A síntese “parar os depoimentos” alteraria a estratégia inteira por engano. A síntese precisa conservar a exceção, a vigência e a origem. A confirmação do editor se relaciona à decisão existente.
+
+**Como demonstrar.** Escolher uma conversa fictícia com uma mudança de ideia. Mostrar o trecho, a hipótese inicial, a decisão final e a tarefa resultante. Introduzir depois uma correção e verificar se a decisão antiga deixa de aparecer como vigente. Ver o [ciclo da memória](/memoria-dos-agentes).
+
+## 2. Por que o agente precisa consultar o banco antes de responder?
+
+O último relato de um editor pode estar correto na terça e desatualizado na quarta. A conversa explica a dependência. A tarefa registra se a entrega aconteceu. Ao responder “Quando sai a leva?”, o agente deve conservar a diferença entre um compromisso, uma previsão e uma conclusão real.
+
+**Referência primária.** A [OpenAI descreve seu agente interno de dados](https://openai.com/index/inside-our-in-house-data-agent/) com múltiplas fontes de contexto, memória de correções e consultas diretas quando falta informação atual. É um exemplo de software interno de análise. O artigo não revela toda a arquitetura de memória do ChatGPT. A [documentação do produto ChatGPT](https://help.openai.com/en/articles/8590148-memory-faq) explica separadamente resumo de memória, histórico e controles do usuário.
+
+**Pergunta para apuração.** Em quantas respostas a consulta ao estado atual corrigiu uma previsão mais antiga? Demonstrar com perguntas datadas e fontes autorizadas. Registrar também os casos em que a tarefa estava desatualizada e a divergência precisou de verificação.
+
+## 3. Por que um trecho sem contexto pode enganar a busca?
+
+“Troca essa abertura na próxima” pode tratar de uma VSL, de uma microlead ou de um criativo. Anexar ao índice uma descrição do assunto e da oferta ajuda a recuperar a fala certa. Manter o texto original separado evita apresentar a descrição gerada como uma citação humana.
+
+A [pesquisa Contextual Retrieval da Anthropic](https://www.anthropic.com/engineering/contextual-retrieval) reportou redução de 5,7% para 1,9% na taxa de falha de recuperação entre os vinte primeiros trechos, combinando contexto, busca textual BM25, embeddings e reordenação. A diferença é de 3,8 pontos percentuais, cerca de 67% em termos relativos. O indicador mede se a busca encontrou os trechos esperados. Não mede produtividade da equipe, precisão de todas as respostas ou economia do Symbach.
+
+**Como testar aqui.** Usar as mesmas perguntas, fontes e permissões para comparar busca textual, vetorial e híbrida. Incluir siglas, termos parecidos, mais de uma empresa com a mesma oferta e uma pergunta sem resposta. Registrar quando o trecho correto aparece, quando é ignorado e quando o agente deveria se abster.
+
+## 4. Em que momento uma conversa vira procedimento?
+
+O editor pede a pasta aberta de uma peça específica. Uma semana depois, a liderança estabelece que toda entrega da equipe deve incluir essa pasta. A primeira fala resolve um caso. A segunda pode justificar uma nova versão do SOP. Para preservar a autoria, o leitor precisa distinguir quem decidiu, quem editou e quais palavras mudaram.
+
+**Exemplo de comparação.** O texto anterior dizia “Anexe o arquivo final à tarefa”. A nova versão mantém essa frase e acrescenta “Inclua também o link da pasta com os arquivos editáveis”. Apenas a segunda frase recebe a identificação do Simba. Uma alteração posterior de autoria humana atualiza o trecho correspondente. Consulte as [regras de edição e reversão](/ativos-de-gestao#atualizacoes-do-simba).
+
+**Como avaliar.** Comparar devoluções por arquivos ausentes antes e depois da mudança e dividir pelo número de entregas elegíveis de cada período. Conferir se o perfil das peças, a equipe e as regras de registro mudaram. Uma redução observada após a publicação, isoladamente, não prova causalidade.
+
+## 5. Como a produção de criativos pode crescer sem aumentar as ofertas prontas?
+
+Uma operação produz doze peças adicionais para uma oferta já testada. Outra entrega duas VSLs editadas, cada uma com sua primeira leva completa. A primeira equipe aumentou o volume de criativos. A segunda concluiu duas novas ofertas. A métrica correta depende da pergunta de gestão.
+
+**O que mostrar.** Apresentar um quadro com entregas por esteira e outro com os marcos de oferta produzida, pronta para teste e testada. Explicar a [definição própria do Symbach](/agentes#produto-oferta-e-entregas). A equivalência entre oferta e VSL é uma escolha desta operação. Outras empresas podem organizar seus produtos de outro modo.
+
+## 6. Por que três agentes podem compartilhar o mesmo modelo?
+
+Um agente reúne responsabilidade, contexto, ferramentas e limites de ação. O modelo é um dos componentes usados para interpretar ou redigir. Um Gestor de projetos pode consultar uma data sem chamar IA, interpretar um pedido com um modelo conversacional e solicitar uma investigação mais longa quando houver contradições. A decisão sobre quem aprova uma copy continua na governança.
+
+**Demonstração sugerida.** Seguir o mesmo pedido do Slack à criação de duas levas. Marcar onde o sistema consultou o banco, onde interpretou linguagem natural e onde precisou de uma pessoa. A [distribuição planejada](/infraestrutura-agentes#escolha-de-modelo-por-atividade) mostra por que adicionar especialistas não obriga a contratar um provedor para cada um.
+
+## Outras referências e limites
+
+| Fonte | O que ela sustenta | O que permanece uma escolha do Symbach |
+| --- | --- | --- |
+| [Claude, busca e memória de projetos](https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context) | Recuperação de conversas anteriores e memória associada ao projeto | Separar oferta, produto, esteira e empresa |
+| [Amazon AgentCore Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-types.html) | Extração e consolidação em segundo plano | Implementar os princípios na infraestrutura existente. O serviço da AWS não faz parte da primeira versão |
+| [Supabase, busca híbrida](https://supabase.com/docs/guides/ai/hybrid-search) | Combinação de busca por texto e significado no PostgreSQL | Escolher o tamanho dos trechos e avaliar relevância em português |
+| [Google Meet, Anota pra Mim](https://support.google.com/meet/answer/14754931?hl=pt-br) | Geração de notas em condições compatíveis | Associar decisões às tarefas respeitando acesso e consentimento aplicáveis |
+| [Asana AI](https://asana.com/pt/product/ai) | Referência de experiência para especialistas e automações | Identidade única, implantação pela DirectScal e produção de ofertas |
+
+## O que reunir antes de publicar um caso real
+
+- Período, composição da equipe, processo anterior, tamanho da amostra, mudanças simultâneas e origem dos registros.
+- Definição de cada indicador e critérios para itens reabertos, transferências, dados faltantes e pedidos duplicados.
+- Um exemplo conferido de ponta a ponta, acompanhado dos casos em que a IA errou, pediu esclarecimento ou precisou de intervenção.
+- Autorização para publicar, com revisão de nomes, links, estratégias, criativos e trechos de conversa. Na ausência dela, usar um cenário integralmente fictício e identificá-lo.
+- Estado da funcionalidade no momento da escrita. Usar “planejado” para especificações, “validado localmente” para simulações e “observado em operação” apenas quando houver evidência de uso real. Conferir as fontes externas novamente antes da publicação.

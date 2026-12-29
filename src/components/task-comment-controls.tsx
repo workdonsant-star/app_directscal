@@ -1,6 +1,6 @@
 "use client";
 
-import { AtSign, Gavel, MoreHorizontal, Pencil, Reply, Trash2 } from "lucide-react";
+import { AtSign, Gavel, MoreHorizontal, Reply, SquarePen, Trash2 } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -94,7 +94,7 @@ export function CommentOptions({busy, edit, remove}: {busy?: boolean; edit:()=>v
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className={cn(menuSurfaceClass, "min-w-40")}>
         <DropdownMenuItem onClick={edit}>
-          <Pencil aria-hidden="true" />Editar
+          <SquarePen aria-hidden="true" />Editar
         </DropdownMenuItem>
         <DropdownMenuItem variant="destructive" onClick={remove}>
           <Trash2 aria-hidden="true" />Apagar

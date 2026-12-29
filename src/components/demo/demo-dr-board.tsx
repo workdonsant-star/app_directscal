@@ -35,6 +35,8 @@ import { ColumnTaskList, measureBoard } from "./board-scroll";
 import styles from "./demo-dr-board.module.css";
 import tagStyles from "./demo-dr-task-dialog.module.css";
 import { DemoDrAvatar } from "./demo-dr-person";
+import { demoTaskAgentWork } from "@/lib/data/demo/demo-specialists";
+import { DemoDrTaskAgent } from "./demo-dr-task-agent";
 import { DemoDrStatusMarker } from "./demo-dr-status-marker";
 import {
   demoDrStatusViews, DemoDrColumnMenu, DemoDrNewStatusColumn, DemoDrStatusLabel, useDemoDrStatuses,
@@ -195,6 +197,7 @@ export function DemoDrBoard({ tasks, pipelineId, offerId, onOfferChange, localMe
   const collapsedGroups = new Set(view.collapsedGroups);
   const router = useRouter();
   const [selectedTaskId, setSelectedTaskId] = useState<string>();
+  const [focusComments, setFocusComments] = useState(false);
   const [taskOpen, setTaskOpen] = useState(false);
   const [deleteTask, setDeleteTask] = useState<DemoDrTask>();
   const cancelDelete = useRef<HTMLButtonElement>(null);
@@ -398,7 +401,7 @@ export function DemoDrBoard({ tasks, pipelineId, offerId, onOfferChange, localMe
     setAnnouncement(task.status === status ? `${task.title} foi reordenada.` : `${task.title} foi movida para ${destination.name}.`);
   }
 
-  function openTask(taskId: string, trigger: HTMLButtonElement) {
+  function openTask(taskId: string, trigger: HTMLButtonElement, comments = false) {
     // Uma tarefa do portfólio de ofertas abre a página da oferta; as demais tarefas abrem na modal.
     const offerCard = tasks.find((task) => task.id === taskId && task.pipeline === "kickoff" && task.offerId);
     if (offerCard?.offerId) {
@@ -406,6 +409,7 @@ export function DemoDrBoard({ tasks, pipelineId, offerId, onOfferChange, localMe
       return;
     }
     opener.current = trigger;
+    setFocusComments(comments);
     setSelectedTaskId(taskId);
     setTaskOpen(true);
   }
@@ -454,7 +458,8 @@ export function DemoDrBoard({ tasks, pipelineId, offerId, onOfferChange, localMe
         </span>
       ),
     ].filter(Boolean);
-    const hasFooter = avatars.length > 0 || subtasks.length > 0 || related.length > 0;
+    const work = demoTaskAgentWork(task);
+    const hasFooter = !!work || avatars.length > 0 || subtasks.length > 0 || related.length > 0;
     return (
       <>
         <div className="flex items-start justify-between gap-1">
@@ -484,9 +489,10 @@ export function DemoDrBoard({ tasks, pipelineId, offerId, onOfferChange, localMe
             </div>
           )}
           {hasFooter && (
-            <div className="flex items-center justify-between gap-2">
-              {peopleAvatars(avatars)}
-              <span className="inline-flex items-center gap-3 tabular-nums">
+            <div className="flex flex-wrap items-center gap-2">
+              {avatars.length > 0 && peopleAvatars(avatars)}
+              {work && <DemoDrTaskAgent work={work} onOpen={trigger => openTask(task.id, trigger, true)} />}
+              <span className="ml-auto inline-flex items-center gap-3 tabular-nums">
                 {subtasks.length > 0 && (
                   <span className="inline-flex items-center gap-1" title="Subtarefas concluídas">
                     <GitBranch className="size-3.5" aria-hidden="true" />{done}/{subtasks.length}
@@ -684,6 +690,7 @@ export function DemoDrBoard({ tasks, pipelineId, offerId, onOfferChange, localMe
   }
 
   function taskRow(task: DemoDrTask, archived: boolean, checkbox: ReactNode, key = task.id) {
+    const work = demoTaskAgentWork(task, archived);
     return (
       <DemoDrBoardViewProvider key={key} scope={task.pipeline}>
       <TableRow>
@@ -691,6 +698,7 @@ export function DemoDrBoard({ tasks, pipelineId, offerId, onOfferChange, localMe
           <div className="flex items-center">{checkbox}
           <TaskListTitle task={task} onOpen={(trigger) => openTask(task.id, trigger)}
             onRename={(title) => saveListFields(task.id, { title }, `Renomeou para "${title}".`)} />
+          {work && <DemoDrTaskAgent work={work} onOpen={trigger => openTask(task.id, trigger, true)} />}
           </div>
         </TableCell>
         {visibleColumns.map((column, index) => (
@@ -1025,6 +1033,7 @@ export function DemoDrBoard({ tasks, pipelineId, offerId, onOfferChange, localMe
     {selected && (!readyAds || selectedAd) && (
       <DemoDrBoardViewProvider scope={selected.task.pipeline}>
       <DemoDrTaskDialog now={now} key={(selected.parent ?? selected.task).id} task={selected.task} parent={selected.parent}
+        focusComments={focusComments}
         readyAd={selectedAd && { status: statusCell(selectedAd), arrival: adArrival(selectedAd) }}
         onOpenTask={setSelectedTaskId} open={taskOpen} onOpenChange={setTaskOpen}
         onClosed={() => setSelectedTaskId(undefined)}
