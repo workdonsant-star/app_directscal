@@ -157,3 +157,5 @@ ProjectContacts é compartilhado com a demo. Em FirstSlot, confira datas complet
 ProjectPilotSettings separa permissões concedidas e bloqueadas, usa revisão e omite controles de escrita indisponíveis. Desmonte ProjectContacts ao perder leitura. Na demo, preserve simulate sem ler o piloto.
 
 ProjectPreparation usa a leitura autorizada com itens para avaliar Copywriting e Vídeo. Exija liderança, membro e tarefa não arquivada por esteira. Use PipelineEditor e atualize os dados após salvar. O cadastro Slack não é uma conta do painel. A prontidão do ensaio não autoriza contato.
+
+ProjectReadinessPanel apresenta condições da empresa e da pessoa por busca local. Consultar a lista não chama o Slack. Verificar no Slack confere uma pessoa, sem envio. Não trate o sinal do consumidor como entrega.

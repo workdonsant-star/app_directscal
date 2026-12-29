@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/data/project-readiness", () => ({ recordProjectWorker: vi.fn() }));
+import { recordProjectWorker } from "@/lib/data/project-readiness";
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ getCurrentAuthSession: vi.fn() }));
 vi.mock("@/lib/data/slack-delivery-operations", async importOriginal => ({ ...await importOriginal<typeof import("@/lib/data/slack-delivery-operations")>(), listSlackDeliveries: vi.fn(), retrySlackDelivery: vi.fn() }));
@@ -46,5 +48,6 @@ describe("operação e recuperação Slack", () => {
     vi.mocked(processSlackDelivery).mockResolvedValue(true);
     const response = await WORK(new Request("https://fixture.test", { method: "POST", headers: { authorization: `Bearer ${"x".repeat(32)}` } }));
     expect(await response.json()).toEqual({ processed: true }); expect(processSlackDelivery).toHaveBeenCalledOnce();
+    expect(recordProjectWorker).toHaveBeenCalledExactlyOnceWith("delivery");
   });
 });

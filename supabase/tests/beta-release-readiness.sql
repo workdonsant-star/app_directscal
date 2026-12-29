@@ -2,6 +2,8 @@
 with routines(name) as (
   values ('get_user_session_version(uuid)'),
          ('project_pilot(uuid,uuid,jsonb)'),
+         ('project_readiness(uuid,uuid)'),
+         ('project_worker_seen(text)'),
          ('project_allowed(uuid,text[])'),
          ('get_user_access_snapshot(uuid)'),
          ('configure_work_pipeline(uuid,uuid,jsonb)'),
@@ -32,7 +34,7 @@ with routines(name) as (
          ('app_private.initiative_members'), ('app_private.initiative_links'),
          ('app_private.initiative_tasks'), ('app_private.initiative_events'),
          ('app_private.company_agent_profiles'), ('app_private.project_contact_schedules'),
-         ('app_private.ai_catalog'), ('app_private.project_pilots')
+         ('app_private.ai_catalog'), ('app_private.project_pilots'), ('app_private.project_worker_runs')
 ), dependencies(name,columns_needed,privileges) as (
   values
     ('app_private.meet_connections','organization_id user_id connected_at ai_notes failed last_success','SELECT UPDATE'),

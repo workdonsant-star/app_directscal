@@ -17,6 +17,16 @@ O painel e a leitura permitem consultar as tarefas. Suspender uma série ou canc
 
 Uma mensagem cujo envio já começou pode chegar após a pausa. Um envio incerto exige conferência. Um item preparado e recusado antes do envio não é reenviado automaticamente. A retomada reavalia as tarefas ainda agendadas, sem criar um novo agendamento. Ver [contratos e controles](/implementacao-agentes-operacionais#liberacao-do-gestor).
 
+## Conferir as condições de contato
+
+No piloto local, o dono abre **Agentes → Gestor de projetos → Conferir contatos**. O painel mostra se a empresa conectou o Slack, concedeu as permissões necessárias e ativou uma política de contato. Também indica se o horário está autorizado e se a empresa já atingiu a cota do dia.
+
+Busque a pessoa pelo nome. Confira o acesso a uma esteira, o vínculo do perfil com o workspace atual, o setor autorizado e a cota individual. Quem trocou de workspace precisa refazer o vínculo. **Verificar no Slack** consulta apenas a conta selecionada, sem enviar mensagem. Se o Slack estiver indisponível, tente novamente antes de concluir que a pessoa saiu.
+
+O último contato confirmado considera entregas de Projetos com recibo para aquela identidade no workspace atual. Uma nova tentativa pode estar na fila, ter falhado ou ter ficado sem confirmação. Em caso de entrega incerta, confira a conversa antes de repetir. Para uma falha, solicite a revisão da fila à DirectScal.
+
+Um aviso de agenda ou consumidor sem confirmação indica que o sistema não observou uma execução bem-sucedida nos últimos 15 minutos. Peça à DirectScal para conferir os serviços. A consulta não reserva cota. Cada envio ainda depende da tarefa, das permissões e da janela no instante da entrega.
+
 ## Agendar um contato
 
 O dono abre **Agentes → Gestor de projetos → Consultar tarefas** e escolhe uma tarefa com responsável. Informe a hora local a partir da qual o envio pode ocorrer e uma pergunta. Cada versão admite um contato avulso ou uma rotina ativa. Um avulso, mesmo cancelado, ocupa a versão. Opcionalmente, selecione uma rotina ativa e clique em **Usar rotina**. O formulário copia a pergunta inicial, inclui a pergunta sobre impedimentos quando marcada e sugere o próximo horário futuro dos dias selecionados em Brasília. Confira a equivalência com a hora do navegador e edite os campos se necessário. Se as perguntas somarem mais de 280 caracteres, encurte o texto para prosseguir.

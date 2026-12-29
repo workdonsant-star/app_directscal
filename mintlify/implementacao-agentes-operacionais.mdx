@@ -135,6 +135,35 @@ O PUT de Action Points manuais conserva a reserva e responde 409 se a conversa n
 
 Os contratos relacionados estão em `src/lib/contracts/slack-delivery.ts` (`slackQuestionSchema`, `routineContactContextSchema`, `slackDeliveryJobSchema`, `slackReplySchema`), `routine-contacts.ts` e `routine-replies.ts`. Os segredos dos workers e instalações permanecem no servidor. O cron das rotinas manuais tem periodicidade prevista de cinco minutos e horário de Brasília. A ativação da agenda e dos demais consumidores depende da configuração de cada ambiente.
 
+### Condições de contato por pessoa
+
+**DIR-24 · implementação local.** Aplique `20261229224500_project_readiness.sql` após a migração do piloto. As operações abaixo usam a fila existente. Veja as [condições de contato](/agente-gestao-projetos#conferir-as-condicoes-de-contato).
+
+`GET /api/operations/project-contacts?readiness=1` exige sessão Auth.js definitiva de dono, empresa ativa, painel, leitura e `X-Agent-Scope` da própria sessão. Não há corpo. O único parâmetro adicional permitido é `person`, UUID da conta do app. A consulta geral não acessa o provedor. Com `person`, o serviço revalida a instalação, exige integração permitida, escopos e vínculo no mesmo workspace e consulta `users.info`. Não abre conversa, cria contato ou reserva cota. Os contratos `readinessQuery` e `projectReadiness` ficam em `src/lib/contracts/project-contacts.ts`. A resposta 200 é privada, sem cache, com o mesmo cabeçalho de contexto.
+
+Exemplo fictício para `?readiness=1&person=00000000-0000-4000-8000-000000000001`.
+
+```json
+{
+  "oauth": true, "connected": true, "scopes": true, "integration": true,
+  "contact": true, "policy": true, "window": true, "companyQuota": false,
+  "workerConfigured": true, "scheduler": true, "consumer": true,
+  "people": [{
+    "id": "00000000-0000-4000-8000-000000000001", "name": "Ana Teste",
+    "board": true, "sector": true, "identity": "active", "quota": false,
+    "lastContact": "2026-12-29T13:00:00Z", "delivery": "sent"
+  }]
+}
+```
+
+`oauth` informa se há configuração para novas conexões. `contact` reúne escrita e contato. As cotas verdadeiras indicam limite atingido na data local da política. `board` indica acesso a alguma esteira. A tarefa específica continua sujeita a `eligible_project_contacts`. A identidade pode estar ausente (`missing`), em outro workspace (`mismatch`), vinculada (`linked`) ou ter resultado individual `active`, `inactive` ou `unavailable`. Uma falha de consulta ao Slack mantém 200 com `unavailable`. `lastContact` usa o registro de confirmação mais recente e `delivery` indica a última tentativa de Projetos (`queued`, `sent`, `skipped`, `failed`, `uncertain`). Sem registro, os campos são nulos.
+
+Erros possíveis incluem 400 para consulta inválida ou parâmetro repetido, 401 para sessão ausente, 403 para vínculo ou permissão insuficiente, 409 para escopo ausente ou divergente e 503 para indisponibilidade da consulta interna. O retorno público omite tokens, identificadores Slack e conteúdo da fila.
+
+Após uma execução bem-sucedida, inclusive sem trabalho, `POST /api/internal/routine-contacts` e `POST /api/internal/slack-deliveries` registram respectivamente `schedule` e `delivery` via `project_worker_seen`. Autenticação, entradas e códigos estão na tabela acima. Exemplos de respostas 200 são `{"checked":0,"ensured":0,"failed":0,"reminders":{"checked":0,"ensured":0,"failed":0},"projects":0}` e `{"processed":false}`. A tabela privada contém somente o último horário de cada processo. Uma falha ao registrar o sinal não modifica o resultado do processamento. A janela de 15 minutos é um critério local de observação. O teste não configura o agendador externo.
+
+Passaram 126 testes de identidade, entrega, rotinas e Projetos, `npm run test:sprint -- --release`, o ensaio Aurora com duas sessões de dono, `node supabase/tests/regression.mjs --native --routines`, tipos, lint e build. A regressão conferiu os dois sinais e o recibo com Slack simulado.
+
 ## Projetos autenticados
 
 ### Liberação do Gestor

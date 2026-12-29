@@ -12,18 +12,22 @@ import { installProjectTest } from "./project-database";
 import { GET, POST, PATCH } from "@/app/api/operations/project-contacts/route";
 import { squadScope } from "@/lib/data/work-pipelines";
 import { pilotCapabilities } from "@/lib/contracts/agent-operations";
+import { projectReadiness } from "@/lib/contracts/project-contacts";
+import { recordProjectWorker } from "@/lib/data/project-readiness";
 import { processSlackDelivery } from "@/lib/integrations/slack-delivery";
 import { scheduleProjects } from "@/lib/integrations/project-contacts";
 import { claimSlackDelivery, enqueueSlackDelivery, transitionSlackDelivery } from "@/lib/integrations/slack-delivery-store";
 import { dbWorkItemsSchema } from "@/lib/contracts/work-items";
 
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), session: vi.fn(), snapshot: vi.fn(), install: vi.fn(), post: vi.fn() }));
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), session: vi.fn(), snapshot: vi.fn(), install: vi.fn(), post: vi.fn(),
+  person: vi.fn(async () => ({ userId: "U1" } as { userId: string } | null)) }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/session", () => ({ getCurrentAuthSession: mocks.session }));
 vi.mock("@/lib/auth/access-snapshot", () => ({ getUserAccessSnapshot: mocks.snapshot }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseAdminClient: () => ({ schema: () => ({ rpc: mocks.rpc }) }) }));
 vi.mock("@/lib/integrations/slack", async original => ({ ...await original<typeof import("@/lib/integrations/slack")>(),
-  getSlackInstallation: mocks.install, getSlackWorkspaceUser: async () => ({ userId: "U1" }),
+  getSlackInstallation: mocks.install, getSlackWorkspaceUser: mocks.person,
+  getSlackBotTokenForOrganization: mocks.install,
   openSlackDirectConversation: async () => "D1", postSlackMessage: mocks.post }));
 vi.mock("@/lib/data/manual-action-point-followups", () => ({ prepareManualActionPointReply: async () => null }));
 vi.mock("@/lib/integrations/routine-replies", () => ({ prepareRoutineReply: async () => null }));
@@ -50,7 +54,7 @@ beforeAll(async () => {
   const base = readFileSync("supabase/migrations/20260517000100_production_base_auth.sql", "utf8");
   await db.exec("create role anon; create role authenticated; create role service_role bypassrls;" +
     base.slice(base.indexOf("create schema"), base.indexOf("create table if not exists public.diagnostic_templates")) +
-    "grant select,update on public.organization_members to service_role;");
+    "grant select,update on public.organization_members to service_role; grant select on next_auth.users to service_role;");
   for (const file of ["20261223190000_shared_pipelines","20261223191000_work_items","20261223192000_work_comments","20261223193000_work_attachments","20261223194000_work_transfers"])
     await db.exec(readFileSync("supabase/migrations/" + file + ".sql","utf8"));
   await db.query("insert into public.organizations(id,name) values($1,'Empresa')", [org]);
@@ -69,6 +73,9 @@ beforeAll(async () => {
   await installCosts(db,org,owner,fixture.ids[0]);
   await installDigest(db,org,owner,fixture.ids[1]);
   await db.exec(readFileSync("supabase/migrations/20261229221000_project_pilot.sql","utf8"));
+  await db.exec(readFileSync("supabase/migrations/20261229224500_project_readiness.sql","utf8")
+    .replace("moment timestamptz:=clock_timestamp()", "moment timestamptz:=current_setting('test.project_time')::timestamptz")
+    .replace("values(p_worker,clock_timestamp())", "values(p_worker,current_setting('test.project_time')::timestamptz)"));
   const operator = crypto.randomUUID();
   await db.query("insert into next_auth.users(id) values($1)",[operator]);
   await db.query("insert into public.organization_members(organization_id,user_id,role) values($1,$2,'superadmin')",[org,operator]);
@@ -118,6 +125,74 @@ async function isolatedSeries(run: (setup:Awaited<ReturnType<typeof setupSeries>
     ts=initialTs;
   }
 }
+
+const readiness = (suffix = "", expected = scope) => GET(new Request(url + "?readiness=1" + suffix, {
+  headers: { "X-Agent-Scope": expected },
+}));
+async function checkContact(live = false) {
+  const response = await readiness(live ? "&person=" + member : "");
+  expect(response.status).toBe(200);
+  const raw = await response.json();
+  expect(JSON.stringify(raw)).not.toMatch(/botToken|fixture|U1|T1|teamId|slackUser/);
+  const state = projectReadiness.parse(raw);
+  return { ...state, person: state.people.find(row => row.id === member)! };
+}
+
+it("confere autorização, identidade, troca de workspace, reconexão e consumidor sem escrever na fila", async () => {
+  await isolatedSeries(async () => {
+    expect((await readiness("&readiness=1")).status).toBe(400);
+    expect((await readiness("", "outra")).status).toBe(409);
+    expect((await readiness("&person=" + crypto.randomUUID())).status).toBe(403);
+    login(member);
+    expect((await readiness()).status).toBe(403);
+    login(owner);
+    expect(await checkContact()).toMatchObject({ consumer: false, scheduler: false, policy: true, window: true,
+      person: { board: true, identity: "linked", sector: true, quota: false, lastContact: null } });
+    await recordProjectWorker("delivery");
+    await recordProjectWorker("schedule");
+    expect(await checkContact(true)).toMatchObject({ consumer: true, scheduler: true, person: { identity: "active" } });
+    await projectClock("2030-01-07 23:00:00-03");
+    expect(await checkContact()).toMatchObject({ consumer: false, scheduler: false, window: false });
+    await db.exec("reset role; update app_private.slack_identity_links set slack_team_id='T2'; set role service_role");
+    expect((await checkContact()).person.identity).toBe("mismatch");
+    expect((await readiness("&person=" + member)).status).toBe(403);
+    await db.exec("reset role; update app_private.slack_identity_links set slack_team_id='T1'; set role service_role");
+    expect((await checkContact(true)).person.identity).toBe("active");
+    expect((await restrict(["integration"])).status).toBe(200);
+    expect((await readiness("&person=" + member)).status).toBe(403);
+    expect((await db.query("select id from app_private.slack_delivery_jobs")).rows).toHaveLength(0);
+  });
+});
+
+it("distingue conta desativada de falha no Slack e impede envio à pessoa desligada", async () => {
+  await isolatedSeries(async ({ command, jobs }) => {
+    expect((await write(command)).status).toBe(200);
+    await projectClock("2030-01-07 13:00:00+00");
+    expect(await scheduleProjects()).toBe(1);
+    const [{ id }] = await jobs();
+    mocks.person.mockRejectedValueOnce(new Error("indisponível")).mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+    expect((await checkContact(true)).person.identity).toBe("unavailable");
+    expect((await checkContact(true)).person.identity).toBe("inactive");
+    await processSlackDelivery(id);
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect((await checkContact()).person).toMatchObject({ lastContact: null, delivery: "skipped" });
+  });
+});
+
+it("exibe o recibo confirmado e a cota do dia sem reprocessar o contato", async () => {
+  await isolatedSeries(async ({ command, jobs }) => {
+    expect((await write(command)).status).toBe(200);
+    await projectClock("2030-01-07 13:00:00+00");
+    expect(await scheduleProjects()).toBe(1);
+    const [{ id }] = await jobs();
+    await processSlackDelivery(id);
+    await processSlackDelivery(id);
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+    await db.exec("reset role; update app_private.routine_contact_policies set max_person_per_day=1,max_company_per_day=1; set role service_role");
+    expect(await checkContact()).toMatchObject({ companyQuota: true,
+      person: { quota: true, delivery: "sent", lastContact: expect.any(String) } });
+  });
+});
 
 it("aplica a restrição de cada capacidade, sem permitir troca de empresa ou revisão antiga", async () => {
   await isolatedSeries(async ({ command }) => {

@@ -93,6 +93,15 @@ export async function checkProjectContacts({ db, org, sector, owner, app, coowne
     assert.equal(await run(), false);
     const morning = slack.messages.slice(start);
     assert.equal(morning.length, 2);
+    const readiness = await json(await app.get(contacts + "?readiness=1", { headers }));
+    assert.ok(readiness.scheduler && readiness.consumer && readiness.workerConfigured && readiness.connected);
+    const recipient = readiness.people.find(person => person.id === owner);
+    assert.equal(recipient.identity, "linked");
+    assert.equal(recipient.delivery, "sent");
+    assert.ok(recipient.lastContact && recipient.board && recipient.sector);
+    assert.doesNotMatch(JSON.stringify(readiness), /slackUser|teamId|botToken/);
+    await json(await second.get(contacts + "?readiness=1", { headers }), 409);
+    assert.equal(slack.messages.length, start + 2);
     const main = morning.find(m => m.text.includes("Peça principal")).ts;
     const paused = morning.find(m => m.text.includes("Peça suspensa")).ts;
     assert.match((await reply(main, "Acho que sim")).text, /mais detalhes/);

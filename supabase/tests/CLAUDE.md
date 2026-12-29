@@ -159,3 +159,5 @@ A regressão confere os 17 corpos antes do lote e a cada etapa em ambas as bases
 
 
 A conferência de 17 corpos agora distingue a base sem controle do piloto das quatro definições protegidas. beta-release-readiness confere também a tabela privada e os privilégios das duas RPCs do piloto. No ensaio nativo de Rotinas, só a operação habilita a empresa A e B continua bloqueada.
+
+project-journey.mjs confere as marcas das duas rotas internas após processamento e o último contato entregue, com recusa da sessão de outra empresa. beta-release-readiness.sql inclui as duas novas RPCs e RLS da tabela de sinais.

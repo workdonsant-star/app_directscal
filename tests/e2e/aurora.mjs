@@ -217,6 +217,20 @@ export async function reviewAurora(baseURL, teams, headless) {
       await owner.reload();
       await expect(section(owner)).toContainText("2 de 2");
       await section(owner).screenshot({ path: join(evidence, company + ".png"), animations: "disabled" });
+      const contacts = owner.getByRole("region", { name: "Condições de contato" });
+      await contacts.getByRole("button", { name: "Conferir contatos" }).click();
+      await expect(contacts).toContainText(teams[i][4].name);
+      await expect(contacts).not.toContainText(teams[1 - i][4].name);
+      await expect(contacts).toContainText("vincular o Slack pelo perfil");
+      if (i) {
+        await expect(contacts).toContainText("Conecte o Slack");
+        await expect(contacts.getByRole("button", { name: /Verificar no Slack/ })).toHaveCount(0);
+      } else {
+        await expect(contacts.getByRole("button", { name: "Verificar no Slack · Pedro Teste" })).toBeVisible();
+      }
+      await contacts.getByLabel("Buscar pessoa nos contatos").fill(i ? teams[i][4].name : "Pedro Teste");
+      await expect(contacts.getByRole("heading", { level: 3 })).toHaveCount(1);
+      await contacts.screenshot({ path: join(evidence, "contatos-" + company + ".png"), animations: "disabled" });
       const member = await open(teams[i][4], "light");
       await revoke(owner, member, teams[i], copy, restored.batch);
       await member.context().close();

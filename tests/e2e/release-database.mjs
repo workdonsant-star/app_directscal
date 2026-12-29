@@ -14,6 +14,7 @@ const migrations = [
   "20261226013500_meet_sync_guard",
   "20261228005500_project_reply_accent",
   "20261229221000_project_pilot",
+  "20261229224500_project_readiness",
 ];
 
 export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {

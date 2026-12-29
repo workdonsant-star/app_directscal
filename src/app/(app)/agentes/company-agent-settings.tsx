@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AgentSettings, parseCatalog, parseRoutines, RoutineSaveError } from "@/components/agent-settings";
 import { AppPage } from "@/components/app-page";
 import { ProjectPreparation } from "@/components/operations/project-preparation";
+import { ProjectReadinessPanel } from "@/components/operations/project-readiness";
 import { AppPageHeader } from "@/components/app-page-header";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -181,7 +182,9 @@ export function CompanyAgentSettings({
       </DialogContent>
     </Dialog>
   ) : null;
-  const preparation = <ProjectPreparation context={context} companyName={companyName}
-    slackConnected={slackConnected} deny={deny} />;
+  const preparation = <>
+    <ProjectPreparation context={context} companyName={companyName} slackConnected={slackConnected} deny={deny} />
+    <ProjectReadinessPanel context={context} deny={deny} />
+  </>;
   return <AgentSettings scope={scope} company={{ snapshot, save, importer, context, deny, preparation }} />;
 }

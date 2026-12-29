@@ -2,7 +2,8 @@ import { agentSessionChanged, blockerQuestion, defaults } from "@/lib/contracts/
 import { pilotChange } from "@/lib/contracts/agent-operations";
 import { manageProjectPilot } from "@/lib/data/agent-operations-data-source";
 import { AssetAdherenceError } from "@/lib/data/asset-adherence-data-source";
-import { projectCommand, projectSettings } from "@/lib/contracts/project-contacts";
+import { projectCommand, projectSettings, readinessQuery } from "@/lib/contracts/project-contacts";
+import { readProjectReadiness } from "@/lib/data/project-readiness";
 import { checkWorkError, getWorkContext, squadScope, WorkError } from "@/lib/data/work-pipelines";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -16,7 +17,16 @@ async function handle(request: Request) {
       return Response.json(agentSessionChanged, { status: 409, headers });
     if (request.method !== "GET" && request.headers.get("content-type")?.split(";")[0].trim() !== "application/json")
       throw new WorkError(415, "Envie os dados em JSON.");
-    const search = new URL(request.url).search;
+    const { search, searchParams } = new URL(request.url);
+    if (request.method === "GET" && searchParams.has("readiness")) {
+      const query = readinessQuery.safeParse(Object.fromEntries(searchParams));
+      if (!query.success || new Set(searchParams.keys()).size !== searchParams.size)
+        throw new WorkError(400, "Revise a consulta de contatos.");
+      if (expected !== scope) return Response.json(agentSessionChanged, { status: 409, headers });
+      return Response.json(await readProjectReadiness(context, query.data.person), {
+        headers: { ...headers, "X-Agent-Scope": scope },
+      });
+    }
     if (search && (search !== "?pilot=1" || request.method !== "GET"))
       throw new WorkError(400, "Consulta inválida.");
     if (request.method === "PATCH" || search === "?pilot=1") {

@@ -171,3 +171,5 @@ meet_sync_guard recebe a autorização original de Meet, ação check, save ou f
 
 
 A RPC privada project_pilot exige p_org, p_actor e p_input. Consuma somente com cliente do servidor e contratos validados de agent-operations.
+
+project_readiness e project_worker_seen exigem a migração 20261229224500 e o cliente de serviço. Somente o backend acessa os identificadores internos.

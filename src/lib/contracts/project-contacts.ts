@@ -20,3 +20,24 @@ export const projectSettings = z.strictObject({
 });
 export type ProjectCommand = z.infer<typeof projectCommand>;
 export type ProjectSettings = z.infer<typeof projectSettings>;
+
+export const readinessQuery = z.strictObject({ readiness: z.literal("1"), person: id.optional() });
+const readinessPerson = z.strictObject({
+  id, name: z.string(), board: z.boolean(), sector: z.boolean(), quota: z.boolean(),
+  lastContact: date.nullable(), delivery: z.enum(["queued", "failed", "uncertain", "sent", "skipped"]).nullable(),
+});
+const readinessFlags = {
+  scopes: z.boolean(), integration: z.boolean(), contact: z.boolean(), policy: z.boolean(),
+  window: z.boolean(), companyQuota: z.boolean(), scheduler: z.boolean(), consumer: z.boolean(),
+};
+export const privateReadiness = z.strictObject({
+  ...readinessFlags, teamId: z.string().nullable(),
+  people: z.array(readinessPerson.extend({ teamId: z.string().nullable(), slackUser: z.string().nullable() })),
+});
+export const projectReadiness = z.strictObject({
+  ...readinessFlags, connected: z.boolean(), oauth: z.boolean(), workerConfigured: z.boolean(),
+  people: z.array(readinessPerson.extend({
+    identity: z.enum(["missing", "mismatch", "linked", "active", "inactive", "unavailable"]),
+  })),
+});
+export type ProjectReadiness = z.infer<typeof projectReadiness>;
