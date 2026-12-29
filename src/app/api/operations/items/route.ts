@@ -1,6 +1,8 @@
 import { workCommandsSchema, workQuerySchema } from "@/lib/contracts/work-items";
-import { readWorkItems, writeWorkItems } from "@/lib/data/work-items";
-import { getWorkContext, WorkError } from "@/lib/data/work-pipelines";
+import { executionId } from "@/lib/contracts/agent-operations";
+import { agentSessionChanged } from "@/lib/contracts/local-agents";
+import { readWorkItems, writeProjectBatches, writeWorkItems } from "@/lib/data/work-items";
+import { getWorkContext, squadScope, WorkError } from "@/lib/data/work-pipelines";
 
 const headers = { "Cache-Control": "private, no-store" };
 
@@ -21,6 +23,17 @@ async function handle(request: Request) {
     const commands = workCommandsSchema.safeParse(await request.json().catch(() => null));
     if (!commands.success || commands.data.some(cmd => (cmd.action === "create") !== (request.method === "POST"))) {
       throw new WorkError(400, "Revise as alterações.");
+    }
+    const first = commands.data[0];
+    if (commands.data.length > 1 && "brief" in first && first.brief) {
+      const scope = squadScope(context.p_org, context.p_actor);
+      if (request.headers.get("X-Agent-Scope") !== scope) return Response.json(agentSessionChanged, { status: 409, headers });
+      const id = executionId.safeParse(request.headers.get("X-Request-Id"));
+      if (!id.success) throw new WorkError(400, "Informe o identificador do pedido de levas.");
+      const result = await writeProjectBatches(context, id.data, commands.data);
+      return Response.json(result, { status: result.state === "partial" ? 409 : 201, headers: {
+        ...headers, "X-Agent-Scope": scope, "X-Request-Id": id.data,
+      } });
     }
     return Response.json(await writeWorkItems(context, commands.data), {
       status: request.method === "POST" ? 201 : 200, headers,

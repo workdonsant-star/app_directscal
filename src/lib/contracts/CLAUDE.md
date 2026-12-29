@@ -327,3 +327,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 `project-distribution.ts` valida plano, indisponibilidade, atribuição e resultado. Não permita que o solicitante informe pontuação, vínculo ou decisão calculada.
 
 `conversationView` aplica `resolvedProjectWork` a uma conversa autorizada. `conversationReply` valida a situação da tentativa. A interface recupera respostas gravadas sem transcrição do texto privado.
+
+`workCommandsSchema` admite séries da mesma oferta e esteira com responsável e critérios. Na forma sem números, os valores provisórios no brief nunca são a reserva. `batchPositions` valida a posição, numeração, decisão e recibos de cada leva.

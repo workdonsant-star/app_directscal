@@ -92,4 +92,22 @@ export async function checkConcurrency(db, baseline) {
   await db.race(profiles("A"), profiles("B"), "PT409");
   assert.equal(server(`select revision,catalog#>>'{imports,0}' from app_private.company_agent_profiles`), "1|A");
   console.log("✓ Configuração simultânea de agentes mantém a primeira revisão");
+
+  const copy = server(configure({ ...board, title: "Copywriting" }));
+  const [{ id: offerId }] = JSON.parse(server(write(owner, { action: "create", kind: "offer",
+    title: "Aurora", stageId, pipelineId: copy, description: "", productId: null })));
+  server(`select app_private.project_pilot('${org}','${admin}',
+    '{"mode":"admin","revision":0,"flags":["panel","read","write"]}')`);
+  const draft = { ...task, taskType: "creative_batch", pipelineId: copy, offerId, title: "Aurora",
+    description: "Entregar os textos revisados.", brief: { hooks: 1, bodies: 2 } };
+  const reserveBatches = requestId => `select app_private.project_batches('${org}','${owner}',
+    '${JSON.stringify({ action: "reserve", requestId, commands: [draft, draft] })}')`;
+  const first = reserveBatches(randomUUID());
+  await db.race(first, first);
+  const ranges = () => server(`select string_agg(batch||'/'||first_ad,',' order by batch)
+    from app_private.project_batch_positions where organization_id='${org}' and offer_id='${offerId}'`);
+  assert.equal(ranges(), "1/1,2/3");
+  await db.race(reserveBatches(randomUUID()), reserveBatches(randomUUID()));
+  assert.equal(ranges(), "1/1,2/3,3/5,4/7,5/9,6/11");
+  console.log("✓ Reservas simultâneas da mesma oferta preservam repetição e faixas contínuas por pedido");
 }

@@ -78,16 +78,39 @@ const command = z.union([
     (value.taskType === "creative" && !!value.offerId && !!value.ad && !!value.hook))
   .refine(value => !("taskType" in value) || value.taskType !== "vsl" || Boolean(value.offerId && value.assigneeId));
 
-export const workCommandsSchema = z.array(command).min(1).max(100).refine(commands => {
+const series = task.extend({
+  ...create, taskType: z.literal("creative_batch"), offerId: id, assigneeId: id,
+  description: z.string().trim().min(1).max(20000),
+  brief: z.strictObject({ bodies: number, hooks: number }),
+}).transform(value => ({ ...value, brief: { ...value.brief, batch: 1, firstAd: 1 } }));
+
+// Nas séries, os marcadores são substituídos pela reserva do servidor antes de compor os títulos.
+const seriesInput = z.array(series).min(2).max(100);
+export const workCommandsSchema = z.preprocess(input => {
+  if (!Array.isArray(input) || input.length < 2 || input.length > 100 || !input[0]?.brief) return input;
+  const result = seriesInput.safeParse(input);
+  return result.success ? result.data : input;
+}, z.array(command).min(1).max(100)).refine(commands => {
   if (commands.length > 1 && commands.some(item => item.action === "position" || item.action === "link" || item.action === "unlink" || item.action === "duplicate")) return false;
   if (commands.some(item => item.action === "delete" || item.action === "adStatus" || item.action === "send" || item.action === "return") &&
       commands.some(item => item.action !== commands[0].action)) return false;
-  if (commands.length > 1 && commands.some(c => "brief" in c && (c.brief || c.newOffer))) return false;
+  if (commands.length > 1 && commands.some(c => "brief" in c && c.brief)) {
+    const first = commands[0];
+    return "offerId" in first && !!first.offerId && commands.every(c =>
+      "brief" in c && !!c.brief && !c.brief.newOffer &&
+      c.offerId === first.offerId && c.pipelineId === first.pipelineId && !!c.description.trim() && !!c.assigneeId);
+  }
+  if (commands.length > 1 && commands.some(c => "newOffer" in c && c.newOffer)) return false;
   const edits = commands.filter(item => item.action !== "create");
   return new Set(edits.map(item => item.id)).size === edits.length;
 });
 export const workQuerySchema = z.strictObject({ pipelineId: id, id: id.optional() });
 export const workReceiptsSchema = z.array(z.strictObject({ id, version }));
+export const batchPositions = z.array(z.strictObject({
+  position: z.int().positive().max(100), batch: number, firstAd: number,
+  decisionId: id.nullable(), items: workReceiptsSchema.nullable(),
+})).min(1).max(100);
+export type BatchPosition = z.infer<typeof batchPositions>[number];
 export type WorkCommands = z.infer<typeof workCommandsSchema>;
 
 const dbItem = z.strictObject({

@@ -1,6 +1,6 @@
 # Itens da operação
 
-GET lista uma esteira ou abre o histórico por ID. POST e PATCH recebem arrays de comandos validados em work-items.ts e chamam uma única RPC transacional. Não separar gravação e evento. A autorização usa a esteira de cada comando e dos vínculos.
+GET lista uma esteira ou abre o histórico por ID. POST e PATCH recebem arrays de comandos validados em work-items.ts e chamam uma RPC transacional por unidade de gravação. Não separar gravação e evento. A autorização usa a esteira de cada comando e dos vínculos.
 
 properties substitui os valores compartilhados do item. Omissão conserva o mapa. A validação final usa o catálogo da esteira na transação.
 
@@ -17,3 +17,5 @@ POST com nova oferta direciona o cadastro para Ofertas. namingValues complementa
 A migração work_creative_inheritance mantém as exceções de creative por campo no servidor. Atualizar a mãe pode avançar a versão das peças ativas. Releia a esteira após o recibo. Restore recalcula campos comuns. GET preserva a forma pública.
 
 POST mother aceita newOffer na raiz em um comando individual. A RPC devolve o recibo da mãe e, se foi criada, da oferta. Não use o comando de leva para uma tarefa mãe. Consulte mintlify/api-operacoes.mdx.
+
+Exceção para série de briefs de Copywriting em uma mesma oferta. Exija X-Agent-Scope e X-Request-Id, use writeProjectBatches e devolva 201 com as posições concluídas ou 409 parcial com next. Repita o pedido idêntico para retomar. Não misture a série com a criação da oferta.

@@ -447,3 +447,5 @@ project-conversation verifica continuidade, contratos e diferenças autorizadas.
 `project-distribution.test.ts` verifica entradas estritas e a explicação com alternativas filtradas. A transação e a revalidação de permissão são exercitadas em Aurora.
 
 A distribuição da demo inclui os controles visuais de conversa e exclui o painel e o serviço de conversas autenticadas. Execute `demo-distribution.test.ts` em um checkout Git.
+
+`project-batches.test.ts` cobre compatibilidade do brief individual, critérios, limites e isolamento da série por oferta e esteira. A confirmação transacional é exercitada em Aurora.

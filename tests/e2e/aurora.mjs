@@ -482,7 +482,61 @@ async function conversation(page, data, expected = 200) {
   return response.json();
 }
 
-export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier) {
+async function checkBatches(owner, member, outsider, team, batch, failLastPiece) {
+  const { offerId, pipelineId } = batch;
+  const board = (await workspace(owner)).pipelines.find(p => p.id === pipelineId);
+  const draft = { action: "create", kind: "task", taskType: "creative_batch", title: "Aurora", pipelineId, offerId,
+    stageId: board.stages[0].id, assigneeId: team[4].id, deadline: "2027-01-22", brief: { bodies: 2, hooks: 1 },
+    description: "Entregar texto revisado com um hook por body e link para conferência." };
+  const id = randomUUID();
+  const order = [draft, draft];
+  const submit = async (requestId, expected = 201, data = order, page = owner) => {
+    const headers = { "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"], "X-Request-Id": requestId };
+    const response = await page.request.post(items, { headers, data });
+    assert.equal(response.status(), expected, await response.text());
+    return response.json();
+  };
+  await submit(id, 403, order, member);
+  await submit(id, 403, order, outsider);
+  await submit("sem-id", 400);
+  await submit(id, 400, [draft, { ...draft, offerId: randomUUID() }]);
+  await submit(id, 400, [draft, { ...draft, description: "" }]);
+  await failLastPiece(true);
+  const interrupted = await submit(id, 409);
+  assert.equal(interrupted.state, "partial", JSON.stringify(interrupted));
+  assert.equal(interrupted.next, 2);
+  const saved = interrupted.batches[0];
+  assert.equal(saved.items.length, 3);
+  assert.equal(interrupted.batches[1].items, null);
+  const generated = async () => (await workspace(owner)).rows.filter(r => r.offerId === offerId && r.batch > 12);
+  assert.equal((await generated()).length, 3);
+  await failLastPiece(false);
+  const rival = { ...draft, brief: { ...draft.brief, batch: 14, firstAd: 51 } };
+  assert.equal((await owner.request.post(items, { data: [rival] })).status(), 409);
+  await submit(id, 409, [draft, { ...draft, deadline: "2027-01-23" }]);
+  const [completed, replay] = await Promise.all([submit(id), submit(id)]);
+  assert.deepEqual(replay, completed);
+  assert.equal(completed.state, "completed");
+  assert.deepEqual(completed.batches[0], saved);
+  assert.deepEqual(completed.batches.map(r => [r.batch, r.firstAd]), [[13, 49], [14, 51]]);
+  const rows = await generated();
+  assert.equal(rows.length, 6);
+  for (const position of completed.batches) {
+    const [parent, ...pieces] = position.items;
+    assert.equal(pieces.length, 2);
+    const actual = rows.filter(row => row.parentId === parent.id);
+    assert.deepEqual(actual.map(row => row.ad).sort(), [position.firstAd, position.firstAd + 1]);
+    assert.ok(actual.every(row => row.hook === 1 && row.batch === position.batch));
+    assert.ok(position.decisionId);
+  }
+  assert.ok(rows.every(r => r.assigneeId === draft.assigneeId && r.deadline === draft.deadline && r.description === draft.description));
+  const more = await Promise.all([submit(randomUUID()), submit(randomUUID())]);
+  assert.deepEqual(more.flatMap(r => r.batches.map(b => b.batch)).sort(), [15, 16, 17, 18]);
+  assert.equal((await generated()).length, 18);
+  console.log("Levas em posição estável, rollback da última peça, retomada, repetição e duas reservas concorrentes conferidas.");
+}
+
+export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
   try {
@@ -610,6 +664,7 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
         owners[1], teams[0], unique(sample.rows, "Aurora · Leva 12"), invoke);
       assert.deepEqual((await conversation(member)).topics, []);
       await checkDistribution(owners[0], member, owners[1], teams[0], unique(sample.rows, "Aurora · Leva 12").offerId);
+      await checkBatches(owners[0], member, owners[1], teams[0], unique(sample.rows, "Aurora · Leva 12"), failLastPiece);
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
       return;

@@ -551,7 +551,7 @@ Sem parâmetros. Somente o dono substitui o conjunto válido de regras da empres
 
 ### Criação por POST /api/operations/items
 
-Produtos e ofertas aceitam code opcional com 1 a 30 caracteres. Uma tarefa creative_batch pode enviar brief com quatro inteiros positivos. Envie somente um comando nesse caso, com oferta e responsável, sem parentId. Exemplo fictício de geração de dez peças.
+Produtos e ofertas aceitam code opcional com 1 a 30 caracteres. Uma tarefa creative_batch pode enviar brief com quatro inteiros positivos. Na criação individual, envie um comando com oferta e responsável, sem parentId. A série de levas tem contrato próprio nesta página. Exemplo fictício de geração de dez peças.
 
 ```json
 [{"action":"create","kind":"task","taskType":"creative_batch","pipelineId":"00000000-0000-4000-8000-000000000004","stageId":"00000000-0000-4000-8000-000000000002","title":"Abertura","offerId":"00000000-0000-4000-8000-000000000005","assigneeId":"00000000-0000-4000-8000-000000000003","brief":{"batch":7,"firstAd":1,"bodies":2,"hooks":5}}]
@@ -561,7 +561,7 @@ Produtos e ofertas aceitam code opcional com 1 a 30 caracteres. Uma tarefa creat
 
 #### Oferta no mesmo envio e modelagem
 
-Implementado no app local e no OMDx com a migração `20261224135837_work_creative_briefs.sql`. **POST /api/operations/items** aceita uma única criação com `brief` no corpo JSON, sem parâmetros de consulta. Exige sessão definitiva e acesso à esteira, ao produto e à referência quando informados. Em `workCommandsSchema`, escolha entre offerId preenchido e offerId nulo com brief.newOffer. O objeto novo contém title de 1 a 60 caracteres, code opcional de 1 a 30 e productId UUID ou null. O campo opcional brief.sourceId aceita UUID de criativo ativo elegível ou null.
+Implementado no app local e no OMDx com a migração `20261224135837_work_creative_briefs.sql`. **POST /api/operations/items** aceita a criação individual com `brief` no corpo JSON, sem parâmetros de consulta. Exige sessão definitiva e acesso à esteira, ao produto e à referência quando informados. Em `workCommandsSchema`, escolha entre offerId preenchido e offerId nulo com brief.newOffer. O objeto novo contém title de 1 a 60 caracteres, code opcional de 1 a 30 e productId UUID ou null. O campo opcional brief.sourceId aceita UUID de criativo ativo elegível ou null.
 
 ```json
 [{"action":"create","kind":"task","taskType":"creative_batch","pipelineId":"00000000-0000-4000-8000-000000000004","stageId":"00000000-0000-4000-8000-000000000002","title":"Variações","offerId":null,"assigneeId":"00000000-0000-4000-8000-000000000003","brief":{"batch":1,"firstAd":1,"bodies":1,"hooks":2,"newOffer":{"title":"Aurora","code":"AUR","productId":null},"sourceId":"00000000-0000-4000-8000-000000000007"}}]
@@ -842,3 +842,26 @@ O componente `MonthlyReader` usa o cabeçalho `MonthlyHeader` da demo. A verific
 ## Identificação de pedidos do Gestor
 
 Na candidata local, as respostas JSON 200 de `GET /api/operations/pipelines`, com ou sem `include=items`, trazem o cabeçalho `X-Agent-Scope` derivado da empresa e do usuário autenticado. O corpo, as permissões de leitura e os erros da operação permanecem iguais. Use esse escopo ao [consultar uma tarefa, simular ou recuperar um recibo](/implementacao-agentes-operacionais). O agendamento em `POST /api/operations/project-contacts` admite `X-Request-Id` para retomada.
+
+## Série de levas · DIR-34
+
+Na candidata local, **POST /api/operations/items** sem parâmetros de consulta aceita de duas a cem criações de `creative_batch` na mesma oferta existente e esteira Copywriting. As demais formas de criação conservam os contratos e as respostas anteriores. Esta variante exige sessão definitiva, dono ou liderança da esteira, oferta visível e piloto com painel, leitura e escrita. Envie JSON, `X-Agent-Scope` da sessão obtido em `GET /api/operations/pipelines` e `X-Request-Id` com um UUID por pedido.
+
+O contrato `workCommandsSchema` em `src/lib/contracts/work-items.ts` exige responsável membro elegível, etapa aberta e critérios em `description`. Cada brief combina inteiros positivos com até 500 peças. Use a forma abaixo em toda a série. Se receber a forma individual numerada em todos os comandos, o servidor substitui os números pela reserva da série. A nomenclatura configurada prevalece sobre o título base com o sufixo da leva. A criação de oferta no próprio pedido continua individual.
+
+Exemplo fictício para `X-Request-Id: 10000000-0000-4000-8000-000000000007`
+
+```json
+[
+  {"action":"create","kind":"task","taskType":"creative_batch","pipelineId":"10000000-0000-4000-8000-000000000001","stageId":"10000000-0000-4000-8000-000000000002","offerId":"10000000-0000-4000-8000-000000000003","assigneeId":"10000000-0000-4000-8000-000000000004","title":"Aurora","description":"Entregar o texto revisado com link.","deadline":"2027-01-22","brief":{"hooks":1,"bodies":2}},
+  {"action":"create","kind":"task","taskType":"creative_batch","pipelineId":"10000000-0000-4000-8000-000000000001","stageId":"10000000-0000-4000-8000-000000000002","offerId":"10000000-0000-4000-8000-000000000003","assigneeId":"10000000-0000-4000-8000-000000000004","title":"Aurora","description":"Entregar o texto revisado com link.","deadline":"2027-01-22","brief":{"hooks":1,"bodies":2}}
+]
+```
+
+O retorno 201 inclui `state: completed`, `requestId` e `batches` por posição, validados por `batchPositions`. Cada entrada tem `position`, `batch`, `firstAd`, `decisionId` e `items`. Os recibos com ID e versão começam pela mãe e seguem pelas peças. O ID da decisão permite consultar a justificativa por `GET /api/operations/agents/distribution`. Uma entrada ainda pendente pode ser `{"position":2,"batch":14,"firstAd":51,"decisionId":null,"items":null}`. Uma interrupção após a primeira leva devolve 409 com `state: partial`, posições, mensagem e `next`. Repita exatamente o corpo e o identificador após resolver a causa.
+
+Erros incluem 400 por dados inválidos, 401 sem sessão, 403 por acesso, 409 por versão, escopo, indisponibilidade da pessoa ou divergência de pedido, 415 sem JSON, 422 por falha de edição e 503 por indisponibilidade. A reserva permanece até a retomada. Não há expiração automática nem envio de mensagens. Uma versão divergente da oferta ou da esteira exige revisão antes de prosseguir.
+
+`project_batches` reserva a faixa sob o bloqueio de trabalho da empresa. Cada gravação passa por `writeWorkItems`, `composeWork`, nova verificação da pessoa e `write_editing_items`. A mesma transação confirma quantidade, vínculo, números, critérios, responsável, prazo, eventos e posição. O gatilho de reserva impede consumo manual da faixa pendente. Uma releitura confirma a situação após perda de resposta.
+
+Na DIR-34 passaram build, lint, tipos, 144 testes em 16 suítes, `npm run test:sprint -- --release` com 20 migrações e `node supabase/tests/regression.mjs --native` com 137 migrações, 27 testes SQL e concorrência em PostgreSQL. `npm run test:sprint -- --built --aurora --headless` com e sem `--access-fallback` simulou falha na última peça, retomada em paralelo e tentativa de ocupar a faixa por criação individual. A primeira leva manteve seus IDs e o pedido retomado gerou ao todo duas mães e quatro peças.

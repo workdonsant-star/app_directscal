@@ -130,3 +130,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 20261230012000_project_conversations acrescenta projeções privadas de até 30 dias. A remoção dos derivados não desfaz o trabalho. Preserve o marcador de uso da intenção, a limpeza no acesso e o gatilho no agendador.
 
 `20261230015000_project_distribution` conserva eventos de distribuição por empresa e pedido. A seleção por especialidade e a disponibilidade são recalculadas sob o bloqueio da organização antes de `apply_project_assignment`.
+
+`20261230022500_project_batches` protege números pendentes inclusive na escrita manual. Reserve por oferta e confirme cada posição sob a trava das esteiras. Falha na última peça reverte mãe, peças, decisão e confirmação daquela posição. Preserve os números para a retomada.

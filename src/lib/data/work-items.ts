@@ -2,7 +2,7 @@ import "server-only";
 import type { Json } from "@/lib/supabase/database.types";
 import { workConversation, type WorkCommentInput } from "@/lib/contracts/work-comments";
 import { mapWorkItem } from "@/lib/contracts/mappers";
-import { dbWorkItemsSchema, workReceiptsSchema, type WorkCommands } from "@/lib/contracts/work-items";
+import { batchPositions, dbWorkItemsSchema, workReceiptsSchema, type WorkCommands } from "@/lib/contracts/work-items";
 import { composeWork } from "@/lib/contracts/work-generation";
 import { checkWorkError, readPipelines, WorkError, type getWorkContext } from "@/lib/data/work-pipelines";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -16,8 +16,10 @@ export async function readWorkItems(context: Context, pipelineId: string, id?: s
   return dbWorkItemsSchema.parse(data).map(mapWorkItem);
 }
 
-export async function writeWorkItems(context: Context, commands: WorkCommands) {
-  let payload: Json = commands;
+export async function writeWorkItems(context: Context, commands: WorkCommands, reservation?: {
+  requestId: string; position: number;
+}) {
+  let payload: Json[] = commands;
   if (commands[0].action === "create") {
     const workspace = await readPipelines(context, []);
     const needRows = commands.some(cmd => "brief" in cmd && (cmd.brief || cmd.newOffer)) ||
@@ -32,8 +34,12 @@ export async function writeWorkItems(context: Context, commands: WorkCommands) {
       throw new WorkError(400, error instanceof Error ? error.message : "Revise a nomenclatura.");
     }
   }
-  const { data, error } = await createSupabaseAdminClient().schema("app_private")
-    .rpc("write_editing_items", { ...context, p_commands: payload });
+  const db = createSupabaseAdminClient().schema("app_private");
+  const { data, error } = reservation
+    ? await db.rpc("project_batches", { ...context, p_input: {
+      action: "commit", ...reservation, command: payload[0],
+    } })
+    : await db.rpc("write_editing_items", { ...context, p_commands: payload });
   if (error?.code === "PT422") {
     const messages: Record<string, string> = {
       video: "Configure uma única esteira Vídeo com uma etapa aberta antes de concluir.",
@@ -45,6 +51,36 @@ export async function writeWorkItems(context: Context, commands: WorkCommands) {
   }
   checkWorkError(error);
   return workReceiptsSchema.parse(data);
+}
+
+export async function writeProjectBatches(context: Context, requestId: string, commands: WorkCommands, automatic = false) {
+  const db = createSupabaseAdminClient().schema("app_private");
+  async function positions(input: Json) {
+    const { data, error } = await db.rpc("project_batches", { ...context, p_input: input });
+    checkWorkError(error);
+    return batchPositions.parse(data);
+  }
+  const reserved = await positions({ action: "reserve", requestId, commands, automatic });
+  let failure: WorkError | undefined;
+  for (const { position, batch, firstAd, items } of reserved) {
+    if (items) continue;
+    const draft = commands[position - 1];
+    if (!draft || !("brief" in draft) || !draft.brief) throw new WorkError(400, "Revise a composição das levas.");
+    try {
+      const title = draft.title + " · Leva " + batch;
+      if (title.length > 200) throw new WorkError(400, "Reduza o título da leva.");
+      await writeWorkItems(context, [{ ...draft, title, brief: { ...draft.brief, batch, firstAd } }], { requestId, position });
+    } catch (error) {
+      failure = error instanceof WorkError ? error : new WorkError(503, "Não foi possível confirmar a leva.");
+      break;
+    }
+  }
+  // A conexão pode cair depois da gravação. Confira o estado antes de informar uma falha parcial.
+  const batches = reserved.every(item => item.items) ? reserved : await positions({ action: "read", requestId });
+  const next = batches.find(item => !item.items)?.position;
+  if (next && failure && (next === 1 || failure.status === 403)) throw failure;
+  return next ? { state: "partial" as const, requestId, batches, next, message: failure?.message }
+    : { state: "completed" as const, requestId, batches };
 }
 
 export async function getConversation(context: Context, itemId: string, input: WorkCommentInput | null) {

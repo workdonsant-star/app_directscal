@@ -165,6 +165,7 @@ async function seed() {
   await db.exec(sql("20261230005500_project_guidance"));
   await db.exec(sql("20261230012000_project_conversations"));
   await db.exec(sql("20261230015000_project_distribution"));
+  await db.exec(sql("20261230022500_project_batches"));
   await db.query("select app_private.project_pilot($1,$2,$3)",[org,users[2].id,
     JSON.stringify({mode:"admin",revision:0,flags:["panel","read","write","contact","integration"]})]);
   const grants = await db.query(`select
@@ -310,6 +311,8 @@ async function seed() {
     const { installAssistant } = await import("./assistant-database.mjs");
     await installAssistant(db,sql,org,users[0].id);
   }
+  if (aurora) await db.exec(`alter table app_private.work_items add constraint fail_last_piece
+    check (ad is distinct from 52 or current_setting('fixture.fail_piece',true) is distinct from 'on')`);
   await db.exec("set role service_role");
 }
 
@@ -319,7 +322,7 @@ const tables = new Map(Object.entries({ acquisition_campaigns: "public.acquisiti
   organizations: "public.organizations", organization_members: "public.organization_members" }));
 const operations = new Set(["get_routine_contact_policy","save_routine_contact_policy","admin_ai_catalog","change_agent_connection","assign_organization_specialist","get_organization_operations","agent_profiles","save_admin_delivery_revision","get_admin_delivery_draft","submit_anonymous_likert_response","initiative_projects","save_management_asset_category","delete_management_asset_category","management_asset_category_document_count","save_asset_navigation_preferences","read_work_cover","read_editing_workspace","configure_work_pipeline","save_work_naming","work_files","work_collaboration",
   "read_work_items","write_editing_items","process_workspace","method_catalog","editorial_generation","management_digest","digest_release","memory_search",
-  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
+  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
 
 // A fronteira simulada é o transporte PostgREST. As funções SQL executam no PostgreSQL descartável.
 async function respond(req) {
@@ -755,6 +758,8 @@ async function runBrowserSuite() {
       const engine = { id: randomUUID(), name: "Teste", model: "aurora-local", provider: "openai", enabled: true };
       await catalog({ ...current, engines: enabled ? [engine] : [],
         assignments: { ...current.assignments, classifier: enabled ? engine.id : null } });
+    }, enabled => {
+      return db.query("select set_config('fixture.fail_piece',$1,false)", [enabled ? "on" : "off"]);
     });
     const messages = await db.query(`select 1 from app_private.project_contacts
       union all select 1 from app_private.slack_delivery_jobs limit 1`);

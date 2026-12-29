@@ -476,3 +476,5 @@ Aurora usa classificador fictício em loopback apenas para a pergunta inicial. D
 No ensaio Aurora sem janela, verifique distribuição depois das orientações. Para as duas especialidades, altere disponibilidade e preferência antes de atribuir, repita o pedido e confira a tarefa. Em Copywriting, confira a remoção da pessoa do recibo após revogar o vínculo.
 
 Aurora sem janela exercita o painel do Gestor em dois contextos e no celular, inclusive perda da resposta após commit via interceptação do navegador. Compare os dois corpos enviados e confira o detalhe da tarefa. `project-contacts.spec.ts` confere a retirada do atalho e da conversa ao pausar.
+
+Em Aurora, `fixture.fail_piece` só existe na base descartável. A restrição de teste interrompe a última peça do anúncio 52. Confira a ausência da segunda leva, a reserva contra criação manual, retomada e pedidos simultâneos pelo HTTP autenticado.

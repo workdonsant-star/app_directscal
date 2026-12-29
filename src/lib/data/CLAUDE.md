@@ -369,3 +369,5 @@ manageGuidance devolve o histórico a donos e líderes da esteira. assignmentGui
 project-conversation retoma por empresa, ator e assunto. Na continuidade, consulte a oferta e a leva atuais sem reexecutar ordens. changedSources retorna só campos alterados ou novos em itens ainda autorizados.
 
 `project-distribution.ts` explica a seleção com os dados que a RPC ainda permite consultar. Não faça nova classificação no cliente e preserve o motivo original quando o participante sair.
+
+`writeProjectBatches` reserva o pedido e chama `writeWorkItems` por posição ainda aberta. Com reserva, `composeWork` usa a faixa do servidor e a escrita chama `project_batches`. Após interrupção, consulte as posições antes de apresentar o que falta.
