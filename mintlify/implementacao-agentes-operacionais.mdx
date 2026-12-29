@@ -554,3 +554,30 @@ Erros com mensagem incluem 400 por entrada inválida, 401 sem sessão, 403 por f
 A RPC privada `project_conversation` separa empresa, ator, agente e assunto. A tabela `project_turns` guarda a posição das tarefas por ID, versão, etapa, responsável e prazo. As diferenças não incluem valores privados anteriores. As interações vencidas são removidas no próximo acesso do autor. O sinal de agendamento de `POST /api/internal/routine-contacts` também aciona a limpeza de até mil interações com 30 dias por execução, sem mudança de entrada, autenticação ou resposta. Sem execução do agendador, a limpeza física pode aguardar o próximo acesso.
 
 Passaram build, lint, tipos, 94 testes em 13 suítes, `--release` com 18 migrações e `--native --routines` com 135 migrações. O ensaio `--built --aurora --headless` com e sem `--access-fallback` mudou o prazo de 8 para 9 de janeiro, abriu outra sessão e refez a leitura com o classificador desligado. Verificou também assunto ambíguo, retirada de participação, exclusão, arquivamento e isolamento entre empresas. O provedor foi simulado no ambiente descartável.
+
+## Distribuição de Projetos · DIR-32
+
+Implementada na candidata local com Zod em `src/lib/contracts/project-distribution.ts` e a RPC privada `project_distribution`. O dono ou a liderança da esteira precisa de sessão, piloto com painel e leitura, acesso à oferta e `X-Agent-Scope` da sessão. Atribuição e disponibilidade exigem também escrita. Respostas privadas sem cache.
+
+- `GET /api/operations/agents/distribution?requestId=10000000-0000-4000-8000-000000000001` recupera o evento do autor com vínculos atuais. Retorna 200 com o mesmo formato do POST. Sem alteração do trabalho.
+- `POST /api/operations/agents/distribution` recebe JSON sem parâmetros de URL. Cada ação tem UUID próprio. A repetição idêntica devolve o mesmo evento, respeitando as permissões atuais.
+
+Exemplos fictícios de corpos independentes, na ordem de planejamento, indisponibilidade e atribuição
+
+```json
+{"action":"plan","requestId":"10000000-0000-4000-8000-000000000001","pipelineId":"10000000-0000-4000-8000-000000000002","offerId":"10000000-0000-4000-8000-000000000003","itemId":"10000000-0000-4000-8000-000000000004","taskType":"operational","deadline":"2027-01-20","nominee":null}
+```
+
+```json
+{"action":"availability","requestId":"10000000-0000-4000-8000-000000000005","pipelineId":"10000000-0000-4000-8000-000000000002","personId":"10000000-0000-4000-8000-000000000006","until":"2027-01-18T18:00:00-03:00"}
+```
+
+```json
+{"action":"assign","requestId":"10000000-0000-4000-8000-000000000007","planId":"10000000-0000-4000-8000-000000000001"}
+```
+
+O plano aceita prazo, indicação e tarefa nulos. Sem tarefa, apenas compara. Os formatos são `creative_batch`, `creative`, `mother`, `vsl` e `operational`. Os opcionais `moveQueue` e `changePriority` acionam decisão humana. Em disponibilidade, `until: null` libera a pessoa. O Gestor considera os membros das esteiras chamadas Copywriting e Vídeo, as tarefas ativas e as concluídas ainda não arquivadas. A disponibilidade é declarada por esteira. Não há integração de calendário.
+
+Retorno 200 com pedido, data e esteira. O evento `availability` inclui pessoa e término. Plano e atribuição retornam `selected`, `assigned` ou `needs_leader`, especialidade, oferta, formato, tarefa, prazo, pessoa escolhida ou nula, candidatos com indicadores, motivo, explicação e versões. Por exemplo, um trecho do resultado pode ser `{"state":"needs_leader","reason":"no_history","selectedId":null}`. A atribuição confere versão e recalcula antes de gravar tarefa e evento na mesma transação. Nova tentativa após uma decisão humana usa novo pedido. A leitura omite participantes sem vínculo. Erros com mensagem incluem 400 para entrada inválida, 401 sem sessão, 403 por escopo de acesso, 409 por sessão divergente, versão ou repetição incompatível, 415 no POST sem JSON e 503 por indisponibilidade.
+
+Na DIR-32 passaram `npm run build`, `npm run lint`, `npx tsc --noEmit`, 141 testes direcionados em 15 suítes, `npm run test:sprint -- --release` com 19 migrações, `node supabase/tests/regression.mjs --native` com 136 migrações e `npm run test:sprint -- --built --aurora --headless`. O ensaio cobriu duas especialidades, mudança entre proposta e gravação, tentativa repetida, restrição entre empresas e ocultação depois da revogação.

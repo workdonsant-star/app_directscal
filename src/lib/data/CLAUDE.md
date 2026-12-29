@@ -367,3 +367,5 @@ executeProjectIntent reserva antes de chamar o modelo, restringe ferramentas com
 manageGuidance devolve o histórico a donos e líderes da esteira. assignmentGuidance prioriza exclusões. projectLanguage devolve só a forma de linguagem vigente ao participante da oferta.
 
 project-conversation retoma por empresa, ator e assunto. Na continuidade, consulte a oferta e a leva atuais sem reexecutar ordens. changedSources retorna só campos alterados ou novos em itens ainda autorizados.
+
+`project-distribution.ts` explica a seleção com os dados que a RPC ainda permite consultar. Não faça nova classificação no cliente e preserve o motivo original quando o participante sair.

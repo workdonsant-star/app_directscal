@@ -443,3 +443,5 @@ project-intent avalia mensagens fictícias em português com transporte OpenAI s
 project-contacts cobre orientações com papéis, expiração e reabertura da leva. project-intent verifica que a linguagem aplicada à resposta não expõe regras ao provedor.
 
 project-conversation verifica continuidade, contratos e diferenças autorizadas. project-contacts testa limpeza de derivados com o sinal schedule e exclusão por autor.
+
+`project-distribution.test.ts` verifica entradas estritas e a explicação com alternativas filtradas. A transação e a revalidação de permissão são exercitadas em Aurora.

@@ -8,6 +8,7 @@ with routines(name) as (
          ('project_intent(uuid,uuid,uuid,jsonb)'),
          ('project_guidance(uuid,uuid,jsonb)'),
          ('project_conversation(uuid,uuid,jsonb)'),
+         ('project_distribution(uuid,uuid,jsonb)'),
          ('expire_project_turns()'),
          ('apply_project_assignment(uuid,uuid,jsonb)'),
          ('reserve_project_execution_id()'),
@@ -48,7 +49,8 @@ with routines(name) as (
          ('app_private.ai_catalog'), ('app_private.project_pilots'), ('app_private.project_worker_runs'),
          ('app_private.project_executions'), ('app_private.project_intents'),
          ('app_private.project_guidance_events'), ('app_private.project_guidance_applications'),
-         ('app_private.project_turns')
+         ('app_private.project_turns'),
+         ('app_private.project_distribution_events')
 ), dependencies(name,columns_needed,privileges) as (
   values
     ('app_private.meet_connections','organization_id user_id connected_at ai_notes failed last_success','SELECT UPDATE'),

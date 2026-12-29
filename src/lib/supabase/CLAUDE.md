@@ -183,3 +183,5 @@ project_intent recebe o UUID, o resumo do pedido e, na conclusão, o token inter
 project_guidance e apply_project_assignment operam em app_private. A gravação da atribuição compara versões e eventos e mantém sua referência na mesma transação.
 
 project_conversation usa o ator da sessão, valida o assunto e mantém project_turns separado dos recibos de execução. A projeção expira em 30 dias.
+
+`project_distribution` recebe empresa, ator e comando validado. A tabela privada de eventos não faz parte do cliente de interface.

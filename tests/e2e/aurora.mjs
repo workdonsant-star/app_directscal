@@ -338,6 +338,76 @@ async function checkGuidance(owner, leader, member, videoLeader, outsider, team,
   assert.equal((await action(owner)).find(row => row.eventId === local.eventId).active, false);
 }
 
+async function checkDistribution(owner, member, outsider, team, offerId) {
+  const endpoint = "/api/operations/agents/distribution";
+  const headers = { "X-Agent-Scope": (await owner.request.get(pipelines)).headers()["x-agent-scope"] };
+  const run = async (data, expected = 200, page = owner) => {
+    const scope = page === owner ? headers : { "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] };
+    const response = typeof data === "string" ? await page.request.get(endpoint + "?requestId=" + data, { headers: scope })
+      : await page.request.post(endpoint, { headers: scope, data });
+    assert.equal(response.status(), expected, await response.text());
+    return response.json();
+  };
+  const { pipelines: boards } = await workspace(owner);
+  for (const [title, specialty, experienced, alternate] of [["Copywriting", "copy", 4, 5], ["Vídeo", "video", 6, 7]]) {
+    const board = unique(boards, title);
+    const pipelineId = board.id, deadline = "2027-01-20", taskType = "operational";
+    const [target] = await write(owner, items, [{ action: "create", pipelineId, stageId: board.stages[0].id,
+      kind: "task", title: "Distribuição · " + title, offerId, taskType, deadline }]);
+    const plan = { action: "plan", requestId: randomUUID(), pipelineId, offerId, taskType, deadline, itemId: target.id, nominee: null };
+    const choice = await run(plan);
+    assert.equal(choice.state, "selected");
+    assert.equal(choice.specialty, specialty);
+    assert.equal(choice.reason, "experience");
+    assert.equal(choice.selectedId, team[experienced].id);
+    assert.ok(choice.explanation.includes(team[experienced].name));
+    assert.ok(choice.candidates.find(c => c.personId === team[alternate].id && !c.eligible));
+    assert.deepEqual(await run(plan.requestId), choice);
+    await run(plan.requestId, 403, outsider);
+    await run(plan, 403, member);
+    await run({ ...plan, moveQueue: true }, 409);
+    for (const [flag, reason] of [["moveQueue", "queue"], ["changePriority", "priority"]]) {
+      const blocked = await run({ ...plan, requestId: randomUUID(), [flag]: true });
+      assert.equal(blocked.state, "needs_leader");
+      assert.equal(blocked.reason, reason);
+      assert.equal(blocked.selectedId, null);
+    }
+    const fresh = { ...plan, requestId: randomUUID(), taskType: "vsl", itemId: null };
+    assert.equal((await run(fresh)).reason, "no_history");
+    const personId = team[alternate].id;
+    assert.equal((await run({ ...fresh, requestId: randomUUID(), nominee: personId })).reason, "indication");
+    const change = { action: "availability", requestId: randomUUID(), pipelineId, personId: team[experienced].id, until: "2099-01-01T00:00:00Z" };
+    assert.equal((await run(change)).state, "availability");
+    assert.equal((await run({ ...plan, requestId: randomUUID() })).state, "needs_leader");
+    const rule = { action: "add", explicit: true, eventId: randomUUID(), ruleId: randomUUID(), pipelineId, offerId,
+      batchId: null, taskType, value: { type: "prefer", personId, until: null } };
+    const guidance = await owner.request.post("/api/operations/agents/guidance", { headers, data: rule });
+    assert.equal(guidance.status(), 200, await guidance.text());
+    const apply = { action: "assign", requestId: randomUUID(), planId: plan.requestId };
+    const receipt = await run(apply);
+    assert.equal(receipt.state, "assigned");
+    assert.equal(receipt.selectedId, personId);
+    assert.equal(receipt.reason, "guidance");
+    assert.equal(receipt.appliedVersion, target.version + 1);
+    assert.equal(receipt.candidates.find(c => c.personId === team[experienced].id).available, false);
+    assert.deepEqual(await run(apply), receipt);
+    await run({ ...apply, requestId: randomUUID() }, 409);
+    assert.equal((await workspace(owner)).rows.find(r => r.id === target.id).assigneeId, personId);
+    assert.equal((await run({ ...plan, requestId: randomUUID() })).reason, "occupied");
+    assert.deepEqual(await run(plan.requestId), choice);
+    await run({ ...change, requestId: randomUUID(), until: null });
+    if (specialty === "copy") {
+      await owner.goto(panel);
+      await configure(owner, team, [[experienced, "Sem acesso"]]);
+      const redacted = await run(plan.requestId);
+      assert.equal(redacted.selectedId, null);
+      assert.ok(!JSON.stringify(redacted).includes(team[experienced].name));
+      await configure(owner, team, [[experienced, "Membro"]]);
+    }
+  }
+  console.log("Distribuição de copy e vídeo, mudança de disponibilidade, orientação e acesso atual conferidos.");
+}
+
 async function conversation(page, data, expected = 200) {
   const api = "/api/operations/agents/conversations";
   const headers = { "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] };
@@ -461,6 +531,7 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
       await checkGuidance(owners[0], await open(teams[0][1], "light"), member, await open(teams[0][2], "dark"),
         owners[1], teams[0], unique(sample.rows, "Aurora · Leva 12"), invoke);
       assert.deepEqual((await conversation(member)).topics, []);
+      await checkDistribution(owners[0], member, owners[1], teams[0], unique(sample.rows, "Aurora · Leva 12").offerId);
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
       return;

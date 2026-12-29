@@ -128,3 +128,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 20261230005500_project_guidance separa eventos imutáveis da visão vigente e das referências de aplicação. Use a mesma trava das esteiras para comparar todos os eventos antes de gravar. Restrições prevalecem sobre preferências.
 
 20261230012000_project_conversations acrescenta projeções privadas de até 30 dias. A remoção dos derivados não desfaz o trabalho. Preserve o marcador de uso da intenção, a limpeza no acesso e o gatilho no agendador.
+
+`20261230015000_project_distribution` conserva eventos de distribuição por empresa e pedido. A seleção por especialidade e a disponibilidade são recalculadas sob o bloqueio da organização antes de `apply_project_assignment`.

@@ -323,3 +323,5 @@ project-intent valida a mensagem, o par intenção e ferramenta, o plano calcula
 project-guidance distingue inclusão, alteração e retirada explícitas. Escopo imutável por regra, valores estruturados, validade e eventos versionados. A revisão da atribuição é o conjunto ordenado de eventos aplicáveis.
 
 project-conversation separa perguntas, abertura por ID, continuidade e remoção. O navegador não fornece versões históricas nem identidade. A resposta técnica do banco contém previous apenas para a comparação interna.
+
+`project-distribution.ts` valida plano, indisponibilidade, atribuição e resultado. Não permita que o solicitante informe pontuação, vínculo ou decisão calculada.

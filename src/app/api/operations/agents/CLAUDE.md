@@ -14,3 +14,5 @@ intents interpreta mensagens com escopo de sessão e o classificador da DirectSc
 guidance recebe instruções explícitas de um dono ou líder no escopo da esteira. Não exponha resolve, style ou assign como comandos HTTP de escrita. Ver guidance/CLAUDE.md.
 
 conversations lista, lê, retoma e apaga assuntos do próprio usuário. A continuidade sem assunto definido exige exatamente uma conversa visível. Nunca reutilize o histórico da demo.
+
+`distribution` oferece comparação e atribuição autorizadas por esteira. Proteja tanto o GET quanto o POST com escopo da sessão.

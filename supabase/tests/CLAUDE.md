@@ -173,3 +173,5 @@ A prontidão confere a proteção da tabela project_intents, a RPC e o gatilho d
 A prontidão inclui as duas RPCs e tabelas de orientações. A verificação comportamental de atribuição com troca de regra usa o banco descartável do ensaio Aurora.
 
 A verificação de prontidão cobre project_conversation, expire_project_turns e project_turns. Confira o agendador na regressão nativa de Rotinas.
+
+A verificação de liberação inclui `project_distribution` e o isolamento de `project_distribution_events`. A concorrência de atribuição usa os bloqueios de Projetos e a versão da tarefa.
