@@ -19,6 +19,41 @@ description: "Inventário verificado, ordem de implementação, dependências e 
 
 O lote local de referência contém dez migrações de `20261224210511` a `20261228005500`. Conferir equivalências, histórico, permissões, pré-requisitos e versão do aplicativo antes de qualquer aplicação. Há itens do Beta geral que não pertencem ao Gestor. Evitar reaplicar lotes já incorporados. Seguir o [ensaio e retorno](/producao-symbach#verificacao-de-versao-do-beta).
 
+## Base local reproduzível do Gestor
+
+**DIR-19 · verificação de 29/12/2026.** A revisão local `4f3203c7d5850e04ef514a1988ba79654328be48` parte de `cb117ec8fd239e80f200fa698e5609c03c965139`. Preserva as dependências de produto, operações, componentes, contratos, testes e Mintlify presentes no checkout. O delta tem 60 inclusões, 200 modificações e uma remoção. O protótipo em HTML, notas locais e a imagem gerada ficaram fora desse delta. Nenhum arquivo de ambiente é necessário.
+
+| Revisão comparada | Diferença que importa para o ensaio |
+| --- | --- |
+| `12da188` (main local) | Sem as rotas de operações e a página autenticada de agentes. |
+| `835384e` e `cb117ec` | Já incluem os contatos estruturados, a correção de REVISÃO e as migrações. Faltam os dois planos do Gestor e o conjunto de mudanças locais. |
+| `3b9ecb5` (cópia de piloto separada) | Tem um ensaio adicional de entrada pelo formulário em `pilot-journey.mjs`. Ele não está na candidata. Não usar a opção `--pilot` como prova de acesso aqui. |
+| `4f3203c` | 15 rotas em `/api/operations`, página de agentes, testes de contatos, recorrência e atualização do banco, 130 arquivos de migração e os dois planos. Conversa livre e Hoje na demo ainda não comprovam operação autenticada. |
+
+Execute na raiz do repositório que contém a revisão local. O primeiro comando gera a lista revisável. A exportação seleciona 1.602 arquivos da revisão fixa, excluindo históricos internos, exportações, credenciais, configuração de projeto remoto e resultados de testes. A lista vale para essa revisão. Confira os arquivos novamente antes de trocar a referência.
+
+```bash
+set -eo pipefail
+rev=4f3203c7d5850e04ef514a1988ba79654328be48
+git diff --name-status cb117ec "$rev"
+destino=$(mktemp -d)
+git archive "$rev" -- AGENTS.md CLAUDE.md .gitignore auth.ts components.json \
+  eslint.config.mjs next.config.ts package.json package-lock.json playwright.config.ts \
+  postcss.config.mjs tsconfig.json vitest.config.ts vitest.eval.config.ts src public \
+  tests scripts/demo supabase/CLAUDE.md supabase/config.toml supabase/migrations \
+  supabase/tests ':(glob)mintlify/*.mdx' mintlify/docs.json mintlify/CLAUDE.md \
+  mintlify/.mintignore | tar -xf - -C "$destino"
+cd "$destino"
+limpo() { env -i PATH="$PATH" HOME="$HOME" NEXT_TELEMETRY_DISABLED=1 "$@"; }
+limpo npm ci --offline --no-audit --no-fund
+limpo npm run lint
+limpo npx tsc --noEmit
+limpo npm test -- tests/unit/{project-contacts,work-pipelines,slack-identity,slack-delivery,slack-delivery-transport,slack-events-api,agent-operations,project-decisions,demo-agent-conversation,demo-task-agents,demo-today,demo-today-shell,settings-integrations}.test.ts --maxWorkers=2
+limpo npm run build
+```
+
+Node 24.15.0 e npm 11.12.1 instalaram 820 pacotes com o cache local. Se o cache estiver vazio, omita `--offline` em ambiente com acesso ao registro. Lint e tipos passaram sem diagnósticos. As 13 suítes acima passaram com 149 testes. A primeira compilação parou no sandbox. A repetição com acesso às fontes em uma nova exportação limpa completou as 128 páginas e incluiu as 15 rotas de operações. Nenhuma agenda foi ativada. Esta etapa não altera HTTP, banco ou permissões e não atesta homologação.
+
 ## Inventário de implementação
 
 | Área | Reutilizar | Desenvolver ou conferir |

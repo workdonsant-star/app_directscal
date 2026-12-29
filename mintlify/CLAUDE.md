@@ -35,3 +35,5 @@ Tarefas relacionadas têm seções próprias em esteiras e api-operacoes. Regist
 Mantenha os menus de cópia e exclusão em esteiras, api-operacoes, arquitetura e producao-symbach. Diferencie a exclusão definitiva da operação reversível de arquivar.
 
 Mantenha os limites de recorte em acesso-e-permissoes e arquitetura. A persistência local dos documentos da demonstração está em relatorios e arquitetura. Diferencie o IndexedDB do Storage usado no painel autenticado.
+
+O roteiro de reprodução do Gestor em `plano-beta-gestor-projetos.mdx` fixa o SHA da base testada. Registre validações posteriores com a revisão correspondente e mantenha os ensaios locais separados do aceite em homologação.
