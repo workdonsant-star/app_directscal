@@ -169,3 +169,5 @@ project-journey envia duas requisições simultâneas com o mesmo UUID, verifica
 A verificação de prontidão inclui project_work(uuid,uuid,jsonb) entre as rotinas privadas do Gestor. O ensaio Aurora verifica o conteúdo pela API.
 
 A prontidão confere a proteção da tabela project_intents, a RPC e o gatilho de exclusividade do UUID. A regressão nativa de Rotinas cobre a convivência com os recibos de contatos.
+
+A prontidão inclui as duas RPCs e tabelas de orientações. A verificação comportamental de atribuição com troca de regra usa o banco descartável do ensaio Aurora.

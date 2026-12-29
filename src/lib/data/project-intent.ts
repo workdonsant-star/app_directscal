@@ -8,6 +8,7 @@ import {
 } from "@/lib/contracts/project-intent";
 import type { ProjectWorkResult } from "@/lib/contracts/project-work";
 import { getProjectClassifier } from "@/lib/data/agent-provider-data-source";
+import { projectLanguage } from "@/lib/data/project-guidance";
 import { readProjectWork } from "@/lib/data/project-work";
 import { checkWorkError, WorkError, type getWorkContext } from "@/lib/data/work-pipelines";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -104,5 +105,16 @@ export async function executeProjectIntent(context: Context, input: IntentReques
     ok: status === "prepared" ? "Pedido preparado. A criação das levas está pendente." :
       status === "simulated" ? "Simulação calculada. Nenhuma leva foi criada." : "Consulta atualizada.",
   };
-  return { requestId, status, tool, intent, reason, plan, recordedAt, policyVersion, catalogRevision, work, message: messages[reason] };
+  let response = messages[reason];
+  if (work?.status === "found") {
+    const batch = work.tasks.find(row => row.kind === "creative_batch" && row.batch === outcome.batch);
+    const style = await projectLanguage(context, {
+      pipelineId: work.offer.pipelineId, offerId: work.offer.id,
+      batchId: batch?.id ?? null, taskType: batch || plan ? "creative_batch" : null,
+    });
+    if (style === "formal") response = "Conforme solicitado, " + response[0].toLowerCase() + response.slice(1);
+    if (style === "concise") response = status === "prepared" ? "Criação pendente." :
+      status === "simulated" ? "Simulação sem criação." : "Dados atualizados.";
+  }
+  return { requestId, status, tool, intent, reason, plan, recordedAt, policyVersion, catalogRevision, work, message: response };
 }

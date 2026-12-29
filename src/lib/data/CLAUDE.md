@@ -363,3 +363,5 @@ executeProjectRequest envia o ator da sessão e o UUID do pedido a project_execu
 readProjectWork usa project_work. resolveProjectWork filtra a leva, mantém a passagem, conta a peça uma vez e estima pela mediana com ao menos três conclusões comparáveis, sem alterar prazos.
 
 executeProjectIntent reserva antes de chamar o modelo, restringe ferramentas com Zod, resolve a oferta via readProjectWork e revalida a autoridade na gravação. Nem a sessão nem o classificador recebem a chave do provedor como dado de negócio.
+
+manageGuidance devolve o histórico a donos e líderes da esteira. assignmentGuidance prioriza exclusões. projectLanguage devolve só a forma de linguagem vigente ao participante da oferta.

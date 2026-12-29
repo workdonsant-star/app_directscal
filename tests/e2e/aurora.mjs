@@ -269,7 +269,72 @@ async function checkSources(owner, editor, member, team, batch, video) {
   assert.equal((await projectWork(owner, "offerId=" + batch.offerId + "&batch=12")).status, "found");
 }
 
-export async function reviewAurora(baseURL, teams, headless) {
+async function checkGuidance(owner, leader, member, videoLeader, outsider, team, batch, invoke) {
+  const api = "/api/operations/agents/guidance";
+  const { pipelineId, offerId } = batch;
+  const action = async (page, data, status = 200) => {
+    const headers = { "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] };
+    const result = data ? await page.request.post(api, { data, headers }) :
+      await page.request.get(api + "?pipelineId=" + pipelineId, { headers });
+    assert.equal(result.status(), status, await result.text());
+    return (await result.json()).events;
+  };
+  const ruleId = randomUUID(), eventId = randomUUID(), personId = team[5].id;
+  const scope = { pipelineId, offerId, batchId: null, taskType: "operational" };
+  const rule = { ...scope, ruleId, eventId, explicit: true, action: "add", value: { type: "exclude", personId, until: null } };
+  const resolve = (overrides = {}) => invoke(team[0].id, { ...scope, action: "resolve", ...overrides });
+  for (const page of [member, videoLeader, outsider]) {
+    await action(page, rule, 403);
+    await action(page, null, 403);
+  }
+  await action(owner, { ...rule, explicit: false }, 400);
+  await action(owner, { ...rule, origin: "report" }, 400);
+  await action(owner, { ...rule, value: { ...rule.value, until: "2001-01-01T00:00:00Z" } }, 400);
+  assert.deepEqual(await action(owner), []);
+  const board = (await workspace(owner)).pipelines.find(p => p.id === pipelineId);
+  const [task] = await write(owner, items, [{ pipelineId, offerId, action: "create", kind: "task", taskType: "operational",
+    stageId: board.stages[0].id, title: "Atribuição com revisão" }]);
+  const draft = { action: "assign", itemId: task.id, personId, boardVersion: board.version,
+    version: task.version, revision: (await resolve()).revision };
+  const added = await action(leader, rule);
+  assert.equal(added[0].role, "leader");
+  assert.equal(added[0].actorId, team[1].id);
+  assert.equal(added[0].previous, null);
+  assert.ok(added[0].active);
+  assert.deepEqual(await action(leader, rule), added);
+  await action(leader, { ...rule, value: { ...rule.value, type: "prefer" } }, 409);
+  const restricted = await resolve();
+  assert.deepEqual(restricted.excluded, [personId]);
+  assert.deepEqual((await resolve({ taskType: "vsl" })).excluded, []);
+  await assert.rejects(invoke(team[0].id, draft), { code: "PT409" });
+  await assert.rejects(invoke(team[0].id, { ...draft, revision: restricted.revision }), { code: "PT403" });
+  const update = { action: "change", explicit: true, eventId: randomUUID(), ruleId, version: 1, pipelineId,
+    value: { type: "prefer", personId, until: null } };
+  const changed = await action(owner, update);
+  assert.deepEqual(changed[0].previous, rule.value);
+  assert.deepEqual(changed[0].value, update.value);
+  assert.deepEqual((await resolve()).preferred, [personId]);
+  await action(owner, { ...update, eventId: randomUUID() }, 409);
+  const receipt = await invoke(team[0].id, { ...draft, revision: (await resolve()).revision });
+  assert.equal(receipt[0].version, task.version + 1);
+  assert.equal((await workspace(owner)).rows.find(row => row.id === task.id).assigneeId, personId);
+  const withdraw = { action: "withdraw", explicit: true, eventId: randomUUID(), ruleId, version: 2, pipelineId };
+  const removed = await action(owner, withdraw);
+  assert.equal(removed.length, 3);
+  assert.deepEqual(removed[0].previous, update.value);
+  assert.equal(removed[0].value, null);
+  assert.deepEqual(await action(owner, withdraw), removed);
+  assert.deepEqual((await resolve()).preferred, []);
+  const local = { ...rule, eventId: randomUUID(), ruleId: randomUUID(), batchId: batch.id,
+    taskType: null, value: { type: "language", style: "formal", until: null } };
+  await action(leader, local);
+  assert.equal((await resolve()).style, null);
+  assert.equal((await resolve({ batchId: batch.id, taskType: "creative_batch" })).style, "formal");
+  await write(owner, items, [{ action: "archive", id: batch.id, version: batch.version, pipelineId }], "patch");
+  assert.equal((await action(owner)).find(row => row.eventId === local.eventId).active, false);
+}
+
+export async function reviewAurora(baseURL, teams, headless, invoke) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
   try {
@@ -344,6 +409,9 @@ export async function reviewAurora(baseURL, teams, headless) {
       const member = await open(teams[0][4], "light");
       const sample = await workspace(owners[0]);
       await checkSources(owners[0], editor, member, teams[0], unique(sample.rows, "Aurora · Leva 12"), video);
+      await checkGuidance(owners[0], await open(teams[0][1], "light"), member, await open(teams[0][2], "dark"),
+        owners[1], teams[0], unique(sample.rows, "Aurora · Leva 12"), invoke);
+      console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
       return;
     }

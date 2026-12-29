@@ -10,3 +10,5 @@ executions usa o escopo da sessão e versões da tarefa para leituras e simulaç
 work usa a sessão do participante e X-Agent-Scope. Consulte apenas ofertas visíveis, sem promover um vínculo de iniciativa a acesso de esteira.
 
 intents interpreta mensagens com escopo de sessão e o classificador da DirectScal. Separar pedidos preparados, respostas, simulações, falhas e pendências. Ver intents/CLAUDE.md.
+
+guidance recebe instruções explícitas de um dono ou líder no escopo da esteira. Não exponha resolve, style ou assign como comandos HTTP de escrita. Ver guidance/CLAUDE.md.

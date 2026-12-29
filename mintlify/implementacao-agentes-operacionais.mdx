@@ -509,3 +509,34 @@ A resposta privada 200 contém ID, estado, intenção, ferramenta, motivo, mensa
 Repetir o ID e o conteúdo recupera o resultado e consulta a oferta identificada com o acesso atual. Durante a reserva, 202 devolve o UUID e `pending`. Erros com mensagem incluem 400 para parâmetros, 401 sem sessão, 403 por autor ou alçada, 409 por escopo, revisão ou ID reutilizado com outro conteúdo e 415 sem JSON. Uma indisponibilidade ou interpretação inválida devolve 503 com `failed` e o motivo quando registrado. Uma falha de infraestrutura pode retornar apenas mensagem. A reserva incompleta pode ser retomada com o mesmo pedido após três minutos.
 
 Em ambiente isolado passaram build, lint, tipos, 88 testes em 12 suítes, dois testes da distribuição e o ensaio das 16 migrações. Foram 19 casos de interpretação em português com transporte simulado. `--built --aurora --headless` confirmou falha persistida sem credencial e isolamento entre sessões. `--built --account --grep="Motores de IA compartilham"` conferiu os temas claro e escuro. A regressão nativa de Rotinas e Slack simulado passou com 133 migrações. O comando `npm run eval:agent` pulou os dois casos de ativos antes e depois por ausência de organização de avaliação na cópia sem credenciais. A meta externa de 85% não foi aferida.
+
+## Orientações do Gestor de projetos (DIR-29)
+
+Implementação local em `src/lib/contracts/project-guidance.ts` e `src/lib/data/project-guidance.ts`. As duas operações exigem sessão Auth.js definitiva, escopo atual no cabeçalho `X-Agent-Scope`, piloto com leitura e painel e papel de dono ou líder na esteira. A escrita exige também a concessão de escrita. As respostas são privadas, sem cache.
+
+- `GET /api/operations/agents/guidance?pipelineId=12345678-1111-4111-8111-123456789012` lê o histórico visível de uma esteira. Sem corpo nem efeitos de escrita. A consulta exige apenas esse UUID.
+- `POST /api/operations/agents/guidance` recebe JSON sem parâmetros de URL. Em `add`, informe o UUID da regra e do evento, a esteira, confirmação explícita, escopo e valor. `offerId`, `batchId` e `taskType` aceitam nulo. A leva exige a oferta. O tipo pode ser `creative_batch`, `creative`, `vsl`, `operational` ou `mother`. O valor aceita `prefer` ou `exclude` com `personId`, ou `language` com `style` igual a `concise` ou `formal`. A validade `until` aceita instante futuro com fuso ou nulo.
+
+Exemplo fictício de inclusão.
+
+```json
+{
+  "action": "add",
+  "eventId": "12345678-2222-4222-8222-123456789012",
+  "ruleId": "12345678-3333-4333-8333-123456789012",
+  "pipelineId": "12345678-1111-4111-8111-123456789012",
+  "offerId": null,
+  "batchId": null,
+  "taskType": "vsl",
+  "explicit": true,
+  "value": { "type": "exclude", "personId": "12345678-4444-4444-8444-123456789012", "until": null }
+}
+```
+
+Para `change`, mantenha `ruleId`, `pipelineId` e `explicit`, escolha outro `eventId` e envie `version` e o novo `value` sem repetir os filtros. `withdraw` usa os mesmos campos sem valor. Troca de escopo requer retirada e nova instrução. Reenviar um evento idêntico não cria versão.
+
+Ambas retornam 200 com `guidanceHistory`, por exemplo `{"events":[]}` antes da primeira inclusão. Cada entrada traz IDs, versão, origem, ator, papel, horário, escopo, valores anterior e atual e vigência. Erros com mensagem incluem 400 por parâmetros ou validade, 401 sem sessão, 403 por acesso ou referência, 409 por escopo, evento ou versão divergente, 415 sem JSON no POST e 503 por indisponibilidade.
+
+A RPC privada `project_guidance` serializa por empresa. A visão `project_guidance_current` seleciona o último evento vigente. O serviço interno `apply_project_assignment` verifica a tarefa sem responsável, participante, versões de tarefa e esteira e IDs dos eventos atuais na transação que chama `write_editing_items`. A atribuição guarda as referências em `project_guidance_applications`. O POST de intenções preserva o contrato e adapta a mensagem conforme a orientação de linguagem. Nenhuma rota pública executa a atribuição diretamente.
+
+Validação com 90 testes em 12 suítes, build, lint, tipos, `--release` com 17 migrações e `--native` com 134 migrações e 27 testes SQL. Em `--built --aurora --headless`, a nova restrição impediu a atribuição preparada. A versão atualizada permitiu a pessoa indicada e o arquivamento encerrou a orientação da leva. Um caso unitário verificou conclusão e reabertura.

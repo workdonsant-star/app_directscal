@@ -69,3 +69,7 @@ Somente o dono da empresa e líderes do cliente com alçada sobre o assunto pode
 Em **Orientações do agente**, o dono e os líderes autorizados consultam o que está em vigor e o histórico de alterações. Cada entrada mostra quem mudou o quê, quando, em qual agente, com qual escopo e por qual canal. Exibir valor anterior e novo, inclusive na retirada de uma regra. A remoção encerra a vigência e preserva o histórico. Uma ação anterior mantém a referência à versão que a fundamentou.
 
 Consultar a [memória dos agentes](/memoria-dos-agentes#orientacoes-explicitas-do-cliente) e os [testes de governança](/plano-beta-gestor-projetos#testes-de-governanca-do-gestor).
+
+### Verificação local do histórico
+
+A API de [orientações do Gestor](/implementacao-agentes-operacionais) registra autor, papel na data, agente, canal, escopo, horário, evento, revisão, valor anterior e novo. A retirada conserva a sequência. Cada atribuição pelo serviço de Projetos referencia o conjunto de eventos aplicado. O suporte da DirectScal não pode gravar uma regra da empresa. O ensaio da Aurora comprovou o bloqueio de um plano antigo quando uma nova orientação passou a excluir a pessoa selecionada.

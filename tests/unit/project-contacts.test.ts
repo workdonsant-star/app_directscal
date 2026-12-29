@@ -11,6 +11,8 @@ import { digestInsights } from "@/lib/contracts/management-digest";
 import { installProjectTest } from "./project-database";
 import { GET, POST, PATCH } from "@/app/api/operations/project-contacts/route";
 import * as executions from "@/app/api/operations/agents/executions/route";
+import * as guidance from "@/app/api/operations/agents/guidance/route";
+import { assignmentGuidance, projectLanguage } from "@/lib/data/project-guidance";
 import { squadScope } from "@/lib/data/work-pipelines";
 import { pilotCapabilities } from "@/lib/contracts/agent-operations";
 import { projectReadiness } from "@/lib/contracts/project-contacts";
@@ -82,6 +84,7 @@ beforeAll(async () => {
   await db.exec(readFileSync("supabase/migrations/20261229233500_project_executions.sql","utf8"));
   for (const migration of ["20261101165000_agent_provider_connections", "20261225220000_ai_catalog", "20261230003000_project_intents"])
     await db.exec(readFileSync("supabase/migrations/" + migration + ".sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/20261230005500_project_guidance.sql","utf8"));
   const operator = crypto.randomUUID();
   await db.query("insert into next_auth.users(id) values($1)",[operator]);
   await db.query("insert into public.organization_members(organization_id,user_id,role) values($1,$2,'superadmin')",[org,operator]);
@@ -131,6 +134,61 @@ async function isolatedSeries(run: (setup:Awaited<ReturnType<typeof setupSeries>
     ts=initialTs;
   }
 }
+
+it("aplica orientações explícitas da esteira e separa a linguagem da distribuição", async () => {
+  await isolatedSeries(async () => {
+    const url = "http://localhost/api/operations/agents/guidance";
+    const context = { p_org: org, p_actor: owner };
+    const target = { pipelineId: fixture.board, taskType: null, offerId: null, batchId: null };
+    const instruction = () => ({ ...target, eventId: crypto.randomUUID(), ruleId: crypto.randomUUID(), explicit: true, action: "add" });
+    const save = (data: object, expected = scope) => guidance.POST(new Request(url, { method: "POST",
+      headers: { "X-Agent-Scope": expected, "Content-Type": "application/json" }, body: JSON.stringify(data) }));
+    const preferred = { ...instruction(), value: { type: "prefer", personId: member, until: null } };
+    const exclusion = { ...instruction(), value: { type: "exclude", personId: member, until: null } };
+    expect((await save(preferred, "outra")).status).toBe(409);
+    for (const data of [{ ...preferred, explicit: false }, { ...preferred, origin: "report" },
+      { ...preferred, actorId: owner }, { ...preferred, value: { type: "report", text: "Não gostei" } }])
+      expect((await save(data)).status).toBe(400);
+    expect((await save(preferred)).status).toBe(200);
+    expect((await assignmentGuidance(context, target)).preferred).toEqual([member]);
+    expect((await save(exclusion)).status).toBe(200);
+    expect(await assignmentGuidance(context, target)).toMatchObject({ preferred: [], excluded: [member] });
+    const language = { ...instruction(), value: { type: "language", style: "formal", until: null } };
+    expect((await save(language)).status).toBe(200);
+    const reader = { p_org: org, p_actor: member };
+    expect(await projectLanguage(reader, target)).toBe("formal");
+    await expect(assignmentGuidance(reader, target)).rejects.toMatchObject({ status: 403 });
+    login(member);
+    expect((await save(language)).status).toBe(403);
+    login(owner);
+    mocks.session.mockResolvedValueOnce({ token: "authjs:" + owner, user: { id: owner, role: "superadmin" } });
+    expect((await save(language)).status).toBe(403);
+    expect((await restrict(["write"])).status).toBe(200);
+    expect((await save({ ...language, ...instruction() })).status).toBe(403);
+    const history = await guidance.GET(new Request(url + "?pipelineId=" + fixture.board, { headers: { "X-Agent-Scope": scope } }));
+    expect((await history.json()).events).toHaveLength(3);
+  });
+});
+
+it("encerra a instrução na conclusão da leva mesmo quando a etapa é reaberta", async () => {
+  await isolatedSeries(async () => {
+    const offerId = crypto.randomUUID(), batchId = crypto.randomUUID();
+    await db.query(`insert into app_private.work_items(organization_id,id,pipeline_id,kind,stage_id,title,created_by,task_type,offer_id,batch)
+      values($1,$2,$3,'offer',$4,'Aurora',$5,null,null,null),
+      ($1,$6,$3,'task',$4,'Leva doze',$5,'creative_batch',$2,12)`, [org, offerId, fixture.board, fixture.stages[0].id, owner, batchId]);
+    const input = { pipelineId: fixture.board, offerId, batchId, taskType: null };
+    const context = { p_org: org, p_actor: owner };
+    const registered = await mocks.rpc("project_guidance", { ...context, p_input: { ...input, action: "add",
+      eventId: crypto.randomUUID(), ruleId: crypto.randomUUID(), explicit: true, value: { type: "exclude", personId: member, until: null } } });
+    expect(registered.data.events[0].active).toBe(true);
+    expect((await assignmentGuidance(context, input)).excluded).toEqual([member]);
+    expect((await assignmentGuidance(context, { ...input, batchId: null })).excluded).toEqual([]);
+    await db.query(`insert into app_private.work_events(organization_id,item_id,version,actor_id,current_stage,stage_title,completed,snapshot)
+      values($1,$2,2,$3,$4,'Aceita',true,'{}'),($1,$2,3,$3,$5,'Produção',false,'{}')`,
+      [org, batchId, owner, fixture.stages[2].id, fixture.stages[0].id]);
+    expect((await assignmentGuidance(context, input)).excluded).toEqual([]);
+  });
+});
 
 it("revalida a reserva do classificador, a revisão, o papel e a autorização de escrita", async () => {
   await isolatedSeries(async () => {

@@ -124,3 +124,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 20261230001000_project_work cruza work_role, vínculos ativos, passagens, histórico e participação em iniciativas. O serviço lê uma visão consistente e omite referências sem acesso.
 
 20261230003000_project_intents reserva a classificação por três minutos. Confira autor e escopo antes da execução e na gravação, revalide revisões e rejeite colisões de UUID com project_executions.
+
+20261230005500_project_guidance separa eventos imutáveis da visão vigente e das referências de aplicação. Use a mesma trava das esteiras para comparar todos os eventos antes de gravar. Restrições prevalecem sobre preferências.

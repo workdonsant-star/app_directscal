@@ -179,3 +179,5 @@ project_execution recebe p_org, p_actor, p_request e p_input no esquema privado.
 project_work recebe contexto da sessão e consulta JSON. Preserve a leitura agrupada por empresa e o filtro de esteiras antes da resolução de homônimos.
 
 project_intent recebe o UUID, o resumo do pedido e, na conclusão, o token interno e o resultado. O catálogo retornado na reserva e a identificação do provedor ficam no servidor.
+
+project_guidance e apply_project_assignment operam em app_private. A gravação da atribuição compara versões e eventos e mantém sua referência na mesma transação.

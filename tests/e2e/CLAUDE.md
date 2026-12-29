@@ -468,3 +468,5 @@ Aurora recupera o mesmo recibo de simulação como participante e exige recusa a
 Aurora em modo headless abre o link da leva, confere a visibilidade da narração, cria um projeto com nome igual antes de vinculá-lo e força uma oferta homônima no final. Não altere o cenário interativo com esses casos.
 
 Aurora verifica que uma empresa sem classificador registra a falha uma única vez. Em account-parity, confira o alinhamento à direita do grupo de ações de Motores de IA e o espaço adicional do controle exclusivo Demo.
+
+No ensaio Aurora headless, a API de orientações verifica perfis e histórico. A chamada interna de atribuição no banco descartável precisa recusar o plano antigo e a pessoa excluída, sem publicar uma nova API de edição.

@@ -46,6 +46,10 @@ beforeEach(() => {
   mock.select.mockResolvedValue({ data: [{ provider: "openai", revision, sealed_key: null }], error: null });
   mock.rpc.mockImplementation(async (name, args) => {
     expect(args).toMatchObject({ p_org: org, p_actor: user });
+    if (name === "project_guidance") {
+      expect(args.p_input.action).toBe("style");
+      return { data: { style: "concise" }, error: null };
+    }
     if (name === "project_work") {
       const pipelineId = uuid();
       return { error: null, data: { readAt, transfers: [], commitments: [], tasks: [{
@@ -87,7 +91,9 @@ describe("avaliação em português do Gestor", () => {
     respond(plan);
     const simulated = await request("E se fizéssemos duas levas para Aurora com um hook e dois bodies?");
     expect(simulated.result).toMatchObject({ status: "simulated", plan: { pieces: 4 } });
-    expect(mock.rpc.mock.calls.map(([name]) => name)).toEqual(Array(2).fill(["project_intent", "project_work", "project_intent"]).flat());
+    expect(prepared.result.message).toBe("Criação pendente.");
+    expect(simulated.result.message).toBe("Simulação sem criação.");
+    expect(mock.rpc.mock.calls.map(([name]) => name)).toEqual(Array(2).fill(["project_intent", "project_work", "project_intent", "project_guidance"]).flat());
   });
   it.each([
     "Crie levas para Aurora", "Crie 2 levas de Aurora com 0 hooks e 2 bodies",

@@ -439,3 +439,5 @@ project-contacts testa a recusa de origem e alçada fornecidas pelo cliente, sim
 project-work cobre filtros, seleção sem inferência textual, mediana com evidência mínima, estimativa vencida e passagem entre esteiras sem dupla contagem.
 
 project-intent avalia mensagens fictícias em português com transporte OpenAI simulado. project-contacts cobre reserva, versão, papel e bloqueio da integração no PGlite. Nunca carregue credenciais reais nesses casos.
+
+project-contacts cobre orientações com papéis, expiração e reabertura da leva. project-intent verifica que a linguagem aplicada à resposta não expõe regras ao provedor.

@@ -393,6 +393,8 @@ export type Database = {
       project_execution: { Args: { p_org: string; p_actor: string; p_request: string; p_input: Json }; Returns: Json }
       project_work: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       project_intent: { Args: { p_org: string; p_actor: string; p_request: string; p_input: Json }; Returns: Json }
+      project_guidance: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      apply_project_assignment: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       project_settings: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       schedule_projects: { Args: Record<string, never>; Returns: number }
       project_contact_context: { Args: { p_job: string; p_lease: string; p_reserve: boolean }; Returns: Json }
