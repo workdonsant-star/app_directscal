@@ -54,6 +54,14 @@ limpo npm run build
 
 Node 24.15.0 e npm 11.12.1 instalaram 820 pacotes com o cache local. Se o cache estiver vazio, omita `--offline` em ambiente com acesso ao registro. Lint e tipos passaram sem diagnósticos. As 13 suítes acima passaram com 149 testes. A primeira compilação parou no sandbox. A repetição com acesso às fontes em uma nova exportação limpa completou as 128 páginas e incluiu as 15 rotas de operações. Nenhuma agenda foi ativada. Esta etapa não altera HTTP, banco ou permissões e não atesta homologação.
 
+### Ensaio de isolamento da Aurora
+
+Em DIR-22, sobre a candidata local `e49b09c`, execute `npm run test:sprint -- --built --aurora --headless` após compilar a revisão com o ensaio. Para abrir as janelas, siga o [roteiro da Aurora](/beta-gestor-projetos#ensaio-local-da-aurora).
+
+O teste prepara cada empresa duas vezes e compara identificadores e versões de todos os itens. Altera o prazo pelo painel autenticado via HTTP e repete a preparação para conferir que a mudança sobrevive. Valida a sequência das quatro peças, o vínculo com a narração, a conclusão anterior por especialidade, o filtro por título e as negativas 403 de leitura e edição nos dois sentidos. O banco PGlite termina com zero contatos e zero mensagens. O servidor e as sessões são temporários.
+
+Na execução local, o ensaio, `npm run lint` e `npx tsc --noEmit` passaram. As operações HTTP e os contratos existentes de esteiras e itens foram reutilizados sem alteração.
+
 ## Inventário de implementação
 
 | Área | Reutilizar | Desenvolver ou conferir |

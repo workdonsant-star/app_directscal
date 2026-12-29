@@ -426,6 +426,8 @@ Para validar uma distribuição limpa já compilada defina SYMBACH_DEMO_DIR e ex
 
 ## Revisão com três sessões
 
+`npm run test:sprint -- --aurora` reutiliza o isolamento de `--review`. O módulo `aurora.mjs` cria duas ofertas homônimas pelas rotas autenticadas em empresas diferentes. A chave de preparação é o título único dentro da esteira descartável. Confira IDs, versões, vínculos, histórico, peças, alteração do prazo e acesso cruzado com `--headless`. O runner exige que contatos e fila Slack permaneçam vazios. Use `--built` apenas com a compilação limpa correspondente. O roteiro para as janelas está em `mintlify/beta-gestor-projetos.mdx`.
+
 `npm run test:sprint -- --review` abre três contextos do Chromium com a base descartável de --journey. O adaptador usa portas aleatórias em 127.0.0.1. Não publique um endpoint para criar as sessões. Somente o runner lê os arquivos temporários de Auth.js. O navegador bloqueia pedidos fora da origem do app. Não copie arquivos de ambiente ou credenciais de clientes.
 
 `--review --headless` verifica acesso à VSL 1 no Kanban para a dona e o membro, 403 na outra empresa e quadro separado, depois encerra. Em modo interativo, feche as três páginas iniciais para descartar as mudanças. Aceita --access-fallback e --built com os pré-requisitos normais de cada modo. O adaptador cobre as operações do ensaio, sem simular o conjunto completo de serviços do painel.

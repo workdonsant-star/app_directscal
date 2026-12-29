@@ -282,6 +282,7 @@ node supabase/tests/regression.mjs --native --routines  # acordos, fila, confirm
 node supabase/tests/regression.mjs --native --evolution  # capacidade, evolução, resumos e custos em duas empresas fictícias
 node supabase/tests/regression.mjs --native --rollback  # candidata, 12da188 em réplica e retomada. Requer SYMBACH_ROLLBACK_DIR
 npm run test:sprint -- --review  # três janelas locais descartáveis, acrescente --headless para verificar e fechar
+npm run test:sprint -- --aurora  # duas empresas, leva 12 e Vídeo, acrescente --headless para conferir e fechar
 npm run test:sprint -- --built --account  # após build limpo sem .env, roda em loopback com serviços simulados
 npm run test:sprint -- --core  # executa aquisição e operações em processos isolados
 npm run test:sprint -- --acquisition  # inscrição, leads e campanhas com dois superadmins

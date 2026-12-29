@@ -31,8 +31,9 @@ let refusedLegacyWrites = 0;
 const demoEvolution = process.argv.includes("--demo-evolution");
 const assistantCheck = process.argv.includes("--assistant");
 const accountCheck = assistantCheck || process.argv.includes("--account");
-const review = process.argv.includes("--review");
-if (review && process.argv.slice(2).some(flag => !["--review", "--built", "--headless", "--access-fallback"].includes(flag)))
+const aurora = process.argv.includes("--aurora");
+const review = aurora || process.argv.includes("--review");
+if (review && process.argv.slice(2).some(flag => !["--review", "--aurora", "--built", "--headless", "--access-fallback"].includes(flag)))
   throw new Error("A revisão usa somente as sessões descartáveis da jornada.");
 const journey = review || process.argv.includes("--journey");
 const accessFallback = rollback || journey && process.argv.includes("--access-fallback");
@@ -70,11 +71,13 @@ const users = ["cliente","admin","superadmin", "cliente", "cliente"].map((role,i
 }));
 if (acquisitionSuite) users.push({ role: "superadmin", organizationId: org, id: randomUUID(),
   name: "Revisão Teste", email: "revisao@example.invalid" });
+const specialties = ["", "Lia Copy", "Ivo Vídeo", "Rui Revisão", "Cris Copy", "Beto Copy", "Marina Vídeo", "Leo Vídeo", "Eva Voz"];
 const teams = journey ? [org, secondOrg].map((organizationId, index) => {
   const people = [users[index ? 4 : 0]];
   for (let n=1; n<=8; n++) {
     const person = { role:"admin", organizationId, id:randomUUID(),
       name:"Equipe " + (index ? "B " : "A ") + n, email:"equipe"+index+n+"@example.invalid" };
+    if (aurora) person.name = specialties[n] + (index ? " B" : " A");
     users.push(person);
     people.push(person);
   }
@@ -118,7 +121,8 @@ async function seed() {
   await installEditorial(db);
   if (!releaseCheck) await db.exec(sql("20261225230000_evolution_guides"));
   await db.exec(sql("20261224191548_memory_search"));
-  const { ids } = await installProjectTest(db,org,users[0].id,users[1].id);
+  const { ids, board } = await installProjectTest(db,org,users[0].id,users[1].id);
+  if (aurora) await db.query("update app_private.work_pipelines set title='Acervo' where id=$1",[board]);
   await db.exec(sql("20261224134041_work_lifecycle"));
   await db.exec(sql("20261224135104_pipeline_icons"));
   await db.exec(sql("20261224135837_work_creative_briefs"));
@@ -713,6 +717,16 @@ async function runBrowserSuite() {
     return path;
   }
   const paths = await Promise.all(users.map(user=>issueSession(user)));
+  if (aurora) {
+    const { reviewAurora } = await import("./aurora.mjs");
+    await reviewAurora(url, teams.map(team => team.map(person => ({
+      id: person.id, path: paths[users.indexOf(person)],
+    }))), process.argv.includes("--headless"));
+    const messages = await db.query(`select 1 from app_private.project_contacts
+      union all select 1 from app_private.slack_delivery_jobs limit 1`);
+    if (messages.rows.length) throw new Error("O ensaio não pode gerar contatos ou mensagens.");
+    return;
+  }
   if (review) {
     const { reviewCompanies } = await import("./review-companies.mjs");
     return reviewCompanies(url, [paths[0], paths[1], paths[4]], process.argv.includes("--headless"));

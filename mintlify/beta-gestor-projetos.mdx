@@ -98,6 +98,16 @@ Quando a dúvida for sobre como executar um procedimento, o **Especialista de Pr
 
 Em “Terminei a primeira parte da Aurora. Como exporto a prévia?”, o Gestor registra o progresso e o Especialista responde sobre a exportação na mesma thread. Evitar duas respostas à mesma dúvida. O pedido de ajuda preserva o andamento e o prazo da tarefa.
 
+## Ensaio local da Aurora
+
+Com as [dependências da candidata](/plano-beta-gestor-projetos#base-local-reproduzivel-do-gestor) instaladas, execute `npm run test:sprint -- --aurora`. O Chromium abre três janelas com sessões descartáveis. Não é preciso digitar senhas.
+
+1. Ana vê **Copywriting** na empresa A e Caio vê a mesma esteira na empresa B. Ambos encontram **Aurora · Leva 12**. Abra a leva como Ana e altere o prazo de 9 de janeiro de 2027. Reabra a tarefa como Caio e confira que o prazo dele continua no dia 9.
+2. Marina vê **Vídeo** na empresa A. A narração de Eva está pendente. Marina não participa de Copywriting. Lia e Ivo lideram as respectivas esteiras e Rui revisa o trabalho nas duas.
+3. Limpe a busca por Aurora para comparar as filas. Cris e Marina já concluíram uma entrega da oferta e têm mais tarefas abertas que Beto e Leo. A leva 12 contém as peças 45 a 48, cada uma com uma abertura. Ao testar duas novas levas de duas peças, espere 13 e 14, com as peças 49 a 52.
+
+Feche as três janelas para descartar as alterações. Este ensaio verifica a base de trabalho e as permissões. A conversa com o Gestor e a geração de novas levas pelo agente fazem parte do roteiro de validação abaixo.
+
 ## Roteiro para a primeira validação
 
 Usar a oferta fictícia **Aurora**. O avaliador deve conseguir completar o percurso sem consultar o banco nem depender de instruções de engenharia.
