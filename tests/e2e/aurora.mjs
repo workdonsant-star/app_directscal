@@ -191,6 +191,71 @@ async function revoke(page, member, team, copy, batch) {
   await write(page, items, reschedule(resumed, batch.deadline), "patch");
 }
 
+async function projectWork(page, query = "offer=aurora&batch=12", status = 200) {
+  const headers = { "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] };
+  const response = await page.request.get("/api/operations/agents/work?" + query, { headers });
+  assert.equal(response.status(), status, await response.text());
+  return response.json();
+}
+
+async function checkSources(owner, editor, member, team, batch, video) {
+  const before = await workspace(owner);
+  const answer = await projectWork(owner);
+  assert.equal(answer.status, "found");
+  assert.equal(answer.offer.id, batch.offerId);
+  assert.deepEqual(answer.progress, { pieces: 4, completed: 0 });
+  assert.ok(Date.parse(answer.readAt));
+  const saved = answer.tasks.find(row => row.id === batch.id);
+  assert.equal(saved.originalDeadline, "2027-01-08");
+  assert.equal(saved.deadline, "2027-01-09");
+  assert.equal(saved.assigneeId, team[4].id);
+  assert.equal(saved.stage, before.pipelines.find(p => p.id === batch.pipelineId).stages.find(s => s.id === batch.stageId).title);
+  assert.equal(saved.forecast.reason, "dependency");
+  const voice = answer.tasks.find(row => row.id === saved.dependencies[0]);
+  assert.equal(voice.title, "Aurora · Narração da leva 12");
+  assert.equal(voice.forecast.reason, "insufficient_history");
+  assert.equal(voice.forecast.at, null);
+  assert.deepEqual(answer.tasks.filter(row => row.parentId === saved.id).map(row => row.ad), [45, 46, 47, 48]);
+  const restricted = await projectWork(member);
+  assert.equal(restricted.tasks.length, 5);
+  assert.ok(!JSON.stringify(restricted).includes(voice.id));
+  assert.equal((await projectWork(editor)).status, "unavailable");
+  await projectWork(owner, "offer=Aurora&offerId=" + batch.offerId, 400);
+  await projectWork(owner, "offer=Aurora&batch=12&batch=3", 400);
+  for (const row of answer.tasks) {
+    assert.equal((await owner.request.get(items + "?pipelineId=" + row.pipelineId + "&id=" + row.id)).status(), 200);
+  }
+  await owner.goto(saved.href);
+  await expect(owner.getByRole("dialog", { name: saved.title, exact: true })).toBeVisible();
+  const api = "/api/operations/projects";
+  const headers = { "X-Project-Scope": (await owner.request.get(api)).headers()["x-project-scope"] };
+  const change = async data => {
+    const response = await owner.request.post(api, { headers, data: { ...data, requestId: randomUUID() } });
+    assert.equal(response.status(), 200, await response.text());
+    return (await response.json()).projects.find(project => project.title === saved.title);
+  };
+  const project = await change({ action: "create", fields: { title: saved.title, kind: "oferta", objective: "",
+    owner: "Dono", deadline: "2027-01-30", status: "planejada" } });
+  assert.deepEqual((await projectWork(owner)).commitments, []);
+  const linked = await change({ action: "link", id: project.id, version: project.version, item: batch.id });
+  const result = await projectWork(owner);
+  assert.deepEqual(result.commitments.map(c => [c.id, c.itemIds, c.deadline]), [[project.id, [batch.id], "2027-01-30"]]);
+  assert.equal(result.tasks.find(row => row.id === batch.id).deadline, "2027-01-09");
+  assert.deepEqual((await projectWork(member)).commitments, []);
+  await change({ action: "access", id: project.id, version: linked.version, participant: team[6].id, enabled: true });
+  assert.equal((await projectWork(editor, "offerId=" + batch.offerId)).status, "unavailable");
+  assert.equal((await editor.request.patch(items, { data: reschedule(batch, "2027-01-21") })).status(), 403);
+  assert.deepEqual((await workspace(owner)).rows.map(row => [row.id, row.version]).sort(),
+    before.rows.map(row => [row.id, row.version]).sort());
+  await write(owner, items, [{ action: "create", kind: "offer", pipelineId: video.id,
+    stageId: video.stages[0].id, title: "Aurora", code: "AUX", productId: null }]);
+  const ambiguous = await projectWork(owner);
+  assert.equal(ambiguous.status, "clarify");
+  assert.equal(ambiguous.choices.length, 2);
+  assert.equal((await projectWork(member)).status, "found");
+  assert.equal((await projectWork(owner, "offerId=" + batch.offerId + "&batch=12")).status, "found");
+}
+
 export async function reviewAurora(baseURL, teams, headless) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
@@ -228,6 +293,7 @@ export async function reviewAurora(baseURL, teams, headless) {
       await write(owner, items, reschedule(batch, "2027-01-09"), "patch");
       const restored = await prepare(owner, teams[i], company);
       assert.equal(restored.batch.deadline, "2027-01-09");
+      assert.equal((await projectWork(other, "offerId=" + batch.offerId)).status, "unavailable");
       await owner.reload();
       await expect(section(owner)).toContainText("2 de 2");
       await section(owner).screenshot({ path: join(evidence, company + ".png"), animations: "disabled" });
@@ -261,7 +327,13 @@ export async function reviewAurora(baseURL, teams, headless) {
     await expect(editor.getByText("Aurora · Narração da leva 12", { exact: true }).first()).toBeVisible();
     console.log("Aurora nas empresas A e B. Leva 12 e quatro peças por empresa, prazo preservado e acesso cruzado negado.");
     console.log("Entrada, retomada e revogação imediata verificadas. Capturas em", evidence);
-    if (headless) return;
+    if (headless) {
+      const member = await open(teams[0][4], "light");
+      const sample = await workspace(owners[0]);
+      await checkSources(owners[0], editor, member, teams[0], unique(sample.rows, "Aurora · Leva 12"), video);
+      console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
+      return;
+    }
     console.log("Ana e Caio em Copywriting, Marina em Vídeo de A. Feche as janelas para encerrar.");
     await Promise.all(pages.map(page => page.isClosed() ? undefined : page.waitForEvent("close", { timeout: 0 })));
   } finally {

@@ -120,3 +120,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 20261229230500_project_review_link exige o corpo de project_reply com acento e controle do piloto. Conserve as duas substituições verificáveis. Valide o link sem acessá-lo ao abrir e ao confirmar a proposta.
 
 20261229233500_project_executions registra o recibo e a mudança em transação única, serializados por empresa e UUID. Preserve a verificação de acesso no reenvio, o gatilho sobre project_responses e a nova conferência antes de comunicar.
+
+20261230001000_project_work cruza work_role, vínculos ativos, passagens, histórico e participação em iniciativas. O serviço lê uma visão consistente e omite referências sem acesso.

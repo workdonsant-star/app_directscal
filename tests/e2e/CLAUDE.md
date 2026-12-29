@@ -464,3 +464,5 @@ Aurora confere as condições de contato por empresa, inclusive busca local, aus
 release-database aplica project_review_link após project_readiness e confere corpo, privilégios e reversão da função. O percurso de contatos autenticados usa project-contacts.spec.ts. A simulação project-routines.spec.ts permanece independente.
 
 Aurora recupera o mesmo recibo de simulação como participante e exige recusa após revogação. Mantenha project_execution no servidor local de RPC e na sequência de migrações.
+
+Aurora em modo headless abre o link da leva, confere a visibilidade da narração, cria um projeto com nome igual antes de vinculá-lo e força uma oferta homônima no final. Não altere o cenário interativo com esses casos.

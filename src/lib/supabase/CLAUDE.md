@@ -175,3 +175,5 @@ A RPC privada project_pilot exige p_org, p_actor e p_input. Consuma somente com 
 project_readiness e project_worker_seen exigem a migração 20261229224500 e o cliente de serviço. Somente o backend acessa os identificadores internos.
 
 project_execution recebe p_org, p_actor, p_request e p_input no esquema privado. Somente o servidor consome o retorno JSON validado.
+
+project_work recebe contexto da sessão e consulta JSON. Preserve a leitura agrupada por empresa e o filtro de esteiras antes da resolução de homônimos.

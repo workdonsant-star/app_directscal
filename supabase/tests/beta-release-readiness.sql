@@ -4,6 +4,7 @@ with routines(name) as (
          ('project_pilot(uuid,uuid,jsonb)'),
          ('project_readiness(uuid,uuid)'),
          ('project_execution(uuid,uuid,uuid,jsonb)'),
+         ('project_work(uuid,uuid,jsonb)'),
          ('record_project_response()'),
          ('recheck_project_response()'),
          ('project_worker_seen(text)'),

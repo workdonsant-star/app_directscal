@@ -364,7 +364,7 @@ Nomenclaturas tem rascunho local e regras versionadas por empresa nas esteiras a
 
 ## Operação de rotinas e entrega Slack
 
-O Gestor de projetos começa desabilitado por empresa. Aplique `20261229221000_project_pilot`, `20261229224500_project_readiness`, `20261229230500_project_review_link` e `20261229233500_project_executions` após o lote de dez e antes do app e dos workers. Preserve os limites da DirectScal e a pausa do dono no servidor, inclusive na retomada da fila. Veja `mintlify/implementacao-agentes-operacionais.mdx`.
+O Gestor de projetos começa desabilitado por empresa. Aplique `20261229221000_project_pilot`, `20261229224500_project_readiness`, `20261229230500_project_review_link`, `20261229233500_project_executions` e `20261230001000_project_work` após o lote de dez e antes do app e dos workers. Preserve os limites da DirectScal e a pausa do dono no servidor, inclusive na retomada da fila. Veja `mintlify/implementacao-agentes-operacionais.mdx`.
 
 O Symbach possui agentes especializados por domínio. O agente de gestão de rotinas é a referência implementada para acompanhamento das práticas de gestão pelo Slack. O agente de projetos usa a mesma fila, janela e cotas para contatos autorizados por tarefa em /agentes?agente=projetos. Consulte `mintlify/agentes.mdx`, `mintlify/agente-gestao-rotinas.mdx`, `mintlify/agente-gestao-projetos.mdx` e `mintlify/implementacao-agentes-operacionais.mdx` antes de desenvolver funcionalidades desses agentes. A integração de projetos exige homologação em Slack antes de ativação.
 

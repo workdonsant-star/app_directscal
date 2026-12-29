@@ -435,3 +435,5 @@ project-contacts verifica as condições da fila com relógio controlado. Cubra 
 project-contacts aplica a correção de acento antes da validação do link. Teste URL simples, formato Slack, porta inválida e confirmação de proposta anterior malformada sem gravação.
 
 project-contacts testa a recusa de origem e alçada fornecidas pelo cliente, simulação sem agenda, repetição, conflito de ID e perda de acesso ao recibo.
+
+project-work cobre filtros, seleção sem inferência textual, mediana com evidência mínima, estimativa vencida e passagem entre esteiras sem dupla contagem.

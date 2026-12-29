@@ -315,3 +315,5 @@ agent-operations.ts define pilotCapabilities, pilotChange e projectPilot. O clie
 Em project-contacts.ts, readinessQuery e projectReadiness são públicos no painel. privateReadiness descreve dados internos da RPC, inclusive os identificadores Slack que não devem ser repassados.
 
 Em agent-operations, projectInquiry só aceita referências e versões para inspect e simulate. projectReceipt discrimina leitura, gestão de contatos e resposta verificada. Nunca aceite identidade ou alçada do cliente.
+
+project-work separa seleção estrita, fontes privadas e resposta discriminada por found, clarify ou unavailable. Compromisso de projeto e prazo de tarefa permanecem distintos.

@@ -6,3 +6,5 @@ GET e POST são exclusivos de dono com sessão definitiva. Revalidar empresa e a
 Para escopo divergente ou POST sem escopo, retorne 409 com agentSessionChanged. Conflitos de versão e nome mantêm a resposta sem esse código.
 
 executions usa o escopo da sessão e versões da tarefa para leituras e simulações. O recibo exige o autor e autorização atual. Veja executions/CLAUDE.md.
+
+work usa a sessão do participante e X-Agent-Scope. Consulte apenas ofertas visíveis, sem promover um vínculo de iniciativa a acesso de esteira.

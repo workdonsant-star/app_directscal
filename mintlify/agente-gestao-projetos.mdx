@@ -130,3 +130,11 @@ Se o processamento parar antes do envio, o agente confere novamente a pessoa e a
 Na candidata local, o Gestor registra quem pediu, por qual canal, qual tarefa estava em questão e qual foi o resultado. Uma simulação registra a etapa observada sem agendar contatos, criar tarefas ou mudar a esteira. O dono pode agendar, repetir, cancelar e interromper contatos. Reenviar o mesmo pedido com o mesmo identificador mantém uma única execução. Um relato no Slack aguarda a confirmação na conversa de origem. O recibo da confirmação referencia o comentário gravado.
 
 Só o autor com acesso atual pode consultar o recibo pela API. O painel reutiliza o identificador na tentativa de reenvio. A visualização dos recibos na conversa ainda está planejada. A prova local usa Slack simulado.
+
+## Consulta de uma leva (DIR-30)
+
+A API da candidata local localiza a oferta pelo nome completo ou pelo identificador. Se houver duas ofertas visíveis com o mesmo nome, o Gestor pergunta qual delas consultar. Um nome ou ID sem acesso recebe a mesma resposta de uma referência inexistente.
+
+Para a leva 12 da Aurora, a consulta identifica as peças 45 a 48, a etapa, a pessoa responsável, o primeiro prazo registrado, o prazo atual, a hora da leitura e os links das tarefas. A narração aparece para quem tem acesso à esteira correspondente. Cada passagem de Copywriting para Vídeo mantém os dois IDs e conta uma peça. O combinado de um projeto tem seu próprio prazo e exige participação e vínculo explícito com a tarefa.
+
+A previsão usa a duração mediana de pelo menos três tarefas concluídas do mesmo tipo desde a mesma etapa da esteira. Sem histórico suficiente, com uma dependência visível em aberto ou se a estimativa já venceu, a resposta indica o motivo e deixa a previsão em branco. Nenhuma dessas condições altera o compromisso. A apresentação em conversa pertence a outra etapa.

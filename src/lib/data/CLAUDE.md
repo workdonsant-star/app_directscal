@@ -359,3 +359,5 @@ manageProjectPilot em agent-operations-data-source.ts separa o superadmin da rot
 project-readiness.ts separa a consulta do dono da verificação individual por users.info. Nunca devolva a instalação ou o ID Slack ao navegador. A marca de execução de worker é auxiliar e uma falha nela não pode repetir uma entrega.
 
 executeProjectRequest envia o ator da sessão e o UUID do pedido a project_execution, valida o recibo e conserva a lista de contatos para os comandos de gestão.
+
+readProjectWork usa project_work. resolveProjectWork filtra a leva, mantém a passagem, conta a peça uma vez e estima pela mediana com ao menos três conclusões comparáveis, sem alterar prazos.
