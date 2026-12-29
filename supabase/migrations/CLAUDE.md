@@ -116,3 +116,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 20261229221000_project_pilot vem depois de project_reply_accent. Os quatro pontos de substituição com delimitadores old e new também alimentam migration-state.mjs. A ausência de concessão bloqueia contatos e consultas. Preserve a trava da política até o início do envio e o isolamento de threads.
 
 20261229224500_project_readiness segue project_pilot. As RPCs de serviço usam a fila e as reservas existentes. project_worker_runs guarda somente o último sucesso de agenda e consumidor. A leitura de diagnóstico não faz reserva e não substitui a validação transacional de elegibilidade.
+
+20261229230500_project_review_link exige o corpo de project_reply com acento e controle do piloto. Conserve as duas substituições verificáveis. Valide o link sem acessá-lo ao abrir e ao confirmar a proposta.

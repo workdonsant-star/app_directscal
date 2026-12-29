@@ -23,6 +23,16 @@ const campaign = "20261225190000_atomic_campaign_editing";
 const catalog = "20261225220000_ai_catalog";
 const accent = "20261228005500_project_reply_accent";
 const pilot = "20261229221000_project_pilot";
+const review = "20261229230500_project_review_link";
+export function withReviewGuard(definition) {
+  const changes = [...migration(review).matchAll(/\(\$old\$([\s\S]*?)\$old\$,\s+\$new\$([\s\S]*?)\$new\$\)/g)];
+  assert.equal(changes.length, 2);
+  for (const [, anchor, replacement] of changes) {
+    assert.equal(definition.split(anchor).length, 2);
+    definition = definition.replace(anchor, replacement);
+  }
+  return definition;
+}
 const guards = new Map(Array.from(migration(pilot).matchAll(
   /\('([^']+)', \$old\$([\s\S]*?)\$old\$,\s+\$new\$([\s\S]*?)\$new\$\)/g,
 ), ([, signature, anchor, replacement]) => [signature, { anchor, replacement }]));
@@ -67,11 +77,13 @@ const values = routines.map(([file, signature, previous]) => {
   assert.notEqual(candidate, previous, signature);
   const prior = previous ? "'" + digest(previous) + "'" : "null";
   const guard = guards.get(signature);
-  const final = withPilotGuard(signature, candidate);
-  return `('${(guard ? pilot : file).slice(0, 14)}', '${signature}', ${prior}, '${digest(candidate)}', '${digest(final)}')`;
+  const guarded = withPilotGuard(signature, candidate);
+  const final = file === accent ? withReviewGuard(guarded) : guarded;
+  const version = file === accent ? review : guard ? pilot : file;
+  return `('${version.slice(0, 14)}', '${signature}', ${prior}, '${digest(candidate)}', '${digest(guarded)}', '${digest(final)}')`;
 });
 
-export const migrationState = `with expected(version, name, prior, base, candidate) as (
+export const migrationState = `with expected(version, name, prior, base, guarded, candidate) as (
   values ${values.join(",\n         ")}
 ), inspected as (
   select e.*, pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p.prosrc, 'UTF8')), 'hex') as actual
@@ -82,6 +94,7 @@ select version, name, case
   when actual is null then 'ausente'
   when actual = prior then 'anterior'
   when actual = candidate then 'candidata'
+  when actual = guarded then 'sem validação de link'
   when actual = base then 'sem controle do piloto'
   else 'divergente'
 end as result
@@ -93,7 +106,8 @@ export async function verifyMigrationState(database, through = "") {
   assert.equal(results.size, routines.length);
   for (const [file, name, previous] of routines) {
     const expected = file.slice(0, 14) > through ? previous ? "anterior" : "ausente"
-      : guards.has(name) && through < pilot.slice(0,14) ? "sem controle do piloto" : "candidata";
+      : guards.has(name) && through < pilot.slice(0,14) ? "sem controle do piloto"
+      : file === accent && through < review.slice(0,14) ? "sem validação de link" : "candidata";
     assert.equal(results.get(name), expected, name + " · etapa " + (through || "inicial"));
   }
 }

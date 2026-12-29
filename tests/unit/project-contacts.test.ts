@@ -72,10 +72,12 @@ beforeAll(async () => {
     }));
   await installCosts(db,org,owner,fixture.ids[0]);
   await installDigest(db,org,owner,fixture.ids[1]);
+  await db.exec(readFileSync("supabase/migrations/20261228005500_project_reply_accent.sql","utf8"));
   await db.exec(readFileSync("supabase/migrations/20261229221000_project_pilot.sql","utf8"));
   await db.exec(readFileSync("supabase/migrations/20261229224500_project_readiness.sql","utf8")
     .replace("moment timestamptz:=clock_timestamp()", "moment timestamptz:=current_setting('test.project_time')::timestamptz")
     .replace("values(p_worker,clock_timestamp())", "values(p_worker,current_setting('test.project_time')::timestamptz)"));
+  await db.exec(readFileSync("supabase/migrations/20261229230500_project_review_link.sql","utf8"));
   const operator = crypto.randomUUID();
   await db.query("insert into next_auth.users(id) values($1)",[operator]);
   await db.query("insert into public.organization_members(organization_id,user_id,role) values($1,$2,'superadmin')",[org,operator]);
@@ -310,9 +312,23 @@ it("pergunta às 10h e às 16h mesmo sem resposta, sem duplicar e sem incluir fe
     expect(await scheduleProjects()).toBe(0);
   });
 });
-it.each(["comentários", "suspensão", "avanço", "pausa da empresa"])("isola as confirmações das 10h e das 16h · %s", async scenario => {
+it("aceita uma única referência HTTPS de entrega com endereço e porta válidos", async () => {
+  const valid = async (text: string) => (await db.query<{ valid: boolean }>(
+    "select app_private.valid_project_review($1) as valid", [text])).rows[0].valid;
+  for (const value of ["https://example.invalid", "<https://example.invalid/v1?q=pe%C3%A7a#2>",
+    "https://sub.example.invalid:8443/entrega", "https://[2001:db8::1]/v1", "https://192.0.2.50/arquivo"])
+    expect(await valid("revisão " + value), value).toBe(true);
+  for (const value of ["http://example.invalid", "https://", "https:///arquivo", "https://?id=1",
+    "https://nome@example.invalid", "https://example.invalid:0", "https://example.invalid:65536",
+    "https://in..valid", "https://[:::]", "https://999.0.2.50", "https://example.invalid/%GG",
+    "https://example.invalid/a https://example.invalid/b", "<https://example.invalid|outro>",
+    "https://example.invalid/\\arquivo", "https://example.invalid/" + "a".repeat(2000)])
+    expect(await valid("REVISÃO " + value), value).toBe(false);
+});
+
+it.each(["comentários", "suspensão", "avanço", "pausa da empresa", "proposta anterior inválida"])("isola as confirmações das 10h e das 16h · %s", async scenario => {
   await isolatedSeries(async ({ command, jobs }) => {
-    const target = scenario === "avanço" ? fixture.stages[1].id : null;
+    const target = ["avanço", "proposta anterior inválida"].includes(scenario) ? fixture.stages[1].id : null;
     const series = await write({ ...command, target });
     expect(series.status).toBe(200);
     const schedule = (await series.json()).contacts[0].scheduleId;
@@ -342,6 +358,19 @@ it.each(["comentários", "suspensão", "avanço", "pausa da empresa"])("isola as
       "select body from app_private.work_comments where organization_id=$1 and item_id=$2",
       [org, command.itemId])).rows.map(row => row.body);
     const morning = await sendAt("13");
+    if (scenario === "proposta anterior inválida") {
+      await reply(morning, "REVISÃO https:///arquivo");
+      expect(mocks.post.mock.calls.at(-1)?.[1].text).toContain("mais detalhes");
+      await reply(morning, "REVISÃO <https://example.invalid/entrega>");
+      expect(mocks.post.mock.calls.at(-1)?.[1].text).toContain("CONFIRMO");
+      await db.query("update app_private.project_contacts set proposal='REVISÃO https:///arquivo' where item_id=$1", [command.itemId]);
+      await reply(morning, "CONFIRMO", true);
+      expect(mocks.post.mock.calls.at(-1)?.[1].text).toContain("mais detalhes");
+      expect(await comments()).toEqual([]);
+      expect((await db.query("select stage_id,version from app_private.work_items where id=$1",[command.itemId])).rows)
+        .toEqual([{ stage_id: fixture.stages[0].id, version: 1 }]);
+      return;
+    }
     await reply(morning, "REVISÃO https://example.invalid/manha");
     expect(mocks.post.mock.calls.at(-1)?.[1].text).toContain("CONFIRMO");
     if (scenario === "pausa da empresa") {

@@ -138,6 +138,9 @@ export async function checkProjectContacts({ db, org, sector, owner, app, coowne
     assert.match(last.text, /Peça principal/);
     assert.notEqual(main, last.ts);
     assert.match((await reply(last.ts, "REVISÃO http://example.invalid/final")).text, /mais detalhes/);
+    assert.match((await reply(last.ts, "REVISÃO https:///sem-dominio")).text, /mais detalhes/);
+    assert.match((await reply(last.ts, "CONFIRMO")).text, /mais detalhes/);
+    assert.equal((await comments(edit.id)).length, 1);
     assert.match((await reply(last.ts, "REVISÃO https://example.invalid/final")).text, /mover para Revisão/);
     assert.equal((await read(edit.id)).version, 1);
     assert.match((await reply(last.ts, "CONFIRMO")).text, /etapa atualizada/);
@@ -194,6 +197,13 @@ export async function checkProjectContacts({ db, org, sector, owner, app, coowne
     const after = await list();
     assert.equal(after.find(c => c.title === "Sem resposta").state, "supervisão por silêncio");
     assert.equal(after.find(c => c.title === "Sem recibo").state, "incerto");
+    const late = db.exec(`select delivered_ts from ${jobs} where id='${delivery(silent).id}'`);
+    assert.match((await reply(late, "ANDAMENTO retomando a edição")).text, /CONFIRMO/);
+    assert.deepEqual(await comments(silent.id), []);
+    assert.match((await reply(late, "CANCELAR")).text, /cancelado/);
+    await reply(late, "CONFIRMO", false);
+    assert.equal((await read(silent.id)).assigneeId, owner);
+    assert.equal((await list()).find(c => c.title === "Sem resposta").state, "cancelado");
     for (const task of [silent, uncertain, stop, extra]) {
       assert.equal((await read(task.id)).version, 1);
       assert.deepEqual(await comments(task.id), []);

@@ -63,6 +63,18 @@ No ensaio local, `ANDAMENTO finalizando o corte` seguido de confirmação gerou 
 
 O agente reconheceu tanto `REVISÃO` quanto `revisão`. Um link HTTP exigiu esclarecimento. Quando a tarefa mudou entre a proposta e a confirmação, o agente pediu nova avaliação. A validação usou mensagens simuladas e duas empresas fictícias. A operação no Slack da empresa segue pendente.
 
+### Repetir a validação em homologação
+
+O roteiro abaixo ainda requer um workspace de teste autorizado, destinatário fictício vinculado e uma empresa isolada. Não use conversas de clientes. Registre a revisão, o ambiente, os horários e os recibos sem nomes, tokens ou conteúdo privado.
+
+1. Como dono, abra **Consultar tarefas** e escolha uma tarefa aberta. Confira o responsável em outra sessão. Agende um contato para a janela permitida. Autorize somente a próxima etapa aberta.
+2. Responda na conversa de origem com `ANDAMENTO finalizando o corte`. Antes da confirmação, confira que a tarefa continua intacta. Responda `CONFIRMO` duas vezes e procure um único comentário, sem mudança de etapa.
+3. Em outra tarefa, teste `REVISÃO https:///arquivo` e depois `CONFIRMO`. O Gestor precisa pedir esclarecimento. Envie `REVISÃO https://example.invalid/entrega`. Confirme a proposta e confira uma única mudança para a próxima etapa aberta. A aprovação continua humana. O Symbach não abre o link.
+4. Repita a proposta em outra tarefa e altere o prazo na segunda sessão antes de confirmar. O Gestor deve pedir reavaliação e preservar o dado novo. Repita em uma conversa distinta para conferir que uma confirmação não afeta a outra.
+5. Deixe um contato entregue sem resposta por mais de 24 horas. Confira a sinalização de silêncio. Um relato tardio ainda precisa de confirmação e de um contexto válido. Responda `CANCELAR`, depois `CONFIRMO`. A atribuição e a etapa permanecem intactas, sem comentário novo.
+
+Use somente o endereço HTTPS, sem credenciais nem texto adicional. O formato de link do Slack entre sinais de menor e maior também é aceito. Uma mensagem espontânea fora da conversa vinculada não confirma uma proposta.
+
 ## Objetivo
 
 Reduzir o trabalho manual de coordenação de projetos acompanhando o andamento das tarefas com os colaboradores, registrando as atualizações no Symbach e mantendo as esteiras atualizadas. A liderança define as prioridades, a governança e as decisões que exigem seu julgamento.

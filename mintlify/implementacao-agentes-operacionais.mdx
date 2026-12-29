@@ -166,6 +166,14 @@ Passaram 126 testes de identidade, entrega, rotinas e Projetos, `npm run test:sp
 
 ## Projetos autenticados
 
+### Validação de entregas no Slack
+
+**DIR-26 · implementação local.** A migração `20261229230500_project_review_link.sql` segue a de condições de contato. Ela preserva a assinatura e as permissões de `project_reply` e acrescenta a função privada `valid_project_review(text)`. A validação ocorre ao reconhecer REVISÃO e novamente ao confirmar, inclusive para propostas criadas antes da atualização. Um endereço inválido limpa a proposta e solicita esclarecimento. O servidor aceita um único endereço HTTPS, com nome de host ASCII ou IP válido e porta opcional de 1 a 65535. Recusa credenciais, espaços e escapes percentuais incompletos. Não acessa a URL.
+
+Nenhuma operação HTTP ou contrato Zod mudou. A entrega do webhook, o vínculo à conversa e as verificações de versão, destino e acesso continuam na fila existente. A consulta de migrações distingue a revisão do piloto que ainda não valida endereços. Consulte o [roteiro de homologação](/agente-gestao-projetos#repetir-a-validacao-em-homologacao).
+
+Na candidata passaram 128 testes em 13 suítes de Projetos, rotinas e Slack, o lint, os tipos e a reversão das 13 migrações em `npm run test:sprint -- --release`. A regressão `node supabase/tests/regression.mjs --native --routines` confirmou uma única gravação, cancelamento tardio, recusa de URL sem host e conflito de versão. A repetição isolada de `project-contacts.spec.ts` passou nos cinco cenários. Na primeira execução, o teste de Custos preencheu um campo numérico no campo da unidade. Os casos de Projetos passaram nas duas execuções. A integração externa ainda requer homologação.
+
 ### Liberação do Gestor
 
 **DIR-21 · implementação local.** Instale `20261229221000_project_pilot.sql` depois da correção de REVISÃO e antes de ativar o app e os consumidores compatíveis. A migração não concede acesso a nenhuma empresa. `app_private.project_pilots` tem RLS, chave da organização, última autoria, revisão e duas listas independentes. O serviço revalida o papel e a revisão pela RPC privada `project_pilot`. A operação grava concessões e o dono grava restrições. O ID da pessoa sempre vem da sessão. A revisão começa em zero e aumenta por gravação aceita.
