@@ -753,7 +753,7 @@ Validação local com `npm run lint`, `npx tsc --noEmit`, `npm run build` e 305 
 
 ## Decisões de prioridade (DIR-44)
 
-Implementação local em `20261230064500_project_decisions.sql`. A tabela privada guarda responsável, autor do pedido, ação, versões, evidência, prazo e desfecho. A função `project_heads` dá preferência à liderança da esteira e recorre ao dono. Em caso de empate, a aplicação escolhe o primeiro UUID em ordem crescente. Exclui o executor. O vencimento inicial adotado para a proposta é de 24 horas corridas.
+Implementação local em `20261230064500_project_decisions.sql`. A tabela privada guarda responsável, autor do pedido, ação, versões, evidência, prazo e desfecho. A função `project_heads` dá preferência à liderança da esteira e recorre ao dono. Em caso de empate, a aplicação escolhe o primeiro UUID em ordem crescente. Exclui o executor. A proposta vence em 24 horas corridas para a liderança da esteira. A DIR-46 amplia o período do dono.
 
 ### GET /api/operations/agents/decisions
 
@@ -804,3 +804,25 @@ Erros 400 para entrada ou intervalo inválido, 401 sem sessão, 403 sem autoriza
 No `POST /api/internal/routine-contacts`, o agendador reavalia destinos no início e no fim do período. A concessão imediata e a revogação fazem isso na própria transação. A chave do aviso inclui decisão e revisão. O `POST /api/internal/slack-deliveries` confere a pendência atual antes da DM. As duas rotas internas mantêm autenticação por segredo do consumidor, corpo vazio e respostas existentes. A mensagem aponta para Sua vez sem reproduzir a tarefa. Entrada na thread pertence à DIR-48.
 
 Validação local com `npm run lint`, `npx tsc --noEmit`, `npm run build`, 318 testes em 44 suítes e seis testes de isolamento da demo. `npm run test:sprint -- --release` conferiu 30 migrações. `node supabase/tests/regression.mjs --native --routines` aplicou 147 migrações e passou em 31 testes SQL e oito cenários concorrentes. `npm run test:sprint -- --built --aurora --headless` confirmou em 1440 e 375 px, nos temas claro e escuro, que uma decisão aprovada mantém autoria e apenas a pendência retorna ao titular.
+
+## Escalonamento por WhatsApp (DIR-46)
+
+A migração `20261230075500_project_decision_alerts.sql` liga a primeira transição com recibo Slack ao UUID da decisão, revisão, destinatário, aviso e job. A confirmação pode vir de conciliação positiva. A tabela `project_decision_alerts` guarda horário do recibo, motivo, entrega afetada e limite se houver risco, instante mínimo de envio, identidade da autorização e estado. Apenas o resumo SHA-256 do comprovante da Meta é gravado.
+
+A validade de propostas de prioridade atribuídas ao dono reserva duas horas úteis desde a criação, mais 24 horas corridas. O contrato de `POST /api/operations/agents/decisions` permanece o da DIR-44. O GET devolve o vencimento calculado. A espera pelo WhatsApp começa no recibo da DM, independente do vencimento da proposta. Uma decisão vencida não produz alerta.
+
+O servidor usa a última relação ativa em que a entrega depende da tarefa do pedido. Exige entrega ainda aberta com vencimento futuro até a próxima abertura, sem outro responsável elegível. Sem hora explícita, considera 23h59 no fuso da política. No `POST /api/internal/slack-deliveries`, essa exceção vale só para o dono, preservadas política ativa, cota, instalação, identidade e setor. A mensagem de decisão inclui os 12 caracteres finais do UUID. A referência é informativa. O servidor valida o identificador completo, a revisão e a autoridade para responder. As entradas, autenticação e respostas da rota de Slack seguem a DIR-41.
+
+### POST /api/internal/decision-alerts
+
+Consumidor interno disponível localmente, com agendamento externo pendente. Requer `Authorization: Bearer <segredo>` exclusivo de pelo menos 32 caracteres em `WHATSAPP_ALERT_WORKER_SECRET`. Recusa parâmetros e corpo. Exemplo de chamada de teste com o canal desligado, `POST /api/internal/decision-alerts` com o cabeçalho técnico e sem corpo retorna 200 com `{"result":"disabled"}`. O retorno é privado, sem cache. Erros 400 para entrada indevida, 401 para autenticação inválida e 503 para falha de configuração ou processamento.
+
+Cada chamada trata no máximo uma reserva. Estados possíveis incluem `idle` sem elegibilidade, `waiting` após limite do provedor, `cancelled` após revogação, `failed` para recusa definitiva, `uncertain` se o envio pode ter ocorrido e `accepted` quando a API aceita a mensagem para o número esperado. Aceitação não comprova entrega ao aparelho. Execute por minuto no ambiente autorizado e drene a fila enquanto houver trabalho. A aplicação não instala o agendador.
+
+Somente a operação responsável pelo ensaio pode configurar o servidor. Mantenha `WHATSAPP_ALERTS_ENABLED` desligado até o término da verificação. O valor `true` exige `WHATSAPP_ALERT_TOKEN` e `WHATSAPP_ALERTS_CONFIG` privados. O contrato `alertConfig` de `src/lib/contracts/decision-alerts.ts` exige `senderId`, nome do modelo aprovado em `template` e até 20 itens em `bindings`. Cada item tem um UUID próprio em `id`, organização em `org`, usuário em `owner`, associação em `membership`, número internacional em `phone` e instantes com fuso em `verifiedAt`, `consentAt` e `until`. A verificação de posse e o consentimento são externos. O serviço exige as duas datas antes do recibo, valida o vínculo ativo no banco e relê a configuração antes do envio. Remova a entrada e atualize os consumidores para revogar. Não grave os valores no Git.
+
+A única saída externa prevista é o [modelo de texto da API do WhatsApp da Meta](https://www.postman.com/meta/whatsapp-business-platform/request/o65u5m5/send-message-template-text), por `POST /v25.0/{senderId}/messages` com Bearer do provedor. O modelo pt_BR contém um parâmetro de texto, a referência curta. Exemplo fictício de conteúdo aprovado para teste, “Decisão 0123456789ab pendente. Abra Sua vez no Symbach.” Sem webhook de comando, nomes ou conteúdo da tarefa.
+
+A RPC `project_decision_alert` serializa reservas por empresa com a decisão e a delegação. A reserva reavalia pendência, permissão, vínculo, silêncio, risco e autorização. Só HTTP 429 permite outra tentativa, após cinco minutos, até três no total. Perda de conexão, resposta inconclusiva, erro 5xx e reserva abandonada por dois minutos ficam incertos, sem repetição automática. Uma confirmação positiva encerra o alerta.
+
+Validação local com `npm run lint`, `npx tsc --noEmit`, `npm run build`, 323 testes em 45 suítes e seis testes da demo. `npm run test:sprint -- --release` conferiu 31 migrações. `node supabase/tests/regression.mjs --native --routines` confirmou 148 migrações, 32 testes SQL e oito cenários concorrentes. `npm run test:sprint -- --built --aurora --headless` conferiu isolamento do segredo, recusa de entrada, estado desligado e referência no painel em 375 e 1440 px nos temas claro e escuro. Nenhuma mensagem real foi enviada.

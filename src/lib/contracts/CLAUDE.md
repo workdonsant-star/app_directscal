@@ -349,3 +349,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 `project-decisions.ts` separa proposta, resposta e recibo. A resposta identifica solicitação, revisão e versão da tarefa. O canal e a credencial do worker ficam fora do corpo HTTP. `project-bell` também aceita pedido de decisão e desfecho.
 
 `project-delegation.ts` valida períodos locais por minuto e recibos com fuso. `personalDecisions` separa `delegation`, `canOpen`, destinatário e autor efetivo. O contrato de saída do Slack admite o tipo `decision`.
+
+`decision-alerts.ts` valida o vínculo autorizado, referência opaca compartilhada com `noticeContext`, tentativa e confirmação do provedor. Nenhum dado de contato é aceito pelo HTTP do consumidor.

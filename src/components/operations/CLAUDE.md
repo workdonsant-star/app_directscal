@@ -179,3 +179,5 @@ O sino sincroniza ao abrir, voltar, agir e a cada 15 segundos com a aba visível
 `PriorityRequest` em Minhas tarefas envia uma proposta. `PersonalQueue` em Sua vez é independente de Hoje e mantém o rascunho por id e revisão. A fila revalida no foco, na retomada e a cada oito segundos aberta. O histórico identifica o desfecho e aponta para o comentário. As decisões da demo continuam locais.
 
 `ProjectDelegation` configura início imediato ou agendado, fim obrigatório e revogação. A decisão mostra período e titular. Exiba o link e a orientação de histórico apenas com `canOpen`.
+
+Em Sua vez, mostre os 12 últimos caracteres do UUID da decisão para conferência com os avisos. A revisão e o UUID completo continuam obrigatórios para responder.

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { alertReference } from "@/lib/contracts/decision-alerts";
 
 const reference = z.string().min(1).max(200);
 export const slackQuestionSchema = z.object({
@@ -18,10 +19,11 @@ export type SlackReply = z.infer<typeof slackReplySchema>;
 export const inspection = z.strictObject({
   id: z.uuid(), team: reference, org: z.uuid(), user: reference, channel: directChannel, updatedAt: z.iso.datetime({ offset: true }),
 });
-export const noticeContext = z.discriminatedUnion("disposition", [
+export const noticeContext = z.union([
   z.strictObject({ disposition: z.literal("cancelar") }),
   z.strictObject({ disposition: z.literal("adiar"), availableAt: z.iso.datetime({ offset: true }) }),
-  z.strictObject({ disposition: z.literal("enviar"), kind: z.enum(["assigned","reassigned","reminder","decision"]) }),
+  z.strictObject({ disposition: z.literal("enviar"), kind: z.enum(["assigned","reassigned","reminder"]) }),
+  z.strictObject({ disposition: z.literal("enviar"), kind: z.literal("decision"), reference: alertReference }),
 ]);
 export const slackDeliveryJobSchema = z.object({
   id: z.uuid(), event_id: reference, organization_id: z.uuid(), team_id: reference,

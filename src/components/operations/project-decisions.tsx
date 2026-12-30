@@ -84,7 +84,7 @@ export function PriorityRequest({ scope, task, close, finish }: {
           <textarea required minLength={3} maxLength={800} className={inputStyle} disabled={busy} value={reason}
             onChange={event => { requestId.current = ""; setReason(event.target.value); }} />
         </label>
-        <p className="text-muted-foreground">A liderança tem 24 horas para avaliar. A prioridade só muda após a aprovação. O prazo continua o mesmo.</p>
+        <p className="text-muted-foreground">Confira o vencimento em Sua vez. A prioridade só muda após a aprovação. O prazo continua o mesmo.</p>
         {error && <p role="alert">{error}</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" disabled={busy} onClick={close}>Cancelar</Button>
@@ -197,7 +197,7 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
           {entry.holder} em nome de {entry.delegation.holder} · {clock.format(new Date(entry.delegation.startsAt))} a{" "}
           {clock.format(new Date(entry.delegation.endsAt))} (Brasília)
         </p>}
-        <p className="mt-1 text-xs text-muted-foreground">{entry.evidence.stage} · {entry.evidence.deadline
+        <p className="mt-1 text-xs text-muted-foreground">Referência {entry.id.slice(-12)} · {entry.evidence.stage} · {entry.evidence.deadline
           ? "Prazo " + entry.evidence.deadline.split("-").reverse().join("/") : "Sem prazo"}</p>
         {outcome ? <div className="mt-3 space-y-1">
           <p className="font-medium">{outcomes[outcome.answer]} por {outcome.author}</p>

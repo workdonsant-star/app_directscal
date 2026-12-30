@@ -33,6 +33,7 @@ const assistantCheck = process.argv.includes("--assistant");
 const accountCheck = assistantCheck || process.argv.includes("--account");
 const aurora = process.argv.includes("--aurora");
 const deliverySecret = randomUUID();
+const alertSecret = randomUUID();
 const localMessages = [];
 const review = aurora || process.argv.includes("--review");
 if (review && process.argv.slice(2).some(flag => !["--review", "--aurora", "--built", "--headless", "--access-fallback"].includes(flag)))
@@ -180,6 +181,7 @@ async function seed() {
   await db.exec(sql("20261230061500_project_reports"));
   await db.exec(sql("20261230064500_project_decisions"));
   await db.exec(sql("20261230072000_project_delegation"));
+  await db.exec(sql("20261230075500_project_decision_alerts"));
   await db.query("select app_private.project_pilot($1,$2,$3)",[org,users[2].id,
     JSON.stringify({mode:"admin",revision:0,flags:["panel","read","write","contact","integration"]})]);
   const grants = await db.query(`select
@@ -337,7 +339,7 @@ const tables = new Map(Object.entries({ acquisition_campaigns: "public.acquisiti
   organizations: "public.organizations", organization_members: "public.organization_members" }));
 const operations = new Set(["get_routine_contact_policy","save_routine_contact_policy","admin_ai_catalog","change_agent_connection","assign_organization_specialist","get_organization_operations","agent_profiles","save_admin_delivery_revision","get_admin_delivery_draft","submit_anonymous_likert_response","initiative_projects","save_management_asset_category","delete_management_asset_category","management_asset_category_document_count","save_asset_navigation_preferences","read_work_cover","read_editing_workspace","configure_work_pipeline","save_work_naming","work_files","work_collaboration",
   "read_work_items","write_editing_items","process_workspace","method_catalog","editorial_generation","management_digest","digest_release","memory_search",
-  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_delegation","project_decisions","project_reports","project_bell","project_team","project_preferences","project_today","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
+  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_decision_alert","project_delegation","project_decisions","project_reports","project_bell","project_team","project_preferences","project_today","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
 
 // A fronteira simulada é o transporte PostgREST. As funções SQL executam no PostgreSQL descartável.
 async function respond(req) {
@@ -762,7 +764,7 @@ async function runBrowserSuite() {
   child = spawn(process.execPath,[...launch,"--hostname","127.0.0.1","--port",String(port)],
     { cwd: app, stdio: "inherit", env: { ...env, ...(!built ? { NEXT_FONT_GOOGLE_MOCKED_RESPONSES: join(root,"fonts.cjs") } : {}), AUTH_SECRET: secret,
       ...(process.argv.includes("--memory-local") ? { GROQ_API_KEY:"test-only" } : {}),
-      ...(aurora ? { OPENAI_API_KEY: "aurora-local", SLACK_DELIVERY_WORKER_SECRET: deliverySecret } : {}),
+      ...(aurora ? { OPENAI_API_KEY: "aurora-local", SLACK_DELIVERY_WORKER_SECRET: deliverySecret, WHATSAPP_ALERT_WORKER_SECRET: alertSecret } : {}),
       ...(process.argv.includes("--meta-local") ? {PUBLIC_APP_URL:url,META_APP_ID:"123",META_APP_SECRET:"ficticio"} : {}),
       ...(assistantCheck ? {SUPABASE_JWT_SECRET:randomUUID()+randomUUID()} : {}),
       AUTH_URL: url, AUTH_TRUST_HOST: "true", SUPABASE_URL: apiUrl, SUPABASE_SERVICE_ROLE_KEY: credentials,
@@ -783,6 +785,11 @@ async function runBrowserSuite() {
   }
   const paths = await Promise.all(users.map(user=>issueSession(user)));
   if (aurora) {
+    const channel = url + "/api/internal/decision-alerts";
+    const alert = (key, body) => fetch(channel, { method: "POST", headers: { Authorization: "Bearer " + key }, body });
+    if ((await alert(deliverySecret)).status !== 401 || (await alert(alertSecret, "aprovar")).status !== 400 ||
+      (await (await alert(alertSecret)).json()).result !== "disabled") throw new Error("Canal de alertas sem isolamento");
+    console.log("Alerta de decisão isolado, sem destinatário ou comandos de entrada.");
     const { reviewAurora } = await import("./aurora.mjs");
     await reviewAurora(url, teams.map(team => team.map(person => ({
       id: person.id, name: person.name, path: paths[users.indexOf(person)],

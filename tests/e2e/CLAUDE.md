@@ -498,3 +498,5 @@ Após Aurora em modo headless confira os agrupamentos por pessoa, pedido e canal
 `checkDecisions` usa a oferta da leva 12 por id no Aurora. Verifique Sua vez em dois dispositivos com filtro de Hoje ativo, proposta, acesso negado, recusa, ajuste, aprovação, comentário e histórico.
 
 A Aurora ordena os UUIDs dos dois donos fictícios para obter um desempate determinístico sem head. `checkDelegation` cobre indisponibilidade, revogação no celular, direção sem acesso à esteira, outro tenant e duas respostas obsoletas.
+
+O ensaio Aurora deixa o WhatsApp desligado, usa segredo próprio, recusa comando externo e verifica a referência da decisão no painel.

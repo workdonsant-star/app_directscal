@@ -244,7 +244,7 @@ Abra **Tarefas do período** para conferir as fontes. O relatório indica quando
 
 Na candidata local do piloto, abra **Hoje → Minhas tarefas → Pedir prioridade** em uma tarefa sua. Escolha a prioridade e registre o motivo. A primeira ação disponível é uma mudança de prioridade em uma única tarefa. Os fluxos de revisão de entrega e negociação entre tarefas ficam nas etapas seguintes do Beta.
 
-O pedido segue para uma liderança da esteira diferente do executor. Sem liderança elegível, segue para um dono com acesso. A pessoa responsável tem 24 horas corridas para avaliar. Em **Sua vez**, ela vê o motivo, a prioridade atual e a proposta, a etapa, o prazo, o link da tarefa e o impacto. O filtro de Hoje não limita a fila.
+O pedido segue para uma liderança da esteira diferente do executor. Sem liderança elegível, segue para um dono com acesso. A liderança da esteira tem 24 horas corridas para avaliar. Quando a decisão cabe ao dono, o sistema soma duas horas úteis e depois 24 horas corridas a partir do pedido. Em **Sua vez**, ela vê o motivo, a prioridade atual e a proposta, a etapa, o prazo, o link da tarefa e o impacto. O filtro de Hoje não limita a fila.
 
 - **Aprovar** muda a prioridade da versão exibida. Mantém o prazo e as outras entregas.
 - **Recusar** mantém a prioridade atual e avisa quem pediu.
@@ -263,3 +263,18 @@ A fila indica quem decide, em nome de quem e por quanto tempo. Os avisos por men
 Ao terminar o período ou selecionar **Revogar delegação**, só as pendências abertas voltam. O histórico conserva a resposta e o autor. Reabra a fila antes de responder se o período mudou.
 
 A regra abrange todas as ações encaminhadas ao dono. A ação disponível nesta etapa é a mudança de prioridade. A criação de impasses entre lideranças integra a DIR-55. O teste de 15 dias usou dados fictícios e transporte simulado.
+
+## Alerta de decisão para o dono
+
+A candidata tem um adaptador de WhatsApp desativado por padrão. A operação precisa verificar o número e registrar consentimento e validade em ambiente privado. O telefone de cadastro de um lead nunca habilita os alertas.
+
+O dono recebe primeiro uma mensagem privada no Slack. A primeira confirmação de entrega inicia o relógio. Uma entrega incerta não inicia a contagem. O aviso do Slack, o alerta e a fila **Sua vez** compartilham uma referência curta. Consulte o contexto e responda no Symbach. O WhatsApp só envia alertas. Nenhuma resposta por esse canal altera tarefas ou decisões.
+
+| Caso | Momento do alerta |
+| --- | --- |
+| Só o dono pode decidir e uma entrega dependente em aberto vence antes da próxima abertura | Após 15 minutos corridos, mesmo no período de silêncio do dono. Uma DM confirmada às 21h permite alertar a partir de 21h15. |
+| Demais decisões do dono | Depois de duas horas úteis. Com expediente de segunda a sexta das 9h às 18h, uma confirmação na sexta às 17h30 permite alertar na segunda às 10h30. Se o silêncio durar até 11h, o alerta aguarda até 11h. |
+
+Marcar como lido preserva o alerta. Uma decisão respondida, uma versão substituída ou uma transferência para o diretor tira o aviso anterior da fila. Nem WhatsApp nem interrupção do silêncio passam ao diretor. A marca de prioridade sozinha não justifica a interrupção.
+
+Os horários são limites de envio. A execução depende da frequência do agendador. O ensaio foi local com transporte simulado. A verificação com número de teste é parte da DIR-47.

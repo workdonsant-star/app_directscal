@@ -64,7 +64,7 @@ export async function processSlackDelivery(id?: string) {
         if (!person || person.userId !== job.question.userId) { await transition("ignorar"); return true; }
         const channel = await openSlackDirectConversation(installation.botToken, person.userId);
         prepared = { channel, text: notification.kind === "decision"
-          ? "Há uma decisão pendente em Sua vez no Symbach. Confira o pedido, o impacto e o prazo antes de responder."
+          ? "Decisão " + notification.reference + " em Sua vez no Symbach. Confira o pedido, o impacto e o prazo antes de responder."
           : notification.kind === "reminder"
           ? "Há trabalho com prazo próximo ou vencido. Abra Hoje no Symbach para conferir suas tarefas e informar o andamento."
           : "Você recebeu trabalho no Symbach. Abra Hoje para consultar suas tarefas, prazos e dependências." };

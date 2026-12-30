@@ -76,10 +76,10 @@ it("não infere entrega, ausência ou autorização para repetir a partir de his
 });
 
 it("direciona a decisão para Sua vez por DM e evita divulgar a tarefa", async () => {
-  mocks.rpc.mockResolvedValue({ data: { disposition: "enviar", kind: "decision" } });
+  mocks.rpc.mockResolvedValue({ data: { disposition: "enviar", kind: "decision", reference: "0123456789ab" } });
   await processSlackDelivery();
   expect(mocks.post).toHaveBeenCalledExactlyOnceWith("fixture", expect.objectContaining({
-    channel: "D1", clientMsgId: id, text: expect.stringContaining("Sua vez"),
+    channel: "D1", clientMsgId: id, text: expect.stringContaining("0123456789ab em Sua vez"),
   }));
   expect(mocks.post.mock.calls[0][1].text).not.toContain(job.question.userId);
 });

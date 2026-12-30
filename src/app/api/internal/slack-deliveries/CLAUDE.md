@@ -11,3 +11,5 @@ Os avisos proativos de Projetos passam por `project_next_window` na checagem do 
 `aviso` é saída privada. Consulte o contexto antes do preparo e na reserva. Uma confirmação perdida permanece incerta até prova positiva, sem reenviar.
 
 O aviso de decisão aponta para Sua vez. Revalide a delegação e a revisão do destino na reserva e no envio. O silêncio de uma pessoa não determina o responsável.
+
+Somente uma confirmação positiva da DM de decisão do titular inicia a espera para o alerta. Preserve a referência curta do pedido ao preparar a DM.

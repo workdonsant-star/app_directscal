@@ -197,3 +197,5 @@ A prontidão da DIR-40 verifica `project_team` e `project_team_events`. O lote d
 `project-decisions.sql` confere liderança, replay, recusa, expiração e revogação. `concurrency.mjs` disputa a mesma proposta de prioridade em duas conexões nativas e exige uma mudança, um comentário e um aviso.
 
 `project-delegation.sql` usa duas identidades e dois setores distintos no Slack fictício. Verifica vigência, agendamento, revogação, expiração, avisos únicos, histórico e resposta rejeitada em tela antiga.
+
+`project-decision-alerts.sql` substitui só o relógio de negócio dentro de uma transação. Cobre duas horas úteis e silêncio, 15 minutos corridos, leitura, conciliação, decisão, delegação, autorização e reenvio limitado.

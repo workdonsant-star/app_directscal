@@ -152,3 +152,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 `20261230064500_project_decisions` persiste propostas com uma liderança ou dono responsável. A RPC bloqueia a tarefa e a decisão, revalida as versões, confirma uma resposta, registra comentário e emite o aviso na mesma transação. A vigência é de 24 horas corridas. `project_decision_state` separa pendência de histórico.
 
 `20261230072000_project_delegation` serializa concessões e respostas por empresa. Uma concessão troca o destinatário e a revisão sem transferir papéis. Preserve a revisão, o titular, o autor e a referência da concessão no desfecho. Os destinos são calculados pela decisão aberta, sem filtro por ação.
+
+`20261230075500_project_decision_alerts` liga o primeiro recibo de DM ao alerta, separa as horas úteis do silêncio e exige risco de entrega dependente e alçada exclusiva para interromper o dono. A leitura do sino preserva o relógio. A decisão, a revogação de acesso ou a mudança de revisão cancelam a pendência.

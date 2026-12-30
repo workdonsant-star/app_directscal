@@ -469,3 +469,5 @@ A distribuição da demo inclui os controles visuais de conversa e exclui o pain
 `project-personal-decisions.test.ts` verifica contratos, escopo, recusa de origem forjada e entrada do servidor para painel e Slack.
 
 `project-delegation.test.ts` cobre escopo, período e revogação. `project-notices.test.ts` verifica o aviso de decisão em DM sem dados da tarefa.
+
+`decision-alerts.test.ts` intercepta o provedor. Exercita desligamento, segredo, corpo recusado, vinculação expirada, revogação, incerteza e correlação sem dados da tarefa.

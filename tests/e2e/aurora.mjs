@@ -1070,6 +1070,7 @@ async function checkDecisions(owner, member, lead, mobile, outside, team, eviden
   await expect(queue(lead).getByRole("alert")).toContainText("Não foi possível consultar");
   await button(queue(lead), "Tentar novamente").click();
   await expect(proposal(lead)).toContainText("Normal → Alta");
+  await expect(proposal(lead)).toContainText("Referência " + pending.id.slice(-12));
   await queue(lead).screenshot({ path: join(evidence, "decisao.png"), animations: "disabled" });
   await mobile.goto("/inicio");
   await button(mobile, "Abrir navegação").tap();
