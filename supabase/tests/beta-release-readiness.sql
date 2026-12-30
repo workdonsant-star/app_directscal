@@ -8,6 +8,7 @@ with routines(name) as (
          ('project_intent(uuid,uuid,uuid,jsonb)'),
          ('project_guidance(uuid,uuid,jsonb)'),
          ('project_conversation(uuid,uuid,jsonb)'),
+         ('project_bell(uuid,uuid,jsonb)'),
          ('schedule_project_notices()'),
          ('project_notice_dispatch(jsonb)'),
          ('project_team(uuid,uuid,jsonb)'),

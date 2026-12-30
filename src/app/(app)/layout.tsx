@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { AppSidebar } from "@/components/app-sidebar";
 import { SidebarTools } from "@/components/sidebar-tools";
-import { ProjectPreference } from "@/components/operations/project-preferences";
+import { ProjectBell } from "@/components/operations/project-bell";
 import { AppShell } from "@/components/app-shell";
 import { ProjectConversation, ProjectConversationButton, ProjectNavigation, WorkPanels } from "@/components/operations/project-conversation";
 import { getWorkContext, squadScope } from "@/lib/data/work-pipelines";
@@ -81,7 +81,7 @@ async function AuthenticatedAppLayout({
             acquisitionEnabled={isFeatureAcquisitionEnabled()}
             enabledModuleIds={accessContext.enabledModuleIds}
             user={sidebarUser}
-            headerTools={<SidebarTools>{agentScope && <ProjectPreference mode="quiet" />}</SidebarTools>}
+            headerTools={agentScope ? <ProjectBell /> : <SidebarTools />}
             homeNavigation={agentScope && <ProjectNavigation />}
             workspaceAction={agentScope && <ProjectConversationButton />}
           />

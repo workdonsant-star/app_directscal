@@ -461,3 +461,5 @@ A distribuição da demo inclui os controles visuais de conversa e exclui o pain
 `project-team.test.ts` cobre fuso, filtros sobrepostos, busca autorizada e contrato de evidência. A jornada Aurora verifica as permissões no banco.
 
 `project-notices.test.ts` verifica aviso privado, resposta perdida após o envio, conciliação positiva, histórico insuficiente, adiamento e revogação. Não use uma instalação real.
+
+`project-bell.test.ts` verifica contratos de paginação e leitura, links locais e rejeição de campos de decisão, dados internos e origens sem tarefa.

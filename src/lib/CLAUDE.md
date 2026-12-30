@@ -124,3 +124,5 @@ ad-performance.ts aceita também métricas opcionais do JSON de consulta local. 
 `project-today.ts` compõe os indicadores e fontes do mesmo recorte por ID. Separe fase, estado do combinado, contagem de tarefas e previsão. Atraso usa data e hora no fuso da empresa.
 
 `project-team.ts` separa ordenação e filtros pessoais da busca normalizada no conjunto autorizado. Use o relógio da resposta e o fuso da empresa.
+
+`taskLink` exige apenas os IDs da esteira e da tarefa. Busca, Hoje e sino usam o mesmo destino local. O sino acrescenta o comentário autorizado quando disponível.

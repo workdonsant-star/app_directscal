@@ -51,12 +51,25 @@ export function Choice({ renderOption, popupId, onOpenChangeComplete, placeholde
   </Select>;
 }
 
+function sourceComment() {
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get("comentario");
+  return id && params.has("tarefa") ? document.getElementById("comentario-" + id) : null;
+}
+
 export function Panel({ title, children, close, busy, sidebar }: {
   sidebar?: ReactNode;
   title: string; children: ReactNode; close: () => void; busy: boolean;
 }) {
-  if(sidebar) return <Sheet open onOpenChange={open=>{if(!open&&!busy)close();}}>
-    <SheetContent side="right" showCloseButton={false} overlayClassName={styles.backdrop}
+  if (sidebar) return <Sheet open onOpenChange={open => { if (!open && !busy) close(); }}
+    onOpenChangeComplete={open => {
+      if (!open) return;
+      const target = sourceComment();
+      if (!target) return;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "center" });
+    }}>
+    <SheetContent side="right" initialFocus={() => sourceComment() ?? true} showCloseButton={false} overlayClassName={styles.backdrop}
       className={cn(styles.sheet,"gap-0 bg-background text-foreground shadow-none data-[side=right]:rounded-lg data-[side=right]:w-full data-[side=right]:sm:w-[1200px] data-[side=right]:sm:max-w-[min(1200px,100vw)]")}>
       <SheetClose render={<Button variant="ghost" disabled={busy} size="icon-sm" aria-label="Fechar tarefa" className="absolute top-3 right-3 z-10"/>}><X/></SheetClose>
       <SheetTitle className="sr-only">{title}</SheetTitle>

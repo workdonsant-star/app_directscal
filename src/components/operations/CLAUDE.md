@@ -173,3 +173,5 @@ Na conversa, diferencie criação parcial, criação concluída e pedido de dado
 `ProjectPreference` usa o escopo do piloto, guarda as revisões separadas e permite recarregar após conflito. Use campos de horário que caibam no popover inclusive com relógio de 12 horas. Na tabela de Hoje, reserve largura para o nome da oferta em telas de 375 px e mantenha as demais colunas acessíveis por rolagem.
 
 `TeamToday` filtra só as tarefas próprias. `TaskSearch` lê todo o conjunto autorizado. Conserve o filtro e a rolagem do main no histórico por escopo. `workspace` verifica o identificador na esteira antes do filtro e recusa tarefas arquivadas. Ao repetir uma atualização após resposta perdida, preserve o UUID até mudar o texto.
+
+O sino sincroniza ao abrir, voltar, agir e a cada 15 segundos com a aba visível. `symbach:project-changed` sinaliza alterações sem transportar dados. A leitura entre abas envia só um sinal por escopo. Mantenha `ProjectPreference` montado nas recargas. `Panel` foca o artigo do comentário no Sheet quando há `tarefa` e `comentario` na URL. O fechamento limpa ambos.

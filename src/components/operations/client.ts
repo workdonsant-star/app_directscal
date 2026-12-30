@@ -14,6 +14,7 @@ export async function request<T>(path: string, method = "GET", body?: unknown, h
     throw new OperationError("Não foi possível excluir. Recarregue a tarefa e confira as decisões e os contatos de projeto vinculados.");
   }
   await checkResponse(response);
+  if (method !== "GET" && typeof window !== "undefined") window.dispatchEvent(new Event("symbach:project-changed"));
   return response.json();
 }
 

@@ -35,3 +35,5 @@ O layout entrega o escopo de `getWorkContext` a `WorkPanels`, com chave por empr
 O layout passa ao sino a preferência pessoal de silêncio, montada somente no escopo autenticado do piloto. A demo mantém seu próprio conteúdo.
 
 No piloto, o layout injeta `ProjectNavigation` apenas na área autenticada. Preserve o sino, os atalhos na barra recolhida e a disponibilidade da busca no celular. A fila de decisões da DIR-44 segue separada de Hoje.
+
+O layout autenticado usa `ProjectBell` para avisos do próprio vínculo, com `SidebarTools` estável enquanto verifica a disponibilidade do piloto. O escopo reinicia junto com `WorkPanels`.

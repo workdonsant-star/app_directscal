@@ -71,7 +71,7 @@ function useTasks(scope: string, initial?: TeamWork) {
   return { data, status, reload };
 }
 
-function remember(scope: string) {
+export function remember(scope: string) {
   const queue = document.getElementById("team-queue");
   const main = queue?.closest("main");
   if (!main || !queue) return;
@@ -130,6 +130,7 @@ function UpdateTask({ task, action, scope, close, finish }: {
     warn("");
     try {
       const receipt = teamReceipt.parse(await access(scope, undefined, input.data));
+      window.dispatchEvent(new Event("symbach:project-changed"));
       finish(receipt.moved ? "Entrega registrada. A tarefa está em revisão." :
         delivery ? "Entrega registrada para revisão. A etapa foi mantida." :
         action === "help" ? "Pedido de ajuda registrado na tarefa." : "Andamento registrado na tarefa.");

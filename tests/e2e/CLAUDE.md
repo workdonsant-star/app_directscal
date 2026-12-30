@@ -490,3 +490,5 @@ Aurora testa a prévia dos informes, resposta 503, nova consulta, validação, t
 `checkTeam` usa a conta de execução, comando por teclado, retorno a uma lista rolada e toque. A perda de resposta ocorre após a gravação. Confira o comentário único e o vínculo arquivado. Use o main acessível para excluir a página oculta do roteador.
 
 Após Aurora em modo headless confira os agrupamentos por pessoa, pedido e canal sem consumir os avisos. Preserve a verificação de nenhuma mensagem extra no transporte simulado.
+
+`checkBell` no Aurora verifica teclado na navegação recolhida, celular, leitura em outra aba e outra sessão, rascunho com foco, comentário de origem, lentidão, erro, troca de escopo e revogação restaurada ao final.

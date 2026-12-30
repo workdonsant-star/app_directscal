@@ -189,3 +189,5 @@ A consulta de versões distingue a instalação anterior de `project_contact_con
 A prontidão da DIR-40 verifica `project_team` e `project_team_events`. O lote da candidata passa a 25 migrações.
 
 `project-notices.sql` testa reversão, destino pessoal, silêncio, confirmação recuperada, limite de tentativas, menção e resposta, prazo, dependência, aprovação e perda de acesso. O relógio simulado altera somente a janela e é revertido na transação.
+
+`project-notices.sql` cobre o sino com mensagem posterior à leitura, repetição, decisão independente, aviso encerrado, cursor e revogação. O ensaio de liberação exige `project_bell`.

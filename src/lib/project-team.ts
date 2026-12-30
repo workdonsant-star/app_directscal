@@ -4,7 +4,7 @@ export const teamFilters = ["Todas", "Atrasadas", "Próximas", "Sem prazo", "Blo
 export type TeamFilter = typeof teamFilters[number];
 const rank = { Urgente: 0, Alta: 1, Normal: 2, Baixa: 3 };
 
-export function taskLink(task: TeamTask) {
+export function taskLink(task: Pick<TeamTask, "pipelineId" | "id">) {
   return "/operacoes/esteiras?esteira=" + task.pipelineId + "&tarefa=" + task.id;
 }
 

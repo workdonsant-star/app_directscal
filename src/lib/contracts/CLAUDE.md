@@ -341,3 +341,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 `project-team.ts` valida tarefas únicas, revisão da tarefa e da esteira, UUID do pedido e evidência HTTPS em `deliver`. A consulta não expõe outros responsáveis.
 
 `slack-delivery.ts` distingue o job interno `aviso`, o contexto de envio e a referência da inspeção. Não aceite aviso como pergunta de entrada.
+
+`project-bell.ts` restringe o cursor, o id para leitura e os grupos recebidos. Não aceite ação decisória, destinatário nem URL externa.

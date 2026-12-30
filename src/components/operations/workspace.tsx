@@ -300,6 +300,7 @@ function Workspace({ localOrigin, scope, current, detail, alertId, taskId }: { t
       const url = new URL(window.location.href);
       if (url.searchParams.get("tarefa") === taskId) {
         url.searchParams.delete("tarefa");
+        url.searchParams.delete("comentario");
         window.history.replaceState(null, "", url.pathname + url.search + url.hash);
       }
     }

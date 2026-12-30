@@ -198,7 +198,7 @@ function Message({ row, threaded, people, participants, reactions, actor, busy, 
     });
   }
   return (
-    <article className="group/comment">
+    <article id={"comentario-" + row.id} tabIndex={-1} className="group/comment scroll-m-3 rounded-md outline-none focus:ring-2 focus:ring-ring">
       <div className="flex items-center gap-2">
         <CommentAvatar author={author} nested={nested} />
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">

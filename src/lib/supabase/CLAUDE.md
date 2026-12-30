@@ -197,3 +197,5 @@ project_conversation usa o ator da sessão, valida o assunto e mantém project_t
 A RPC privada `project_team` exige empresa, ator e JSON. Eventos do time ficam restritos ao serviço.
 
 `schedule_project_notices` e `project_notice_dispatch` são RPCs internas da fila de avisos. O cliente não recebe acesso direto aos eventos nem às inspeções.
+
+`project_bell` recebe empresa e pessoa do contexto e uma entrada JSON validada. O RPC revalida leitura e participação para montar os grupos e registrar a leitura.

@@ -11,7 +11,7 @@ declare
   leader uuid:=gen_random_uuid(); admin_id uuid:=gen_random_uuid(); sector uuid:=gen_random_uuid();
   challenge uuid:=gen_random_uuid(); team text:='TNOTICE01'; pipeline uuid;
   start_id uuid:=gen_random_uuid(); review_id uuid:=gen_random_uuid(); finish_id uuid:=gen_random_uuid();
-  a uuid; b uuid; job uuid; lease uuid; before_change jsonb; cmd jsonb; result jsonb; notion jsonb; note uuid;
+  a uuid; b uuid; job uuid; lease uuid; before_change jsonb; cmd jsonb; result jsonb; notion jsonb; note uuid; latest uuid;
 begin
   insert into public.organizations(id,name) values(org,'Notificações');
   insert into next_auth.users(id,name) values(boss,'Dono'),(leader,'Líder'),(person,'Cris Copy'),(admin_id,'Operação');
@@ -72,6 +72,23 @@ begin
   perform app_private.work_collaboration(org,person,a,jsonb_build_object('action','create','body','@Dono, sim','parentId',note));
   if (select count(*) from app_private.project_notices where item_id=a and kind in ('mention','reply'))<>2
     or exists(select from app_private.project_notices where recipient=actor_id) then raise exception 'Menção, resposta ou ação própria'; end if;
+  result:=app_private.project_bell(org,person,'{"action":"list"}');
+  if (result->>'unread')::int<>2 or result#>>'{groups,0,sources,0,commentId}'<>note::text
+    then raise exception 'Contagem ou origem incorreta'; end if;
+  latest:=(result#>>'{groups,0,id}')::uuid;
+  perform app_private.work_collaboration(org,boss,a,jsonb_build_object('action','create','body','@Cris Copy, novamente','parentId',note));
+  result:=app_private.project_bell(org,person,jsonb_build_object('action','seen','id',latest));
+  if (result->>'unread')::int<>2 or jsonb_array_length(result#>'{groups,0,sources}')<>2
+    then raise exception 'A leitura alcançou uma resposta posterior'; end if;
+  latest:=(result#>>'{groups,0,id}')::uuid;
+  for j in 1..2 loop
+    result:=app_private.project_bell(org,person,jsonb_build_object('action','seen','id',latest));
+    if (result->>'unread')::int<>1 then raise exception 'Leitura repetida'; end if;
+  end loop;
+  begin
+    perform app_private.project_bell(org,boss,jsonb_build_object('action','seen','id',latest));
+    raise exception 'Leitura por outra conta';
+  exception when sqlstate 'PT409' then null; end;
   perform app_private.project_team(org,person,jsonb_build_object('action','progress','id',a,'version',1,'boardVersion',1,
     'requestId',gen_random_uuid(),'text','Texto em produção'));
   if exists(select from app_private.project_notices where item_id=a and kind='reminder' and cancelled_at is null)
@@ -86,12 +103,21 @@ begin
     'requestId',gen_random_uuid(),'text','https://example.org/entrega'));
   if (select count(*) from app_private.project_notices where item_id=a and recipient=leader and kind='review'
     and comment_id is not null and cancelled_at is null)<>2 then raise exception 'Sem revisão com evidência'; end if;
+  select id into strict latest from app_private.project_notices where item_id=a and recipient=leader and kind='review'
+    and channel='bell' and cancelled_at is null;
+  perform app_private.project_bell(org,leader,jsonb_build_object('action','seen','id',latest));
+  if not exists(select from app_private.project_notices where item_id=a and channel='turn' and kind='review'
+    and cancelled_at is null and read_at is null) then raise exception 'Leitura resolveu revisão'; end if;
   perform app_private.write_editing_items(org,leader,jsonb_build_array(cmd||jsonb_build_object('action','update','id',a,'version',2,'stageId',finish_id)));
   if not exists(select from app_private.project_notices where item_id=a and kind='approved' and recipient=person)
     or not exists(select from app_private.project_notices where item_id=b and kind='released' and recipient=boss)
     or exists(select from app_private.project_notices where item_id=a and kind in ('reminder','review','blocked') and cancelled_at is null)
     then raise exception 'Aprovação ou liberação não propagada'; end if;
 
+  begin
+    perform app_private.project_bell(org,leader,jsonb_build_object('action','seen','id',latest));
+    raise exception 'Aviso resolvido ainda ativo';
+  exception when sqlstate 'PT409' then null; end;
   before_change:=cmd||jsonb_build_object('action','update','id',b,'version',2);
   perform app_private.write_editing_items(org,boss,jsonb_build_array(before_change));
   if not exists(select from app_private.project_notices where item_id=b and kind='reassigned' and recipient=person)
@@ -104,7 +130,18 @@ begin
   select job_id into job from app_private.project_notices where item_id=b and kind='reassigned' and channel='slack';
   lease:=(app_private.claim_slack_delivery(job)->>'lease_id')::uuid;
   perform app_private.transition_slack_delivery(job,lease,'preparar','{"channel":"DTEST","text":"Aviso"}');
+  for j in 1..21 loop
+    perform app_private.work_collaboration(org,boss,b,jsonb_build_object('action','create','body','@Cris Copy, nota '||j));
+  end loop;
+  result:=app_private.project_bell(org,person,'{"action":"list"}');
+  if not (result->>'more')::boolean or jsonb_array_length(result->'groups')<>20 then raise exception 'Primeira página'; end if;
+  latest:=(result#>>'{groups,19,id}')::uuid;
+  before_change:=app_private.project_bell(org,person,jsonb_build_object('action','list','before',latest));
+  if before_change->>'unread'<>result->>'unread' or jsonb_array_length(before_change->'groups')=0 or
+    exists(select from jsonb_array_elements(result->'groups') x join jsonb_array_elements(before_change->'groups') y
+      on x->>'groupId'=y->>'groupId') then raise exception 'Paginação de avisos'; end if;
   delete from app_private.work_participants where user_id=person and pipeline_id=pipeline;
+  if app_private.project_bell(org,person,'{"action":"list"}')->'groups'<>'[]'::jsonb then raise exception 'Origem revogada'; end if;
   begin
     perform app_private.transition_slack_delivery(job,lease,'enviar');
     raise exception 'Envio sem permissão';

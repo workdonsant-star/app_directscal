@@ -717,3 +717,18 @@ Mesmo Bearer e sem parâmetros ou corpo. Processa um job, incluindo o novo tipo 
 As gravações autenticadas de [tarefas, comentários e Hoje](/api-operacoes) mantêm parâmetros, respostas, códigos e permissões. O novo efeito é interno e atômico, inclusive nas alterações feitas pelo Gestor. Nenhuma chamada ao Slack acontece na transação.
 
 Validação local com `npm run lint`, `npx tsc --noEmit`, `npm run build`, 300 testes em 39 suítes, `npm run test:sprint -- --release`, `node supabase/tests/regression.mjs --native --routines` e `npm run test:sprint -- --built --aurora --headless`, também com `--access-fallback`. Foram 143 migrações, 28 testes SQL e sete casos concorrentes. Três pedidos com seis tarefas cada geraram um grupo por pedido, destinatário e canal. O transporte foi simulado.
+
+## Leitura do sino (DIR-43)
+
+Implementação local em `20261230054500_project_bell.sql`. A RPC privada `project_bell` consulta os registros ativos do canal `bell` por empresa, pessoa e participação atual. O navegador recebe grupos com links locais construídos a partir das fontes autorizadas. O servidor guarda a leitura, inclusive quando a pessoa usa outro dispositivo.
+
+| Operação | Entrada | Resultado |
+| --- | --- | --- |
+| `GET /api/operations/agents/notifications` | Opcional `?before=10000000-0000-4000-8000-000000000001` com o último id exibido | Retorna até 20 grupos em ordem decrescente de data e id. Preserva a contagem total em páginas anteriores. |
+| `PATCH /api/operations/agents/notifications` | Mesmo cursor opcional e corpo JSON `{"id":"20000000-0000-4000-8000-000000000002"}` | Marca como lidas as ocorrências visíveis daquele grupo até o id informado e devolve a página atualizada. Repetir preserva a data de leitura. |
+
+As duas operações exigem sessão de cliente ou admin da empresa, painel e leitura habilitados, com `X-Agent-Scope` do vínculo. Respostas privadas sem cache. Os contratos `bellPage`, `bellRead` e `bellFeed` vivem em `src/lib/contracts/project-bell.ts`. A saída 200 traz `unread`, `more` e `groups`, por exemplo `{"unread":0,"more":false,"groups":[]}`. Cada grupo inclui `groupId`, `id`, `createdAt`, `kind`, `unread` e `sources` com id e título da tarefa, `pipelineId` e `commentId` opcional ou nulo. A leitura não grava decisões nem emite mensagens.
+
+Erros comuns incluem 400 para entrada inválida, 401 sem sessão, 403 sem permissão, 409 por escopo divergente, cursor perdido ou aviso encerrado, 415 para PATCH sem JSON e 503 por indisponibilidade. O cliente descarta respostas de outra sessão e consultas ultrapassadas. Entre abas, `BroadcastChannel` sinaliza a leitura sem transferir conteúdo.
+
+A validação passou em `npm run lint`, `npx tsc --noEmit`, `npm run build`, 302 testes direcionados em 40 suítes e seis testes da demo. O lote de 27 migrações passou em `npm run test:sprint -- --release`. A regressão `node supabase/tests/regression.mjs --native` aplicou 144 migrações, com 28 testes SQL e sete cenários concorrentes. O Aurora em `npm run test:sprint -- --built --aurora --headless` com e sem `--access-fallback` verificou leitura, autorização, retorno, erro, foco e rascunho em 375 e 1440 px nos temas escuro e claro.
