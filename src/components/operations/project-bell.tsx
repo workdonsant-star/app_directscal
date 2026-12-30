@@ -17,6 +17,7 @@ const endpoint = "/api/operations/agents/notifications";
 const clock = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const labels = {
   assigned: "Nova atribuição", reassigned: "Agora é com você", deadline: "Prazo alterado",
+  dependency_deadline: "Prazo de uma dependência alterado",
   mention: "Menção em comentário", reply: "Resposta ao seu comentário", blocked: "Bloqueio",
   released: "Dependência liberada", review: "Revisão solicitada", adjust: "Ajuste solicitado",
   decision: "Mudança de prioridade solicitada", outcome: "Resposta ao pedido de prioridade",

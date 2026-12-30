@@ -26,3 +26,5 @@ conversations lista, lê, retoma e apaga assuntos do próprio usuário. A contin
 `decisions` recebe propostas de prioridade do executor e respostas do destinatário, sem aceitar filtros de Hoje, ator ou canal do cliente.
 
 `delegation` configura o período operacional do próprio titular. Preserve a separação entre autoria, titularidade, acesso de esteira e administração.
+
+`deadlines` permite ao executor simular ou enviar uma data. O servidor recalcula os efeitos e a alçada. A decisão posterior usa `decisions`.

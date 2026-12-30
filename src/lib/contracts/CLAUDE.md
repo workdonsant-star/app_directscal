@@ -359,3 +359,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 A entrega de copy em `project-team` separa `review` de `deliver` e valida o endereço privado da própria tarefa antes de extrair o UUID. `project-decisions` discrimina prioridade e arquivo de copy por ação. Preserve `round` do material separado de `version` da tarefa.
 
 DIR-51 · `project-workday.ts` valida resumo privado, lacunas do fechamento, contadores e ocorrências sem texto livre. `expediente` só entra pela fila interna.
+
+DIR-52 · `project-deadlines.ts` separa simular e enviar. `deadlineBasis` também valida a evidência das decisões. `project-team.ts` e `project-bell.ts` projetam a última proposta e o aviso de dependência.

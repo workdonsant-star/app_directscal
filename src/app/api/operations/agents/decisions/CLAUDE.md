@@ -7,3 +7,5 @@ A revisão acompanha a entrada e a saída do delegado. A fila pode conter decis�
 A liderança da esteira mantém 24 horas corridas. Para o titular dono, a validade reserva duas horas úteis desde a proposta mais 24 horas corridas. Mostre `expiresAt` do servidor.
 
 A ação `copy` exige versão do material, arquivo e acesso ao quadro. O diretor sem acesso não assume a revisão. A decisão continua protegida pela revisão de alçada e versão da tarefa. O autor nunca decide a própria peça.
+
+DIR-52 · A ação `deadline` traz datas, previsão e efeitos filtrados pela leitura atual. O POST continua recebendo `respond` e não aceita alçada, prazo ou impacto fornecidos pela liderança.

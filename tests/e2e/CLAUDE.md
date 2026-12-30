@@ -508,3 +508,5 @@ Em `--aurora --headless`, o webhook assinado de progresso usa duas tarefas abert
 No ensaio Aurora, `checkCopyReview` arrasta uma VSL da coluna Ajuste para Concluída, testa a atualização em lote da leva e a passagem direta, pede ajuste por toque, reenvia e aprova pelo teclado. A outra empresa não lê o arquivo.
 
 DIR-51 · `--account --grep="Rotinas preserva uma única"` cobre a referência com retorno tardio em 375 e 1440 px. `--release` preserva contatos anteriores com `progress_comment` nulo.
+
+DIR-52 · O percurso `--aurora --headless` envia duas previsões pela conta do executor e recusa a segunda como liderança no celular. Confira os dois prazos após a recusa.

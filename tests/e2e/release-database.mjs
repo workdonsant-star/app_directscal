@@ -38,6 +38,7 @@ const migrations = [
   "20261230091000_project_slack_progress",
   "20261230094500_project_copy_review",
   "20261230101500_project_workday",
+  "20261230104000_project_deadlines",
 ];
 
 export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {

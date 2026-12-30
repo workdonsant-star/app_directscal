@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
+import { DeadlineRequest } from "@/components/operations/project-deadlines";
 import { PriorityRequest } from "@/components/operations/project-decisions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -19,6 +20,8 @@ const options = teamFilters.map(value => ({ value, label: value }));
 const focus = "rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const actions = { progress: "Informar andamento", help: "Pedir ajuda", deliver: "Entregar" };
 type Action = keyof typeof actions;
+const outcomes = { applied: "Prazo definido pelo Gestor", held: "Prazo mantido", open: "Aguardando decisão",
+  approve: "Aprovada", decline: "Recusada", adjust: "Ajuste solicitado", changed: "Proposta desatualizada", expired: "Proposta vencida" };
 class Failure extends Error {}
 
 async function access(scope: string, signal?: AbortSignal, input?: TeamUpdate) {
@@ -216,7 +219,7 @@ export function TeamToday({ scope, initial }: { scope: string; initial?: TeamWor
   const { data, status, reload } = useTasks(scope, initial);
   const [filter, change] = useState<TeamFilter>("Todas");
   const [searching, search] = useState(false);
-  const [update, edit] = useState<{ task: TeamTask; action: Action | "priority" }>();
+  const [update, edit] = useState<{ task: TeamTask; action: Action | "priority" | "deadline" }>();
   const [message, notify] = useState("");
   useEffect(() => {
     const state = window.history.state?.teamReturn;
@@ -261,6 +264,9 @@ export function TeamToday({ scope, initial }: { scope: string; initial?: TeamWor
                 <span className={late ? "text-destructive" : undefined}>{late && "Atrasada desde "}
                   {task.deadline ? task.deadline.split("-").reverse().join("/") : "Sem prazo"} {task.dueTime}</span>
                 {task.blocked && " · Bloqueada por dependência"}</p>
+              {task.negotiation && <p className="text-xs text-muted-foreground">
+                Prazo original {task.negotiation.original.split("-").reverse().join("/")} · Última proposta {task.negotiation.forecast.split("-").reverse().join("/")} · {outcomes[task.negotiation.outcome]}
+              </p>}
             </div>
           </div>
           {data.canWrite && <div className="flex flex-wrap gap-1">
@@ -269,11 +275,16 @@ export function TeamToday({ scope, initial }: { scope: string; initial?: TeamWor
                 onClick={() => { notify(""); edit({ task, action }); }}>{actions[action]}</Button>)}
             <Button size="sm" variant="ghost" className="max-sm:h-10 max-sm:px-2"
               onClick={() => { notify(""); edit({ task, action: "priority" }); }}>Pedir prioridade</Button>
+            {task.deadline && <Button size="sm" variant="ghost" className="max-sm:h-10 max-sm:px-2"
+              onClick={() => { notify(""); edit({ task, action: "deadline" }); }}>Negociar prazo</Button>}
           </div>}
         </li>)}</ol>
       {searching && <TaskSearch scope={scope} close={() => search(false)} />}
       {update && !writable && <p role="alert">A tarefa ou o acesso mudou. Confira a lista antes de continuar.</p>}
-      {writable && update && (update.action === "priority" ?
+      {writable && update && (update.action === "deadline" ?
+        <DeadlineRequest scope={scope} task={update.task} close={() => edit(undefined)}
+          finish={text => { edit(undefined); notify(text); reload(); }} /> :
+        update.action === "priority" ?
         <PriorityRequest scope={scope} task={update.task} close={() => edit(undefined)}
           finish={text => { edit(undefined); notify(text); reload(); }} /> :
         <UpdateTask scope={scope} task={update.task} action={update.action} close={() => edit(undefined)}

@@ -10,6 +10,9 @@ export const teamWork = z.strictObject({
   readAt: z.iso.datetime({ offset: true }), timeZone: projectToday.shape.timeZone, canWrite: z.boolean(),
   tasks: z.array(z.strictObject({
     ...ref, title: z.string(), pipelineId: id, pipeline: z.string(), stage: z.string(),
+    negotiation: z.strictObject({ original: z.iso.date(), forecast: z.iso.date(), version,
+      outcome: z.enum(["applied", "held", "open", "approve", "decline", "adjust", "changed", "expired"]),
+    }).nullish(),
     copyReview: z.boolean().optional(), done: z.boolean(), mine: z.boolean(), blocked: z.boolean(), code: z.string().nullable(),
     priority: z.enum(["Urgente", "Alta", "Normal", "Baixa"]).nullable(),
     batch: version.nullable(), ad: version.nullable(), hook: version.nullable(),

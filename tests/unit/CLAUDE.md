@@ -479,3 +479,5 @@ A distribuição da demo inclui os controles visuais de conversa e exclui o pain
 `project-copy-review.test.ts` cobre origem e tarefa do link de evidência, contratos de envio, rodada e separação entre copy e prioridade. A autorização e os conflitos concorrentes são exercitados no PostgreSQL descartável.
 
 DIR-51 · `project-notices.test.ts` valida conteúdo, adiamento e perda de motivo na reserva de expediente. `routine-contact-api.test.ts` cobre os contadores. A instalação fictícia usa desafio de identidade.
+
+DIR-52 · `project-deadlines.test.ts` valida versões, escopo, datas, resposta divergente, campos indevidos e evidência de prazo em Sua vez.

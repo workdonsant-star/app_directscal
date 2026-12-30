@@ -881,3 +881,40 @@ Mesmo Bearer, sem parâmetros ou corpo. O consumidor aceita `expediente` só da 
 A operação de entregas em `/api/admin/companies/[id]/slack-deliveries` mantém as permissões e os contratos da DIR-41. O GET classifica os informes junto a Projetos, sem expor o conteúdo. O POST de retomada não zera o limite de cinco tentativas. A leitura de ocorrências em Rotinas é feita no servidor, sem novo endpoint.
 
 Passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 337 testes de 47 suítes direcionadas e seis testes de isolamento da demo. `npm run test:sprint -- --release` verificou 35 migrações. `node supabase/tests/regression.mjs --native --routines` passou com 152 migrações, 36 testes SQL, nove cenários concorrentes e uma única DM após dois agendamentos no transporte simulado. A suíte cobriu 15h59, 16h, fechamento às 18h, entrega às 23h, retomada na segunda e silêncio com resposta tardia. Passaram `npm run test:sprint -- --built --aurora --headless` e `npm run test:sprint -- --built --account --grep="Rotinas preserva uma única|Limites de acompanhamento"`. O histórico foi conferido em 375 e 1440 px nos temas escuro e claro.
+
+## Negociação de prazo · DIR-52
+
+A migração `20261230104000_project_deadlines` cria o registro privado das propostas enviadas. A RPC de serviço `project_deadlines` confere ator, tarefa, versão, etapa e esteira. O plano usa os vínculos ativos, devoluções, sucessores transitivos, compromissos em andamento e tarefas do executor que vencem ou começam no intervalo entre os prazos. A data original vem do primeiro prazo no histórico de versões. A previsão é declarada pelo executor. O cálculo por mediana continua independente.
+
+### POST /api/operations/agents/deadlines
+
+Implementado na candidata local. Exige sessão Auth.js definitiva, `X-Agent-Scope` do painel, piloto com leitura e escrita, acesso à esteira e atribuição atual. Sem parâmetros na URL. Contratos `deadlineChange` e `deadlineResult` em `src/lib/contracts/project-deadlines.ts`. Envie JSON. Exemplo fictício de simulação sem gravação
+
+```json
+{"action":"simulate","itemId":"20000000-0000-4000-8000-000000000002","version":2,"boardVersion":1,"forecast":"2031-02-07","reason":"O estúdio entrega o áudio no dia anterior."}
+```
+
+A previsão deve diferir do prazo atual e ser futura no horário local registrado, após o início da tarefa. Sem hora explícita, o cálculo usa 23h59. O motivo aceita de 3 a 800 caracteres após remover espaços externos. Exemplo de resposta 200 com cache privado desabilitado
+
+```json
+{"submitted":false,"reference":"11111111111111111111111111111111","original":"2031-02-03","previous":"2031-02-04","forecast":"2031-02-07","dueTime":null,"timeZone":"America/Sao_Paulo","route":"apply","decisionId":null,"effects":[],"explanation":"A nova data cabe na fila e preserva os demais prazos. O horário de entrega continua o mesmo."}
+```
+
+Para confirmar, repita os campos com `"action":"submit"`, a `reference` devolvida e um `requestId` UUID novo. Reuse o mesmo UUID na retomada. A referência identifica a simulação e não substitui autorização. O servidor recalcula o plano sob bloqueio. O 200 traz `submitted: true`. O resultado original é preservado por empresa, executor e pedido. A projeção de efeitos confere a visibilidade atual de cada fonte.
+
+- `apply` atualiza o vencimento, versiona o evento, revê a fila de avisos e interrompe contatos antigos ainda sem envio. A justificativa operacional do Gestor fica na tarefa.
+- `hold` preserva o prazo e avisa o responsável pela dependência ou a liderança disponível. O último bloqueio resolvido dispensa perguntas de impedimento pendentes vinculadas à proposta e interrompe as séries correspondentes. Recibos anteriores ficam preservados.
+- `decide` grava uma decisão de prazo e retorna `decisionId`. Até a resposta, a ordem permanece. O cálculo busca liderança comum ou dono em caso de disputa. O histórico preserva versões, previsão, motivo e fuso. O texto do executor não é copiado para os comentários automáticos.
+
+Falhas retornam mensagem. Há 400 por entrada ou data inválida, 401 sem sessão, 403 por acesso, 409 por contexto, conflito, revisão pendente ou falta de alçada comum, 415 sem JSON e 503 por indisponibilidade ou resposta incompatível.
+
+### Operações ampliadas
+
+- `GET /api/operations/overview?team=1` conserva sessão e escopo de equipe. Cada tarefa recebe `negotiation` nula ou a última proposta do próprio executor, por exemplo `{"original":"2031-02-03","forecast":"2031-02-07","version":2,"outcome":"decline"}`. Sem exposição do motivo a terceiros.
+- `GET /api/operations/agents/decisions` passa a aceitar na saída `action: "deadline"` com datas `original` vigente na proposta e `proposed` solicitada. A evidência traz etapa, prazo anterior, primeiro prazo, horário, fuso e efeitos autorizados. Exemplo de efeito fictício `{"kind":"queue","title":"Atlas","deadline":"2031-02-06","version":1,"person":"Ana","risk":true}`. Dependências usam `blocker` ou `dependent`.
+- `POST /api/operations/agents/decisions` mantém o comando `respond` e o recibo da DIR-44. Aprovar recalcula a ordem por vencimento, sem alterar manualmente a prioridade das demais tarefas. Resposta obsoleta recebe 409. A resposta na conversa privada do aviso usa a mesma decisão. O destino segue a delegação da DIR-45.
+- `GET /api/operations/agents/notifications` inclui o tipo `dependency_deadline` no sino, restrito à origem visível. As quatro operações mantêm autenticação, parâmetros, demais códigos e contratos de sessão documentados nas respectivas seções.
+
+Na candidata local passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 340 testes em 48 suítes direcionadas e seis testes da demo. `npm run test:sprint -- --release` verificou o lote de 36 migrações. `node supabase/tests/regression.mjs --native --routines` passou com 153 migrações, 37 testes SQL e nove cenários concorrentes. `npm run test:sprint -- --built --aurora --headless` conferiu o fluxo com teclado e toque em 1440 e 375 px, temas claro e escuro, erro temporário, simulação, extensão e recusa da troca.
+
+O mesmo percurso passou com `npm run test:sprint -- --built --aurora --headless --access-fallback`. O teste entre esteiras confirmou decisão pelo dono e ocultação do título privado para o executor e a liderança sem acesso.

@@ -8,6 +8,7 @@ with routines(name) as (
          ('project_intent(uuid,uuid,uuid,jsonb)'),
          ('project_guidance(uuid,uuid,jsonb)'),
          ('project_conversation(uuid,uuid,jsonb)'),
+         ('project_deadlines(uuid,uuid,jsonb)'),
          ('project_workday(uuid,uuid,jsonb)'),
          ('project_copy_review(uuid,uuid,jsonb)'),
          ('project_slack_progress(uuid,uuid,jsonb)'),
@@ -84,7 +85,8 @@ with routines(name) as (
          ('app_private.project_copy_reviews'),
          ('app_private.project_day_messages'),
          ('app_private.project_silences'),
-         ('app_private.project_workdays')
+         ('app_private.project_workdays'),
+         ('app_private.project_deadlines')
 ), dependencies(name,columns_needed,privileges) as (
   values
     ('app_private.meet_connections','organization_id user_id connected_at ai_notes failed last_success','SELECT UPDATE'),

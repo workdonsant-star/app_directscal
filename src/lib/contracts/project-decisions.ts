@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { deadlineBasis } from "@/lib/contracts/project-deadlines";
 import { attachmentName } from "@/lib/contracts/work-attachments";
 
 const id = z.uuid().toLowerCase();
@@ -25,6 +26,8 @@ const common = {
 };
 const evidence = z.strictObject({ stage: z.string(), deadline: z.iso.date().nullable() });
 const entry = z.discriminatedUnion("action", [
+  z.strictObject({ ...common, action: z.literal("deadline"), original: z.iso.date(), proposed: z.iso.date(),
+    evidence: evidence.extend({ ...deadlineBasis, deadline: z.iso.date() }) }),
   z.strictObject({ ...common, action: z.literal("priority"), original: priority.nullable(), proposed: priority, evidence }),
   z.strictObject({ ...common, action: z.literal("copy"), original: z.null(), proposed: z.literal("Aprovar versão"),
     evidence: evidence.extend({ attachmentId: id, filename: attachmentName, round: version }) }),

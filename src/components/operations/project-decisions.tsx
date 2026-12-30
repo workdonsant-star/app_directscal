@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, X } from "lucide-react";
+import { DeadlineEffects } from "@/components/operations/project-deadlines";
 import { DecisionEntry } from "@/components/decision-entry";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -130,6 +131,8 @@ function Respond({ scope, entry, finish }: { scope: string; entry: PersonalDecis
     </label>
     <p className="text-xs text-muted-foreground">A justificativa ficará na tarefa. {entry.action === "copy"
       ? answer === "approve" ? "A aprovação vale apenas para este arquivo." : "A peça voltará ao autor para uma nova entrega."
+      : entry.action === "deadline" ? answer === "approve"
+        ? "Aprovar altera o prazo e recalcula a fila." : "O prazo e a fila ficam mantidos."
       : answer === "approve"
       ? "Aprovar aplica a prioridade " + entry.proposed + " à versão " + entry.version + "." : "A prioridade atual será mantida."}</p>
     {error && <p role="alert">{error}</p>}
@@ -191,6 +194,7 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
       <DecisionEntry author={entry.requester} createdAt={entry.createdAt} className="bg-card wrap-anywhere"
         avatar={<span aria-hidden className="w-6 text-center font-semibold">{entry.requester.slice(0, 1)}</span>}>
         <h3 className="mt-1 font-semibold">{entry.action === "copy" ? "Revisar copy · versão " + entry.evidence.round
+          : entry.action === "deadline" ? "Prazo " + entry.original.split("-").reverse().join("/") + " → " + entry.proposed.split("-").reverse().join("/")
           : "Prioridade " + (entry.original ?? "não definida") + " → " + entry.proposed}</h3>
         {entry.action === "copy" && entry.canOpen && <a download
           href={"/api/operations/attachments?itemId=" + entry.itemId + "&id=" + entry.evidence.attachmentId}
@@ -198,6 +202,10 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
           Baixar {entry.evidence.filename}
         </a>}
         <p className="mt-2">{entry.reason}</p>
+        {entry.action === "deadline" && <>
+          <p className="mt-2 text-xs text-muted-foreground">Prazo original {entry.evidence.original.split("-").reverse().join("/")} · {entry.evidence.timeZone}</p>
+          <DeadlineEffects effects={entry.evidence.effects} />
+        </>}
         {entry.canOpen ? <Link href={href} prefetch={false} onNavigate={close}
           className="mt-2 inline-block rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
           {entry.title} · {entry.action === "copy" && "tarefa "}v{entry.version} <ArrowUpRight className="inline size-3" aria-hidden />

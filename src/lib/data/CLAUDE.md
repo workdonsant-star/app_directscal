@@ -391,3 +391,5 @@ O `slackOrderSender` lê a mensagem da fila, a interseção com o canal e a revi
 `recordTeamUpdate` envia `review` a `project_copy_review`. A tarefa, seu anexo, o revisor e a ação são verificados no banco. `writeWorkItems` traduz as recusas de material e revisão em 422.
 
 DIR-51 · `slack-delivery-operations.ts` classifica `expediente` como contato de Projetos na supervisão sem revelar conteúdo.
+
+DIR-52 · `project-deadlines.ts` valida comando e resultado da RPC. Não confunda previsão do executor, prazo gravado e mediana em `project-work.ts`.

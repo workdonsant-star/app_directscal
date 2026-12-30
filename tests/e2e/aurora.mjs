@@ -1125,6 +1125,66 @@ async function checkCopyReview(owner, member, lead, phone, outside, team, eviden
   console.log("Copy com anexo privado, arraste e lote recusados, devolução, reenvio e aprovação da versão conferidos.");
 }
 
+async function checkDeadlines(owner, member, phone, outside, team, evidence) {
+  const current = await workspace(owner);
+  const board = unique(current.pipelines, "Copywriting");
+  const common = { action: "create", pipelineId: board.id, stageId: board.stages[0].id };
+  const [atlas] = await write(owner, items, [{ ...common, kind: "offer", title: "Atlas", code: "ATL", productId: null }]);
+  const input = { ...common, kind: "task", taskType: "operational", priority: "Normal", assigneeId: team[4].id };
+  const title = "Aurora · Revisar abertura";
+  const [task] = await write(owner, items, [{ ...input, title, deadline: "2031-02-03",
+    offerId: unique(current.rows, "Aurora · Leva 12").offerId }]);
+  await write(owner, items, [{ ...input, title: "Atlas · Chamada final", deadline: "2031-02-06", offerId: atlas.id }]);
+  const api = "/api/operations/agents/deadlines";
+  const scope = (await outside.request.get(pipelines)).headers()["x-agent-scope"];
+  const denied = await outside.request.post(api, { headers: { "X-Agent-Scope": scope }, data: { action: "simulate",
+    itemId: task.id, version: task.version, boardVersion: board.version, forecast: "2031-02-04", reason: "Outra empresa" } });
+  assert.equal(denied.status(), 403);
+  const button = (root, name) => root.getByRole("button", { name, exact: true });
+  const read = async () => unique((await workspace(owner)).rows, title);
+  await member.goto("/inicio");
+  const row = member.getByRole("region", { name: "Suas prioridades" }).getByRole("listitem").filter({ hasText: title });
+  const dialog = member.getByRole("dialog", { name: "Negociar prazo" });
+  for (const [day, label] of [["04", "Confirmar novo prazo"], ["07", "Pedir decisão"]]) {
+    await button(row, "Negociar prazo").press("Enter");
+    await dialog.getByLabel("Sua previsão de entrega").fill("2031-02-" + day);
+    await dialog.getByLabel("O que limita a entrega?").fill("A gravação termina no dia anterior.");
+    if (day === "04") {
+      await member.route("**" + api, route => route.fulfill({ status: 503 }), { times: 1 });
+      await button(dialog, "Simular prazo").click();
+      await expect(dialog.getByRole("alert")).toContainText("Tente novamente");
+    }
+    await button(dialog, "Simular prazo").press("Enter");
+    await expect(dialog.getByRole("status")).toContainText("Simulação · nenhuma alteração salva");
+    await expect(dialog).toContainText("Prazo original 03/02/2031");
+    assert.equal((await read()).deadline, day === "04" ? "2031-02-03" : "2031-02-04");
+    if (day === "07") {
+      await expect(dialog).toContainText("Atlas · Chamada final");
+      await dialog.screenshot({ path: join(evidence, "simular-prazo.png"), animations: "disabled" });
+    }
+    await button(dialog, label).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(row).toContainText("04/02/2031");
+    await expect(row).toContainText(day === "04" ? "Prazo definido pelo Gestor" : "Aguardando decisão");
+  }
+  await phone.goto("/inicio");
+  await button(phone, "Abrir navegação").tap();
+  await button(phone, "Sua vez").tap();
+  const queue = phone.getByRole("dialog", { name: "Sua vez" });
+  const choice = queue.getByRole("article", { name: title });
+  await expect(choice).toContainText("Prazo 04/02/2031 → 07/02/2031");
+  await expect(choice).toContainText("Atlas · Chamada final");
+  assert.ok(await queue.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await queue.screenshot({ path: join(evidence, "prazo-movel.png"), animations: "disabled" });
+  await button(choice, "Recusar").tap();
+  await choice.getByRole("textbox").fill("Preservar a entrega da Atlas.");
+  await button(choice, "Recusar").tap();
+  await expect(queue).toContainText("Resposta registrada");
+  assert.equal((await read()).deadline, "2031-02-04");
+  assert.equal(unique((await workspace(owner)).rows, "Atlas · Chamada final").deadline, "2031-02-06");
+  console.log("Simulação, prazo com folga, disputa entre Aurora e Atlas e recusa em Sua vez preservaram as versões corretas.");
+}
+
 async function checkDecisions(owner, member, lead, mobile, outside, team, evidence) {
   const api = "/api/operations/agents/decisions";
   const headers = async page => ({ "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] });
@@ -1560,6 +1620,12 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
         for (const [i, page] of [owners[0], readers[0], decider, decisionPhone].entries())
           await page.screenshot({ path: join(evidence, "erro-copy-" + i + ".png") });
         console.log("Conferir revisão em", evidence);
+        throw error;
+      });
+      await checkDeadlines(owners[0], readers[0], decisionPhone, owners[1], teams[0], evidence).catch(async error => {
+        for (const [i, page] of [readers[0], decisionPhone].entries())
+          await page.screenshot({ path: join(evidence, "erro-prazo-" + i + ".png") });
+        console.log("Conferir prazos em", evidence);
         throw error;
       });
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");

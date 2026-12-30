@@ -215,3 +215,5 @@ A RPC privada `project_delegation` recebe o escopo da sessão e comandos read, g
 `project_copy_review` recebe contexto de sessão e comando validado, devolve apenas os identificadores do comentário e da revisão e o indicador de movimentação. A tabela de revisões fica privada.
 
 DIR-51 · `project_workday` usa empresa e ator apenas no histórico de superadmin. As demais ações usam serviço interno e o consumo exige o lease atual.
+
+DIR-52 · A RPC privada `project_deadlines` recebe escopo da sessão e comando Zod. Não permita acesso direto à tabela de propostas.

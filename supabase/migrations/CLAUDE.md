@@ -162,3 +162,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 `20261230094500_project_copy_review` vincula revisão, versão, anexo e decisão. O envio serializa a passagem antes da alçada. Revalide `copy_approval` nas mudanças de etapa e nos dois modos de transferência. Preserve uma única cópia aprovada por passagem e os campos estruturados. A edição de uma versão em revisão invalida a autorização.
 
 DIR-51 · `20261230101500_project_workday` conserva o plano, o fechamento e a comparação, atualiza a próxima lista e reserva entregas privadas por pessoa e horário. A supervisão se ancora no contato confirmado. A dispensa por avanço do painel precede a fila e preserva a série.
+
+DIR-52 · `20261230104000_project_deadlines` compara impactos sob os bloqueios de decisão e esteira. Preserva proposta, versão e previsão. A resposta altera o prazo pela mesma transação de Sua vez. Projete fontes somente após revalidar a visibilidade.

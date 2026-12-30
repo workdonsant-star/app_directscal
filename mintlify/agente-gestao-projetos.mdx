@@ -242,7 +242,7 @@ Abra **Tarefas do período** para conferir as fontes. O relatório indica quando
 
 ## Decisões em Sua vez
 
-Na candidata local do piloto, abra **Hoje → Minhas tarefas → Pedir prioridade** em uma tarefa sua. Escolha a prioridade e registre o motivo. A solicitação altera a prioridade de uma única tarefa quando aprovada. A fila inclui também a [revisão de copy](/agente-gestao-projetos#revisao-de-copy).
+Na candidata local do piloto, abra **Hoje → Minhas tarefas → Pedir prioridade** em uma tarefa sua. Escolha a prioridade e registre o motivo. A solicitação altera a prioridade de uma única tarefa quando aprovada. A fila inclui também a [revisão de copy](/agente-gestao-projetos#revisao-de-copy) e a [negociação de prazo](/agente-gestao-projetos#negociar-prazo).
 
 O pedido segue para uma liderança da esteira diferente do executor. Sem liderança elegível, segue para um dono com acesso. A liderança da esteira tem 24 horas corridas para avaliar. Quando a decisão cabe ao dono, o sistema soma duas horas úteis e depois 24 horas corridas a partir do pedido. Em **Sua vez**, ela vê o motivo, a prioridade atual e a proposta, a etapa, o prazo, o link da tarefa e o impacto. O filtro de Hoje não limita a fila.
 
@@ -262,7 +262,7 @@ A fila indica quem decide, em nome de quem e por quanto tempo. Os avisos por men
 
 Ao terminar o período ou selecionar **Revogar delegação**, só as pendências abertas voltam. O histórico conserva a resposta e o autor. Reabra a fila antes de responder se o período mudou.
 
-A regra abrange todas as ações encaminhadas ao dono. A ação disponível nesta etapa é a mudança de prioridade. A criação de impasses entre lideranças integra a DIR-55. O teste de 15 dias usou dados fictícios e transporte simulado.
+A regra abrange todas as ações encaminhadas ao dono. A fila abrange prioridade, prazo e revisão de copy. Para revisar uma peça, o diretor também precisa ter acesso à esteira. A criação de impasses entre lideranças integra a DIR-55. O teste de 15 dias usou dados fictícios e transporte simulado.
 
 ## Alerta de decisão para o dono
 
@@ -322,3 +322,17 @@ As regras de contato, o silêncio pessoal e as cotas valem também para os infor
 O dono recebe o **Resumo diário** no horário escolhido ou **Atualizações curtas** na metade do expediente e uma hora antes do fim. Em jornadas de até duas horas, só há a atualização da metade. O informe usa o trabalho visível ao dono. A abertura individual continua restrita às tarefas da própria pessoa.
 
 Para contatos com supervisão por silêncio, consulte [Rotinas](/agente-gestao-rotinas). A validação local usou empresas fictícias e Slack simulado.
+
+## Negociar prazo
+
+Na candidata local, abra **Hoje → Minhas tarefas → Negociar prazo** em uma tarefa sua com prazo. Informe a data em que prevê entregar e explique a restrição de trabalho. **Simular prazo** mostra o prazo original, o vigente, a sua previsão e as entregas afetadas que você pode consultar. Revisar ou fechar a simulação deixa o quadro intacto. A previsão informada pelo executor fica separada da estimativa por histórico comparável.
+
+O Gestor conserva o horário da tarefa no fuso da empresa e apresenta uma das três opções.
+
+- **Confirmar novo prazo** registra a nova data quando há folga na fila. O sino avisa o executor e a liderança. As pessoas que dependem da entrega recebem um aviso específico sobre a dependência.
+- **Registrar bloqueio** mantém o prazo se faltar uma dependência sem data ou prevista para a mesma hora ou depois. Confira quem pode liberá-la. Peça a liberação ou simule uma data posterior. Ao resolver o impedimento, o Gestor revê os avisos e a próxima simulação considera a fila atual.
+- **Pedir decisão** mantém o prazo até a aprovação em **Sua vez**. Vale para disputa de posição com outro trabalho da pessoa, risco para uma entrega dependente, compromisso alcançado pela nova data e tarefas de prioridade alta ou urgente. O Gestor busca uma liderança com autoridade sobre todas as esteiras afetadas. Sem liderança comum, procura o dono. O executor não pode decidir a própria proposta.
+
+A liderança vê o motivo e o efeito na fila. Aprovar muda só o vencimento solicitado e recalcula a ordem por prazo. Recusar ou pedir ajuste preserva a fila. A alteração de uma tarefa envolvida, da alçada ou da versão da esteira exige nova simulação. A decisão e a resposta podem ser consultadas em **Sua vez**. A tarefa mostra o último resultado ao executor.
+
+O ensaio com Aurora e Atlas verificou a extensão com folga, a interferência entre ofertas e a recusa sem alteração de prazos. A outra empresa não pôde enviar a proposta. Uma dependência de uma esteira restrita entrou no cálculo sem revelar o título a quem não tinha acesso.
