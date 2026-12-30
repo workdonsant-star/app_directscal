@@ -191,3 +191,5 @@ A prontidão da DIR-40 verifica `project_team` e `project_team_events`. O lote d
 `project-notices.sql` testa reversão, destino pessoal, silêncio, confirmação recuperada, limite de tentativas, menção e resposta, prazo, dependência, aprovação e perda de acesso. O relógio simulado altera somente a janela e é revertido na transação.
 
 `project-notices.sql` cobre o sino com mensagem posterior à leitura, repetição, decisão independente, aviso encerrado, cursor e revogação. O ensaio de liberação exige `project_bell`.
+
+`project-reports.sql` fixa o fechamento de janeiro de 2027 num domingo, com uma entrega às 23h59 e outra na virada. Exercita repetição, duas empresas, o dono e a perda de acesso à fonte.

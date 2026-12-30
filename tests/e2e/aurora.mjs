@@ -1028,7 +1028,82 @@ async function checkBatches(owner, member, outsider, team, batch, failLastPiece)
   console.log("Levas em posição estável, rollback da última peça, retomada, repetição e duas reservas concorrentes conferidas.");
 }
 
-export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery) {
+async function checkReports(owners, readers, teams, generate, evidence) {
+  const api = "/api/operations/agents/reports";
+  const staff = [];
+  const headers = async page => ({ "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] });
+  const list = async (page, suffix = "", status = 200) => {
+    const response = await page.request.get(api + suffix, { headers: await headers(page) });
+    assert.equal(response.status(), status, await response.text());
+    return response.json();
+  };
+  assert.deepEqual((await list(readers[0])).periods, []);
+  for (const [index, owner] of owners.entries()) {
+    const board = unique((await workspace(owner)).pipelines, "Copywriting");
+    for (const period of ["week", "month"]) {
+      const title = "Entrega " + (index ? "B" : "A") + (period === "week" ? " semanal" : " mensal");
+      const input = { kind: "task", taskType: "operational", offerId: null, title, pipelineId: board.id, assigneeId: teams[index][4].id,
+        deadline: "2028-01-31", stageId: board.stages[0].id };
+      const [saved] = await write(owner, items, [{ ...input, action: "create" }]);
+      await write(owner, items, [{ ...input, action: "update", id: saved.id, version: saved.version,
+        stageId: board.stages.find(s => s.completed).id }], "patch");
+      staff.push({ id: saved.id, period });
+    }
+  }
+  await generate(staff);
+  const area = page => page.getByRole("region", { name: "Meus relatórios" });
+  const [desktop, phone] = readers;
+  const all = await Promise.all(readers.map(page => list(page)));
+  for (const [index, page] of readers.entries()) {
+    const result = all[index];
+    assert.deepEqual(result.periods.map(period => period.kind).sort(), ["month", "week"]);
+    for (const period of result.periods) {
+      const scoped = await list(page, "?id=" + period.id);
+      assert.ok(scoped.tasks.some(t => !t.previous && t.title.includes(index ? "Entrega B" : "Entrega A")));
+      assert.ok(scoped.tasks.every(t => !t.title.includes(index ? "Entrega A" : "Entrega B")));
+      await list(owners[index], "?id=" + period.id, 403);
+      await list(readers[1-index], "?id=" + period.id, 403);
+    }
+  }
+  await list(phone, "?recipient=" + teams[1][4].id, 400);
+  await desktop.route("**" + api, route => route.fulfill({ status: 503 }), { times: 1 });
+  await desktop.goto("/perfil");
+  await expect(area(desktop).getByRole("alert")).toContainText("Não foi possível consultar");
+  await area(desktop).getByRole("button", { name: "Tentar novamente" }).press("Enter");
+  const choose = area(desktop).getByRole("combobox", { name: "Período do relatório" });
+  await expect(choose).toBeVisible();
+  if ((await choose.textContent()).includes("Mês")) {
+    await choose.click();
+    await desktop.getByRole("option", { name: /^Semana/ }).click();
+    await expect(choose).toContainText("Semana");
+  }
+  await choose.press("Enter");
+  await desktop.getByRole("option", { name: /^Mês/ }).click();
+  await expect(choose).toContainText("Mês");
+  await expect(choose).toBeFocused();
+  await area(desktop).locator("summary").first().press("Enter");
+  const source = area(desktop).getByRole("link", { name: "Entrega A mensal" });
+  await expect(source).toHaveAttribute("href", new RegExp(staff[1].id));
+  await area(desktop).screenshot({ path: join(evidence, "relatorio-pessoal.png"), animations: "disabled" });
+  const url = desktop.url();
+  assert.ok(url.includes("relatorio="));
+  await phone.goto(url);
+  await expect(area(phone).getByRole("alert")).toContainText("indisponível para esta conta");
+  await expect(area(phone).getByRole("alert")).toBeInViewport();
+  await area(phone).getByRole("button", { name: "Ver meus relatórios" }).tap();
+  await area(phone).getByRole("combobox").tap();
+  await phone.getByRole("option", { name: /^Semana/ }).tap();
+  await expect(area(phone).getByRole("combobox")).toContainText("Semana");
+  await area(phone).locator("summary").first().tap();
+  await expect(area(phone).getByRole("link", { name: "Entrega B semanal" })).toBeVisible();
+  assert.ok(await area(phone).evaluate(el => el.scrollWidth <= el.clientWidth));
+  await area(phone).screenshot({ path: join(evidence, "relatorio-pessoal-movel.png"), animations: "disabled" });
+  await source.click();
+  await expect(desktop.getByRole("dialog", { name: "Entrega A mensal" })).toBeVisible();
+  console.log("Relatórios semanais e mensais dos dois vínculos, origens, falha e links entre empresas e contas conferidos.");
+}
+
+export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
   try {
@@ -1199,6 +1274,13 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
         await reader.screenshot({ path: join(evidence, "erro-sino.png") });
         await handheld.screenshot({ path: join(evidence, "erro-sino-movel.png") });
         console.log("Conferir sino em", evidence);
+        throw error;
+      });
+      const readers = [await open(teams[0][4], "light"), await open(teams[1][4], "dark", true)];
+      await checkReports(owners, readers, teams, generateReports, evidence).catch(async error => {
+        await readers[0].screenshot({ path: join(evidence, "erro-relatorio.png"), fullPage: true });
+        await readers[1].screenshot({ path: join(evidence, "erro-relatorio-movel.png"), fullPage: true });
+        console.log("Conferir relatórios em", evidence);
         throw error;
       });
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");

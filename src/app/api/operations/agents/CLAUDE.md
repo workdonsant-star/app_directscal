@@ -20,3 +20,5 @@ conversations lista, lê, retoma e apaga assuntos do próprio usuário. A contin
 `preferences` exige escopo do painel com leitura. Silêncio é pessoal. Expediente e preferência de informes são configurados pelo dono.
 
 `notifications` lista e marca a leitura do sino pessoal. A visibilidade segue a participação atual na esteira. Não derive decisões a partir de leituras.
+
+`reports` expõe somente os períodos e fontes da própria conta. O link pessoal não concede acesso a outra pessoa.

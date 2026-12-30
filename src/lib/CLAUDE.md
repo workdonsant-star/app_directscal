@@ -126,3 +126,5 @@ ad-performance.ts aceita também métricas opcionais do JSON de consulta local. 
 `project-team.ts` separa ordenação e filtros pessoais da busca normalizada no conjunto autorizado. Use o relógio da resposta e o fuso da empresa.
 
 `taskLink` exige apenas os IDs da esteira e da tarefa. Busca, Hoje e sino usam o mesmo destino local. O sino acrescenta o comentário autorizado quando disponível.
+
+`project-reports.ts` calcula métricas da própria pessoa a partir das fontes ainda visíveis. O resumo textual é exercitado no simulador de DM. Não publique em canais ou informes gerenciais.

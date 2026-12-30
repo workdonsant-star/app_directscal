@@ -146,3 +146,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 `20261230051000_project_notifications` grava os destinos na transação da origem e mantém a entrega na fila Slack. Preserve a unicidade por organização, evento, pessoa e canal, a revalidação final, as cotas e o bloqueio de envio incerto.
 
 `20261230054500_project_bell` lê `project_notices` do destinatário autenticado. A atualização do grupo termina no par de data e UUID exibido. A execução fica com service_role. O cursor de 20 grupos preserva a contagem global.
+
+`20261230061500_project_reports` registra uma apuração por empresa, pessoa, frequência e início. O intervalo é fechado à esquerda e aberto à direita no fuso da empresa. Preserve o prazo na conclusão e revalide as fontes na leitura.

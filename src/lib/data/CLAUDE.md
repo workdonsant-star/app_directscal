@@ -381,3 +381,5 @@ O POST de intenções só interpreta. Em `continueConversation`, a ordem prepara
 `project-today.ts` chama `project_team` para o trabalho do time em contexto autenticado e valida leitura e recibo separadamente. Não use o recorte de ofertas para inferir a fila da pessoa.
 
 `slack-delivery-operations` classifica o job privado `aviso` como projeto e preserva apenas os metadados da conversa.
+
+`project-reports.ts` separa o agendador de apurações do leitor pessoal. Não aceite um usuário em parâmetro HTTP. Valide o id selecionado e a resposta antes de devolver as fontes.

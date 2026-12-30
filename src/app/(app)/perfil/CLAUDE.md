@@ -32,3 +32,5 @@ A14: servidor resolve hasCustomerPassword com JWT próprio e injeta passwordEnab
 O título da página identifica o Symbach. A descrição de Perfil e o alinhamento da ação de salvar seguem /demo/perfil. As credenciais disponíveis dependem da conta.
 
 A página fornece o escopo pessoal para nome/foto e o escopo com empresa para posição. A chave do formulário acompanha o segundo, evitando reutilizar campos entre vínculos.
+
+A pessoa com painel e leitura do Gestor habilitados vê `ProfileReports` após os dados da conta. `?relatorio=<uuid>` seleciona a apuração pessoal e preserva a edição do perfil. Não use os relatórios gerenciais como fonte.

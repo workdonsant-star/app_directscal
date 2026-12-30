@@ -492,3 +492,5 @@ Aurora testa a prévia dos informes, resposta 503, nova consulta, validação, t
 Após Aurora em modo headless confira os agrupamentos por pessoa, pedido e canal sem consumir os avisos. Preserve a verificação de nenhuma mensagem extra no transporte simulado.
 
 `checkBell` no Aurora verifica teclado na navegação recolhida, celular, leitura em outra aba e outra sessão, rascunho com foco, comentário de origem, lentidão, erro, troca de escopo e revogação restaurada ao final.
+
+`checkReports` usa o Aurora com duas empresas. Só o preparo local retrodata os eventos das tarefas fictícias. A apuração roda sob service_role, duas vezes. Confira perfil, seletor, link cruzado, erro e origens no teclado e no toque.

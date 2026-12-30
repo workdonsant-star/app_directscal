@@ -14,3 +14,5 @@ Após as três varreduras bem-sucedidas registre project_worker_seen com schedul
 Com project_conversations, o registro do sinal schedule também remove até mil interações vencidas do Gestor por execução. A limpeza não altera a resposta nem a fila.
 
 Na DIR-41, `notices` conta novos jobs de aviso e `reconciled` indica confirmação recuperada em uma DM. Execute agendamento e conciliação antes de registrar o sinal de saúde.
+
+`reports` conta apurações fechadas pelo servidor. A operação usa o mesmo segredo do agendador, processa até 50 vínculos e frequências por chamada e não despacha relatórios pelo Slack.

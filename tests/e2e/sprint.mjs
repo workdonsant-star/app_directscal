@@ -175,6 +175,7 @@ async function seed() {
   await db.exec(sql("20261230043500_project_team"));
   await db.exec(sql("20261230051000_project_notifications"));
   await db.exec(sql("20261230054500_project_bell"));
+  await db.exec(sql("20261230061500_project_reports"));
   await db.query("select app_private.project_pilot($1,$2,$3)",[org,users[2].id,
     JSON.stringify({mode:"admin",revision:0,flags:["panel","read","write","contact","integration"]})]);
   const grants = await db.query(`select
@@ -332,7 +333,7 @@ const tables = new Map(Object.entries({ acquisition_campaigns: "public.acquisiti
   organizations: "public.organizations", organization_members: "public.organization_members" }));
 const operations = new Set(["get_routine_contact_policy","save_routine_contact_policy","admin_ai_catalog","change_agent_connection","assign_organization_specialist","get_organization_operations","agent_profiles","save_admin_delivery_revision","get_admin_delivery_draft","submit_anonymous_likert_response","initiative_projects","save_management_asset_category","delete_management_asset_category","management_asset_category_document_count","save_asset_navigation_preferences","read_work_cover","read_editing_workspace","configure_work_pipeline","save_work_naming","work_files","work_collaboration",
   "read_work_items","write_editing_items","process_workspace","method_catalog","editorial_generation","management_digest","digest_release","memory_search",
-  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_bell","project_team","project_preferences","project_today","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
+  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_reports","project_bell","project_team","project_preferences","project_today","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
 
 // A fronteira simulada é o transporte PostgREST. As funções SQL executam no PostgreSQL descartável.
 async function respond(req) {
@@ -449,6 +450,8 @@ async function respond(req) {
     if (updated.rows.length!==1) throw new Error("Cadastro sem empresa correspondente");
     return null;
   }
+  if (aurora && req.method==="GET" && key==="organization_people" && company &&
+      url.searchParams.get("auth_user_id")?.startsWith("eq.") && url.searchParams.get("status")==="eq.ativo") return [];
   if (accountCheck && key==="organization_people" && url.searchParams.get("auth_user_id")?.startsWith("eq.")) {
     const actor=url.searchParams.get("auth_user_id").slice(3);
     if (!company || url.searchParams.get("status") !== "eq.ativo") throw new Error("Falta vínculo ativo da posição");
@@ -810,6 +813,17 @@ async function runBrowserSuite() {
         throw new Error("Confira a entrega do pedido pelo Slack local");
       }
       return query(id);
+    }, async tasks => {
+      await db.transaction(async tx => {
+        await tx.exec("set local role none");
+        for (const { id, period } of tasks) {
+          await tx.query(`update app_private.work_events set recorded_at=
+            (date_trunc($1,statement_timestamp() at time zone 'America/Sao_Paulo')-interval '1 day'+version*interval '1 min')
+            at time zone 'America/Sao_Paulo' where item_id=$2`, [period, id]);
+        }
+      });
+      const generate = async () => (await db.query("select app_private.schedule_project_reports() as reports")).rows[0].reports;
+      if ((await generate()) < 4 || await generate()) throw new Error("Apuração ausente ou repetida");
     });
     if (process.argv.includes("--headless")) {
       const grouped = await db.query(`select n.channel,n.group_key,count(*)::int as total

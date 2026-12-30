@@ -343,3 +343,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 `slack-delivery.ts` distingue o job interno `aviso`, o contexto de envio e a referência da inspeção. Não aceite aviso como pergunta de entrada.
 
 `project-bell.ts` restringe o cursor, o id para leitura e os grupos recebidos. Não aceite ação decisória, destinatário nem URL externa.
+
+`personalReportQuery` aceita só o id opcional. `personalReports` rejeita períodos duplicados, seleção inexistente e repetição de tarefas por recorte. A tarefa pode aparecer uma vez em cada período comparado.

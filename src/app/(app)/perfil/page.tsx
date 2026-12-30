@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
+import { ProfileReports } from "@/components/profile/project-reports";
 import { ProfileSettings } from "@/components/profile/profile-settings";
 import { canAccessCustomerApp } from "@/lib/auth/access-control";
 import { getCurrentAuthSession } from "@/lib/auth/session";
@@ -37,6 +38,7 @@ export default async function ProfilePage() {
       <div className="flex min-w-0 w-full flex-col gap-6">
         <AppPageHeader title="Perfil" description="Edite seu nome e sua foto de perfil." />
         <ProfileSettings key={companyScope} scope={profileScope(session.user)} companyScope={companyScope} profile={profile} slackIdentity={slackIdentity} passwordEnabled={passwordEnabled} />
+        <ProfileReports />
       </div>
     </AppPage>
   );

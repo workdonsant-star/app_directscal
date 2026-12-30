@@ -199,3 +199,5 @@ A RPC privada `project_team` exige empresa, ator e JSON. Eventos do time ficam r
 `schedule_project_notices` e `project_notice_dispatch` são RPCs internas da fila de avisos. O cliente não recebe acesso direto aos eventos nem às inspeções.
 
 `project_bell` recebe empresa e pessoa do contexto e uma entrada JSON validada. O RPC revalida leitura e participação para montar os grupos e registrar a leitura.
+
+`schedule_project_reports()` devolve uma contagem. `project_reports` devolve o recorte autorizado da pessoa. Ambas são privadas.
