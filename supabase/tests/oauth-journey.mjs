@@ -8,6 +8,32 @@ const googleCallback = "/api/auth/callback/google";
 const slackCallback = "/api/integrations/slack/oauth";
 const manual = { maxRedirects: 0 };
 
+async function verifyWorkspace(owner, other, label) {
+  const pipelines = "/api/operations/pipelines";
+  const items = "/api/operations/items";
+  const stages = ["Entrada", "Concluída"].map((title, i) => ({ id: randomUUID(), title, completed: i === 1 }));
+  const created = await owner.post(pipelines, { ...manual, data: {
+    action: "create", title: "Produção " + label, stages, participants: {},
+  } });
+  assert.equal(created.status(), 201);
+  const { id: pipelineId } = await created.json();
+  const offer = { action: "create", pipelineId, stageId: stages[0].id, kind: "offer",
+    title: "Oferta " + label, code: "AUR" + label, productId: null };
+  const list = items + "?pipelineId=" + pipelineId;
+  const saved = await owner.post(items, { ...manual, data: [offer] });
+  assert.equal(saved.status(), 201);
+  const [item] = await saved.json();
+  const workspace = await other.get(pipelines, manual);
+  assert.equal(workspace.status(), 200);
+  assert.ok(!(await workspace.json()).pipelines.some(p => p.id === pipelineId));
+  assert.equal((await other.get(list, manual)).status(), 403);
+  assert.equal((await other.post(items, { ...manual, data: [{ ...offer, code: "EXT" + label }] })).status(), 403);
+  const current = await owner.get(list, manual);
+  assert.equal(current.status(), 200);
+  assert.deepEqual((await current.json()).map(row => row.id), [item.id]);
+  assert.equal((await owner.get("/api/admin/acquisition", manual)).status(), 403);
+}
+
 export function prepareOAuth(db, baseline) {
   assert.equal(db.exec("select current_database()='copia' and current_setting('listen_addresses')=''"), "t");
   const owners = [true, false].map(hasAsset => baseline.find(row => Boolean(row.content) === hasAsset));
@@ -120,6 +146,10 @@ export function prepareOAuth(db, baseline) {
       assert.equal(db.exec("select count(*) from next_auth.accounts where provider='google'"), "2");
       assert.equal(db.exec("select count(*) from next_auth.users"), "2");
       console.log("✓ Login OIDC local com PKCE em duas empresas e duas recusas sem sessão");
+      assert.equal((await denied.get("/api/operations/pipelines", manual)).status(), 401);
+      await verifyWorkspace(a, b, "A");
+      await verifyWorkspace(b, a, "B");
+      console.log("✓ As próprias sessões OAuth criaram ofertas e recusaram acesso cruzado e administração global");
 
       const state = await install(a);
       await connect(denied, state, "TA", "erro");

@@ -113,6 +113,8 @@ Execute `node supabase/tests/regression.mjs --native --oauth` e repita com `--ac
 
 `oauth-journey.mjs` exercita os handlers reais com duas contas do mesmo domínio. Uma delas consta na lista corporativa com outro papel inicial. A segunda entra pelo vínculo existente. Compare empresas, nomes, papéis e vínculos antes e depois. Verifique e-mail não confirmado e conta sem acesso, retorno Slack sem sessão, mudança de conta e workspace ativo em outra empresa. As recusas esperadas produzem duas mensagens fixas de autenticação e uma de OAuth do Slack. Não registre códigos, cookies ou tokens. Exija fila vazia e nenhuma agenda ativa.
 
+Use os mesmos contextos do retorno OIDC ao criar a esteira e a oferta de cada empresa. Não injete sessões na segunda etapa. Confira a ausência da esteira na lista da outra conta, o 403 ao ler e gravar e a permanência exclusiva da oferta original na releitura. Nenhum dono pode consultar a aquisição administrativa. A conta recusada precisa continuar sem acesso às esteiras.
+
 ## Storage em disco
 
 `--native --storage` usa o mesmo build limpo e requer zip e uma cópia isolada do Supabase Storage v1.112.8. Defina SYMBACH_STORAGE_DIR como a raiz que contém dist/start/server.js e migrations/tenant e SYMBACH_STORAGE_NODE como o executável do Node 26. Não substitua o Node 24 do painel. No macOS com Node 26.15.1, npm 12.2.1 e ferramentas de compilação, a preparação usou npm ci --ignore-scripts, node-gyp rebuild no módulo fs-xattr com os headers do Node 26 e node build.js no repositório oficial do Storage.
