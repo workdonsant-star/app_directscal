@@ -835,6 +835,10 @@ test("Especialistas remove a lista e a edição ao perder a sessão durante a co
     const person = admin.getByRole("button", { name: "Especialista Teste", exact: true });
     await expect(person).toBeVisible();
     await expect(admin.getByRole("button", { name: "Adicionar especialista" })).toBeVisible();
+    // A lista vem do servidor. Confirme a interação antes de simular o retorno de foco.
+    await admin.getByRole("button", { name: /^Arquivados \(/ }).click();
+    await admin.getByRole("button", { name: "Voltar para ativos", exact: true }).click();
+    await expect(person).toBeVisible();
     await admin.route("**" + endpoint, (r) => r.fulfill({ status: 503, json: {} }), { times: 1 });
     await refresh(503);
     await expect(admin.getByText("Não foi possível atualizar os especialistas.")).toBeVisible();
