@@ -154,3 +154,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 `20261230072000_project_delegation` serializa concessões e respostas por empresa. Uma concessão troca o destinatário e a revisão sem transferir papéis. Preserve a revisão, o titular, o autor e a referência da concessão no desfecho. Os destinos são calculados pela decisão aberta, sem filtro por ação.
 
 `20261230075500_project_decision_alerts` liga o primeiro recibo de DM ao alerta, separa as horas úteis do silêncio e exige risco de entrega dependente e alçada exclusiva para interromper o dono. A leitura do sino preserva o relógio. A decisão, a revogação de acesso ou a mudança de revisão cancelam a pendência.
+
+`20261230083000_project_slack.sql` limita menções por empresa, workspace, canal e esteira. O horário de recebimento distingue concessões dentro da mesma transação. Os gatilhos conferem o canal ao criar o pedido, gravar posições e iniciar o envio. A resposta de decisão exige o recibo do aviso da mesma pessoa e revisão.

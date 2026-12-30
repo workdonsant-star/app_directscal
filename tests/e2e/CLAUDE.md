@@ -500,3 +500,5 @@ Após Aurora em modo headless confira os agrupamentos por pessoa, pedido e canal
 A Aurora ordena os UUIDs dos dois donos fictícios para obter um desempate determinístico sem head. `checkDelegation` cobre indisponibilidade, revogação no celular, direção sem acesso à esteira, outro tenant e duas respostas obsoletas.
 
 O ensaio Aurora deixa o WhatsApp desligado, usa segredo próprio, recusa comando externo e verifica a referência da decisão no painel.
+
+A opção `--aurora --headless` inclui um webhook assinado localmente, bot e assinatura inválida, canal sem acesso, leva arquivada e consulta na thread autorizada da leva 23. Também recupera a falha da segunda posição em DM e consulta o recibo pelo painel. O simulador recusa a saída fora dos destinos esperados.

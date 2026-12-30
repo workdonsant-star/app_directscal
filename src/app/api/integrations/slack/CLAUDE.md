@@ -22,3 +22,5 @@ No teste manual dos Action Points da empresa, uma resposta em DM com `thread_ts`
 
 
 A06: interactions também recebe Confirmar registro/Cancelar de proposta. Assinatura precede parse; DM e proposta UUID viram comando reservado na fila antes do 200, ou 503 quando persistência falha. O mesmo worker resolve a confirmação e prepara o aviso. Cliques repetidos não duplicam fatos. Feedback existente permanece separado; não usamos response_url para executar registros.
+
+Em Projetos, `event_id` identifica o job de uma DM ou menção. O handler responde após a gravação. O consumidor valida a conta e o tópico. Só aceita uma decisão na thread privada do aviso confirmado da mesma revisão. Os botões em interactions permanecem independentes.

@@ -384,4 +384,6 @@ O POST de intenções só interpreta. Em `continueConversation`, a ordem prepara
 
 `project-reports.ts` separa o agendador de apurações do leitor pessoal. Não aceite um usuário em parâmetro HTTP. Valide o id selecionado e a resposta antes de devolver as fontes.
 
-`readDecisions` e `recordDecision` compartilham a RPC `project_decisions`. O painel fixa sua origem. O consumidor Slack precisa fornecer o id do job como requestId e o lease da DM verificada. A entrada de texto e a associação ao tópico pertencem à DIR-48.
+`readDecisions` e `recordDecision` compartilham a RPC `project_decisions`. O painel fixa sua origem. O consumidor Slack precisa fornecer o id do job como requestId e o lease da DM verificada. O tópico precisa corresponder ao aviso confirmado para o destinatário.
+
+O `slackOrderSender` lê a mensagem da fila, a interseção com o canal e a revisão da decisão na DM original. `continueConversation` e `recordDecision` usam a identidade resolvida no servidor e o mesmo identificador do evento reservado.

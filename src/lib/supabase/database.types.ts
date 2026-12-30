@@ -395,6 +395,7 @@ export type Database = {
       project_intent: { Args: { p_org: string; p_actor: string; p_request: string; p_input: Json }; Returns: Json }
       project_guidance: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       project_conversation: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      project_slack_channel: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       project_decision_alert: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       project_delegation: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       project_decisions: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }

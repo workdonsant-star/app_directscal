@@ -199,3 +199,5 @@ A prontidão da DIR-40 verifica `project_team` e `project_team_events`. O lote d
 `project-delegation.sql` usa duas identidades e dois setores distintos no Slack fictício. Verifica vigência, agendamento, revogação, expiração, avisos únicos, histórico e resposta rejeitada em tela antiga.
 
 `project-decision-alerts.sql` substitui só o relógio de negócio dentro de uma transação. Cobre duas horas úteis e silêncio, 15 minutos corridos, leitura, conciliação, decisão, delegação, autorização e reenvio limitado.
+
+`project-slack.sql` verifica que o aviso entregue e a resposta de decisão correspondem em empresa, conta, conversa e thread. Exercita reentrega, decisão concorrente do painel, canal sem permissão e revogação antes de transmitir a resposta.

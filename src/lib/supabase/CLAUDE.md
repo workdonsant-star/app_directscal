@@ -207,3 +207,5 @@ A RPC privada `project_team` exige empresa, ator e JSON. Eventos do time ficam r
 A RPC privada `project_delegation` recebe o escopo da sessão e comandos read, grant e revoke. Preserve a identidade do vínculo e a versão da concessão.
 
 `project_decision_alert` reserva para a combinação de empresa, dono, associação e autorização vigente. Finalize pelo identificador da tentativa. O banco não recebe telefone nem resposta do WhatsApp.
+
+`project_slack_channel` é privativa do serviço e exige o dono autenticado como ator. `project_order` na ação `slack` devolve também `pipelines` e `decision`. Nunca aceite esses valores do cliente.

@@ -596,7 +596,7 @@ async function checkOrders(owner, member, team, batch, setClassifier, failLastPi
   assert.equal(resumed.status, "completed");
   assert.deepEqual(resumed.receipt.batches[0], interrupted.receipt.batches[0]);
   assert.equal((await rows()).length, 12);
-  const slack = await checkDelivery(order, query);
+  const slack = await checkDelivery(order, query, pipelineId);
   assert.equal(slack.communication, "sent");
   assert.equal(slack.channel, "slack");
   assert.equal(slack.batches.length, 2);
@@ -761,7 +761,12 @@ async function checkToday(owner, member, leader, outside, hidden, second, eviden
   await mobile.screenshot({ path: join(evidence, "hoje-movel.png"), animations: "disabled" });
   await mobile.getByRole("button", { name: "Abrir navegação" }).tap();
   await mobile.getByRole("button", { name: "Gestor de projetos", exact: true }).tap();
+  const topic = mobile.getByRole("combobox", { name: "Assunto da conversa" });
+  await expect(topic).toContainText("Aurora · Leva 23");
+  await topic.tap();
+  await mobile.getByRole("option", { name: "Aurora", exact: true }).tap();
   const order = mobile.getByRole("region", { name: "Recibo do pedido" });
+  await expect(order).toContainText("Leva 23");
   await order.getByRole("button", { name: "Por que tomei essa decisão?" }).first().tap();
   await expect(order).toContainText("Decisão de");
   await mobile.screenshot({ path: join(evidence, "recibo-movel.png"), animations: "disabled" });

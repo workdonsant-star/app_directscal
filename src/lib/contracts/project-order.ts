@@ -31,4 +31,8 @@ export const orderReceipt = z.strictObject({
   })),
 });
 export type OrderReceipt = z.infer<typeof orderReceipt>;
-export const slackOrderInput = z.strictObject({ actorId: id, message: z.string().trim().min(1).max(2000) });
+export const slackOrderInput = z.strictObject({
+  actorId: id, message: z.string().trim().min(1).max(2000),
+  pipelines: z.array(id).min(1).nullable(),
+  decision: z.strictObject({ id, revision: z.int().positive(), version: z.int().positive() }).nullable(),
+});

@@ -13,3 +13,5 @@ Os avisos proativos de Projetos passam por `project_next_window` na checagem do 
 O aviso de decisão aponta para Sua vez. Revalide a delegação e a revisão do destino na reserva e no envio. O silêncio de uma pessoa não determina o responsável.
 
 Somente uma confirmação positiva da DM de decisão do titular inicia a espera para o alerta. Preserve a referência curta do pedido ao preparar a DM.
+
+O consumidor usa `prepareSlackOrder` após os fluxos estruturados. Uma resposta de decisão é exclusiva da thread privada do aviso confirmado. Em menções, retenha só as esteiras autorizadas no canal e na identidade. Antes do envio, a transição SQL confere novamente as fontes e a autorização.

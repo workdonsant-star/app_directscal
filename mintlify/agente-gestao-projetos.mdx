@@ -178,9 +178,9 @@ Na conversa do painel ou em uma mensagem direta ao app do Slack, a ordem “Crie
 
 O pedido exige acesso de dono ou liderança à oferta e a uma única esteira Copywriting com etapa aberta. A pessoa escolhida precisa ter histórico comparável ou preferência válida. O Gestor pede esclarecimento quando faltam informações, quando encontra ofertas homônimas ou quando não há responsável elegível. Uma hipótese como “E se fizéssemos duas levas?” fica em simulação e pode pedir os dados para calcular a quantidade de peças.
 
-O recibo identifica as levas, as peças, quem ficou responsável, os motivos e as pendências. Uma criação parcial identifica a próxima posição. Use **Retomar pedido** na tentativa em aberto. A confirmação das tarefas e a entrega da mensagem são independentes. A reentrega do mesmo evento do Slack reutiliza o pedido. No painel, não há envio automático ao executor. No Slack, o retorno vai à conversa privada de origem.
+O recibo identifica as levas, as peças, quem ficou responsável, os motivos e as pendências. Uma criação parcial identifica a próxima posição. Use **Retomar pedido** na tentativa em aberto. A confirmação das tarefas e a entrega da mensagem são independentes. A reentrega do mesmo evento do Slack reutiliza o pedido. No painel, não há envio automático ao executor. No Slack, o retorno vai à conversa de origem. O canal recebe apenas uma indicação para consultar o recibo em privado.
 
-Estado local com IA e Slack simulados. Esta etapa cobre pedidos diretos de levas. Canais compartilhados e decisões em threads seguem no escopo da DIR-48. A homologação com serviços reais continua pendente.
+Estado local com IA e Slack simulados. Veja abaixo as regras para canais e decisões na thread. A homologação com serviços reais continua pendente.
 
 ## Plano de conclusão na conversa
 
@@ -278,3 +278,11 @@ O dono recebe primeiro uma mensagem privada no Slack. A primeira confirmação d
 Marcar como lido preserva o alerta. Uma decisão respondida, uma versão substituída ou uma transferência para o diretor tira o aviso anterior da fila. Nem WhatsApp nem interrupção do silêncio passam ao diretor. A marca de prioridade sozinha não justifica a interrupção.
 
 Os horários são limites de envio. A execução depende da frequência do agendador. O ensaio foi local com transporte simulado. A verificação com número de teste é parte da DIR-47.
+
+## Consultar e decidir pelo Slack
+
+Na mensagem privada do app, pergunte “Quando sai a leva 23 da Aurora?”. Em um canal autorizado, comece com a menção ao app. O Gestor responde no tópico e conta apenas o trabalho das esteiras que você e o canal podem consultar. No canal, mostra a etapa e o prazo combinado. Consulte a conversa privada para ver nomes, previsões e o recibo detalhado. O dono pode permitir consulta sem permitir criação.
+
+Ao receber um aviso de **Sua vez**, confira a proposta no painel. Responda na thread do próprio aviso com “Aprovar — Prazo de lançamento confirmado”, “Recusar — Mantemos a fila atual” ou “Pedir ajuste — Rever a data da campanha”. Se outra pessoa já decidiu, a responsabilidade mudou ou a versão ficou desatualizada, confira novamente o painel. Uma mensagem solta ou enviada em canal compartilhado não aprova a proposta.
+
+Implementado na candidata local com workspace, classificador e transporte simulados. A concessão de canal é administrativa e ainda não tem tela própria.

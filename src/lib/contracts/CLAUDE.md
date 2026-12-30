@@ -351,3 +351,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 `project-delegation.ts` valida períodos locais por minuto e recibos com fuso. `personalDecisions` separa `delegation`, `canOpen`, destinatário e autor efetivo. O contrato de saída do Slack admite o tipo `decision`.
 
 `decision-alerts.ts` valida o vínculo autorizado, referência opaca compartilhada com `noticeContext`, tentativa e confirmação do provedor. Nenhum dado de contato é aceito pelo HTTP do consumidor.
+
+`slackOrderInput` valida ator, texto, lista de esteiras compartilhadas ou nulo em DM e contexto opcional de decisão com versão e revisão. O resultado vem do banco sob lease.
