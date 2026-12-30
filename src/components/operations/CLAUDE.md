@@ -1,10 +1,10 @@
 # Operações compartilhadas
 
-WorkWorkspace coordena as APIs de esteiras, itens e comentários. A URL preserva a esteira selecionada. Cada nova consulta parte da sessão atual e a tela descarta dados após 401 ou 403. O snapshot das esteiras é atualizado após gravação ou atualização manual. Não há sincronização em tempo real.
+WorkWorkspace coordena as APIs de esteiras, itens e comentários. A URL preserva a esteira selecionada. Cada nova consulta parte da sessão atual e a tela descarta dados após 401 ou 403. PipelineNavigationProvider mantém apenas a última versão confirmada na memória do layout da conta e empresa. A volta ao quadro usa essa versão enquanto o ciclo de atualização confere os dados. Preserve a interrupção da leitura ao editar e o descarte em caso de revogação. Links diretos para tarefas e URLs com revisao fazem leitura nova. Não há sincronização em tempo real.
 
 WorkList e WorkKanban recebem os mesmos itens. A Lista usa seleção externa e barra ancorada. O Kanban reutiliza o CSS visual da apresentação sem importar seu store. O painel permite movimentação por teclado. PipelineEditor separa papéis e etapas da visualização individual. ItemEditor preserva a versão lida e oferece recarga em conflito. Conversation mantém respostas no tópico original e identifica a autoria pelo ID da sessão.
 
-Attachments mostra anexos no detalhe e baixa sob demanda, descartando a URL temporária. Remoção exige confirmação. BulkEdit aplica um campo por lote com as versões da lista. Após update e adStatus na Lista, recarregue os dados sem desmontar WorkList para permitir edições sucessivas. Preserve seleção parcial no cabeçalho, barra inline em subtarefas e foco em Cancelar ao excluir. Remova apenas tarefas selecionadas e seus dependentes conforme delete_work_tree. A etapa permanece visível. A oferta em lote exige tarefas sem pai e o banco verifica vínculos de filhas.
+Attachments mostra anexos no detalhe e baixa sob demanda, descartando a URL temporária. Remoção exige confirmação. BulkEdit aplica um campo por lote com as versões da lista. Na Lista, atualize os dados sem desmontar WorkList para permitir edições sucessivas. Preserve seleção parcial no cabeçalho, barra inline em subtarefas e foco em Cancelar ao excluir. Remova apenas tarefas selecionadas e seus dependentes conforme delete_work_tree. A etapa permanece visível. A oferta em lote exige tarefas sem pai e o banco verifica vínculos de filhas.
 
 Definitions configura campos da esteira. PropertyInput atende ao detalhe e ao lote. Lista e Kanban usam os IDs em hiddenColumns da conta atual.
 
@@ -62,13 +62,13 @@ PipelineNavigation salva icon com o valor anterior ou null e publica o resultado
 
 Em novas levas, ItemEditor recebe as regras da empresa, chama previewInlineOffer e oferece Modelagem para criativos ativos e originais. A referência só abre quando o detalhe autorizado ainda contém sourceId. O valor new do seletor vira offerId null com brief.newOffer.
 
-previewTask combina as regras da empresa com os campos da oferta. Em VSL e leva, namingValues contém apenas os complementos digitados. Trocar a oferta limpa inputs. Nova oferta exige dono ou participação no portfólio Ofertas.
+previewTask combina as regras da empresa com os campos da oferta. VSL e criativos usam evaluateWorkName na prévia e na gravação. Aproveite a oferta como alternativa à sigla e omita o produto ausente. Não peça esses dados na tarefa. No Kanban, preserve shrink-0 no formulário e deixe a lista de cartões ceder espaço. Trocar a oferta limpa inputs. Nova oferta exige dono ou participação no portfólio Ofertas.
 
 ItemEditor carrega WorkDescription por next/dynamic. Preserve o valor do editor durante a edição. Texto simples continua literal. Descrições formatadas usam symbach:description:v1: com documento Tiptap validado por Zod e pelo esquema do editor. Não injete HTML. Bloqueie gravações acima de 20 mil caracteres e mantenha a consulta das arquivadas.
 
 TaskProperties e o Kanban compartilham StageMarker. No detalhe de Ads prontos use adStatus para Vídeo, stageId para Tráfego e chegada no fuso de Brasília. Lead time no painel e em Portfolio parte do início agendado. Sem início, não inclua a tarefa na média. Inclua início futuro com zero e preserve as contagens por pessoa.
 
-FieldPicker atende à Lista e ao painel de tarefa salva. Não desative o controle com foco durante gravações no popover. Esc fecha apenas o seletor. FieldSettings reutiliza availableFields para vincular definições autorizadas. Só o dono altera o catálogo. Criar opção atualiza a esteira antes de editar o item. Criação de item e BulkEdit conservam PropertyInput e confirmação explícita.
+FieldPicker atende à Lista e ao painel de tarefa salva. Não desative o controle com foco durante gravações no popover. Esc fecha apenas o seletor. AddField usa PropertyPicker para buscar, focar campos existentes e criar pelo tipo. Reutiliza availableFields para vincular definições autorizadas. FieldSettings edita os campos existentes. Só o dono altera o catálogo. Criar opção atualiza a esteira antes de editar o item. Criação de item e BulkEdit conservam PropertyInput e confirmação explícita.
 
 WorkList agrupa pela definição de Tags ou Categoria da aba. Agrupe depois da ordenação. A seleção usa um Map por ID com o grupo da primeira marcação e conta apenas as linhas visíveis distintas. Preserve a âncora no seletor clicado ou no cabeçalho ao selecionar todos. Ads prontos conserva responsável, oferta e chegada na Lista e em BulkEdit.
 
@@ -89,7 +89,7 @@ Na criação em sequência, QuickForm deve restaurar o foco somente após o Reac
 
 ViewControls grava cada alteração rápida em saveFilters. A visualização avançada conserva Aplicar. Limpar filtros preserva agrupamento e ordenação. WorkList grava collapsedGroups com prefixo do agrupamento e retira da seleção só IDs sem linha visível. Arquivadas usa archivedPreferences em Lista sem agrupar, independente da favorita. O Kanban usa direção decrescente para priorizar urgentes.
 
-No cabeçalho, apenas o dono grava appearance. Use o valor pessoal legado somente enquanto o respectivo campo compartilhado estiver ausente. Ads prontos consolidado tem texto fixo. CardLinks fica fora do botão de arraste, respeita colunas ocultas e é estático na prévia.
+No cabeçalho, apenas o dono grava appearance. Use o valor pessoal legado somente enquanto o respectivo campo compartilhado estiver ausente. Ads prontos consolidado tem texto fixo. CardProperties reúne etiquetas, categorias, arquivos e links visíveis em um único flex-wrap antes dos avatares. Mantenha as âncoras e o menu fora do botão de abertura e arraste. A prévia usa links estáticos.
 
 ViewControls abre BoardStatusPanel para abas de esteiras individuais. O painel e o menu da coluna usam StageColors, colorStage e toggleStage. A ordem exibida é pessoal. Restaurar usa insertStage nas etapas originais da equipe e changeStages do dono, sem reaproveitar a ordem da visualização.
 
@@ -113,7 +113,7 @@ CopyRevision fica sob o título do ItemEditor. O motivo aceita 500 caracteres e 
 
 readRevision permanece no mesmo cartão. Durante a espera, consulte o detalhe a cada oito segundos apenas com o painel visível e sem edição pendente. Ignore respostas antigas após troca de item ou início de edição. Use o booleano de devolução para atualizar os campos. A criação do vínculo inicial não deve limpar a confirmação de salvamento. Preserve o rascunho da conversa.
 
-Subtasks usa draftRow de WorkList com etapa inicial aberta, responsável, prioridade e datas. TaskChip em iconOnly mantém o nome acessível da etapa. A prévia usa linkedTaskValues e a regra ativa de criativo. O rascunho permanece em erro e recupera o foco após inclusão. A lista volta às ativas ao restaurar a última arquivada.
+Subtasks usa draftRow de WorkList com etapa inicial aberta, responsável, prioridade e datas. Em modo subtasks, use a grade compacta da demo com subtaskStyles, TaskOwner e TaskPriority em modo cell e WorkDates. TaskChip em iconOnly oculta o texto apenas no gatilho e mantém os nomes visíveis nas opções. Preserve as ações por toque, foco e hover e a confirmação de exclusão. A prévia usa linkedTaskValues e a regra ativa de criativo. O rascunho permanece em erro e recupera o foco após inclusão. A lista volta às ativas ao restaurar a última arquivada.
 
 withTaskFields monta o catálogo inicial ao abrir Nova esteira, criar pela sidebar ou inicializar um modelo. persistBoard envia os IDs do rascunho. Em esteiras salvas, completar é uma ação explícita do dono e compara nomes normalizados antes de acrescentar apenas os ausentes. Produto é uma categoria independente do vínculo da oferta. Pode começar vazia nos dois editores de propriedades.
 
@@ -162,7 +162,7 @@ ProjectReadinessPanel apresenta condições da empresa e da pessoa por busca loc
 
 ProjectContacts conserva o X-Request-Id da tentativa para reenvio do mesmo comando e escopo. Um novo pedido recebe outro UUID. Mantenha a demonstração sem chamadas.
 
-`project-conversation.tsx` coordena a lateral com uma única seleção em WorkPanels. Use o histórico estruturado do serviço, rascunhos em memória por assunto, repetição por ID e links de tarefa autorizados. Com menos de 1280 px use Sheet e feche ao navegar. `symbach:project-pilot` pede nova conferência de acesso após salvar as permissões. A conversa desmonta quando a leitura é negada.
+WorkPanels confere o escopo do piloto. CustomerNavigation escolhe o painel. Use o histórico estruturado do serviço, rascunhos em memória por assunto, repetição por ID e links de tarefa autorizados. Com menos de 1100 px use Sheet e feche ao navegar. `symbach:project-pilot` pede nova conferência de acesso após salvar as permissões. A conversa desmonta quando a leitura é negada.
 
 Na conversa, diferencie criação parcial, criação concluída e pedido de dados. Retomar pedido conserva o UUID. A consulta inicial e a reabertura só leem o recibo.
 
@@ -213,3 +213,29 @@ Em `ReportAction`, andamento do Slack pode oferecer destinos. Confirme o protoco
 `ProjectRecovery` distingue a interrupção administrativa da pausa voluntária. Preserve a operação manual com as mesmas permissões de esteira.
 
 Na conversa, repetir a leitura após falha de rede conserva a referência de assunto, o filtro e o rascunho em memória. A troca de autorização limpa o contexto. Devolva o foco ao campo após recuperar. Em Hoje, preserve o nome da oferta no nome acessível dos controles de fase e execução.
+
+Exiba o cabeçalho da esteira só após resolver o quadro autorizado. Na criação em QuickForm e ItemEditor, pendingTask valida com workCommandsSchema e usa composeWork para a projeção em memória. A versão zero identifica o item provisório. Preserve o formulário em caso de recusa e não reenvie uma criação confirmada se loadData falhar. Na lista e no painel, previewProperties antecipa os valores dos campos de batch_field apenas nas peças ativas sem exceção. O servidor continua sendo a referência após cada gravação.
+
+`patchRows` compartilha a prévia de `task-changes.ts` entre Lista, Kanban e subtarefas. Conserve o snapshot até o recibo. Use IDs e versões de `workReceiptsSchema` para confirmar mudanças simples. Duplicação, transferências, posição com mudança de etapa e efeitos derivados pedem releitura sem chamar reload. Trate a falha de leitura depois de um recibo válido separadamente da recusa da escrita. Preserve peças entregues de delete_work_tree, descarte o lote provisório em conflito e limpe a tela em AccessDenied. Enquanto houver gravação, não inicie uma segunda operação. POST e PATCH pequenos de items usam keepalive para navegação durante a prévia.
+
+usePipelineShortcuts reúne os atalhos das esteiras. Simular acesso filtra esses atalhos para o dono sem mudar o ator. Preserve as verificações do servidor. useDecisionQueue atualiza Sua vez com decisões pessoais abertas e capacidade, a cada 60 s com o painel fechado e a cada 8 s com ele aberto, além de foco e avisos entre abas.
+
+OperationsBrief lê o panorama autorizado para agrupar tarefas abertas por esteira. MonthlyScore usa overviewSchema e monthlyTests de Analytics para os primeiros testes do mês. Mostre capacidade da empresa apenas sem filtro por oferta. Não consulte custos para montar o placar.
+
+## Desempenho da área logada
+
+O quadro compartilha somente a última leitura confirmada no layout, por até 30 s. A reutilização dispensa uma segunda consulta nos primeiros 3 s. Não persista dados em disco. Mantenha o vínculo entre conta, empresa, papel e esteira. A troca de aba muda a chave de TabsContent. A lista e o Kanban preservam as linhas montadas durante a leitura do painel. A mídia e o portfólio têm atualizações próprias.
+
+Em cliques no quadro, abra a prévia da linha. Cada seção pode ser repetida isoladamente. Cancele o controlador da abertura que recebeu 401/403 antes de retirar os dados, inclusive se uma outra resposta ainda estiver em curso. Links diretos com comentário continuam esperando a conversa para preservar o foco. O sino e a recuperação usam backgroundRead para coalescer foco e visibilidade, aguardar uma leitura em curso e recuar após falhas.
+
+Na criação simples, use o recibo apenas quando a tarefa não depender de uma oferta ou efeitos derivados. Uma confirmação incerta exige leitura, sem repetir a gravação. Nunca trate coincidência de título como recibo. A reordenação pessoal dentro da mesma coluna só dispensa nova leitura se a versão continuar idêntica. Preserve a reconciliação ao mudar de etapa.
+
+No piloto local da esteira autenticada Copywriting, marque o botão de abertura de Lista e Kanban com `data-work-task`. Abra o editor no clique sem aguardar a rede. `copy-task-cache.ts` prepara conversa e anexos de até 12 tarefas visíveis, duas em paralelo, priorizando foco e ponteiro. Entregue as partes ausentes em conjunto. Preserve a instância por montagem, ator, perfil, esteira e participantes, com até 16 entradas e janela renovável de 30 s. Descarte versões alteradas e tarefas fora do recorte. Invalide a seção antes da escrita e guarde somente o retorno confirmado em memória. Retire o quadro após 401/403. Ao fechar, impeça a aplicação de retornos ao próximo painel. Teste com leitura bloqueada, A-B-A, troca de contexto, revogação e rascunho durante a atualização.
+
+Em tarefas ativas da Copywriting autenticada, use `instantDraft` e separe `sendingDraft` do bloqueio geral. Envie o primeiro rascunho válido sem temporizador e compare a edição atual com a versão confirmada antes do próximo envio. Preserve título e descrição em curso. Feche somente após confirmar as alterações. Para edições simples, `previewChanges` valida o recibo, `confirmEdit` preserva conversa e anexos e `loadSection` atualiza o histórico em segundo plano. Mantenha a releitura completa para efeitos derivados e a proteção de versão em ações concorrentes.
+
+Ao criar comentário ou resposta no piloto de Copywriting, use `postComment` sem ativar o bloqueio geral de `run`. A conversa e o checklist compartilham a mesma resposta e aguardam a confirmação. Preserve o rascunho no Composer, associe a prévia de versão zero à conversa de origem e descarte a prévia ao receber a resposta. Nunca armazene a prévia no cache. Versão zero não significa arquivamento. Renderize Reagir e Responder desde a prévia, com posição e opacidade estáveis, sem executar ações com o ID temporário. Oculte o formulário da resposta pendente sem desmontá-lo. Confira as dimensões antes e depois da confirmação também em respostas aninhadas. Teste com POST retido, erro transitório, envio por teclado, resposta e revogação.
+
+Na tarefa salva, ItemEditor reúne Arquivar ou Restaurar, Anexar arquivo, Atualizar conversa e a preparação de Vídeo no menu ao lado de fechar. Workspace passa taskActions e a referência do input de Attachments. Sem arquivos, mostre só erros. Transfer omite o aviso de envio automático. Conversation monta o histórico de etapas ao expandir em Atividade. Preserve a gravação automática, os avisos acessíveis e os erros visíveis.
+
+Em controls.tsx, Panel com sidebar usa styles.sheet e styles.backdrop da demo. Preserve a animação de abertura, o desfoque, o movimento reduzido e o foco do comentário de origem ao concluir a entrada.

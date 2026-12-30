@@ -205,8 +205,9 @@ test("Biblioteca usa abas de categoria e lista única", async ({ page }, testInf
   await assetsGroup.getByRole("link", { name: "Nomenclaturas", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Nomenclaturas", exact: true })).toBeVisible();
   await expect(assetsGroup.getByRole("link", { name: "Nomenclaturas", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("switch", { name: "Ativar regra de Oferta" })).toBeVisible();
-  await expect(page.getByRole("status", { name: "Prévia de Oferta" })).toContainText("ATL");
+  await expect(page.getByRole("switch", { name: /Ativar regra/ })).toHaveCount(2);
+  await expect(page.getByRole("status", { name: "Prévia de Nome de criativos" })).toContainText("ATLAD01H02");
+  await expect(page.getByRole("status", { name: "Prévia de Tarefa de VSL" })).toContainText("ATL");
   await assetsGroup.getByRole("link", { name: "Biblioteca", exact: true }).click();
   const categories = page.getByRole("tablist", { name: "Categorias de ativos" });
   await expect(categories.getByRole("tab", { name: "Todos" })).toHaveAttribute("aria-selected", "true");
@@ -377,6 +378,49 @@ test("Configurações da sidebar navega por link sem erro de botão nativo", asy
   }
 
   expect(nativeButtonErrors).toEqual([]);
+});
+
+test("sidebar e página respeitam a área visível ao mudar a barra do navegador", async ({ page }, info) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 1920, height: 1028 });
+  await page.goto("/demo", { waitUntil: "domcontentloaded" });
+  const sidebar = page.locator("[data-demo-navigation]");
+  const avatar = sidebar.locator('[data-slot="avatar"]').first();
+  const content = page.locator('[data-slot="sidebar-inset"]');
+  const settings = sidebar.getByRole("link", { name: "Configurações", exact: true });
+  await expect(avatar).toBeVisible({ timeout: 30000 });
+  await expect(sidebar).toHaveCSS("width", "236px");
+
+  async function toolbar(top: number) {
+    await page.evaluate(top => {
+      const viewport = window.visualViewport!;
+      Object.defineProperties(viewport, {
+        offsetTop: { configurable: true, value: top },
+        height: { configurable: true, value: window.innerHeight - top },
+      });
+      viewport.dispatchEvent(new Event("resize"));
+    }, top);
+    await expect.poll(async () => (await content.boundingBox())?.y).toBe(top + 20);
+    await expect.poll(async () => (await sidebar.boundingBox())?.y).toBe(top);
+    expect((await avatar.boundingBox())!.y).toBeGreaterThanOrEqual(top);
+    const footer = (await settings.boundingBox())!;
+    expect(footer.y + footer.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(page.viewportSize()!.height);
+  }
+
+  await toolbar(34);
+  await page.screenshot({ path: info.outputPath("barra-claro.png"), animations: "disabled" });
+  await page.keyboard.press("Control+b");
+  await expect(sidebar).toHaveCSS("width", "48px");
+  await page.setViewportSize({ width: 1440, height: 640 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await toolbar(34);
+  await page.screenshot({ path: info.outputPath("barra-escuro.png"), animations: "disabled" });
+  await toolbar(0);
+  await page.keyboard.press("Control+b");
+  await expect(sidebar).toHaveCSS("width", "236px");
+  await toolbar(0);
 });
 
 test("sidebar Symbach conserva Configurações e edição do logo da empresa na demo", async ({ page }, testInfo) => {

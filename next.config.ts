@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // O indicador flutuante encobre Configurações na barra recolhida.
+  devIndicators: false,
   outputFileTracingIncludes: {
     "/omdx/*/relatorio": ["./src/lib/pdf/assets/**/*"],
     "/relatorios/exemplo-acme/download": ["./src/lib/pdf/assets/**/*"],

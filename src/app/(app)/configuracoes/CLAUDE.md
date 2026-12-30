@@ -52,3 +52,5 @@ O formulário do Google Meet usa `profileScope` gerado no servidor para o dono e
 `IntegrationSettings` monta apenas para o dono na seção `integracoes`. Resolve em paralelo a instalação da organização no Slack, o vínculo individual do Meet e a autorização temporária da Meta no navegador. O catálogo não consulta a Graph API. Não propagar tokens, erros de provedor ou escopos brutos ao catálogo. Preserve o formulário e o `profileScope` do Meet, o fluxo OAuth da Meta e o link de instalação Slack. Os retornos existentes mantêm a seção específica e a trilha do catálogo. Notion, ClickUp e Drive são planejados no painel. Nenhuma nova operação HTTP.
 
 Em Empresa, `ProjectPreference` no modo workday usa a API de preferências do Gestor, independente dos dados comerciais. O fuso vem da empresa e não é editável nessa tela.
+
+A busca do cliente pode abrir `?secao=integracoes&app=ID`. O catálogo usa o nome de um ID conhecido de integrationApps como filtro inicial. Um valor desconhecido mantém o catálogo completo. O filtro não inicia autorização de provedores.

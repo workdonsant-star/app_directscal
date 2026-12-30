@@ -49,21 +49,34 @@ begin
     raise exception 'Etapa concluída com peças em aberto';
   exception when sqlstate 'PT409' then null; end;
   move:=jsonb_build_object('action','send','id',a,'version',1,'pipelineId',pipeline,'destination',video);
+  -- A revisão na esteira é uma escolha operacional, sem anexo ou decisão obrigatória.
+  perform app_private.write_editing_items(org,person,jsonb_build_array(cmd||jsonb_build_object(
+    'action','update','id',b,'version',1,'stageId',review_id)));
+  assert (select count(*)=1 from app_private.project_notices where item_id=b and recipient=leader
+    and channel='bell' and kind='review' and cancelled_at is null);
+  assert not exists(select from app_private.project_copy_reviews where item_id=b);
+  perform app_private.write_editing_items(org,boss,jsonb_build_array(cmd||jsonb_build_object(
+    'action','update','id',b,'version',2,'stageId',finish_id)));
+  assert exists(select from app_private.work_transfers where source_id=b);
+  assert not exists(select from app_private.project_notices where item_id=b and kind='review' and cancelled_at is null);
+  declare
+    parent uuid; piece uuid;
   begin
-    perform app_private.write_editing_items(org,boss,jsonb_build_array(move));
-    raise exception 'Passagem sem revisão';
-  exception when sqlstate 'PT422' then assert sqlerrm='copy_review'; end;
-  begin
-    perform app_private.write_editing_items(org,boss,jsonb_build_array(
-      cmd||jsonb_build_object('action','update','id',b,'version',1,'title','Não pode mudar'),
-      cmd||jsonb_build_object('action','update','id',a,'version',1,'stageId',finish_id)));
-    raise exception 'Lote sem revisão';
-  exception when sqlstate 'PT422' then assert sqlerrm='copy_review'; end;
-  assert (select title='Outra' from app_private.work_items where id=b);
-  begin
-    update app_private.work_items set stage_id=review_id where id=a;
-    raise exception 'Revisão sem material';
-  exception when sqlstate 'PT422' then assert sqlerrm='copy_material'; end;
+    parent:=(app_private.write_work_items(org,boss,jsonb_build_array(cmd||'{"taskType":"creative_batch"}'))->0->>'id')::uuid;
+    piece:=(app_private.write_work_items(org,boss,jsonb_build_array(cmd||jsonb_build_object(
+      'taskType','creative','parentId',parent,'assigneeId',boss)))->0->>'id')::uuid;
+    assert app_private.read_editing_workspace(org,person,array[pipeline],true)
+      #>array['creativeOverrides',piece::text]='["owner"]'::jsonb;
+    assert not (app_private.read_editing_workspace(org,boss,array[video],true)->'creativeOverrides' ? piece::text);
+    assert not (app_private.read_editing_workspace(org,boss,null,false) ? 'creativeOverrides');
+    perform set_config('request.headers','{}',true);
+    assert not (app_private.read_editing_workspace(org,boss,null,true) ? 'creativeOverrides');
+    perform set_config('request.headers','',true);
+    perform app_private.write_editing_items(org,boss,jsonb_build_array(cmd||jsonb_build_object(
+      'action','update','taskType','creative_batch','id',parent,'version',1,'stageId',finish_id)));
+    assert (select count(*)=2 from app_private.work_transfers where source_id in (parent,piece));
+    assert not exists(select from app_private.project_notices where item_id in (parent,piece) and kind='review');
+  end;
   input:=jsonb_build_object('action','review','id',a,'requestId',gen_random_uuid(),'version',1,'boardVersion',1);
   begin
     perform app_private.project_team(org,person,input||'{"action":"deliver","text":"https://example.invalid/roteiro"}');
@@ -104,9 +117,20 @@ begin
       raise exception 'Anexo em revisão removido';
     exception when foreign_key_violation then null; end;
     if n=1 then
+      begin
+        perform app_private.write_editing_items(org,boss,jsonb_build_array(cmd||jsonb_build_object(
+          'action','update','id',a,'version',item.version+1,'stageId',finish_id)));
+        raise exception 'Entrega formal pendente enviada sem aprovação';
+      exception when sqlstate 'PT422' then assert sqlerrm='copy_review'; end;
       perform app_private.project_decisions(org,leader,answer||'{"answer":"adjust","reason":"Falta a chamada final"}');
       assert (select stage_id=start_id from app_private.work_items where id=a);
       assert exists(select from app_private.work_comments where item_id=a and body like '%Critério pendente · Falta a chamada final');
+      -- Mesmo com uma entrega anterior, mover o cartão não abre uma nova rodada.
+      select * into strict item from app_private.work_items where id=a;
+      perform app_private.write_editing_items(org,person,jsonb_build_array(cmd||jsonb_build_object(
+        'action','update','id',a,'version',item.version,'stageId',review_id)));
+      assert (select stage_id=review_id from app_private.work_items where id=a);
+      assert (select count(*)=1 from app_private.project_copy_reviews where item_id=a);
     elsif n=2 then
       old_id:=(result->>'reviewId')::uuid;
     else

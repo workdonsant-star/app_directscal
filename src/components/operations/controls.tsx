@@ -70,7 +70,7 @@ export function Panel({ title, children, close, busy, sidebar }: {
       target.scrollIntoView({ block: "center" });
     }}>
     <SheetContent side="right" initialFocus={() => sourceComment() ?? true} showCloseButton={false} overlayClassName={styles.backdrop}
-      className={cn(styles.sheet,"gap-0 bg-background text-foreground shadow-none data-[side=right]:rounded-lg data-[side=right]:w-full data-[side=right]:sm:w-[1200px] data-[side=right]:sm:max-w-[min(1200px,100vw)]")}>
+      className={cn(styles.sheet, "gap-0 bg-background text-foreground shadow-none data-[side=right]:rounded-lg data-[side=right]:w-full data-[side=right]:sm:w-[1200px] data-[side=right]:sm:max-w-[min(1200px,100vw)]")}>
       <SheetClose render={<Button variant="ghost" disabled={busy} size="icon-sm" aria-label="Fechar tarefa" className="absolute top-3 right-3 z-10"/>}><X/></SheetClose>
       <SheetTitle className="sr-only">{title}</SheetTitle>
       <div className={styles.body}>

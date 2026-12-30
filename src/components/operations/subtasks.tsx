@@ -1,38 +1,46 @@
-import { TaskSectionAction } from "@/components/task-fields";
+import { SubtaskColumns, useSubtaskColumns } from "@/components/subtask-columns";
+import { subtaskStyles, TaskSectionAction } from "@/components/task-fields";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Check, Plus, X } from "lucide-react";
 import type { WorkItem } from "@/lib/contracts/mappers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WorkList } from "./board";
-import { Choice, priorities, type Pipeline, type Person } from "./controls";
+import { TaskOwner, TaskPriority } from "./task-properties";
+import type { Pipeline, Person } from "./controls";
 import { dateFields, itemDates, WorkDates } from "./dates";
 import { orderedFields } from "./properties";
 import { StageMarker } from "./stage-marker";
 import { statusId } from "./stages";
-import { activeRule, evaluateName, fields, numeric, requiredFields, type Rules, type Values } from "@/lib/contracts/nomenclature";
-import { linkedTaskValues } from "@/lib/contracts/work-generation";
+import { activeRule, withNamingDefaults, fields, numeric, requiredFields, type Rules, type Values } from "@/lib/contracts/nomenclature";
+import { evaluateWorkName, linkedTaskValues } from "@/lib/contracts/work-generation";
 import { workCommandsSchema } from "@/lib/contracts/work-items";
 
 export function Subtasks({
+  actorId,
   rules,
   item,
   rows,
   board,
   people,
   busy,
+  sendingDraft = false,
   open,
   change,
 }: {
+  actorId: string;
   rules: Rules;
   item: WorkItem;
   rows: WorkItem[];
   board: Pipeline;
   people: Person[];
   busy: boolean;
+  sendingDraft?: boolean;
   open: (row: WorkItem) => void;
   change: (commands: object[], create?: boolean) => Promise<boolean>;
 }) {
+  const columns = useSubtaskColumns("app:" + actorId + ":" + board.id);
+  const properties = orderedFields(board.properties);
   const [showArchived, setArchived] = useState(false);
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
@@ -53,7 +61,7 @@ export function Subtasks({
   const children = rows.filter(row => row.parentId === item.id);
   const archivedCount = children.filter(row => row.archived).length;
   const archived = showArchived && archivedCount > 0;
-  if (showArchived && !archivedCount) setArchived(false);
+  if (showArchived && !archivedCount && !busy) setArchived(false);
   const visible = children.filter(row => row.archived === archived);
   if (item.taskType === "creative_batch") {
     const byId = new Map(rows.map(row => [row.id, row]));
@@ -71,16 +79,16 @@ export function Subtasks({
   const participants = people.filter(person => person.owner || board.participants[person.id]);
   const offer = rows.find(row => row.id === item.offerId && row.kind === "offer");
   const product = rows.find(row => row.id === offer?.productId);
-  const rule = creative ? activeRule(rules, "creative") : undefined;
+  const rule = creative ? activeRule(withNamingDefaults(rules), "creative") : undefined;
   const required = requiredFields(rule);
   const titled = !rule || required.includes("custom");
   const linked = linkedTaskValues(offer, product, item, participants.find(person => person.id === owner)?.name);
   const numbered = required.includes("ad") || required.includes("hook");
-  const missing = (["offerCode", "product", "productCode", "batch"] as const)
+  const missing = (["batch"] as const)
     .filter(field => required.includes(field) && !linked[field]);
   const inputs = [...missing, ...(numbered ? ["ad", "hook"] as const : [])];
   const namingValues = Object.fromEntries(missing.map(field => [field, values[field]?.trim() ?? ""]));
-  const result = rule ? evaluateName(rule, { ...values, ...linked, custom: title.trim() }) : { name: title.trim() };
+  const result = rule ? evaluateWorkName(rule, { ...values, ...linked, custom: title.trim() }) : { name: title.trim() };
   const name = "name" in result ? result.name : "";
   const ad = Number(values.ad), hook = Number(values.hook);
   const error = (numbered || required.includes("offer")) && !offer
@@ -128,32 +136,31 @@ export function Subtasks({
     }
   }
   const draftRow = adding && canAdd && stage ? {
-    title: <div className="flex min-w-40 items-center gap-1.5">
+    title: <div className="flex min-w-0 items-center gap-1.5">
       <span className="inline-flex size-6 shrink-0 items-center justify-center" title={stage.title}>
         <StageMarker phase={statusId(stage.title, false, false)} color={board.preferences.stageColors?.[stage.id]} />
       </span>
-      {titled ? <Input data-subtask-input aria-label="Nome da subtarefa" placeholder="Nome da subtarefa"
-        className="h-7 min-w-40 flex-1 bg-transparent px-1" maxLength={160} value={title} readOnly={busy}
+      {titled ? <input data-subtask-input aria-label="Nome da subtarefa" placeholder="Nome da subtarefa"
+        className={subtaskStyles.input} maxLength={160} value={title} readOnly={busy && !sendingDraft}
         onChange={event => setTitle(event.target.value)} /> :
         <span className="max-w-64 truncate" title={name}>{name || "Nome automático"}</span>}
     </div>,
     fields: {
-      assignee: <Choice label="Responsável da subtarefa" disabled={busy} value={owner} change={setOwner}
+      assignee: <TaskOwner cell label="Responsável da subtarefa" disabled={busy} value={owner} change={setOwner}
         items={[{ id: "", title: "Sem responsável" }, ...participants.map(p => ({ id: p.id, title: p.name }))]} />,
-      priority: <Choice label="Prioridade da subtarefa" disabled={busy} value={priority} change={setPriority}
-        items={priorities.map(title => ({ id: title, title }))} />,
-      deadline: <WorkDates key={sequence} value={dates} onSave={setDates} disabled={busy} />,
+      priority: <TaskPriority cell label="Prioridade da subtarefa" disabled={busy} value={priority} change={setPriority} />,
+      deadline: <WorkDates className={subtaskStyles.control + " max-w-none"} key={sequence} value={dates} onSave={setDates} disabled={busy} />,
     },
-    actions: <div className="flex gap-1">
+    actions: <div className="group/draft flex flex-row-reverse text-muted-foreground">
       <Button type="button" size="icon-xs" variant="ghost" disabled={!name || busy || !!error} aria-label="Criar subtarefa"
-        title="Criar (Enter)" onClick={() => void create()}><Check /></Button>
-      <Button type="button" size="icon-xs" variant="ghost" disabled={busy} aria-label="Cancelar subtarefa" onClick={cancel}><X /></Button>
+        title="Criar (Enter)" onClick={() => void create()}><Check className="size-3.5" /></Button>
+      <Button type="button" size="icon-xs" variant="ghost" disabled={busy} aria-label="Cancelar subtarefa" className="pointer-fine:opacity-0 group-hover/draft:opacity-100 focus-visible:opacity-100" onClick={cancel}><X className="size-3.5" /></Button>
     </div>,
   } : undefined;
-  if (!children.length && !adding) return <TaskSectionAction section="subtasks" disabled={busy}
+  if (!children.length && !adding) return <TaskSectionAction section="subtasks" disabled={busy && !sendingDraft}
     onClick={() => { reset(); setAdding(true); }} />;
   return (
-    <section ref={section} aria-label="Subtarefas" className="grid min-w-0 gap-3" onKeyDown={event => {
+    <section ref={section} aria-label="Subtarefas" className="min-w-0 space-y-3" onKeyDown={event => {
       if (!adding || event.nativeEvent.isComposing || !(event.target instanceof HTMLInputElement) ||
           !event.target.hasAttribute("data-subtask-input")) return;
       if (event.key === "Enter" || event.key === "Escape") {
@@ -167,13 +174,16 @@ export function Subtasks({
         {(children.length > 0 || adding) && <h3 className="font-heading text-ui-title">
           {archived ? "Subtarefas arquivadas" : "Subtarefas"}
         </h3>}
-        {!!archivedCount && !adding && <Button disabled={busy} variant="ghost" size="xs" onClick={() => setArchived(!archived)}>
+        {!!archivedCount && !adding && <Button disabled={busy} variant="ghost" size="sm" className="text-xs text-muted-foreground tabular-nums" onClick={() => setArchived(!archived)}>
           {archived ? "Ver ativas" : "Arquivadas (" + archivedCount + ")"}
         </Button>}
-        {canAdd && !adding && <Button aria-label="Adicionar subtarefa" disabled={busy} variant="ghost" size="sm"
-          className="ml-auto" onClick={() => { reset(); setAdding(true); }}>
-          <Plus />
-        </Button>}
+        <div className="ml-auto flex items-center gap-1">
+          <SubtaskColumns {...columns} fields={properties.map(({id, title, type}) => ({id, name: title, type}))} />
+          {canAdd && !adding && <Button aria-label="Adicionar subtarefa" disabled={busy && !sendingDraft} variant="ghost" size="icon-sm"
+            onClick={() => { reset(); setAdding(true); }}>
+            <Plus />
+          </Button>}
+        </div>
       </div>
       {draftRow && <div className="flex flex-wrap items-center gap-2 text-sm">
         <label className="flex items-center gap-2">
@@ -183,13 +193,13 @@ export function Subtasks({
         </label>
         {inputs.map(field => <Input key={field} data-subtask-input aria-label={fields[field]} placeholder={fields[field]}
           className="w-44" maxLength={numeric(field) ? 9 : 60} inputMode={numeric(field) ? "numeric" : "text"}
-          readOnly={busy} value={values[field] ?? ""}
+          readOnly={busy && !sendingDraft} value={values[field] ?? ""}
           onChange={event => setValues({ ...values, [field]: event.target.value })} />)}
         {rule && <output className="wrap-anywhere text-muted-foreground">{error || name}</output>}
       </div>}
       {(visible.length > 0 || draftRow) && <WorkList subtasks draftRow={draftRow}
         key={String(archived)}
-        board={{ ...board, properties: orderedFields(board.properties), preferences: { stageColors: board.preferences.stageColors } }}
+        board={{ ...board, properties, preferences: { hiddenColumns: columns.hidden, stageColors: board.preferences.stageColors } }}
         people={people} rows={visible} busy={busy || item.archived} open={open} offers={[]}
         change={commands => void change(commands)} />}
       {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}

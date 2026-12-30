@@ -1,20 +1,23 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { Download, Paperclip, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { attachmentLimit, type WorkAttachment } from "@/lib/contracts/work-attachments";
 
-export function Attachments({ files, busy, archived, actor, owner, upload, remove, download }: {
-  files: WorkAttachment[]; busy: boolean; archived: boolean; actor: string; owner: boolean;
+export function Attachments({ taskPicker, pending, files, busy, archived, actor, owner, upload, remove, download }: {
+  taskPicker?: RefObject<HTMLInputElement | null>;
+  pending: boolean; files: WorkAttachment[]; busy: boolean; archived: boolean; actor: string; owner: boolean;
   upload: (file: File) => void; remove: (file: WorkAttachment) => void; download: (file: WorkAttachment) => void;
 }) {
   const picker = useRef<HTMLInputElement>(null);
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
-  return <section aria-label="Anexos" className="space-y-2">
+  const empty = taskPicker && !files.length;
+  if (empty && archived) return null;
+  return <section aria-label="Anexos" aria-busy={pending} className={empty && !error ? "sr-only" : "space-y-2"}>
     <div className="flex items-center justify-between">
-      <h3 className="font-medium">Anexos ({files.length})</h3>
+      {!empty && <h3 className="font-heading text-ui-title">Anexos{!pending && ` (${files.length})`}</h3>}
       {!archived && <>
-        <input hidden ref={picker} type="file" aria-label="Selecionar anexo" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt"
+        <input hidden ref={taskPicker ?? picker} type="file" aria-label="Selecionar anexo" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt"
           onChange={event => {
             const file = event.target.files?.[0];
             event.target.value = "";
@@ -26,10 +29,10 @@ export function Attachments({ files, busy, archived, actor, owner, upload, remov
             setError("");
             upload(file);
           }} />
-        <Button variant="ghost" size="sm" disabled={busy} onClick={() => picker.current?.click()}><Paperclip />Anexar arquivo</Button>
+        {!taskPicker && <Button variant="ghost" size="sm" disabled={busy || pending} onClick={() => picker.current?.click()}><Paperclip />Anexar arquivo</Button>}
       </>}
     </div>
-    {!archived && <p className="text-xs text-muted-foreground">PDF, PNG, JPEG, WebP ou TXT de até 4 MiB.</p>}
+    {!taskPicker && !archived && <p className="text-xs text-muted-foreground">PDF, PNG, JPEG, WebP ou TXT de até 4 MiB.</p>}
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {files.map(file => <div key={file.id} className="flex flex-wrap items-center gap-2">
       <Button className="min-w-0 max-w-full shrink justify-start" variant="outline" disabled={busy}

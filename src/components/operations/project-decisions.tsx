@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, X } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { DeadlineEffects } from "@/components/operations/project-deadlines";
 import { DecisionEntry } from "@/components/decision-entry";
 import { Button } from "@/components/ui/button";
@@ -273,20 +273,20 @@ function CapacityCard({ scope, entry, canWrite, finish }: {
   </article>;
 }
 
-export function PersonalQueue({ scope, close }: { scope: string; close: () => void }) {
+export function useDecisionQueue(scope: string | undefined, open: boolean) {
   const [data, setData] = useState<PersonalDecisions>();
   const [error, warn] = useState("");
-  const [message, notify] = useState("");
   const [revision, reload] = useState(0);
-  const status = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
+    if (!scope) return;
+    const context = scope;
     let pending: AbortController | undefined;
     function load() {
       pending?.abort();
       if (document.hidden) return;
       pending = new AbortController();
       const { signal } = pending;
-      request(scope, signal).then(value => {
+      request(context, signal).then(value => {
         if (signal.aborted) return;
         setData(personalDecisions.parse(value));
         warn("");
@@ -301,7 +301,7 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
     channel?.addEventListener("message", load);
     window.addEventListener("focus", load);
     document.addEventListener("visibilitychange", load);
-    const timer = window.setInterval(load, 8000);
+    const timer = window.setInterval(load, open ? 8000 : 60000);
     return () => {
       pending?.abort();
       window.clearInterval(timer);
@@ -309,13 +309,23 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
       window.removeEventListener("focus", load);
       document.removeEventListener("visibilitychange", load);
     };
-  }, [scope, revision]);
+  }, [scope, revision, open]);
+  const pending = data?.entries.filter(entry => entry.mine && entry.state === "open");
+  const count = scope && data ? (pending?.length ?? 0) + data.capacity.length : 0;
+  return { data, pending, count, error, refresh() { warn(""); reload(n => n + 1); } };
+}
+
+export function PersonalQueue({ scope, close, queue }: {
+  scope: string; close: () => void; queue: ReturnType<typeof useDecisionQueue>;
+}) {
+  const { data, pending, error, refresh } = queue;
+  const [message, notify] = useState("");
+  const status = useRef<HTMLParagraphElement>(null);
   function finish(text: string) {
     notify(text);
-    reload(n => n + 1);
+    refresh();
     status.current?.focus();
   }
-  const pending = data?.entries.filter(entry => entry.mine && entry.state === "open");
   const history = data?.entries.filter(entry => !entry.mine || entry.state !== "open");
   function row(entry: PersonalDecision) {
     const outcome = entry.outcome;
@@ -380,19 +390,11 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
       </DecisionEntry>
     </article>;
   }
-  return <Dialog open onOpenChange={open => { if (!open) close(); }}>
-    <DialogContent className="max-h-[88svh] max-w-xl grid-rows-[auto_minmax(0,1fr)] p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <DialogTitle>Sua vez</DialogTitle>
-          <DialogDescription>Decisões de todas as suas esteiras.</DialogDescription>
-        </div>
-        <Button variant="ghost" size="icon" aria-label="Fechar" onClick={close}><X /></Button>
-      </div>
+  return (
       <div className="min-w-0 space-y-3 overflow-y-auto overscroll-contain p-1 text-sm tabular-nums">
         <p ref={status} role="status" tabIndex={-1} className="outline-none empty:hidden">{message}</p>
         {error ? <div className="space-y-3" role="alert"><p>{error}</p>
-          <Button variant="secondary" onClick={() => { warn(""); reload(n => n + 1); }}>Tentar novamente</Button>
+          <Button variant="secondary" onClick={refresh}>Tentar novamente</Button>
         </div> : !data ? <p>Consultando decisões…</p> : <>
           <section aria-label="Aguardando você" className="space-y-3">
             {data.capacity.map(entry => <CapacityCard key={entry.id + (entry.category === "free" ? entry.reference : "")}
@@ -408,6 +410,5 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
           </details>}
         </>}
       </div>
-    </DialogContent>
-  </Dialog>;
+  );
 }

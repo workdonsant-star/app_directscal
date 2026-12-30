@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { AppPageHeader } from "@/components/app-page-header";
+import { MonthlyScore } from "./performance";
 import { ProjectGuidance } from "@/components/operations/project-guidance";
 import { TeamToday } from "@/components/operations/project-team";
 import { SymbachLogo } from "@/components/symbach-logo";
@@ -62,6 +64,8 @@ function OfferRow({ row, format }: { row: TodaySummary["rows"][number]; format: 
           <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => expand(!open)}
             className={cn(link, "min-h-8 cursor-pointer text-left")}>
             {items.length ? completed + " de " + items.length + (items.length === 1 ? " tarefa" : " tarefas") : "Sem tarefas"}
+            {!!items.length && <progress aria-label={"Execução de " + source.title} value={completed} max={items.length}
+              className="my-1 block h-1.5 w-full min-w-24 overflow-hidden rounded-sm [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary" />}
             {row.late && <span className="block text-xs text-destructive">Em atraso</span>}
             {row.blocked && <span className="block text-xs">Com bloqueio</span>}
             <span className="sr-only"> · Execução de {source.title}</span>
@@ -113,17 +117,15 @@ function OfferRow({ row, format }: { row: TodaySummary["rows"][number]; format: 
   );
 }
 
-function TodayPanel({ data, scope, selected, change }: {
-  data: ProjectToday; scope: string; selected: string; change: (id: string) => void;
+function TodayPanel({ data, scope, selected, firstName }: {
+  firstName: string; data: ProjectToday; scope: string; selected: string;
 }) {
   const [detail, select] = useState<string>();
   const summary = useMemo(() => todaySummary(data, selected), [data, selected]);
   const { rows, metrics, next, changes, first, actions, versions } = summary;
   const [failed, setFailed] = useState(false);
   const metric = metrics.find(m => m.title === detail);
-  const options = [{ value: "", label: "Todas as ofertas" }, ...data.offers.map(({ offer }) => ({
-    value: offer.id, label: offer.title + (offer.code ? " · " + offer.code : " · " + offer.pipeline),
-  }))];
+  const time = new Intl.DateTimeFormat("pt-BR", { timeZone: data.timeZone, hour: "2-digit", minute: "2-digit" }).format(new Date(data.readAt));
   const format = new Intl.DateTimeFormat("pt-BR", { timeZone: data.timeZone, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
   useEffect(() => {
@@ -146,39 +148,21 @@ function TodayPanel({ data, scope, selected, change }: {
 
   return (
     <div className="min-w-0 space-y-7 tabular-nums">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <article aria-label="Mensagem do Symbach" className="flex max-w-2xl items-start gap-3">
+      <article aria-label="Mensagem do Symbach" className="flex max-w-3xl items-start gap-3">
           <span className="grid size-8 shrink-0 place-items-center rounded-full bg-background invert [&_img]:h-4" aria-hidden><SymbachLogo compact /></span>
-          <div aria-live="polite" className="space-y-1 rounded-2xl rounded-tl-sm bg-muted/50 px-4 py-3 text-sm">
-            <p className="font-semibold">Symbach <span className="ml-1 text-xs font-normal text-muted-foreground">{format.format(new Date(data.readAt))}</span></p>
-            <p>{next ? <>Próxima entrega · <Link className={cn(link, "font-medium")} href={next.href}>{next.title}</Link> em {date(next.deadline)}
+          <div aria-live="polite" className="min-w-0 space-y-1.5 rounded-2xl rounded-tl-sm bg-muted/50 px-4 py-3 text-base text-pretty wrap-anywhere">
+            <p className="text-sm font-bold">Symbach <time className="ml-1 text-ui-label font-normal text-muted-foreground" dateTime={data.readAt}>{time.replace(":", "h")}</time></p>
+            <p>{!selected && firstName && <>Olá, {firstName}. </>}{next ? <>Próxima entrega · <Link className={cn(link, "font-medium")} href={next.href}>{next.title}</Link> em {date(next.deadline)}
               {next.dueTime && " às " + next.dueTime}{next.blocked && ". Há uma dependência em aberto"}.</>
-              : "Sem próxima entrega com prazo futuro neste recorte."}</p>
+              : "Nenhuma entrega com prazo futuro neste recorte."}</p>
             <p>{first ? "Esta é a primeira consulta." : changes.length ? "Há novidades desde sua última visita." : "Nenhuma mudança desde sua última visita."}</p>
           </div>
-        </article>
-        <Select value={selected} items={options} onValueChange={value => { if (value !== null) change(value); }}>
-          <SelectTrigger aria-label="Filtrar por oferta" className="max-w-full sm:max-w-72"><SelectValue /></SelectTrigger>
-          <SelectContent>{options.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
-        </Select>
-      </div>
-      <section aria-label="Indicadores" className="space-y-3">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {metrics.map(({ title, entries }) => (
-            <button key={title} type="button" className={cn(focus, "group/metric cursor-pointer rounded-xl bg-card px-4 py-3 text-left hover:bg-muted")}
-              aria-expanded={detail === title} onClick={() => select(detail === title ? undefined : title)}>
-              <span className="block text-sm text-muted-foreground group-hover/metric:text-foreground">{title}</span>
-              <span className="mt-1 block text-2xl font-semibold">{entries.length}</span>
-            </button>
-          ))}
-        </div>
-        {metric && <div className="space-y-2">
-          <h3 className="font-medium">{metric.title}</h3>
-          {metric.entries.length ? <Sources entries={metric.entries} /> : <p className="text-sm">Nenhum registro neste recorte.</p>}
-        </div>}
-      </section>
+      </article>
       <section aria-labelledby="today-offers">
-        <h2 className="mb-3 text-ui-title" id="today-offers">Ofertas e combinados</h2>
+        <div className="mb-3 flex items-baseline justify-between gap-2">
+          <h2 className="text-ui-title" id="today-offers">Combinados</h2>
+          <span className="text-ui-label text-muted-foreground">{rows.length} em acompanhamento</span>
+        </div>
         {!rows.length ? <p className="text-sm text-muted-foreground">Nenhuma oferta disponível para acompanhar.</p> :
           <Table variant="operational" aria-label="Ofertas e combinados">
             <TableHeader><TableRow>{["Oferta", "Fase da oferta", "Execução", "Prazo da oferta", "Previsão"].map(title =>
@@ -186,6 +170,7 @@ function TodayPanel({ data, scope, selected, change }: {
             <TableBody>{rows.map(row => <OfferRow key={row.source.id} row={row} format={format} />)}</TableBody>
           </Table>}
       </section>
+      <MonthlyScore offerId={selected} />
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <section aria-labelledby="today-changes" className="space-y-3">
           <h2 className="text-ui-title" id="today-changes">Desde sua última visita</h2>
@@ -203,11 +188,26 @@ function TodayPanel({ data, scope, selected, change }: {
           {!actions.length && <p className="text-sm text-muted-foreground">Nenhuma providência registrada neste recorte.</p>}
         </section>
       </div>
+      <section aria-label="Indicadores" className="space-y-3">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {metrics.map(({ title, entries }) => (
+            <button key={title} type="button" className={cn(focus, "group/metric cursor-pointer rounded-xl bg-card px-4 py-3 text-left hover:bg-muted")}
+              aria-expanded={detail === title} onClick={() => select(detail === title ? undefined : title)}>
+              <span className="block text-sm text-muted-foreground group-hover/metric:text-foreground">{title}</span>
+              <span className="mt-1 block text-2xl font-semibold">{entries.length}</span>
+            </button>
+          ))}
+        </div>
+        {metric && <div className="space-y-2">
+          <h3 className="font-medium">{metric.title}</h3>
+          {metric.entries.length ? <Sources entries={metric.entries} /> : <p className="text-sm">Nenhum registro neste recorte.</p>}
+        </div>}
+      </section>
     </div>
   );
 }
 
-export function LeaderToday({ scope, initial }: { scope: string; initial: ProjectToday }) {
+export function LeaderToday({ scope, initial, date, firstName }: { firstName: string; scope: string; initial: ProjectToday; date: string }) {
   const [data, setData] = useState<ProjectToday | null>(initial);
   const [selected, filter] = useState("");
   const [personal, showPersonal] = useState(false);
@@ -230,14 +230,23 @@ export function LeaderToday({ scope, initial }: { scope: string; initial: Projec
       window.removeEventListener("symbach:project-pilot", refresh);
     };
   }, [scope]);
-  if (!data) return <p role="alert">Não foi possível atualizar Hoje. Confira seu acesso e recarregue a página.</p>;
+  if (!data) return <><AppPageHeader title="Hoje" /><p role="alert">Não foi possível atualizar Hoje. Confira seu acesso e recarregue a página.</p></>;
   const id = data.offers.some(row => row.offer.id === selected) ? selected : "";
-  return <div className="space-y-5">
+  const options = [{ value: "", label: "Todas as ofertas" }, ...data.offers.map(({ offer }) => ({
+    value: offer.id, label: offer.title + (offer.code ? " · " + offer.code : " · " + offer.pipeline),
+  }))];
+  return <div className="min-w-0 space-y-6">
+    <AppPageHeader title="Hoje" description={<time className="text-ui-label">{date}</time>} actions={
+        <Select value={id} items={options} onValueChange={value => { if (value !== null) filter(value); }}>
+          <SelectTrigger aria-label="Filtrar por oferta" className="max-w-full sm:max-w-72"><SelectValue /></SelectTrigger>
+          <SelectContent>{options.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+        </Select>
+    } />
+    <TodayPanel firstName={firstName} data={data} scope={scope} selected={id} />
     <ProjectGuidance scope={scope} />
     <details onToggle={event => showPersonal(event.currentTarget.open)}>
       <summary className={cn(focus, "w-fit cursor-pointer py-2 text-sm font-medium")}>Minhas tarefas</summary>
       {personal && <TeamToday scope={scope} />}
     </details>
-    <TodayPanel data={data} scope={scope} selected={id} change={filter} />
   </div>;
 }

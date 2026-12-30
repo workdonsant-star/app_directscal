@@ -2,13 +2,11 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { AppSidebar } from "@/components/app-sidebar";
-import { SidebarTools } from "@/components/sidebar-tools";
-import { ProjectBell } from "@/components/operations/project-bell";
+import { CustomerNavigation } from "@/components/customer-navigation";
 import { AppShell } from "@/components/app-shell";
-import { ProjectConversation, ProjectConversationButton, ProjectNavigation, WorkPanels } from "@/components/operations/project-conversation";
+import { WorkPanels } from "@/components/operations/project-conversation";
 import { getWorkContext, squadScope } from "@/lib/data/work-pipelines";
 import { ProfileConfirmationProvider } from "@/components/profile/profile-confirmation";
-import { SymbachLogo } from "@/components/symbach-logo";
 import { getCurrentAppAccessContext } from "@/lib/auth/authorization";
 import { getClientOnboardingForUser } from "@/lib/data/client-onboarding-data-source";
 import { profileScope } from "@/lib/data/profile-scope";
@@ -26,16 +24,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 function AppShellFallback() {
   return (
     <div role="status" aria-label="Carregando aplicativo" className="flex h-svh overflow-hidden bg-background">
-      <aside aria-hidden="true" className="dark hidden shrink-0 flex-col gap-5 bg-sidebar md:flex md:w-12 xl:w-64">
-        <div className="flex h-20 items-center justify-center xl:justify-start xl:px-5">
-          <div className="xl:hidden"><SymbachLogo compact /></div>
-          <div className="hidden xl:block"><SymbachLogo /></div>
+      <aside aria-hidden="true" className="hidden shrink-0 flex-col gap-5 bg-card px-2 md:flex md:w-12 xl:w-[236px]">
+        <div className="flex h-[72px] items-center gap-2 xl:px-2">
+          <Skeleton className="size-8 rounded-full" />
+          <Skeleton className="hidden h-4 w-28 xl:block" />
         </div>
-        {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="flex items-center justify-center gap-3 xl:justify-start xl:px-5">
-            <Skeleton className="size-6 rounded-md" />
-            <Skeleton className="hidden h-4 w-28 xl:block" />
-          </div>
+        {Array.from({ length: 6 }, (_, index) => (
+          <Skeleton key={index} className="mx-auto h-4 w-5 xl:mx-2 xl:w-32" />
         ))}
       </aside>
       <div aria-hidden="true" className="min-w-0 flex-1">
@@ -76,16 +71,10 @@ async function AuthenticatedAppLayout({
   return (
     <ProfileConfirmationProvider key={scope} scope={scope} name={sidebarUser.name} avatarUrl={sidebarUser.avatarUrl ?? null}>
       <WorkPanels key={agentScope} scope={agentScope}>
-        <AppShell panel={agentScope && <ProjectConversation />} sidebar={(
-          <AppSidebar
-            acquisitionEnabled={isFeatureAcquisitionEnabled()}
-            enabledModuleIds={accessContext.enabledModuleIds}
-            user={sidebarUser}
-            headerTools={agentScope ? <ProjectBell /> : <SidebarTools />}
-            homeNavigation={agentScope && <ProjectNavigation />}
-            workspaceAction={agentScope && <ProjectConversationButton />}
-          />
-        )}>
+        <AppShell sidebar={sidebarUser.role === "superadmin"
+          ? <AppSidebar acquisitionEnabled={isFeatureAcquisitionEnabled()} user={sidebarUser} />
+          : <CustomerNavigation user={sidebarUser} enabledModuleIds={accessContext.enabledModuleIds} />
+        }>
           {children}
         </AppShell>
       </WorkPanels>

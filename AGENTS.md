@@ -135,7 +135,7 @@ src/
 │   ├── (auth)/              ← telas públicas de autenticação
 │   │   └── convites/         ← revisão pública de convites de liderança
 │   ├── (app)/                ← route group autenticado (sidebar + topbar)
-│   │   ├── layout.tsx        ← valida sessão + SidebarProvider + AppSidebar + SidebarInset
+│   │   ├── layout.tsx        ← valida sessão + SidebarProvider + CustomerNavigation ou AppSidebar + SidebarInset
 │   │   ├── admin/            ← visão de superadmin
 │   │   ├── configuracoes/     ← dados empresariais, setores e lideranças
 │   │   └── omdx/
@@ -175,7 +175,7 @@ src/
 ```
 
 Rotas atuais:
-- `/` → redireciona para `/inicio`, a Visão geral autenticada de rotinas e consultas.
+- `/` → redireciona para `/inicio` (Hoje). Analytics abre em `/inicio?painel=analytics`.
 - `/entrar` → tela pública de login com Google OAuth e fallback mockado opcional.
 - `/criar-conta` → cadastro mockado com criação de sessão, apenas quando `AUTH_ENABLE_DEV_PASSWORD_LOGIN=true`.
 - `/recuperar-senha` → recuperação real de credencial existente de cliente/admin, com link de uso único; contas somente Google permanecem no Google.
@@ -217,7 +217,7 @@ Regras de breadcrumb no Maturidade:
 - Páginas raiz abertas diretamente pela sidebar não usam breadcrumb, incluindo Analytics, Pesquisas, Action Points, Agente, dimensões, bibliotecas, Relatórios e raízes do Admin.
 - O breadcrumb começa somente depois que a pessoa abre uma página a partir da raiz e deve partir da raiz imediata, por exemplo `Pesquisas / Compartilhar`, `SOPs / Nome do SOP` e `Relatórios / Nome do relatório`.
 - Drawers de criação/configuração não têm breadcrumb próprio.
-- `Coletas` é o nome visível do item da sidebar que aponta para `/omdx/diagnosticos`. Fica em Configurações para o dono e na navegação principal para admins da empresa, quando o módulo está habilitado.
+- O menu do perfil alterna Operação e Maturidade. Coletas aponta para `/omdx/diagnosticos` quando o módulo está habilitado.
 
 ## Dados e mocks
 
@@ -350,7 +350,7 @@ Atualize este arquivo quando mudar stack, comandos, arquitetura, fluxo de dados,
 
 Ambiente de apresentação: `/demo` usa fixtures e estado local reiniciável. Somente no projeto completo em desenvolvimento local configurado, Ads prontos e Configurações da Meta permitem ao dono conectar outra conta, ler anúncios e criar um teste pausado real. Ver `mintlify/arquitetura.mdx`. A distribuição por `scripts/demo/prepare.mjs` contém apenas as rotas da demo, sem APIs, autenticação ou serviços de produção. Não conectar essa experiência ao banco/Slack nem usar como prova de homologação. Ver `docs/ambiente-demo.md`.
 
-O shell Symbach é compartilhado pelo sistema autenticado e pela demo. A sidebar escura usa o logo Symbach e o sino na linha de 80px no desktop, controle de recolher na borda, ícone de Configurações à direita do perfil do dono no rodapé, atalho Voltar no início da navegação de Configurações e perfil compacto no rodapé e largura recolhida de 48px no desktop. A Visão geral abre em `/inicio`. Resultados, Coletas e Assistente preservam `/omdx`, `/omdx/diagnosticos` e `/assistente`. As pastas mantêm preferências e permissões existentes. Iniciativas separa cópias locais por usuário e empresa de projetos com participantes explícitos via /api/operations/projects. A migração de projetos precisa ser aplicada antes da liberação. Ver `src/app/(app)/CLAUDE.md`.
+O cliente autenticado e a demo compartilham AppShell, os estilos de navegação (236 px ou 48 px), perfil no topo, Biblioteca expansível e Configurações no rodapé. O cliente usa CustomerNavigation, a demo usa TodayNavigation e a administração global preserva AppSidebar. Hoje abre em `/inicio`. Resultados, Coletas e Assistente preservam `/omdx`, `/omdx/diagnosticos` e `/assistente`. As pastas mantêm preferências e permissões existentes. Iniciativas separa cópias locais por usuário e empresa de projetos com participantes explícitos via /api/operations/projects. A migração de projetos precisa ser aplicada antes da liberação. Ver `src/app/(app)/CLAUDE.md`.
 
 ## Lideranças pelo Slack
 

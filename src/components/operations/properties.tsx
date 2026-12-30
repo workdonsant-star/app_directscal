@@ -1,3 +1,5 @@
+import type { WorkItem } from "@/lib/contracts/mappers";
+import type { PipelineWorkspace } from "@/lib/contracts/work-pipelines";
 import styles from "@/components/demo/demo-dr-task-dialog.module.css";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -117,7 +119,7 @@ export function Definitions({ fields, change, board, others, sharing, share }: {
           <Button type="button" size="icon-sm" variant="ghost" aria-label={`Remover propriedade ${index + 1}`}
             onClick={() => change(fields.filter(item => item !== field))}><X /></Button>
         </div>
-        {(field.type === "tags" || field.type === "category") && <Input required={field.type === "tags"} aria-label={`Opções da propriedade ${index + 1}`}
+        {(field.type === "tags" || field.type === "category") && <Input aria-label={`Opções da propriedade ${index + 1}`}
           placeholder="Opções separadas por vírgula" value={field.options.join(",")}
           onChange={e => patch({ options: e.target.value.trim() ? e.target.value.split(",") : [] })} />}
         {adopted.length>0 && <p className="text-xs text-muted-foreground">
@@ -170,4 +172,28 @@ export function PropertyInput({ field, people, values, change, disabled }: {
         onChange={e => change(e.target.checked ? [...values, id] : values.filter(value => value !== id))} />{field.type==="tags"?<OptionTag field={field} option={title}/>:title}
     </label>)}
   </div>;
+}
+
+const batchFields = new Set(["canal", "editor", "pais", "produto", "kpi", "categoria", "link-copy", "link copy", "link da copy"]);
+
+export function previewProperties(rows: WorkItem[], board: Pipeline, overrides: PipelineWorkspace["creativeOverrides"],
+  changes: Map<string, WorkItem["properties"]>) {
+  const parents = new Map(rows.filter(row => row.taskType === "creative_batch" && !row.archived &&
+    row.pipelineId === board.id && changes.has(row.id)).map(row => [row.id, row]));
+  const fields = board.properties.filter(field => field.type !== "file" && batchFields.has(normalize(field.title)));
+  return rows.map(row => {
+    const own = changes.get(row.id);
+    if (own) return { ...row, properties: own };
+    const parent = row.parentId && parents.get(row.parentId);
+    if (!parent || row.archived || row.taskType !== "creative" || row.pipelineId !== board.id) return row;
+    const next = changes.get(parent.id)!;
+    const properties = { ...row.properties };
+    for (const { id } of fields) {
+      if (overrides?.[row.id]?.includes(id) ||
+          JSON.stringify(row.properties[id]) !== JSON.stringify(parent.properties[id])) continue;
+      if (next[id]) properties[id] = next[id];
+      else delete properties[id];
+    }
+    return { ...row, properties };
+  });
 }

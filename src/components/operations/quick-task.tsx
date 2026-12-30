@@ -15,7 +15,7 @@ type Props = {
   board: Pipeline; pipelines: Pipeline[]; rows: WorkItem[]; people: Person[]; actorId: string;
   rules: Rules; busy: boolean; stage?: Pipeline["stages"][number];
   expand: (stage: string, draft?: TaskDraft) => void;
-  save: (command: object) => Promise<{ id: string; offerId?: string | null }>;
+  save: (command: object) => Promise<{ id?: string; offerId?: string | null }>;
 };
 
 const emptyBrief = { batch:null, firstAd:null, bodies:"", hooks:"" };
@@ -39,7 +39,7 @@ export function QuickTask(props: Props) {
   </button>;
   return <Popover.Root open={open} onOpenChange={next=>{if(!props.busy)setOpen(next);}}>
     <Popover.Trigger disabled={props.busy} className={buttonVariants({className:"ml-2 px-4"})}>Nova</Popover.Trigger>
-    <PopoverContent side="bottom" align="end" className={cn(menuSurfaceClass,"max-h-[70vh] w-80 overflow-y-auto p-3")}>
+    <PopoverContent side="bottom" align="end" className={cn(menuSurfaceClass,"max-h-[70vh] w-80 overflow-y-auto p-3",props.busy && "invisible")}>
       {form}
     </PopoverContent>
   </Popover.Root>;
@@ -53,6 +53,9 @@ function QuickForm({stage,board,pipelines,people,actorId,rules,rows,busy,save,ex
   const focusAfterSelection=useRef<"offer"|"title"|null>(null);
   const writing=useRef(false);
   const focusAfterSave=useRef(false);
+  const nextTitle=useRef("");
+  const submitNext=useRef(false);
+  const [composingNext,setComposingNext]=useState(false);
   const [error,setError]=useState("");
   const [draft,setDraft]=useState<TaskDraft>(()=>({
     title:"",taskType:"operational",assigneeId:board.preferences.assignee || actorId,
@@ -62,6 +65,10 @@ function QuickForm({stage,board,pipelines,people,actorId,rules,rows,busy,save,ex
     if (!busy && focusAfterSave.current) {
       focusAfterSave.current=false;
       titleField.current?.focus();
+      if (submitNext.current) {
+        submitNext.current=false;
+        form.current?.requestSubmit();
+      }
     }
   },[busy,draft]);
   const {title,taskType,assigneeId,offerId,offerName,code,productId,inputs,sourceId,briefInput}=draft;
@@ -98,11 +105,15 @@ function QuickForm({stage,board,pipelines,people,actorId,rules,rows,busy,save,ex
     if(requires.offer&&!offerId)return setError("Selecione uma oferta.");
     if(creatingOffer&&!preview?.title)return setError(preview?.error || "Informe o nome da nova oferta.");
     if(!title.trim()&&!generatedTitle&&!rule)return setError("Informe o título da tarefa.");
-    if(creatingOffer && required.has("offerCode") && !preview?.existing && !code.trim())return setError("Informe a sigla da oferta.");
     if(incomplete)return setError(taskPreview && "error" in taskPreview ? taskPreview.error : "Preencha os campos da nomenclatura.");
     if(generate && (!total || total>500))return setError("Informe de 1 a 500 criativos por leva.");
     if(generate && sourceId==="")return setError("Selecione o criativo de referência.");
     writing.current=true;
+    const consecutive = stage && !generate && (!rule || required.has("custom"));
+    if (consecutive) {
+      setComposingNext(true);
+      edit({title:nextTitle.current,inputs:{}});
+    }
     try {
       const result=await save({action:"create",kind:"task",stageId,taskType,title:title.trim()||generatedTitle,
         assigneeId:assigneeId||null,offerId:creatingOffer?null:offerId||null,priority:board.preferences.priority||null,
@@ -111,10 +122,17 @@ function QuickForm({stage,board,pipelines,people,actorId,rules,rows,busy,save,ex
           ...(creatingOffer?{newOffer:{title:offerName.trim()||preview?.title,productId:productId||null,...(code.trim()?{code}:{})}}:{})}}:{})});
       if(!stage){close();return;}
       focusAfterSave.current=true;
-      edit({title:"",inputs:{},briefInput:emptyBrief,sourceId:null,offerName:"",code:"",productId:"",offerId:result.offerId??""});
+      if (!result.id) submitNext.current=false;
+      if (consecutive) nextTitle.current="";
+      else edit({title:"",inputs:{},briefInput:emptyBrief,sourceId:null,offerName:"",code:"",productId:"",offerId:result.offerId??""});
     } catch(cause) {
+      submitNext.current=false;
+      if (consecutive) {
+        setDraft(draft);
+        focusAfterSave.current=true;
+      }
       setError(cause instanceof Error && !(cause instanceof TypeError) ? cause.message : "Falha na comunicação. Confira o quadro antes de tentar novamente.");
-    } finally {writing.current=false;}
+    } finally {writing.current=false;setComposingNext(false);}
   }
   const choice={popupId,className:"w-full",onOpenChangeComplete:(open:boolean)=>{
     if(open||!focusAfterSelection.current)return;
@@ -123,7 +141,8 @@ function QuickForm({stage,board,pipelines,people,actorId,rules,rows,busy,save,ex
     if(form.current?.querySelector('[aria-expanded="true"]'))return;
     next?.focus();
   }};
-  return <form ref={form} aria-label="Criar tarefa" className={cn("min-w-0 text-sm",stage&&"max-h-[min(60vh,26rem)] overflow-y-auto rounded-lg bg-background p-3")}
+  if (stage && busy && !composingNext) return null;
+  return <form ref={form} aria-label="Criar tarefa" className={cn("min-w-0 text-sm",stage&&"shrink-0 max-h-[min(60vh,26rem)] overflow-y-auto rounded-lg bg-background p-3")}
     onSubmit={event=>{event.preventDefault();void submit();}}
     onKeyDown={event=>{
       const target=event.target;
@@ -132,14 +151,26 @@ function QuickForm({stage,board,pipelines,people,actorId,rules,rows,busy,save,ex
         event.preventDefault();event.stopPropagation();close(true);
       }
       if(event.key==="Enter"&&(target instanceof HTMLTextAreaElement||target instanceof HTMLInputElement)){
-        event.preventDefault();event.currentTarget.requestSubmit();
+        event.preventDefault();
+        if (composingNext) {
+          if (title.trim() && !event.repeat) submitNext.current=true;
+          return;
+        }
+        event.currentTarget.requestSubmit();
       }
     }}>
-    <fieldset disabled={busy} className="min-w-0 space-y-2">
-      {(!rule||required.has("custom"))&&<textarea autoFocus ref={titleField} rows={2} maxLength={160}
+    {(!rule||required.has("custom"))&&<textarea disabled={busy && !composingNext} autoFocus ref={titleField} rows={2} maxLength={160}
         aria-label="Título da nova tarefa" placeholder={rule?"Nome personalizado":"Título da tarefa"}
         className="block w-full resize-none bg-transparent p-0 text-ui-title leading-snug font-semibold outline-none [field-sizing:content] placeholder:font-normal placeholder:text-muted-foreground"
-        value={title} onChange={event=>edit({title:event.target.value.replace(/\n/g," ")})}/>}
+        value={title} onChange={event=>{
+          const value=event.target.value.replace(/\n/g," ");
+          if (composingNext) {
+            nextTitle.current=value;
+            submitNext.current=false;
+          }
+          edit({title:value});
+        }}/>}
+    <fieldset disabled={busy} className="min-w-0 space-y-2">
       <Choice {...choice} label="Tipo de tarefa" items={types} value={taskType} change={next=>{
         const type=types.find(entry=>entry.id===next);
         focusAfterSelection.current="title";

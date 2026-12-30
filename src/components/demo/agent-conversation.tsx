@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check } from "lucide-react";
-import { BoardIcon } from "@/components/board-icon";
+import { AgentMark } from "@/components/agent-mark";
 import { ConversationFilters, ConversationInput } from "@/components/conversation-controls";
 import type { DemoSpecialist } from "@/lib/contracts/local-agents";
 import { demoAssets } from "@/lib/data/demo/demo-data";
-import { cn } from "@/lib/utils";
 import { DemoDrAvatar } from "./demo-dr-person";
 import { updateDemoPublication, useDemo } from "./demo-store";
 import { useToday } from "./today-context";
@@ -15,22 +14,7 @@ import {
   eventsForExchange, initialEvents, recordExchange, specialistNames, suggestedQuestions,
   type ConversationEvent,
 } from "./agent-conversation-data";
-import styles from "./today.module.css";
-
-const icons = {
-  projetos: { icon: "layers", color: "blue" },
-  operacoes: { icon: "chart-no-axes-combined", color: "teal" },
-  processos: { icon: "book-open", color: "purple" },
-} as const;
-
-export function AgentMark({ agent, large }: { agent: DemoSpecialist; large?: boolean }) {
-  return (
-    <BoardIcon
-      offer={icons[agent]}
-      className={cn(styles.agentMark, "rounded-full bg-current/15 dark:bg-current/20", large ? "size-8 p-[7px]" : "size-5.5! p-1")}
-    />
-  );
-}
+export { AgentMark } from "@/components/agent-mark";
 
 function Timeline({ agent, events, compact }: { agent: DemoSpecialist; events: ConversationEvent[]; compact: boolean }) {
   const { setPanel } = useToday();

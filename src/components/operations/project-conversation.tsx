@@ -1,11 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { TaskSearch } from "@/components/operations/project-team";
-import { PersonalQueue } from "@/components/operations/project-decisions";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Activity, ArrowUpRight, Check, House, Inbox, Search, Layers, MessageSquareText, RotateCw, X } from "lucide-react";
+import { ArrowUpRight, Check, Layers, RotateCw } from "lucide-react";
 
 import { ConversationFilters, ConversationInput } from "@/components/conversation-controls";
 import { BatchReceipt, ProjectPlan } from "@/components/operations/project-plan";
@@ -13,9 +10,6 @@ import { orderReceipt, type OrderReceipt } from "@/lib/contracts/project-order";
 import { projectPortfolio, type ProjectPortfolio } from "@/lib/contracts/project-work";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
-import { useIsSidebarCompact } from "@/hooks/use-mobile";
 import {
   conversationCatalog, conversationReply, conversationView, type ConversationRequest,
   type ConversationTopic, type ConversationView,
@@ -30,9 +24,8 @@ const labels = {
   prepared: "Pedido de levas", simulated: "Simulação calculada",
 };
 const changes = { deadline: "prazo", stage: "etapa", assignee: "responsável", new: "nova tarefa", version: "dados da tarefa" };
-type Panel = "conversation" | "decisions" | null;
 const RecoveryScope = createContext<string | null>(null);
-const Panels = createContext<{ scope: string; active: Panel; serial: number; show: (value: Panel) => void } | null>(null);
+const Panels = createContext<string | undefined>(undefined);
 
 async function request(scope: string, input?: ConversationRequest | string, signal?: AbortSignal) {
   const body = typeof input === "object" ? JSON.stringify(input) : undefined;
@@ -54,34 +47,11 @@ export function useRecoveryScope() {
 }
 
 export function useProjectScope() {
-  return useContext(Panels)?.scope;
+  return useContext(Panels);
 }
 
 export function WorkPanels({ scope, children }: { scope: string | null; children: ReactNode }) {
-  const [active, setActive] = useState<Panel>(null);
-  const [serial, bump] = useState(0);
-  function show(next: Panel) {
-    setActive(next);
-    if (next) bump(n => n + 1);
-  }
   const [available, setAvailable] = useState(false);
-  const [searching, search] = useState(false);
-  useEffect(() => {
-    if (!available) return;
-    const open = () => search(true);
-    const key = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !event.defaultPrevented) {
-        event.preventDefault();
-        open();
-      }
-    };
-    window.addEventListener("keydown", key);
-    window.addEventListener("symbach:task-search", open);
-    return () => {
-      window.removeEventListener("keydown", key);
-      window.removeEventListener("symbach:task-search", open);
-    };
-  }, [available]);
   useEffect(() => {
     if (!scope) return;
     let controller: AbortController;
@@ -93,9 +63,7 @@ export function WorkPanels({ scope, children }: { scope: string | null; children
         if (!signal.aborted) setAvailable(conversationCatalog.safeParse(data).success);
       }).catch(error => {
         if (!signal.aborted && error instanceof AccessChanged) {
-          search(false);
           setAvailable(false);
-          setActive(null);
         }
       });
     };
@@ -108,69 +76,9 @@ export function WorkPanels({ scope, children }: { scope: string | null; children
       window.removeEventListener("focus", check);
     };
   }, [scope]);
-  return <Panels.Provider value={scope && available ? { scope, active, serial, show } : null}>
+  return <Panels.Provider value={scope && available ? scope : undefined}>
     <RecoveryScope.Provider value={scope}>{children}</RecoveryScope.Provider>
-    {scope && available && searching && <TaskSearch scope={scope} close={() => search(false)} />}
-    {scope && available && active === "decisions" &&
-      <PersonalQueue scope={scope} close={() => show(null)} />}
   </Panels.Provider>;
-}
-
-export function ProjectNavigation() {
-  const panels = useContext(Panels);
-  const { setOpenMobile } = useSidebar();
-  const path = usePathname();
-  const today = path === "/inicio";
-  const activity = path === "/atividade-dos-agentes";
-  const home = panels ? "Hoje" : "Visão geral";
-  return <>
-    <SidebarMenuItem>
-      <SidebarMenuButton tooltip={home} aria-label={home} isActive={today} aria-current={today ? "page" : undefined}
-        render={<Link href="/inicio" />} onClick={() => setOpenMobile(false)}>
-        <House aria-hidden /><span>{home}</span>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-    {panels && <>
-      <SidebarMenuItem>
-        <SidebarMenuButton tooltip="Sua vez" aria-label="Sua vez" aria-haspopup="dialog"
-          onClick={() => { setOpenMobile(false); panels.show("decisions"); }}>
-          <Inbox aria-hidden /><span>Sua vez</span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-      <SidebarMenuItem>
-        <SidebarMenuButton tooltip="Atividade dos agentes" aria-label="Atividade dos agentes" isActive={activity}
-          aria-current={activity ? "page" : undefined} render={<Link href="/atividade-dos-agentes" />} onClick={() => setOpenMobile(false)}>
-          <Activity aria-hidden /><span>Atividade dos agentes</span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-      <SidebarMenuItem>
-        <SidebarMenuButton tooltip="Buscar tarefa" aria-label="Buscar tarefa" aria-haspopup="dialog"
-          aria-keyshortcuts="Control+K Meta+K" onClick={() => {
-            setOpenMobile(false);
-            window.dispatchEvent(new Event("symbach:task-search"));
-          }}>
-          <Search aria-hidden /><span>Buscar tarefa</span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    </>}
-  </>;
-}
-
-export function ProjectConversationButton() {
-  const panels = useContext(Panels);
-  const { setOpenMobile } = useSidebar();
-  if (!panels) return null;
-  const open = panels.active === "conversation";
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <SidebarMenuButton id="project-conversation-button" tooltip={name} aria-label={name} aria-expanded={open}
-          isActive={open} onClick={() => { setOpenMobile(false); panels.show(open ? null : "conversation"); }}>
-          <MessageSquareText aria-hidden /><span>{name}</span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    </SidebarMenu>
-  );
 }
 
 function PreviousOrder({ scope, id, navigate }: { scope: string; id: string; navigate: () => void }) {
@@ -269,13 +177,9 @@ function History({ view, scope, filter, questions, navigate }: {
 type Draft = { message: string; requestId?: string };
 type Notice = { state: "Recebido" | "Em andamento" | "Aguardando pessoa" | "Concluído" | "Falha"; text?: string };
 
-export function ProjectConversation() {
-  const panels = useContext(Panels);
-  return panels ? <ConversationSession panels={panels} /> : null;
-}
-
-function ConversationSession({ panels }: { panels: NonNullable<React.ContextType<typeof Panels>> }) {
-  const compact = useIsSidebarCompact();
+export function ProjectConversation({ scope, open, serial, compact, close }: {
+  scope: string; open: boolean; serial: number; compact: boolean; close: () => void;
+}) {
   const field = useRef<HTMLTextAreaElement>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [questions, setQuestions] = useState<Record<string, string>>({});
@@ -288,12 +192,9 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
   const [notice, setNotice] = useState<Notice>();
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState<number>();
-  const serial = panels.serial;
   const loaded = ready !== undefined && ready === serial;
   const latest = useRef<string | undefined>(undefined);
   const [selection, select] = useState(0);
-  const open = panels.active === "conversation";
-  const scope = panels.scope;
   const key = view?.threadId ?? "";
   const draft = drafts[key] ?? { message: "" };
 
@@ -345,10 +246,6 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
     latest.current = id ?? "";
     setLoadError(false);
     select(n => n + 1);
-  }
-  function close() {
-    panels.show(null);
-    if (!compact) document.getElementById("project-conversation-button")?.focus();
   }
   function edit(message: string) {
     setDrafts(prev => ({ ...prev, [key]: { message } }));
@@ -425,13 +322,8 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
   const options = [{ value: "", label: "Nova conversa" }, ...topics.map(t => ({
     value: t.threadId, label: t.title + (t.batch ? " · Leva " + t.batch : ""),
   }))];
-  const title = <span className="flex items-center gap-2"><Layers aria-hidden className="size-4" />{name}</span>;
-  const body = (
+  return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        {compact ? <SheetTitle>{title}</SheetTitle> : <h2 className="font-heading text-ui-title font-bold">{title}</h2>}
-        <Button variant="ghost" size="icon-sm" aria-label="Fechar conversa" onClick={close}><X /></Button>
-      </div>
       {!loaded ? loadError ? (
         <div role="alert" className="space-y-3">
           <p>Não foi possível abrir a conversa. Confira o acesso e tente novamente.</p>
@@ -473,17 +365,4 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
       )}
     </>
   );
-
-  const classes = "flex min-h-0 flex-col gap-4 p-5 text-sm";
-  if (compact) return (
-    <Sheet open onOpenChange={next => { if (!next) close(); }}>
-      <SheetContent showCloseButton={false} className={cn(classes, "data-[side=right]:w-96")} initialFocus={field}>
-        {body}
-      </SheetContent>
-    </Sheet>
-  );
-  return <aside aria-label={name} className={cn(classes, "w-96 shrink-0 bg-card")}
-    onKeyDown={event => { if (event.key === "Escape" && !event.defaultPrevented) close(); }}>
-    {body}
-  </aside>;
 }

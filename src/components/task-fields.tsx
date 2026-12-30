@@ -8,6 +8,14 @@ import { menuSurfaceClass } from "@/components/ui/menu-surface";
 import { Select, SelectContent, SelectItem } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
+export const subtaskStyles = {
+  control: "-mx-1.5 inline-flex h-7 min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  head: "h-8 px-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground",
+  cell: "h-10 px-2 align-middle whitespace-nowrap",
+  table: "border-separate border-spacing-0 text-sm [&_td]:border-b [&_th]:border-b",
+  input: "h-7 min-w-40 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground",
+};
+
 export const taskChipClass = "inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-md px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function TaskChipSelect({ label, value, options, onChange, display, renderOption, className = taskChipClass, accessibleName, title }: {

@@ -1,7 +1,7 @@
 "use client";
 
 import { workNaming, type PipelineWorkspace } from "@/lib/contracts/work-pipelines";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, Hash, Plus, Trash2, Type } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
@@ -9,10 +9,11 @@ import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import {
-  available, evaluateName, example, fieldBlock, fields, literal, numeric, objects,
+  available, evaluateName, withNamingDefaults, fieldBlock, fields, literal, numeric, objects,
   ruleSchema, rulesSchema, type Block, type Field, type Rule, type Rules, type Target, type Values,
 } from "@/lib/contracts/nomenclature";
 
+const visibleTargets = ["vsl", "creative"] as const;
 const selectStyle = "h-9 min-w-0 rounded-md border border-input bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring";
 const columnsClass = "grid-cols-1 items-center gap-x-5 gap-y-2 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,28%)]";
 const samples: Values = {
@@ -29,6 +30,8 @@ export function LocalNomenclature({ storageKey }: { storageKey: string }) {
   const [published, setPublished] = useState<PipelineWorkspace["naming"]>();
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const queue = useRef<Rules>({});
+  const writing = useRef(false);
   useEffect(() => {
     let active = true;
     fetch("/api/operations/pipelines", { cache: "no-store" }).then(async response => {
@@ -39,7 +42,7 @@ export function LocalNomenclature({ storageKey }: { storageKey: string }) {
     return () => { active = false; };
   }, []);
   const raw = useSyncExternalStore(subscribe, () => {
-    try { return localStorage.getItem(storageKey) ?? JSON.stringify(published?.rules ?? {}); }
+    try { return localStorage.getItem(storageKey) ?? "{}"; }
     catch { return null; }
   }, () => "{}");
   let rules: Rules;
@@ -48,44 +51,85 @@ export function LocalNomenclature({ storageKey }: { storageKey: string }) {
   } catch {
     return <p role="alert">Não foi possível ler as regras deste navegador.</p>;
   }
-  async function publish() {
+  if (!published) return <p role="status">{message || "Consultando regras da empresa…"}</p>;
+  const drafts: Rules = {};
+  const confirmed = withNamingDefaults(published.rules);
+  const display = { ...confirmed };
+  for (const target of visibleTargets) {
+    const rule = rules[target];
+    if (rule && JSON.stringify(rule) !== JSON.stringify(confirmed[target])) {
+      drafts[target] = rule;
+      display[target] = { ...rule, active: confirmed[target].active };
+    }
+  }
+  function store(draft: Rules) {
+    const value = JSON.stringify(draft);
+    localStorage.setItem(storageKey, value);
+    window.dispatchEvent(new StorageEvent("storage", { key: storageKey, newValue: value }));
+  }
+  function localRules() {
+    return rulesSchema.parse(JSON.parse(localStorage.getItem(storageKey) ?? "{}"));
+  }
+  async function publish(changes: Rules) {
     if (!published) return;
+    Object.assign(queue.current, changes);
+    if (writing.current) return;
+    writing.current = true;
     setPending(true);
+    setMessage("");
+    let current = published;
     try {
-      const response = await fetch("/api/operations/names", { method: "PUT",
-        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: published.version, rules }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message);
-      setPublished({ version: data.version, rules });
+      while (Object.keys(queue.current).length) {
+        const sending = queue.current;
+        queue.current = {};
+        const next = { ...current.rules, ...sending };
+        const response = await fetch("/api/operations/names", { method: "PUT",
+          headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: current.version, rules: next }) });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message);
+        current = workNaming.parse({ version: data.version, rules: next });
+        setPublished(current);
+        const remaining = localRules();
+        for (const rule of Object.values(sending)) {
+          if (JSON.stringify(remaining[rule.target]) === JSON.stringify(rule)) delete remaining[rule.target];
+        }
+        store(remaining);
+      }
       setMessage("Regras aplicadas às novas criações.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Falha ao aplicar as regras.");
-    } finally { setPending(false); }
-  }
-  function save(next: Rules) {
-    setMessage("");
-    localStorage.setItem(storageKey, JSON.stringify(next));
-    window.dispatchEvent(new StorageEvent("storage", { key: storageKey, newValue: JSON.stringify(next) }));
+      queue.current = {};
+      setMessage(error instanceof Error && !(error instanceof TypeError) ? error.message : "Falha ao aplicar as regras.");
+    } finally {
+      writing.current = false;
+      setPending(false);
+    }
   }
   return <>
-    <NomenclatureEditor rules={rules} onSave={rule => {
-      const current = rulesSchema.parse(JSON.parse(localStorage.getItem(storageKey) ?? JSON.stringify(published?.rules ?? {})));
-      save({ ...current, [rule.target]: rule });
+    <p className="text-sm text-muted-foreground">As chaves mostram as regras em uso na empresa. Ativar uma regra ou editar uma regra ativa atualiza as próximas criações.</p>
+    <NomenclatureEditor rules={display} pending={pending} onSave={rule => {
+      setMessage("");
+      store({ ...localRules(), [rule.target]: rule });
+      if (rule.active || confirmed[rule.target]?.active) void publish({ [rule.target]: rule });
     }} />
-    {published && <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <span className="text-sm text-muted-foreground">Versão da empresa · {published.version}</span>
-      <Button variant="outline" disabled={pending || !Object.keys(rules).length || JSON.stringify(rules) === JSON.stringify(published.rules)} onClick={publish}>Aplicar regras à empresa</Button>
-    </div>}
+      {pending ? <span role="status">Aplicando regras…</span> : Object.keys(drafts).length > 0 && <>
+        <span className="text-sm">Rascunhos locais · {Object.values(drafts).map(rule =>
+          objects[rule.target] + (rule.active ? " (ativar)" : " (desativar)")).join(", ")}</span>
+        <Button variant="outline" onClick={() => void publish(drafts)}>Aplicar regras à empresa</Button>
+      </>}
+    </div>
     {message && <p role="status" className="text-sm">{message}</p>}
   </>;
 }
 
-export function NomenclatureEditor({ rules, onSave, demo = false }: {
-  rules: Rules; onSave: (rule: Rule) => void; demo?: boolean;
+export function NomenclatureEditor({ rules, onSave, pending = false }: {
+  rules: Rules; onSave: (rule: Rule) => void; demo?: boolean; pending?: boolean;
 }) {
   const [drafts, setDrafts] = useState<Partial<Record<Target, Rule>>>({});
-  const sections = (Object.keys(objects) as Target[]).map(target => {
-    const saved = rules[target] ?? example(target);
+  const effective = withNamingDefaults(rules);
+  const sections = visibleTargets.map(target => {
+    const saved = effective[target];
     const rule = drafts[target] ?? saved;
     return { target, saved, rule, result: evaluateName(rule, samples) };
   });
@@ -97,16 +141,17 @@ export function NomenclatureEditor({ rules, onSave, demo = false }: {
         <span>Nomes prontos</span>
       </div>
       {sections.map(({ target, saved, rule, result }) => (
-        <RuleSection key={target} saved={saved} rule={rule} result={result}
+        <RuleSection pending={pending} key={target} saved={saved} rule={rule} result={result}
           onDraftChange={next => setDrafts(current => ({ ...current, [target]: next }))}
           onSave={onSave} />
       ))}
-      {!demo && <p className="py-3 text-sm text-muted-foreground">Regras salvas neste navegador para sua conta e empresa.</p>}
+
     </div>
   );
 }
 
-function RuleSection({ saved, rule, result, onDraftChange, onSave }: {
+function RuleSection({ pending, saved, rule, result, onDraftChange, onSave }: {
+  pending: boolean;
   saved: Rule;
   rule: Rule;
   result: ReturnType<typeof evaluateName>;
@@ -171,7 +216,7 @@ function RuleSection({ saved, rule, result, onDraftChange, onSave }: {
   return <section aria-label={label} className="space-y-2.5 py-4 first:pt-0">
     <div className="relative flex min-h-7 flex-wrap items-center gap-3 pr-14">
       <h2 className="font-heading text-base font-semibold">{label}</h2>
-      <Switch className="absolute top-1 right-0" aria-label={`Ativar regra de ${label}`} checked={saved.active} onCheckedChange={changeActive} />
+      <Switch disabled={pending} className="absolute top-1 right-0" aria-label={`Ativar regra de ${label}`} checked={saved.active} onCheckedChange={changeActive} />
     </div>
     <div className={columnsClass + " grid"}>
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">

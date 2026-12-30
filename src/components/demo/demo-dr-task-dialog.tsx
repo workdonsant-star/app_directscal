@@ -1,6 +1,7 @@
 "use client";
 
-import { TaskSectionAction, TaskChipSelect as DemoDrChipSelect, taskChipClass as chipClass, TaskTitleButton, TaskTitleInput } from "@/components/task-fields";
+import { SubtaskColumns, useSubtaskColumns } from "@/components/subtask-columns";
+import { subtaskStyles, TaskSectionAction, TaskChipSelect as DemoDrChipSelect, taskChipClass as chipClass, TaskTitleButton, TaskTitleInput } from "@/components/task-fields";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import {
   Check, GitBranch, Paperclip, Plus, Trash2, X,
@@ -177,7 +178,7 @@ function TaskEntries({ entries, empty, compact }: {
 // nesta mesma modal e responsável, prioridade e datas editam na própria célula. Criar usa uma linha nova
 // da tabela, com o responsável da tarefa mãe já preenchido. Colunas extras: uma por propriedade
 // personalizada preenchida em pelo menos uma subtarefa.
-const cellControl = "-mx-1.5 inline-flex h-7 min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const { control: cellControl, head, cell } = subtaskStyles;
 const emptyRange: DemoDrDateRange = { startOn: null, startTime: null, dueOn: null, dueTime: null };
 
 export function DemoDrOwnerCell({ value, onChange, className = cellControl }: { value: string; onChange: (value: string) => void; className?: string }) {
@@ -236,12 +237,14 @@ function SubtaskList({ parent, subtasks, adding, onStartAdding, onStopAdding, on
       },
     };
   });
-  const columns = orderTaskProperties(properties).filter(field =>
+  const visibility = useSubtaskColumns("demo:" + parent.pipeline);
+  const shown = (id: string) => !visibility.hidden.includes(id);
+  const available = orderTaskProperties(properties).filter(field =>
     !demoDrLegacyProperties.some(old => old.id === field.id && old.name === field.name) ||
     rows.some(({ details }) => details?.people?.[field.id]?.length || details?.urls?.[field.id]?.length ||
       details?.files?.[field.id]?.length || field.options.some(option => details?.tags?.includes(option.id))));
-  const head = "h-8 px-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground";
-  const cell = "h-10 px-2 align-middle whitespace-nowrap";
+
+  const columns = available.filter(field => shown(field.id));
 
   function save(view: DemoDrSubtaskView, fields: DemoDrSubtaskFields, message: string) {
     const ok = saveDemoDrSubtaskFields(parent.id, view.id, fields, message);
@@ -274,9 +277,12 @@ function SubtaskList({ parent, subtasks, adding, onStartAdding, onStopAdding, on
           className="text-xs text-muted-foreground tabular-nums" onClick={() => setShowArchived(!archived)}>
           {archived ? "Ver ativas" : `Arquivadas (${archivedCount})`}
         </Button>}
-        {!adding && !archived && <Button type="button" variant="ghost" size="icon-sm" className="ml-auto" aria-label="Adicionar subtarefa" onClick={onStartAdding}>
-          <Plus aria-hidden="true" />
-        </Button>}
+        <div className="ml-auto flex items-center gap-1">
+          <SubtaskColumns {...visibility} fields={available} />
+          {!adding && !archived && <Button type="button" variant="ghost" size="icon-sm" aria-label="Adicionar subtarefa" onClick={onStartAdding}>
+            <Plus aria-hidden="true" />
+          </Button>}
+        </div>
       </div>
       {adding && rule && <div className="flex flex-wrap items-center gap-2 text-sm">
         <label className="flex items-center gap-2"><input type="checkbox" checked={creative} onChange={event => setCreative(event.target.checked)} />Subtarefa de criativo</label>
@@ -290,13 +296,13 @@ function SubtaskList({ parent, subtasks, adding, onStartAdding, onStopAdding, on
       {(!!rows.length || adding) && (
         <TaskSelection key={archived ? "archived" : "active"} subtasks rows={rows.map(row => row.task)} archived={archived} announce={onAnnounce}>
           {checkbox => <div className={cn(styles.subtaskGrid, "-mx-1")}>
-          <Table selectionGutter variant="default" aria-label="Subtarefas" className="border-separate border-spacing-0 text-sm [&_td]:border-b [&_th]:border-b">
+          <Table selectionGutter variant="default" aria-label="Subtarefas" className={subtaskStyles.table}>
             <thead>
               <tr>
                 <th className={cn(head, "pl-1")}>{checkbox()}Nome</th>
-                <th className={cn(head, "min-w-32")}>Responsável</th>
-                <th className={head}>Prioridade</th>
-                <th className={cn(head, "min-w-20")}>Datas</th>
+                {shown("assignee") && <th className={cn(head, "min-w-32")}>Responsável</th>}
+                {shown("priority") && <th className={head}>Prioridade</th>}
+                {shown("deadline") && <th className={cn(head, "min-w-20")}>Datas</th>}
                 {columns.map((property) => <th key={property.id} className={head}>{property.name}</th>)}
                 <th className="w-8"><span className="sr-only">Ações</span></th>
               </tr>
@@ -327,20 +333,20 @@ function SubtaskList({ parent, subtasks, adding, onStartAdding, onStopAdding, on
                       </button>
                     </div>
                   </td>
-                  <td className={cell}>
+                  {shown("assignee") && <td className={cell}>
                     <DemoDrOwnerCell value={owner} onChange={(value) => save(view, { owner: value }, `Atribuiu a ${value}.`)} />
-                  </td>
-                  <td className={cell}>
+                  </td>}
+                  {shown("priority") && <td className={cell}>
                     <DemoDrPriorityPicker className={cellControl} value={priority}
                       onChange={(value) => save(view, { priority: value }, `Alterou a prioridade para ${value}.`)} />
-                  </td>
-                  <td className={cell}>
+                  </td>}
+                  {shown("deadline") && <td className={cell}>
                     <DemoDrDateRangePicker className={cn(cellControl, "max-w-none")} value={range}
                       onSave={(next) => {
                         const label = describeDemoDrDateRange(next);
                         return save(view, next, label ? `Definiu o período ${label}.` : "Removeu as datas.");
                       }} />
-                  </td>
+                  </td>}
                   {columns.map((property) => {
                     const id = property.id;
                     const triggerClassName = "min-w-20 max-w-44 hover:bg-action-neutral-hover";
@@ -379,14 +385,14 @@ function SubtaskList({ parent, subtasks, adding, onStartAdding, onStopAdding, on
                           if (event.key === "Enter") { event.preventDefault(); create(); }
                           if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); resetDraft(); onStopAdding(); }
                         }}
-                        className="h-7 min-w-40 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />}
+                        className={subtaskStyles.input} />}
                     </div>
                   </td>
-                  <td className={cell}><DemoDrOwnerCell value={draftOwner} onChange={setDraftOwner} /></td>
-                  <td className={cell}><DemoDrPriorityPicker className={cellControl} value={draftPriority} onChange={setDraftPriority} /></td>
-                  <td className={cell}>
+                  {shown("assignee") && <td className={cell}><DemoDrOwnerCell value={draftOwner} onChange={setDraftOwner} /></td>}
+                  {shown("priority") && <td className={cell}><DemoDrPriorityPicker className={cellControl} value={draftPriority} onChange={setDraftPriority} /></td>}
+                  {shown("deadline") && <td className={cell}>
                     <DemoDrDateRangePicker className={cn(cellControl, "max-w-none")} value={draftRange} onSave={(next) => { setDraftRange(next); return true; }} />
-                  </td>
+                  </td>}
                   {columns.map((property) => <td key={property.id} className={cn(cell, "text-muted-foreground")}>—</td>)}
                   <td className={cn(cell, "w-8 px-0 text-right")}>
                     <button type="button" onClick={create} disabled={!name} aria-label="Criar subtarefa" title="Criar (Enter)"
@@ -747,7 +753,7 @@ export function DemoDrTaskDialog({ now, task, readyAd, parent, onOpenTask, open,
               onSave={(html) => saveField("description", html, "Atualizou a descrição.")} />
 
             {!readyAd && !parent && visible.subtasks && (
-              <SubtaskList parent={task} subtasks={subtasks} onAnnounce={setAnnouncement}
+              <SubtaskList key={task.pipeline} parent={task} subtasks={subtasks} onAnnounce={setAnnouncement}
                 adding={adding === "subtasks"} onStartAdding={() => setAdding("subtasks")} onStopAdding={() => setAdding(null)}
                 onOpen={onOpenTask}
                 onMove={(view, status) => { if (moveDemoDrSubtask(task.id, view, status, setMoveError)) setAnnouncement(`${view.title} foi movida para ${status}.`); }}

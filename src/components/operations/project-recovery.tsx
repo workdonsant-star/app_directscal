@@ -1,5 +1,6 @@
 "use client";
 
+import { backgroundRead } from "./background-read";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useRecoveryScope } from "@/components/operations/project-conversation";
@@ -29,33 +30,25 @@ export function ProjectRecovery() {
   useEffect(() => {
     if (!scope) return;
     const headers = { "X-Agent-Scope": scope };
-    let controller: AbortController;
-    function read() {
-      if (document.hidden) return;
-      controller?.abort();
-      controller = new AbortController();
-      const { signal } = controller;
-      fetch(endpoint + "?recovery=1", { headers, signal, cache: "no-store" }).then(async response => {
-        if (!response.ok || response.headers.get("X-Agent-Scope") !== headers["X-Agent-Scope"]) throw new Error();
+    const { refresh, dispose } = backgroundRead(async signal => {
+      try {
+        const response = await fetch(endpoint + "?recovery=1", {
+          headers, signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]), cache: "no-store",
+        });
+        if (!response.ok || response.headers.get("X-Agent-Scope") !== scope) throw new Error();
         const next = recoveryStatus.parse(await response.json());
         if (!signal.aborted) set(next);
-      }).catch(() => {
+      } catch (cause) {
         if (!signal.aborted) set(undefined);
-      });
-    }
-    read();
-    const timer = window.setInterval(read, 15000);
-    document.addEventListener("visibilitychange", read);
-    window.addEventListener("focus", read);
-    window.addEventListener("symbach:project-recovery", read);
-    window.addEventListener("symbach:project-pilot", read);
+        throw cause;
+      }
+    });
+    window.addEventListener("symbach:project-recovery", refresh);
+    window.addEventListener("symbach:project-pilot", refresh);
     return () => {
-      clearInterval(timer);
-      controller?.abort();
-      document.removeEventListener("visibilitychange", read);
-      window.removeEventListener("focus", read);
-      window.removeEventListener("symbach:project-recovery", read);
-      window.removeEventListener("symbach:project-pilot", read);
+      dispose();
+      window.removeEventListener("symbach:project-recovery", refresh);
+      window.removeEventListener("symbach:project-pilot", refresh);
     };
   }, [scope, revision]);
 

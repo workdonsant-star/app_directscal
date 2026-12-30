@@ -18,13 +18,13 @@ function EmptySummary({ title, children }: { title: string; children: ReactNode 
 }
 
 export function OperationsOverview({
-  board, usage, greeting, routinesHref, illustrative, children, people, today,
+  board, usage, greeting, firstName, routinesHref, illustrative, children, people,
 }: {
-  today?: { date: string; label?: string; panel: ReactNode };
   people?: ReactNode;
   board: AdherenceBoard | null;
   usage: ProcessUsageAnalytics | null;
   greeting: ReactNode;
+  firstName?: string;
   routinesHref: string;
   illustrative?: boolean;
   children?: ReactNode;
@@ -74,22 +74,22 @@ export function OperationsOverview({
   return (
     <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
       <AppPageHeader
-        title={today ? "Hoje" : greeting}
+        title={greeting}
         variant="cover"
-        description={today?.date ?? (children ? "Acompanhe o desempenho da operação e veja onde a equipe precisa agir." : "Acompanhe a execução das rotinas e o uso dos documentos da empresa.")}
+        description={children ? "Acompanhe o desempenho da operação e veja onde a equipe precisa agir." : <>
+          {firstName && `Olá, ${firstName}. `}Acompanhe a execução das rotinas e o uso dos documentos da empresa.
+        </>}
       />
 
       {children ? (
-        <Tabs defaultValue={today ? "today" : "operation"} className="min-w-0 gap-6">
+        <Tabs defaultValue="operation" className="min-w-0 gap-6">
           <TabsList variant="selector" aria-label="Visão geral" className="max-w-full justify-start overflow-x-auto max-sm:gap-2">
-            {today && <TabsTrigger value="today">{today.label ?? "Combinados"}</TabsTrigger>}
             <TabsTrigger value="operation">Operação</TabsTrigger>
             {people && <TabsTrigger value="people">Pessoas</TabsTrigger>}
             <TabsTrigger value="management">
-              {today ? <span>Rotinas e ativos<span className="max-sm:sr-only"> de gestão</span></span> : "Rotinas e ativos de gestão"}
+              Rotinas e ativos de gestão
             </TabsTrigger>
           </TabsList>
-          {today && <TabsContent value="today" className="min-w-0">{today.panel}</TabsContent>}
           <TabsContent value="operation" className="min-w-0">{children}</TabsContent>
           {people && <TabsContent value="people" className="min-w-0">{people}</TabsContent>}
           <TabsContent value="management" className="min-w-0">{management}</TabsContent>

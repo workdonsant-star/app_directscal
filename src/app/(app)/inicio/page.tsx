@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { AppPageHeader } from "@/components/app-page-header";
 import { AppPage } from "@/components/app-page";
 import { WorkPerformance } from "@/components/operations/performance";
 import { TeamToday } from "@/components/operations/project-team";
@@ -19,7 +20,7 @@ import { getWorkContext, squadScope, WorkError } from "@/lib/data/work-pipelines
 import { buildPublishedActionPointsBoard } from "@/lib/data/published-action-points-board";
 import { getPublishedActionPointsWorkspace } from "@/lib/data/published-action-points";
 
-export const metadata: Metadata = { title: "Visão geral" };
+export const metadata: Metadata = { title: "Hoje" };
 
 async function loadRoutineBoard(session: AuthSession) {
   const [{ workspace, organizationId }, manual] = await Promise.all([
@@ -42,32 +43,41 @@ async function loadRoutineBoard(session: AuthSession) {
   };
 }
 
-async function loadToday(actor: string, organization?: string | null) {
+async function loadToday(actor: string, organization: string | null | undefined, personal: boolean, firstName: string) {
   if (!organization) return;
   try {
     const context = await getWorkContext();
     if (context.p_org !== organization || context.p_actor !== actor) return;
-    const data = await readProjectToday(context).catch(error => {
+    const data = personal ? await readTeamWork(context) : await readProjectToday(context).catch(error => {
       if (error instanceof WorkError && error.status === 403) return readTeamWork(context);
       throw error;
     });
     const scope = squadScope(organization, actor);
     const date = new Intl.DateTimeFormat("pt-BR", { timeZone: data.timeZone, dateStyle: "full" }).format(new Date(data.readAt));
-    if ("tasks" in data) return { date, label: "Minhas tarefas", panel: <TeamToday key={scope} initial={data} scope={scope} /> };
-    return { date, panel: <LeaderToday key={scope} initial={data} scope={scope} /> };
+    if ("tasks" in data) return <>
+      <AppPageHeader title={personal ? "Seu trabalho" : "Hoje"} description={date} />
+      <TeamToday key={scope} initial={data} scope={scope} />
+    </>;
+    return <LeaderToday key={scope} initial={data} scope={scope} date={date} firstName={firstName} />;
   } catch (error) {
     if (!(error instanceof WorkError && [401, 403].includes(error.status))) console.error("[inicio] today unavailable");
   }
 }
 
-export default async function OverviewPage() {
+export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ painel?: string }> }) {
   const accessContext = await getCurrentAppAccessContext();
   if (!accessContext) redirect("/entrar");
   const { session } = accessContext;
   if (!canAccessCustomerApp(session.user)) redirect("/admin/empresas");
 
-  const [today, board, usage] = await Promise.all([
-    loadToday(session.user.id, accessContext.access?.primaryOrganizationId),
+  const firstName = session.user.name.trim().split(/\s+/)[0];
+  const { painel } = await searchParams;
+  const analytics = painel === "analytics";
+  if (!analytics) {
+    const today = await loadToday(session.user.id, accessContext.access?.primaryOrganizationId, painel === "trabalho", firstName);
+    if (today) return <AppPage>{today}</AppPage>;
+  }
+  const [board, usage] = await Promise.all([
     loadRoutineBoard(session).catch(() => {
       console.error("[inicio] routines unavailable");
       return null;
@@ -77,18 +87,17 @@ export default async function OverviewPage() {
       return null;
     }),
   ]);
-  const firstName = session.user.name.trim().split(/\s+/)[0];
 
   return (
     <AppPage>
       <OperationsOverview
-        today={today}
-        greeting={firstName ? `Olá, ${firstName}` : "Olá"}
+        greeting={analytics ? "Analytics" : "Hoje"}
+        firstName={analytics ? undefined : firstName}
         board={board}
         usage={usage}
         routinesHref="/action-points"
       >
-        {accessContext.access?.primaryOrganizationId && (
+        {analytics && accessContext.access?.primaryOrganizationId && (
           <WorkPerformance key={session.user.id + accessContext.access.primaryOrganizationId} />
         )}
       </OperationsOverview>

@@ -1,5 +1,5 @@
 import { TaskOfferPicker } from "@/components/task-offer-picker";
-import { TaskChipSelect, taskChipClass as chip } from "@/components/task-fields";
+import { subtaskStyles, TaskChipSelect, taskChipClass as chip } from "@/components/task-fields";
 import { CalendarDays, CircleDashed, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -17,20 +17,48 @@ import { statusId, trafficStages } from "./stages";
 type Option = { id: string; title: string; completed?: boolean };
 const arrival = new Intl.DateTimeFormat("pt-BR", { dateStyle:"short", timeStyle:"short", timeZone:"America/Sao_Paulo" });
 
-export function TaskChip({ label, value, items, change, disabled, icon, fallback, className, iconOnly }: {
+type ChipProps = {
+  label: string;
+  value: string;
+  items: Option[];
+  change: (id: string) => void;
+  disabled?: boolean;
+  icon?: (option: Option) => ReactNode;
+  fallback?: string;
+  className?: string;
   iconOnly?: boolean;
-  label: string; value: string; items: Option[]; change: (id: string) => void; disabled?: boolean;
-  icon?: (option: Option) => ReactNode; fallback?: string; className?: string;
-}) {
+};
+
+export function TaskChip({ label, value, items, change, disabled, icon, fallback, className, iconOnly }: ChipProps) {
   const current = items.find(item => item.id === value) ?? { id:value, title:fallback ?? label };
-  const render = (option: Option) => <>{icon?.(option)}<span className={iconOnly ? "sr-only" : "truncate"}>{option.title}</span></>;
-  if (disabled) return <span className={cn(chip,"cursor-default", className)} title={iconOnly ? current.title : label}>{render(current)}</span>;
+  const render = (option: Option, hideLabel = false) => <>{icon?.(option)}<span className={hideLabel ? "sr-only" : "truncate"}>{option.title}</span></>;
+  if (disabled) return <span className={cn(chip,"cursor-default", className)} title={iconOnly ? current.title : label}>{render(current, iconOnly)}</span>;
   return <TaskChipSelect label={label} accessibleName={label} title={iconOnly ? current.title : label}
     value={value} options={items.map(item=>({value:item.id,label:item.title}))}
-    onChange={change} display={render(current)} className={cn(chip, className)}
+    onChange={change} display={render(current, iconOnly)} className={cn(chip, className)}
     renderOption={(id,title) => <span className="flex min-w-0 items-center gap-2">
       {render(items.find(option => option.id === id) ?? {id,title})}
     </span>} />;
+}
+
+type TaskFieldProps = Pick<ChipProps, "label" | "value" | "disabled" | "change"> & { cell?: boolean };
+
+export function TaskOwner({ cell, ...props }: TaskFieldProps & Pick<ChipProps, "items" | "fallback">) {
+  return <TaskChip {...props} className={cell ? cn(subtaskStyles.control, "max-w-48") : undefined}
+    icon={({id, title}) => id ? (
+      <Avatar size="sm" className={cn("after:border-0", cell && "data-[size=sm]:size-5")} aria-hidden="true">
+        <AvatarFallback className="font-medium text-foreground">
+          {title.split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase()}
+        </AvatarFallback>
+      </Avatar>
+    ) : <UserRound className="size-4 text-muted-foreground" />} />;
+}
+
+export function TaskPriority({ cell, optional, ...props }: TaskFieldProps & { optional?: boolean }) {
+  return <TaskChip {...props} className={cell ? cn(subtaskStyles.control, "gap-2") : undefined}
+    items={[...(optional ? [{ id: "", title: "Sem prioridade" }] : []), ...priorities.map(title => ({ id: title, title }))]}
+    icon={({id}) => id ? <DemoDrPriorityIcon priority={id as NonNullable<WorkItem["priority"]>} />
+      : <CircleDashed className="size-3.5 text-muted-foreground" />} />;
 }
 
 function LeadTime({ dates, done, doneAt }: { dates: ReturnType<typeof itemDates>; done: boolean; doneAt: string | null }) {
@@ -55,14 +83,9 @@ export function TaskProperties({ item, board, people, ads, offers, stage, person
       items={video ? trafficStages.map(title=>({id:title,title})) : board.stages}
       change={video ? setAdStatus : setStage}
       icon={option=><StageMarker color={board.preferences.stageColors?.[option.id]} phase={statusId(option.title,!!option.completed,traffic)} />} />
-    <TaskChip label="Responsável" value={person} disabled={item.archived || ads} change={setPerson} fallback={nameOf(people,person)}
-      items={[{id:"",title:"Sem responsável"}, ...people.filter(p=>p.owner || board.participants[p.id]).map(p=>({id:p.id,title:p.name}))]}
-      icon={({id,title})=>id ? <Avatar size="sm" className="after:border-0" aria-hidden="true"><AvatarFallback className="font-medium text-foreground">
-        {title.split(/\s+/).slice(0,2).map(word=>word[0]).join("").toUpperCase()}
-      </AvatarFallback></Avatar> : <UserRound className="size-4 text-muted-foreground" />} />
-    <TaskChip label="Prioridade" value={priority} change={setPriority} disabled={item.archived}
-      items={[{id:"",title:"Sem prioridade"},...priorities.map(title=>({id:title,title}))]}
-      icon={({id})=>id ? <DemoDrPriorityIcon priority={id as NonNullable<WorkItem["priority"]>} /> : <CircleDashed className="size-3.5 text-muted-foreground" />} />
+    <TaskOwner label="Responsável" value={person} disabled={item.archived || ads} change={setPerson} fallback={nameOf(people,person)}
+      items={[{id:"",title:"Sem responsável"}, ...people.filter(p=>p.owner || board.participants[p.id]).map(p=>({id:p.id,title:p.name}))]} />
+    <TaskPriority optional label="Prioridade" value={priority} change={setPriority} disabled={item.archived} />
     {ads ? <span className={chip}><CalendarDays className="size-4 text-muted-foreground" />
       Chegada {arrived ? arrival.format(new Date(arrived)) : "indisponível"}</span>
       : <WorkDates value={dates} onSave={setDates} disabled={item.archived} />}

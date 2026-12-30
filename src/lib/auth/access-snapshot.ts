@@ -1,5 +1,6 @@
 import "server-only";
 
+import { scopedAccess } from "./access-scope";
 import { cache } from "react";
 import { z } from "zod";
 
@@ -52,7 +53,11 @@ const rpcSnapshotSchema = z.object({
 // Só a disponibilidade da função é compartilhada, nunca o acesso de uma conta.
 let retrySnapshotAt = 0;
 
-export const getUserAccessSnapshot = cache(async (userId: string): Promise<UserAccessSnapshot | null> => {
+export function getUserAccessSnapshot(userId: string) {
+  return scopedAccess(userId, loadSnapshot);
+}
+
+const loadSnapshot = cache(async (userId: string): Promise<UserAccessSnapshot | null> => {
   if (!uuidPattern.test(userId)) return null;
   const supabase = maybeCreateSupabaseAdminClient();
   if (!supabase) return null;

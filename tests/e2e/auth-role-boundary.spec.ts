@@ -61,8 +61,11 @@ test("client sidebar exposes the current navigation without requiring seeded con
   await page.getByRole("link", { name: "Configurações", exact: true }).click();
   await expect(page.getByRole("group", { name: "Ativos de gestão", exact: true })).toHaveCount(0);
   const settings = page.getByRole("group", { name: "Configurações", exact: true });
-  await expect(settings.getByRole("link", { name: "Coletas", exact: true })).toHaveAttribute("href", "/omdx/diagnosticos");
-  await expect(settings.getByRole("link", { name: "Relatórios", exact: true })).toHaveAttribute("href", "/relatorios");
+  await expect(settings.getByRole("link", { name: "Evolução empresarial" })).toHaveAttribute("href", "/evolucao");
+  await page.getByRole("button", { name: /^Abrir menu de / }).click();
+  await page.getByRole("menuitem", { name: "Maturidade" }).click();
+  await expect(page.getByRole("link", { name: "Coletas", exact: true })).toHaveAttribute("href", "/omdx/diagnosticos");
+  await expect(page.getByRole("link", { name: "Relatórios", exact: true })).toHaveAttribute("href", "/relatorios");
   await expect(page.locator('a[href="/admin/empresas"]')).toHaveCount(0);
   // Bibliotecas por tipo continuam acessíveis por URL, sem duplicá-las na sidebar.
   await expect(page.getByRole("link", { name: "SOPs", exact: true })).toHaveCount(0);

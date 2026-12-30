@@ -426,13 +426,15 @@ it("valida campos por esteira, protege valores arquivados e mantém histórico",
   const link = { id: crypto.randomUUID(), title: "Link", type: "url", options: [] };
   const category = { ...tags, id: crypto.randomUUID(), title: "Origem", type: "category" };
   const empty = { ...category, id: crypto.randomUUID(), title: "Produto", options: [] };
-  const properties = [tags, editor, link, category, empty];
-  expect((await send("POST", { ...config, properties: [{ ...tags, options: [] }] })).status).toBe(400);
+  const emptyTags = { ...tags, id: crypto.randomUUID(), title: "Canais", options: [] };
+  const properties = [tags, editor, link, category, empty, emptyTags];
+  expect((await send("POST", { ...config, properties: [{ ...editor, options: ["Inválida"] }] })).status).toBe(400);
   expect((await send("POST", { ...config, properties: [tags, tags] })).status).toBe(400);
   const { id: pipelineId } = await (await send("POST", { ...config, properties })).json();
   login(member);
   const base = { action: "create", kind: "product", title: "Teste", pipelineId, stageId: config.stages[0].id };
   const create = (key: string, ...values: string[]) => change("POST", { ...base, properties: { [key]: values } });
+  expect((await create(emptyTags.id, "Não cadastrado")).status).toBe(400);
   expect((await create(empty.id, "Não cadastrado")).status).toBe(400);
   expect((await create(tags.id, "Outro")).status).toBe(400);
   expect((await create(editor.id, crypto.randomUUID())).status).toBe(403);
@@ -515,7 +517,7 @@ it("conclui Copy e Vídeo atomicamente, muda o modo sem duplicar e preserva os c
   expect(saved.properties.find((v:{title:string})=>v.title==="Rótulo").options).toEqual([]);
   const f=saved.properties.find((v:{title:string})=>v.title==="Fonte (VSL)");
   expect(saved.properties.map((v:{title:string})=>v.title)).toContain("Área");
-  expect((await read(dest)).find(i=>i.title==="Filme")?.properties[f.id]).toEqual(["https://example.org/roteiro"]);
+  expect((await read(dest)).find(i=>i.title==="Oferta - Filme")?.properties[f.id]).toEqual(["https://example.org/roteiro"]);
   const large = {...task, title:"Leva 500",brief:{batch:7,firstAd:100,bodies:100,hooks:5}};
   expect((await change("POST",{...large,brief:{...large.brief,bodies:101}})).status).toBe(400);
   const nested={...piece,parentId:c.id};

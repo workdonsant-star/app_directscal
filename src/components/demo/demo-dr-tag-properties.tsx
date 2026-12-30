@@ -2,11 +2,13 @@
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import {
-  ArrowLeft, ArrowUpRight, Check, CircleDot, Copy, Eye, EyeOff, Link2, MoreHorizontal, Paperclip, Plus, Share2, SquarePen, Tags, Trash2, Users, X, type LucideIcon,
+  ArrowLeft, ArrowUpRight, Check, Copy, Eye, EyeOff, Link2, MoreHorizontal, Paperclip, Plus, Share2, SquarePen, Trash2, X, type LucideIcon,
 } from "lucide-react";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuCheckboxItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { PropertyPicker, propertyTypeMeta as demoDrPropertyTypeMeta } from "@/components/property-picker";
+export { demoDrPropertyTypeMeta };
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PopoverContent, Popover } from "@/components/ui/popover";
@@ -32,13 +34,6 @@ export const demoDrTagToneClass: Record<DemoDrTagColor, string> = {
 };
 export const demoDrColorLabel: Record<DemoDrTagColor, string> = {
   gray: "Cinza", blue: "Azul", purple: "Roxo", teal: "Verde", orange: "Laranja", red: "Vermelho",
-};
-export const demoDrPropertyTypeMeta: Record<DemoDrPropertyType, { label: string; hint: string; icon: LucideIcon }> = {
-  tags: { label: "Tags", hint: "Várias opções por tarefa", icon: Tags },
-  category: { label: "Categoria", hint: "Uma opção por tarefa", icon: CircleDot },
-  person: { label: "Pessoa", hint: "Pessoas da equipe", icon: Users },
-  url: { label: "URL", hint: "Links de documentos e páginas", icon: Link2 },
-  file: { label: "Arquivo", hint: "Arquivos anexados à tarefa", icon: Paperclip },
 };
 // Pessoas que podem entrar numa propriedade do tipo Pessoa: os responsáveis e quem apresenta a demo.
 const demoDrPeople = Array.from(new Set([...demoDrOwners, demoUser.name]));
@@ -548,23 +543,6 @@ export function DemoDrFileProperty({ property, selected, onChange, triggerClassN
   );
 }
 
-function LocalProperties({ fields, onChoose }: { fields: DemoDrTagProperty[]; onChoose: (id: string) => void }) {
-  return <>
-    <p className="px-2 pt-2.5 pb-1 text-xs text-muted-foreground">Nesta esteira</p>
-    {fields.map(field => {
-      const { icon: Icon } = demoDrPropertyTypeMeta[field.type];
-      return (
-        <button key={field.id} type="button" className={cn(listItemClass, "justify-start gap-2.5")}
-          onClick={() => onChoose(field.id)}>
-          <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="truncate">{field.name}</span>
-          <Check className="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </button>
-      );
-    })}
-  </>;
-}
-
 function AddProperty({ properties, reveal }: { properties: DemoDrTagProperty[]; reveal: (id: string) => void }) {
   const scope = useDemoDrBoardScope();
   const [open, setOpen] = useState(false);
@@ -617,59 +595,15 @@ function AddProperty({ properties, reveal }: { properties: DemoDrTagProperty[]; 
     reveal(next.id);
   }
 
-  return (
-    <Popover open={open} onOpenChange={(next) => { setOpen(next); setName(""); setError(""); }}>
-      <PopoverPrimitive.Trigger aria-label="Adicionar propriedade" title="Adicionar propriedade"
-        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-action-neutral-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-action-neutral-hover disabled:cursor-not-allowed disabled:opacity-50">
-        <Plus className="size-4" aria-hidden="true" />
-      </PopoverPrimitive.Trigger>
-      <PopoverContent side="bottom" align="end" className={cn(menuSurfaceClass, "w-80 p-1.5")}>
-        <Input autoFocus value={name} onChange={(event) => { setName(event.target.value); setError(""); }}
-          maxLength={40} placeholder="Buscar ou criar propriedade" aria-label="Nome da propriedade" />
-        {error && <p role="alert" className="px-2 pt-1.5 text-sm text-destructive">{error}</p>}
-        <div className="max-h-[min(60svh,25rem)] overflow-y-auto">
-          {available.length > 0 && <>
-            <p className="px-2 pt-2.5 pb-1 text-xs text-muted-foreground">Disponíveis em outras esteiras</p>
-            {available.map(({ field, source, conflict }) => {
-              const meta = demoDrPropertyTypeMeta[field.type];
-              const origin = demoDrBoardIdentity(source, state.drBoardViews).name;
-              const action = properties.some(item => item.id === field.id) ? "Vincular" : "Adicionar";
-              return (
-                <button key={source + ":" + field.id} type="button" disabled={!!conflict}
-                  aria-label={`${action} ${field.name} de ${origin}`}
-                  onClick={() => link(source, field)}
-                  className={cn(listItemClass, "justify-start gap-2.5 disabled:cursor-default disabled:text-muted-foreground")}>
-                  <meta.icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate">{field.name}</span>
-                    <span className="truncate text-xs text-muted-foreground">{origin} · {meta.label}</span>
-                    {conflict && <span className="text-xs">{conflict}</span>}
-                  </span>
-                  {!conflict && <span className="text-xs text-muted-foreground">{action}</span>}
-                </button>
-              );
-            })}
-            <p className="px-2 py-1 text-xs text-muted-foreground">Nome e opções ficam sincronizados. Os valores são de cada tarefa.</p>
-          </>}
-          {query && existing.length > 0 && <LocalProperties fields={existing} onChoose={id => { setOpen(false); reveal(id); }} />}
-          <p className="px-2 pt-2.5 pb-1 text-xs text-muted-foreground">{full ? "Limite de campos atingido" : "Criar propriedade"}</p>
-          {!full && (Object.keys(demoDrPropertyTypeMeta) as DemoDrPropertyType[]).map((type) => {
-            const meta = demoDrPropertyTypeMeta[type];
-            return (
-              <button key={type} type="button" onClick={() => create(type)} className={cn(listItemClass, "justify-start gap-2.5")}>
-                <meta.icon className="size-4 text-muted-foreground" aria-hidden="true" />
-                <span className="flex flex-col">
-                  <span>{meta.label}</span>
-                  <span className="text-xs text-muted-foreground">{meta.hint}</span>
-                </span>
-              </button>
-            );
-          })}
-          {!query && existing.length > 0 && <LocalProperties fields={existing} onChoose={id => { setOpen(false); reveal(id); }} />}
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
+  return <PropertyPicker open={open} onOpenChange={next => { setOpen(next); setName(""); setError(""); }}
+    name={name} onNameChange={value => { setName(value); setError(""); }} maxLength={40}
+    error={error} full={full} existing={existing} create={create}
+    onChoose={id => { setOpen(false); reveal(id); }}
+    available={available.map(({ field, source, conflict }) => ({
+      key: source + ":" + field.id, field, conflict, source: demoDrBoardIdentity(source, state.drBoardViews).name,
+      action: properties.some(item => item.id === field.id) ? "Vincular" : "Adicionar",
+      link: () => link(source, field),
+    }))} />;
 }
 
 /**

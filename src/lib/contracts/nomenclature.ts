@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const objects = {
   offer: "Oferta", mother: "Tarefa mãe", creative_batch: "Leva de criativos",
-  vsl: "Tarefa de VSL", creative: "Subtarefa de criativo",
+  vsl: "Tarefa de VSL", creative: "Nome de criativos",
 };
 export const fields = {
   offerCode: "Sigla da oferta", productCode: "Sigla do produto", custom: "Nome personalizado",
@@ -61,6 +61,14 @@ export function example(target: Target): Rule {
     creative: [fieldBlock("offerCode"), literal("AD"), fieldBlock("ad"), literal("H"), fieldBlock("hook")],
   };
   return { target, blocks: blocks[target], active: false };
+}
+
+export function withNamingDefaults(rules: Rules) {
+  return {
+    ...rules,
+    vsl: rules.vsl ?? { ...example("vsl"), active: true },
+    creative: rules.creative ?? { ...example("creative"), active: true },
+  };
 }
 
 export function requiredFields(rule?: Rule) {

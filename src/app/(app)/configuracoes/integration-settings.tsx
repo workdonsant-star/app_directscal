@@ -1,3 +1,4 @@
+import { integrationApps } from "@/components/settings/integration-apps";
 import { cookies } from "next/headers";
 import { IntegrationCatalog, type Integrations } from "@/components/settings/integration-catalog";
 import { buttonVariants } from "@/components/ui/button";
@@ -37,7 +38,7 @@ async function slackIntegration(organizationId: string): Promise<Integrations["s
   };
 }
 
-export async function IntegrationSettings({ organizationId }: { organizationId: string }) {
+export async function IntegrationSettings({ organizationId, app }: { organizationId: string; app?: string }) {
   const [meta, slack, meet] = await Promise.all([
     metaIntegration().catch(() => ({ status: "error" as const, href: "/configuracoes?secao=meta" })),
     slackIntegration(organizationId).catch(() => {
@@ -48,6 +49,7 @@ export async function IntegrationSettings({ organizationId }: { organizationId: 
   ]);
 
   return <IntegrationCatalog
+    initialQuery={integrationApps.find(entry => entry.id === app)?.name}
     description="Conecte os aplicativos da empresa e gerencie os acessos do Symbach."
     integrations={{
       meta, slack, meet,

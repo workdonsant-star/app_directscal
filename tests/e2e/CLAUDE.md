@@ -160,13 +160,13 @@ O sprint aplica work_task_links e testa a ausência de campos de vínculo em lei
 
 O cenário menus duplicam usa banco descartável e duas sessões para testar permissões, anexos, checklist, ciclos de vida e proteção de decisões e anúncios. O sprint instala work_lifecycle após project_contacts e verifica as permissões de exclusão. Não execute o cenário contra banco de cliente.
 
-O cenário de nomenclaturas verifica a próxima sequência de leva e anúncio e a correção única do título da VSL após recarregar. Ao criar peças posteriores no mesmo banco de teste, forneça oferta com sigla, anúncio e hook compatíveis com a regra ativa.
+O cenário de retorno à esteira bloqueia a resposta após visitar a Biblioteca, confere a lista ainda interativa, libera uma atualização externa e simula revogação no segundo retorno. O cenário de nomenclaturas verifica a próxima sequência de leva e anúncio e a correção única do título da VSL após recarregar. Ao criar peças posteriores no mesmo banco de teste, forneça oferta com sigla, anúncio e hook compatíveis com a regra ativa.
 
 O cenário menus duplicam testa busca, cor, cópia, restauração, nome salvo ao sair do campo, recusa de catálogo inválido, permissão do participante e conflito de ícone. O sprint carrega pipeline_icons após work_lifecycle.
 
 O sprint aplica work_creative_briefs e valida compatibilidade dos leitores. O cenário de dez criativos inclui nova oferta, reuso, rollback, referência original e arquivada, leitura entre duas sessões, recusa de origem privada e exclusão da origem.
 
-O sprint aplica work_portfolio_creation. O cenário de nomenclaturas verifica a criação conjunta com Ofertas, o acesso e a atribuição no destino. O cenário VSL usa os campos disponíveis testa troca de oferta, Enter, persistência e prioridade dos dados cadastrados.
+O sprint aplica work_portfolio_creation. O cenário de nomenclaturas verifica a criação conjunta com Ofertas, o acesso e a atribuição no destino. O cenário VSL automática verifica os dois formatos, troca de oferta, peça avulsa, persistência e criação no Kanban sem exigir sigla ou produto.
 
 Em work-pipelines, confira descrição literal, limite, links válidos e inválidos, negrito, listas, remoção, criação e leitura das arquivadas. O cenário Copywriting verifica o status do teste sem mover a peça concluída em Vídeo. Ofertas compara a média com a duração da única tarefa com início, mantendo outra sem início.
 
@@ -204,7 +204,7 @@ O cenário de comparação em work-pipelines verifica guia simulado após recarr
 
 O runner completo separa --core e --pipelines em processos sequenciais para liberar o servidor Next e o PostgreSQL entre grupos. O primeiro mantém a verificação de leads e confirma a consulta ao atualizar intervenções. Aguarde o fechamento do listbox antes de uma nova escolha em Esteiras. Para testar Memória com captura e transcrição simuladas, use npm run test:sprint -- --pipelines --memory-local --grep="Memória pesquisa". Não usar credenciais reais.
 
-Em Visão geral, confira a capacidade ao reabrir o diálogo e o percentual após recarregar.
+Em Analytics, confira a capacidade ao reabrir o diálogo e o percentual após recarregar.
 
 Em --pipelines o banco temporário publica dois SOPs de teste. Os cenários de Biblioteca usam as funções SQL de publicação, atualização do dono e alteração de tipo em lote. Conferem a margem dos seletores, rejeição e repetição do lote, cancelamento, conflito de versões após atualização ao recuperar o foco, Markdown vigente e leitura sem escrita pelo admin da empresa. A primeira falha do lote é simulada no navegador. demo-asset-selection.spec.ts cobre a Biblioteca e o editor da entrega nos dois temas.
 
@@ -274,7 +274,7 @@ Agente personalizado compara abas da mesma sessão e contextos independentes, co
 
 Resultados da Evolução usa Simular publicação do guia e Simulação registrada em ambas as superfícies. Testar recarga, ausência de Publicado no controle, bloqueio de repetição e preservação de volume e Maturidade.
 
-Visão geral acompanha duas passagens pelo teste, o alerta de análise e o próximo mês no relógio do navegador. Confira uma peça no mês original, zero no seguinte e capacidade independente. O filtro do alerta atual abre a esteira de Tráfego.
+Analytics acompanha duas passagens pelo teste, o alerta de análise e o próximo mês no relógio do navegador. Confira uma peça no mês original, zero no seguinte e capacidade independente. O filtro do alerta atual abre a esteira de Tráfego.
 
 O cenário Checkout fictício em work-pipelines.spec.ts exige zero POST. Verifique dois pedidos, referência perdida e de outra empresa, cancelamento, estorno, repetição da sincronização, conta revogada e gasto zero. O exemplo fica separado dos valores da lista de Ads prontos.
 
@@ -546,3 +546,27 @@ DIR-69 · No modo nativo, `aurora-receipts.mjs` compara os dois pedidos da conve
 Na qualificação DIR-68, `account-parity.spec.ts` mede caixa e botão a partir do centro e da base do conteúdo, e histórico a partir do topo e da direita. O painel e a demo têm molduras diferentes. Preserve dimensões, alinhamento, negativa de envio externo e a conferência da fonte. Para Relatórios, aguarde o DOM e a presença ou ausência do PDF. Prefetch de navegação não comprova se o documento está disponível. Mantenha as comparações de bytes, a retirada e os testes de acesso entre empresas.
 
 DIR-65 · A lista de Especialistas é renderizada no servidor. Antes de disparar o primeiro foco sintético em `account-parity.spec.ts`, alterne Arquivados e Voltar para ativos. Isso comprova que a tela está interativa. Preserve a falha 503, a negativa 403 durante a edição e a resposta antiga 200 que não pode reabrir o perfil nem repor os nomes.
+
+Em work-pipelines.spec.ts, retenha o POST de criação e o PATCH da leva para conferir a prévia antes da resposta. Aguarde o botão da tarefa ficar habilitado antes de recarregar ou consultar a persistência. Confira conflito de nomenclatura antes de ativar VSL. Em aurora.mjs, verifique a recusa de lote e arraste após entregar explicitamente um material em Hoje.
+
+Em work-pipelines.spec.ts, compare as medidas de CustomerNavigation e TodayNavigation, os temas, o teclado, o painel Sua vez, a Biblioteca e a navegação em 375 px. Confira Hoje com o placar carregado, Analytics em /inicio?painel=analytics e a autorização de um membro. Use empresas descartáveis.
+
+Em demo-files.spec.ts, simule a mudança de offsetTop e height do visualViewport com a barra aberta e recolhida. Verifique o espaço superior, a ausência de rolagem do documento e o acesso ao rodapé. Em work-pipelines.spec.ts, confira avatar e sino na sessão autenticada.
+
+No cenário `ações imediatas` de work-pipelines.spec.ts, segure o PATCH até conferir a retirada da mãe e da filha e a visibilidade da outra linha. Compare o mesmo elemento da tabela após conflito e sucesso, conte as consultas completas e verifique recibo inválido e 403. Os arquivos tempo-*.txt registram milissegundos do clique até a remoção no DOM, sem incluir a resposta do servidor. Para verificar persistência em outros testes, aguarde a reativação dos controles antes de consultar a API ou recarregar.
+
+## Desempenho autenticado
+
+Use `npm run test:sprint -- --performance` e em seguida `npm run test:sprint -- --performance --built` na cópia limpa já compilada sem .env. Use `--grep=loopback` para medir somente o percurso. Acesse apenas a sessão descartável criada pelo runner. O Chromium roda com um worker em 1440 × 960. O teste substitui exclusivamente os dois scripts de telemetria da Vercel indisponíveis em loopback.
+
+Compare o primeiro ciclo separado dos 30 seguintes. O quadro cresce de uma a 32 tarefas. O JSON do Playwright informa p50 e p95 em ms, erros, chamadas à API e bytes de recursos finalizados até a pintura observada. A contagem de recursos não mede requisições ainda pendentes. O runner imprime separadamente os tempos do adaptador de acesso e das demais operações. Use apenas o percurso isolado para comparar essas contagens. Em desenvolvimento, confira também os tempos de compilação e aplicação no Next. Anexos retidos, erros e revogação são verificados em um cenário próprio.
+
+No ensaio de desempenho, use `--grep-invert=loopback` para os casos funcionais em separado. Confira a criação com POST gravado e resposta abortada. Segure os PATCH de etapa e responsável para conferir a projeção. As 30 amostras de ordem usam Alt e seta para cima. Na comparação de navegação, considere a área visível do layout, pois o Next pode manter uma cópia oculta durante a transição.
+
+O campo `deviations` compara o p95 com os alvos visuais e de confirmação. Um teste funcional verde não significa que o orçamento foi atendido. Preserve as execuções com desvios e repita a candidata nas mesmas condições. A verificação de retorno usa altura de 650 px para garantir rolagem real. O script de telemetria substituído em localhost não é necessário na hospedagem real.
+
+Em work-pipelines, o cenário de Personalizadas cria o campo diretamente pelo botão do tipo e cadastra a primeira opção de Tags na tarefa.
+
+Em work-pipelines, use taskAction para as ações secundárias da tarefa e stageHistory para expandir o histórico em Atividade. Volte a Comentários para conferir respostas. Teste o primeiro anexo pelo seletor de arquivos do menu e confira a ausência de Anexos (0) e do botão Arquivar no corpo.
+
+sprint.mjs e release-database.mjs incluem 20261230211209_work_manual_review_stage depois da revisão opcional na instalação local completa. A mudança da etapa não exige Entregar. Preserve as verificações de conclusão de versão formal.

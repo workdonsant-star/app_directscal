@@ -4,7 +4,8 @@ import { StageMenu, NewStage, type StageControls } from "./stage-controls";
 import { StageMarker, stageTone, stageColor } from "./stage-marker";
 import { TaskMenu } from "./task-menu";
 import { WorkDates, dateFields, itemDates } from "./dates";
-import { TaskChip } from "./task-properties";
+import { subtaskStyles } from "@/components/task-fields";
+import { TaskOwner, TaskPriority, TaskChip } from "./task-properties";
 import { ListHead } from "./list-head";
 import type { ViewFilters } from "@/lib/contracts/work-pipelines";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -16,11 +17,11 @@ import { adColumns as metrics, formatAdValue } from "@/lib/ad-performance";
 import { videoSource } from "./ad-views";
 import { statusId, trafficStages } from "./stages";
 import { AdUrl } from "@/components/ad-url";
-import { FileLabels, FilePicker, useFileDirectory } from "./file-field";
+import { FilePicker, useFileDirectory } from "./file-field";
 import { FieldPicker, type EditOption } from "./field-picker";
 import { Fragment, useRef, useState } from "react";
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
-import { CalendarDays, ChevronDown, ChevronsRight, GripVertical, Link2, Plus } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronsRight, GripVertical, Link2, Paperclip, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatDemoDrCardDates, describeDemoDrDateRange } from "@/components/demo/demo-dr-date-range";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -31,6 +32,7 @@ import { waitingForCopy, Choice, editCommand, kindLabels, taskTypes, nameOf, pri
 import { OptionTag, displayValue, setProperty } from "./properties";
 import { BulkEdit } from "./bulk-edit";
 import { ColumnTaskList, measureBoard } from "@/components/demo/board-scroll";
+import tagStyles from "@/components/demo/demo-dr-task-dialog.module.css";
 import styles from "@/components/demo/demo-dr-board.module.css";
 
 type Counts = Map<string,{done:number;total:number}>;
@@ -147,7 +149,9 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
     ...(ads ? [{id:"offer",label:"Oferta"},{id:"url",label:"URL"},{id:"arrival",label:"Data de chegada"}] : []),
     ...(sources ? [{id:"priority",label:columns.priority}] : []),
     ...custom.map(field=>({id:field.id,label:field.title})),
-  ].filter(({id})=>!sources || id==="stage" || !prefs.hiddenColumns?.includes(id));
+  ].filter(({id}) => subtasks
+    ? !board.preferences.hiddenColumns?.includes(id)
+    : !sources || id === "stage" || !prefs.hiddenColumns?.includes(id));
   const rank = (id:string) => {
     const index=prefs.columnOrder?.indexOf(id) ?? -1;
     return index<0 ? Infinity : index;
@@ -164,7 +168,7 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
   function header(id:string,label:string) {
     const sort = id==="deadline" && prefs.sort==="startOn" ? "startOn" : id;
     const direction = prefs.sort===sort ? prefs.direction ?? "asc" : undefined;
-    return {id,label,direction,order,busy,move:moveColumn,
+    return {id,label,direction,order,busy,subtasks,move:moveColumn,
       sort:()=>update({...prefs,sort,direction:direction==="asc"||(!direction&&["priority","arrival"].includes(sort))?"desc":"asc"})};
   }
   function value(row:WorkItem,key:string) {
@@ -230,7 +234,10 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
     <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragEnd={({active,over})=>{
       if(over) moveColumn(String(active.id),String(over.id));
     }}>
-    <Table variant="operational" density="compact" selectionGutter aria-label={subtasks ? "Subtarefas" : ads ? "Ads prontos" : "Itens da esteira"}>
+    <div className={subtasks ? cn(tagStyles.subtaskGrid, "-mx-1") : "contents"}>
+    <Table variant={subtasks ? "default" : "operational"} density="compact" selectionGutter
+      className={subtasks ? cn(subtaskStyles.table, "[&_tr:hover]:bg-transparent [&_td]:h-10 [&_td]:py-0 [&_td:first-child]:pl-1 [&_td:first-child]:max-w-72 [&_td:last-child]:px-0") : undefined}
+      aria-label={subtasks ? "Subtarefas" : ads ? "Ads prontos" : "Itens da esteira"}>
       <TableHeader><TableRow>
         <ListHead {...header("title",subtasks ? "Nome" : ads ? "Anúncio" : "Tarefa")}>
           <TableSelectionCheckbox compact aria-label="Selecionar todos" ref={node=>{
@@ -243,7 +250,7 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
             }} />
         </ListHead>
         {details.map(({id,label})=><ListHead key={id} {...header(id,label)}/>)}
-        {menus && <TableHead className="w-px bg-muted md:sticky md:right-0 md:z-20"><span className="sr-only">Ações</span></TableHead>}
+        {menus && <TableHead className={subtasks ? "h-8 w-8 px-0" : "w-px bg-muted md:sticky md:right-0 md:z-20"}><span className="sr-only">Ações</span></TableHead>}
       </TableRow></TableHeader>
       <TableBody>{groups.map(({id,label,items}) => <Fragment key={id}>
         {label && <TableRow><TableCell className="font-medium" colSpan={order.length + 1 + Number(menus)}>
@@ -266,10 +273,16 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
                 items={[...(row.taskType === "vsl" ? [] : [{id:"",title:"Sem oferta"}]), ...offers]}
                 change={id=>patch({offerId:id||null})}/> : offerName(row) ?? "—"}</TableCell>,
               stage: <TableCell><Choice disabled={disabled || waitingForCopy(row)} label={(ads ? "Status de " : "Etapa de ") + row.title} value={status(row)} items={stagesOf(row)} change={stageId => move([row], stageId)} /></TableCell>,
-              assignee: <TableCell>{ads ? nameOf(people,row.assigneeId) : <Choice disabled={disabled} label={`Responsável de ${row.title}`} className="max-w-48 bg-transparent" items={persons} value={row.assigneeId ?? ""} change={id => patch({ assigneeId: id || null })} />}</TableCell>,
-              priority: <TableCell><Choice disabled={disabled} label={`Prioridade de ${row.title}`} className="bg-transparent" value={row.priority ?? ""}
-              items={[{ id: "", title: "Sem prioridade" }, ...priorities.map(title => ({ id: title, title }))]} change={priority => patch({ priority: priority || null })} /></TableCell>,
-              deadline: <TableCell><WorkDates key={row.version} disabled={disabled} value={itemDates(row)}
+              assignee: <TableCell>{ads ? nameOf(people,row.assigneeId) : subtasks ?
+                <TaskOwner cell disabled={disabled} label={`Responsável de ${row.title}`} items={persons}
+                  value={row.assigneeId ?? ""} fallback={nameOf(people,row.assigneeId)} change={id => patch({ assigneeId: id || null })} />
+                : <Choice disabled={disabled} label={`Responsável de ${row.title}`} className="max-w-48 bg-transparent" items={persons} value={row.assigneeId ?? ""} change={id => patch({ assigneeId: id || null })} />}</TableCell>,
+              priority: <TableCell>{subtasks ?
+                <TaskPriority cell optional disabled={disabled} label={`Prioridade de ${row.title}`} value={row.priority ?? ""}
+                  change={priority => patch({ priority: priority || null })} />
+                : <Choice disabled={disabled} label={`Prioridade de ${row.title}`} className="bg-transparent" value={row.priority ?? ""}
+              items={[{ id: "", title: "Sem prioridade" }, ...priorities.map(title => ({ id: title, title }))]} change={priority => patch({ priority: priority || null })} />}</TableCell>,
+              deadline: <TableCell><WorkDates className={subtasks ? cn(subtaskStyles.control, "max-w-none") : undefined} key={row.version} disabled={disabled} value={itemDates(row)}
                 onSave={dates => patch(dateFields(dates))} /></TableCell>,
               adOffer: <TableCell>{offers.find(offer=>offer.id===row.offerId)?.title??"—"}</TableCell>,
               url: <TableCell><AdUrl task={row}/></TableCell>,
@@ -285,7 +298,7 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
                 change={values => patch({properties:setProperty(row.properties,field.id,values)})}/>}
             </TableCell>] as const;
             }));
-          return <TableRow key={row.id}>
+          return <TableRow key={row.id} className={subtasks ? "group/item" : undefined}>
             <TableCell className="relative bg-background md:sticky md:left-0 md:z-20">
               <TableSelectionCheckbox compact aria-label={`Selecionar ${row.title}`} checked={checked}
                 disabled={busy || (!checked && selection.length >= 100)} ref={!anchorHeader && firstGroup?.id === id && selection[0]?.id === row.id ? anchor : undefined}
@@ -299,14 +312,14 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
               <div className={subtasks ? "flex min-w-0 items-center gap-1.5" : "contents"}>
                 {subtasks && <TaskChip label={"Etapa de " + row.title} value={row.stageId} items={board.stages}
                   disabled={disabled || waitingForCopy(row)} change={stageId => move([row], stageId)}
-                  iconOnly className="size-6 shrink-0 justify-center px-0"
+                  iconOnly className="size-6 shrink-0 justify-center gap-0 px-0"
                   icon={stage => <StageMarker phase={statusId(stage.title, !!stage.completed, false)} color={board.preferences.stageColors?.[stage.id]} />} />}
-                <button type="button" disabled={busy} aria-label={row.title} onClick={() => open(row)} className={cn("block truncate text-left font-medium hover:underline", subtasks ? "max-w-64" : "max-w-96")}>{row.title}<SubtaskCount counts={counts} id={row.id}/></button>
+                <button type="button" disabled={busy} data-work-task={row.id} aria-label={row.title} onClick={() => open(row)} className={cn("block truncate text-left", subtasks ? "min-w-0 max-w-64 cursor-pointer rounded outline-none focus-visible:ring-2 focus-visible:ring-ring" : "max-w-96 font-medium hover:underline")}>{row.title}<SubtaskCount counts={counts} id={row.id}/>{row.version === 0 && <span className="ml-2 text-xs text-muted-foreground">Salvando…</span>}</button>
               </div>
             </TableCell>
             {order.map(key=><Fragment key={key}>{cells[ads && key==="offer" ? "adOffer" : key] ?? fields.get(key) ?? <TableCell className="text-right">—</TableCell>}</Fragment>)}
-            {menus && <TableCell className="w-px bg-background md:sticky md:right-0 md:z-20">
-              <TaskMenu row={row} stages={board.stages} busy={busy} change={change} />
+            {menus && <TableCell className={subtasks ? "w-8 text-right" : "w-px bg-background md:sticky md:right-0 md:z-20"}>
+              <TaskMenu subtask={subtasks} row={row} stages={board.stages} busy={busy} change={change} />
             </TableCell>}
           </TableRow>;
         })}
@@ -314,7 +327,7 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
       {draftRow && <TableRow>
         <TableCell className="bg-background md:sticky md:left-0 md:z-20">{draftRow.title}</TableCell>
         {order.map(id => <TableCell key={id}>{draftRow.fields[id] ?? "—"}</TableCell>)}
-        <TableCell className="w-px bg-background md:sticky md:right-0 md:z-20">{draftRow.actions}</TableCell>
+        <TableCell className="w-8 text-right text-muted-foreground">{draftRow.actions}</TableCell>
       </TableRow>}
       {media.map(ad=><TableRow key={"meta:"+ad.id}>
         <TableCell className="bg-background font-medium md:sticky md:left-0 md:z-20">
@@ -331,6 +344,7 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
       </TableRow>)}
       </TableBody>
     </Table>
+    </div>
     </DndContext>
     {selection.length > 0 && <TableSelectionBar inline={subtasks} anchor={anchorHeader ? headerCheck : anchor}>
       <BulkEdit localMeta={localMeta} ads={ads} subtasks={subtasks} key={selection.map(row=>row.id).join(",")}
@@ -352,48 +366,60 @@ type CardData = Pick<Props, "counts" | "board" | "people"> & {
   ads?: AdActions; offer?: string; row: WorkItem; hidden: string[];
 };
 
-function CardLinks({ board, row, hidden, preview }: Pick<CardData, "board" | "row" | "hidden"> & { preview?: boolean }) {
-  const links = board.properties.filter(field => field.type === "url" && !hidden.includes(field.id))
-    .flatMap(field => (row.properties[field.id] ?? []).map((url, index) => {
+function CardProperties({ board, row, hidden, preview }: Pick<CardData, "board" | "row" | "hidden"> & { preview: boolean }) {
+  const { fields } = useFileDirectory();
+  const className = cn(tagStyles.tag, tagStyles.tagGray, "min-w-0 max-w-full");
+  const chips = board.properties.flatMap(field => {
+    if (hidden.includes(field.id) || field.type === "person") return [];
+    if (field.type === "file") {
+      return (fields.get(row.id + field.id) ?? []).map(file => (
+        <span key={file.id} title={field.title + ": " + file.filename} className={className}>
+          <Paperclip className="size-3 shrink-0" aria-hidden="true" />
+          <span className="truncate">{file.filename}</span>
+        </span>
+      ));
+    }
+    const values = row.properties[field.id] ?? [];
+    if (field.type !== "url") {
+      return values.map(option => <OptionTag key={field.id + ":" + option} field={field} option={option} />);
+    }
+    return values.map((url, index) => {
       const label = field.title + ": " + url;
       const key = field.id + ":" + index;
-      const className = "inline-flex min-w-0 max-w-full items-center gap-1 rounded bg-muted px-2 py-1 text-xs";
       const content = <><Link2 className="size-3 shrink-0" aria-hidden="true" />
         <span className="truncate">{url.replace(/^https?:\/\//i, "")}</span></>;
       if (preview || !/^https?:\/\//i.test(url) || !URL.canParse(url))
         return <span key={key} className={className}>{content}</span>;
       return <a key={key} href={url} target="_blank" rel="noopener noreferrer" title={label} aria-label={label}
-        className={cn(className, "hover:underline focus-visible:ring-2 focus-visible:ring-ring")}>{content}</a>;
-    }));
-  return links.length ? <div className={cn("flex flex-wrap gap-1", !preview && "px-3 pb-3")}>{links}</div> : null;
+        className={cn(className, "relative z-10 hover:underline focus-visible:ring-2 focus-visible:ring-ring")}>{content}</a>;
+    });
+  });
+  return chips.length ? <div className="flex min-w-0 flex-wrap items-center gap-1">{chips}</div> : null;
 }
 
-function CardContent({ ads, offer, counts, row, people, hidden, board }: CardData) {
+function CardContent({ ads, offer, counts, row, people, hidden, board, preview = false }: CardData & { preview?: boolean }) {
   const arrival = ads?.arrival(row);
   const fields = board.properties.filter(f => !hidden.includes(f.id) && row.properties[f.id]);
   const ids = new Set([...(row.assigneeId && !hidden.includes("assignee") ? [row.assigneeId] : []),
     ...fields.filter(f=>f.type==="person").flatMap(f=>row.properties[f.id])]);
-  return <>
-    <span className="block break-words pr-7 text-ui-title leading-snug font-semibold">{row.title}</span>
-    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+  return <div className="mt-2 space-y-3 text-xs text-muted-foreground">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 empty:hidden">
+      {row.version === 0 && <span>Salvando…</span>}
       {!hidden.includes("priority") && row.priority && <span title={"Prioridade "+row.priority}><DemoDrPriorityIcon priority={row.priority}/><span className="sr-only">{row.priority}</span></span>}
       {!hidden.includes("kind") && <span>{row.taskType ? taskTypes[row.taskType] : kindLabels[row.kind]}</span>}
       {!hidden.includes("offer") && offer && <span className="truncate">{offer}</span>}
       {arrival && !hidden.includes("arrival") && <span title="Data de chegada" className="tabular-nums">{new Date(arrival).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"})}</span>}
-      {!ads && !hidden.includes("deadline") && (row.deadline || row.schedule?.startOn) && <span title={describeDemoDrDateRange(itemDates(row)) ?? undefined} className="flex items-center gap-1 tabular-nums"><CalendarDays className="size-3.5" />{formatDemoDrCardDates(itemDates(row))}</span>}
-    </span>
-    {board.properties.filter(f=>f.type==="file"&&!hidden.includes(f.id)).map(f=><FileLabels key={f.id} item={row.id} field={f.id}/>)}
-    {fields.filter(f=>f.type!=="person" && f.type!=="url").map(f => f.type==="tags"||f.type==="category" ?
-      <span key={f.id} className="flex flex-wrap gap-1">{row.properties[f.id].map(option=><OptionTag key={option} field={f} option={option}/>)}</span> :
-      <span key={f.id} className="mr-1 inline-block max-w-full truncate rounded bg-muted px-2 py-1 text-xs" title={f.title}>{displayValue(f, row.properties[f.id], people)}</span>)}
-    {(ids.size>0 || counts?.has(row.id) || row.relatedTaskIds.length>0) && <span className="flex items-center justify-between">
-      <span className="flex flex-wrap -space-x-1">{Array.from(ids,id=>{
+      {!ads && !hidden.includes("deadline") && (row.deadline || row.schedule?.startOn) && <span title={describeDemoDrDateRange(itemDates(row)) ?? undefined} className="inline-flex shrink-0 items-center gap-1.5 font-medium whitespace-nowrap tabular-nums"><CalendarDays className="size-3.5" />{formatDemoDrCardDates(itemDates(row))}</span>}
+    </div>
+    <CardProperties board={board} row={row} hidden={hidden} preview={preview} />
+    {(ids.size>0 || counts?.has(row.id) || row.relatedTaskIds.length>0) && <span className="flex flex-wrap items-center gap-2">
+      <span className="pointer-events-none inline-flex -space-x-1.5">{Array.from(ids,id=>{
         const name=nameOf(people,id);
-        return <span key={id} title={name}><Avatar size="sm" className="ring-2 ring-background"><AvatarFallback>
+        return <span key={id} title={name}><Avatar size="sm" className="ring-2 ring-background data-[size=sm]:size-5"><AvatarFallback>
           {name.split(" ").slice(0,2).map(word=>word[0]).join("").toUpperCase()}
         </AvatarFallback></Avatar><span className="sr-only">{name}</span></span>;
       })}</span>
-      <span className="inline-flex items-center gap-3 tabular-nums">
+      <span className="ml-auto inline-flex items-center gap-3 tabular-nums">
         <SubtaskCount counts={counts} id={row.id}/>
         {row.relatedTaskIds.length > 0 && <span className="inline-flex items-center gap-1" title="Tarefas relacionadas">
           <Link2 className="size-3.5" aria-hidden="true" />{row.relatedTaskIds.length}
@@ -401,15 +427,18 @@ function CardContent({ ads, offer, counts, row, people, hidden, board }: CardDat
         </span>}
       </span>
     </span>}
-  </>;
+  </div>;
 }
+
+const cardTitle = "block max-w-full break-words pr-7 text-left text-ui-title leading-snug font-semibold";
 
 function Card({ move, open, busy, change, ...data }: CardData & Pick<Props,"change"|"open"|"busy"> & {
   move?: (direction: number) => void;
 }) {
   const { row,board } = data;
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: row.id, disabled: busy });
-  return <div className="group/card relative rounded-lg bg-background"><button ref={setNodeRef} {...attributes} {...listeners} onClick={() => !busy && open(row)}
+  return <div ref={setNodeRef} className={cn("relative rounded-lg bg-background p-3", isDragging && "opacity-40")}>
+    <button type="button" data-work-task={row.id} {...attributes} {...listeners} onClick={() => !busy && open(row)}
     aria-disabled={busy}
     aria-keyshortcuts={move ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
     title={move ? "Para reordenar, arraste ou use Alt e as setas para cima ou para baixo" : undefined}
@@ -418,9 +447,12 @@ function Card({ move, open, busy, change, ...data }: CardData & Pick<Props,"chan
       event.preventDefault();
       move(event.key === "ArrowUp" ? -1 : 1);
     }}
-    className={cn("relative w-full cursor-grab touch-manipulation space-y-2 rounded-lg bg-background p-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-ring", isDragging && "opacity-40")}>
+    className={cn(cardTitle, "cursor-grab touch-manipulation rounded after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-ring")}>
+      {row.title}
+    </button>
     <CardContent {...data} />
-  </button><CardLinks {...data} /><TaskMenu ad={data.ads} row={row} stages={board.stages} busy={busy} change={change} card /></div>;
+    <TaskMenu ad={data.ads} row={row} stages={board.stages} busy={busy} change={change} card />
+  </div>;
 }
 
 function CardTarget({ id, side }: { id: string; side: "before" | "after" }) {
@@ -539,10 +571,10 @@ export function WorkKanban(props: Props & KanbanActions) {
       <NewStage controls={props.controls} busy={props.busy}/>
     </div>
     <DragOverlay dropAnimation={null}>
-      {dragging && <div aria-hidden="true" className="relative cursor-grabbing space-y-2 rounded-lg bg-background p-3 text-sm shadow-md">
-        <CardContent ads={props.ads} row={dragging} counts={props.counts} board={props.board} people={props.people}
+      {dragging && <div aria-hidden="true" className="relative cursor-grabbing rounded-lg bg-background p-3">
+        <span className={cardTitle}>{dragging.title}</span>
+        <CardContent preview ads={props.ads} row={dragging} counts={props.counts} board={props.board} people={props.people}
           offer={props.offers.find(o=>o.id===dragging.offerId)?.title} hidden={props.board.preferences.hiddenColumns ?? []} />
-        <CardLinks board={props.board} row={dragging} hidden={props.board.preferences.hiddenColumns ?? []} preview />
       </div>}
       {column && <div aria-hidden="true" className="rounded-lg bg-background p-3 text-sm shadow-md">{column}</div>}
     </DragOverlay>

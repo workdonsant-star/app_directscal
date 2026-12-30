@@ -48,13 +48,14 @@ const journey = review || process.argv.includes("--journey");
 const accessFallback = rollback || journey && process.argv.includes("--access-fallback");
 const checkedCompanies = new Set();
 let missingSnapshot = false;
-const pipelinesOnly = demoEvolution || accountCheck || journey || process.argv.includes("--pipelines");
+const benchmark = process.argv.includes("--performance");
+const pipelinesOnly = benchmark || demoEvolution || accountCheck || journey || process.argv.includes("--pipelines");
 const filter = process.argv.find(value => value.startsWith("--grep=") || value.startsWith("--grep-invert="));
 const acquisitionSuite = process.argv.includes("--acquisition");
 const operationsSuite = process.argv.includes("--core-operations");
 const groups = operationsSuite && !filter
   ? ["--grep=project-contacts\\.spec\\.ts", "--grep-invert=project-contacts\\.spec\\.ts"]
-  : releaseCheck || acquisitionSuite || operationsSuite || demoEvolution || accountCheck || journey ? [] : pipelinesOnly
+  : benchmark || releaseCheck || acquisitionSuite || operationsSuite || demoEvolution || accountCheck || journey ? [] : pipelinesOnly
   ? filter ? [] : ["--grep=@biblioteca", "--grep-invert=@biblioteca"]
   : process.argv.includes("--core") ? ["--acquisition", "--core-operations"] : ["--core", "--pipelines"];
 if (groups.length) {
@@ -211,6 +212,8 @@ async function seed() {
   await db.exec(sql("20261230162500_project_correction"));
   await db.exec(sql("20261230162501_project_recovery"));
   await db.exec(sql("20261230162502_project_monitor"));
+  await db.exec(sql("20261230170000_work_optional_review"));
+  await db.exec(sql("20261230211209_work_manual_review_stage"));
   await db.query("select app_private.project_pilot($1,$2,$3)",[org,users[2].id,
     JSON.stringify({mode:"admin",revision:0,flags:["panel","read","write","contact","integration"]})]);
   if (accountCheck) {
@@ -730,6 +733,7 @@ async function respond(req) {
 }
 
 const storage = new Map();
+const samples = {acesso:[], dados:[]};
 const api = createServer(async (req,res) => {
   res.setHeader("content-type","application/json");
   try {
@@ -773,6 +777,11 @@ const api = createServer(async (req,res) => {
       res.setHeader("content-range","*/" + result.rows[0].total);
       res.end();
       return;
+    }
+    if (benchmark) {
+      const start = performance.now();
+      const kind = req.url.includes("get_user_access_snapshot") ? "acesso" : "dados";
+      res.once("finish", () => samples[kind].push(performance.now()-start));
     }
     res.end(JSON.stringify(await respond(req)));
   }
@@ -838,6 +847,7 @@ async function runBrowserSuite() {
       ...(assistantCheck ? {SUPABASE_JWT_SECRET:randomUUID()+randomUUID()} : {}),
       AUTH_URL: url, AUTH_TRUST_HOST: "true", SUPABASE_URL: apiUrl, SUPABASE_SERVICE_ROLE_KEY: credentials,
       SUPABASE_ANON_KEY: "local", FEATURE_ACQUISITION: "true", SYMBACH_BETA_CAMPAIGN_SLUG: "beta-teste" } });
+  console.log({server:child.pid,app,url,adapter:process.pid,apiUrl});
   for (let i=0; i<80; i++) {
     if (child.exitCode !== null) throw new Error("Next.js indisponível");
     const response = await fetch(url+(rollback ? "/api/admin/acquisition" : "/api/operations/pipelines")).catch(() => null);
@@ -1194,8 +1204,9 @@ async function runBrowserSuite() {
   const grep = (pipelinesOnly || operationsSuite) && filter;
   const tests = spawn(process.execPath,["node_modules/@playwright/test/cli.js","test","--config="+config,
     ...(grep ? [grep] : []),
-    ...(assistantCheck ? ["assistant-api.spec.ts"] : rollback ? ["rollback.spec.ts"] : demoEvolution ? ["demo-evolution.spec.ts"] : accountCheck ? ["account-parity.spec.ts","password-recovery.spec.ts","auth-redirect.spec.ts"] : journey ? ["company-journey.spec.ts"] : pipelinesOnly ? ["work-pipelines.spec.ts", ...(process.argv.includes("--memory-local") ? ["organizational-memory.spec.ts"] : []), ...(process.argv.includes("--meta-local") ? ["demo-task-selection.spec.ts"] : [])] : acquisitionSuite ? ["acquisition-beta.spec.ts"] : ["method-catalog.spec.ts","process-workspace.spec.ts","project-contacts.spec.ts"])],
+    ...(benchmark ? ["performance.spec.ts"] : assistantCheck ? ["assistant-api.spec.ts"] : rollback ? ["rollback.spec.ts"] : demoEvolution ? ["demo-evolution.spec.ts"] : accountCheck ? ["account-parity.spec.ts","password-recovery.spec.ts","auth-redirect.spec.ts"] : journey ? ["company-journey.spec.ts"] : pipelinesOnly ? ["work-pipelines.spec.ts", ...(process.argv.includes("--memory-local") ? ["organizational-memory.spec.ts"] : []), ...(process.argv.includes("--meta-local") ? ["demo-task-selection.spec.ts"] : [])] : acquisitionSuite ? ["acquisition-beta.spec.ts"] : ["method-catalog.spec.ts","process-workspace.spec.ts","project-contacts.spec.ts"])],
     { stdio:"inherit",env:{...env,DIRECTSCAL_E2E_ASSISTANT:String(assistantCheck),DIRECTSCAL_E2E_ROLLBACK:String(rollback),DIRECTSCAL_E2E_BETA:"true",DIRECTSCAL_E2E_PROJECTS:"true",DIRECTSCAL_E2E_PROCESS:"true",
+      DIRECTSCAL_E2E_BUILD: String(built),
       DIRECTSCAL_E2E_MEMORY_LOCAL: String(process.argv.includes("--memory-local")),
       DIRECTSCAL_E2E_META_LOCAL: String(process.argv.includes("--meta-local")),
       DIRECTSCAL_E2E_AGENT_LEGACY:JSON.stringify([users[0].id,"Empresa Teste"]),DIRECTSCAL_E2E_OWNER_STATE:paths[0],DIRECTSCAL_E2E_MEMBER_STATE:paths[1],DIRECTSCAL_E2E_SUPERADMIN_STATE:paths[2],
@@ -1206,6 +1217,15 @@ async function runBrowserSuite() {
       DIRECTSCAL_E2E_REVIEWER_STATE:acquisitionSuite ? paths[5] : "",DIRECTSCAL_E2E_COOWNER_STATE:paths[3],DIRECTSCAL_E2E_OTHER_ORG_STATE:paths[4],
       DIRECTSCAL_E2E_MEMBER_NAME:users[1].name,DIRECTSCAL_E2E_DISPOSABLE:"true"} });
   const [status] = await once(tests,"exit");
+  if (benchmark) {
+    for (const [kind, values] of Object.entries(samples)) {
+      values.sort((a,b)=>a-b);
+      const percentile = p => values[Math.ceil(values.length*p)-1];
+      console.log(kind, {count:values.length,p50:percentile(.5),p95:percentile(.95)});
+    }
+    if (status !== 0) throw new Error("Ensaio de desempenho falhou");
+    return;
+  }
   if (rollback) {
     if (status !== 0 || refusedLegacyWrites !== 1 || !missingSnapshot) throw new Error("Reversão local sem comprovação do bloqueio SQL");
     child.kill();

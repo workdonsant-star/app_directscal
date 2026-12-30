@@ -134,7 +134,7 @@ export function resetDemo() {
     sessionStorage.removeItem(previewKey);
     localStorage.removeItem(DEMO_STORAGE_KEY);
     for (const key of Object.keys(localStorage)) {
-      if (key.startsWith("symbach:agents:demo:")) localStorage.removeItem(key);
+      if (key.startsWith("symbach:agents:demo:") || key.startsWith("symbach:subtask-columns:demo:")) localStorage.removeItem(key);
     }
     window.dispatchEvent(new Event("symbach:agents"));
   }

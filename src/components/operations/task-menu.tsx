@@ -26,9 +26,9 @@ function suggestedVslTitle(row: WorkItem, directory: ReadonlyMap<string, WorkIte
   if (prefix && !row.title.startsWith(prefix)) return result.name;
 }
 
-export function TaskMenu({ ad, row, stages, busy, change, card }: {
+export function TaskMenu({ ad, row, stages, busy, change, card, subtask }: {
   ad?: { status:(row:WorkItem)=>string; move:(row:WorkItem,id:string)=>void };
-  row: WorkItem; stages: Pipeline["stages"]; busy: boolean; card?: boolean;
+  row: WorkItem; stages: Pipeline["stages"]; busy: boolean; card?: boolean; subtask?: boolean;
   change: (commands: object[]) => void;
 }) {
   const [deleting, setDeleting] = useState(false);
@@ -36,13 +36,19 @@ export function TaskMenu({ ad, row, stages, busy, change, card }: {
   const title = suggestedVslTitle(row, useContext(TaskDirectory));
   if (row.kind !== "task") return null;
   function apply(action: "duplicate" | "archive" | "restore" | "delete") {
-    change([{ action, id: row.id, pipelineId: row.pipelineId, version: row.version }]);
+    change([{ action, ...(action === "delete" && { confirmDecisions: true as const }), id: row.id, pipelineId: row.pipelineId, version: row.version }]);
   }
   return <>
+    {subtask && <Button type="button" variant="ghost" size="icon-xs" aria-label={"Excluir " + row.title}
+      title="Excluir" disabled={busy} onClick={() => setDeleting(true)}
+      className="text-muted-foreground pointer-fine:opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100">
+      <Trash2 className="size-3.5" />
+    </Button>}
     <DropdownMenu>
       <DropdownMenuTrigger aria-label={"Opções de " + row.title} disabled={busy}
         render={<Button type="button" variant="ghost" size="icon-sm" className={cn("text-muted-foreground",
-          card && "absolute right-1.5 top-1.5 bg-background pointer-fine:opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100")} />}>
+          subtask && "size-6 pointer-fine:opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100",
+          card && "absolute right-2 top-2 z-10 border-0")} />}>
         <Ellipsis />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-44" finalFocus={deleting ? false : undefined}>
@@ -67,7 +73,7 @@ export function TaskMenu({ ad, row, stages, busy, change, card }: {
       <DialogContent initialFocus={cancel}>
         <DialogHeader>
           <DialogTitle>Excluir tarefa?</DialogTitle>
-          <DialogDescription>A tarefa “{row.title}”, suas subtarefas, comentários, arquivos e histórico serão excluídos. Peças já entregues a Ads prontos permanecem disponíveis. Esta ação não pode ser desfeita.</DialogDescription>
+          <DialogDescription>A tarefa “{row.title}”, suas subtarefas, comentários, arquivos e histórico serão excluídos. Peças já entregues a Ads prontos permanecem disponíveis. As decisões registradas nos itens excluídos também serão apagadas do histórico da oferta. Esta ação não pode ser desfeita.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button ref={cancel} variant="outline" onClick={() => setDeleting(false)}>Cancelar</Button>

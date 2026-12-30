@@ -239,3 +239,5 @@ DIR-57 · A RPC `project_handoff` recebe identidade da sessão e comando version
 A RPC privada `project_recovery` devolve disponibilidade com pendências ou confirma a permissão para retomar um pedido do painel.
 
 `project_monitor` aceita empresa, ator e consulta vazia ou alteração versionada. O papel do servidor pode acrescentar registros de incidente, sem reescrevê-los.
+
+O cabeçalho interno x-symbach-inheritance com valor 1 permite receber creativeOverrides em read_editing_workspace com itens. Os dados são restritos às peças da leitura autorizada.

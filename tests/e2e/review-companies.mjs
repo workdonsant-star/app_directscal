@@ -34,7 +34,7 @@ export async function reviewCompanies(baseURL, sessions, headless) {
       if (page !== other) {
         await page.getByRole("button", { name: /^VSL 1\b/ }).waitFor();
       } else {
-        await page.getByRole("button", { name: "Nova esteira", exact: true }).waitFor();
+        await page.locator("header[data-cover] h1").waitFor();
         assert.equal(await page.getByRole("button", { name: /^VSL 1\b/ }).count(), 0);
       }
     }

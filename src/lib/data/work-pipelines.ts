@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { withAccessScope } from "@/lib/auth/access-scope";
 import { getCurrentAuthSession } from "@/lib/auth/session";
 import { getUserAccessSnapshot } from "@/lib/auth/access-snapshot";
 import { coverImageSchema, pipelineWorkspaceSchema, type PipelineCommand, type PipelineWorkspace } from "@/lib/contracts/work-pipelines";
@@ -12,7 +13,11 @@ export class WorkError extends Error {
   }
 }
 
-export async function getWorkContext() {
+export function getWorkContext() {
+  return withAccessScope(resolveWorkContext);
+}
+
+async function resolveWorkContext() {
   const session = await getCurrentAuthSession();
   if (!session) throw new WorkError(401, "Entre para continuar.");
   const actor = session.user.id;

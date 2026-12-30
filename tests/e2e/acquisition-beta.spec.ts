@@ -77,7 +77,8 @@ for (const { width, manual } of cases) test(`inscrição no Beta com entrada ${m
     await page.screenshot({ path: info.outputPath("primeiro-acesso-" + width + ".png"), fullPage: true });
   } else if (manual) {
     await expect(page).toHaveURL(/\/inicio/, { timeout: 25000 });
-    await expect(page.getByRole("heading", { level: 1, name: "Olá, Teste", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Hoje", exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Analytics", exact: true }).click();
     await expect(page.getByRole("tab", { name: "Tráfego", exact: true })).toBeVisible();
     const management = page.getByRole("tab", { name: "Rotinas e ativos de gestão" });
     await management.click();

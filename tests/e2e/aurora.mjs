@@ -770,6 +770,7 @@ async function checkToday(owner, member, leader, outside, hidden, second, eviden
   assert.ok((await read(owner)).seen[batch.id] > batch.version);
   await second.reload();
   await expect(second.getByRole("region", { name: "Desde sua última visita" })).not.toContainText(batch.title);
+  await second.getByRole("link", { name: "Analytics", exact: true }).click();
   await second.getByRole("tab", { name: "Operação", exact: true }).click();
   await second.getByRole("tab", { name: "Rotinas e ativos de gestão" }).click();
   await mobile.goto("/inicio");
@@ -834,7 +835,7 @@ async function checkTeam(owner, member, mobile, outside, team, evidence) {
   const position = await member.getByRole("main").evaluate(el => el.scrollTop);
   assert.ok(position > 0);
   await member.keyboard.press("Control+k");
-  const search = member.getByRole("searchbox", { name: "Nome ou código" });
+  const search = member.getByRole("searchbox", { name: "Busca" });
   await expect(search).toBeFocused();
   await search.fill(task.id.slice(0, 8));
   await member.getByRole("dialog").getByRole("link", { name: new RegExp(title) }).press("Enter");
@@ -843,7 +844,7 @@ async function checkTeam(owner, member, mobile, outside, team, evidence) {
   await expect(filter).toContainText("Próximas");
   await expect.poll(() => member.getByRole("main").evaluate(el => el.scrollTop)).toBe(position);
   await button(member, "Recolher navegação").press("Enter");
-  for (const name of ["Notificações", "Sua vez", "Gestor de projetos", "Buscar tarefa"]) await expect(button(member, name).first()).toBeVisible();
+  for (const name of ["Notificações", "Sua vez", "Gestor de projetos"]) await expect(button(member, name).first()).toBeVisible();
   await button(member, "Sua vez").click();
   await expect(member.getByRole("dialog", { name: "Sua vez" })).toBeVisible();
   await member.keyboard.press("Escape");
@@ -858,7 +859,8 @@ async function checkTeam(owner, member, mobile, outside, team, evidence) {
   await button(mobile, "Sua vez").tap();
   await button(mobile, "Fechar").tap();
   await button(mobile, "Abrir navegação").tap();
-  await mobile.getByRole("dialog").getByRole("button", { name: "Buscar tarefa" }).tap();
+  await mobile.getByRole("dialog").getByRole("button", { name: /^Abrir menu de / }).tap();
+  await mobile.getByRole("menuitem", { name: /Buscar ou pedir/ }).tap();
   await mobile.getByRole("searchbox").fill("roteiro do video");
   await expect(mobile.getByRole("dialog")).toContainText(title);
   await button(mobile, "Fechar busca").tap();
@@ -1070,28 +1072,6 @@ async function checkCopyReview(owner, member, lead, phone, outside, team, eviden
   const send = { action: "send", id: task.id, version: task.version, pipelineId: board.id,
     destination: unique(before.pipelines, "Vídeo").id };
   const patch = data => owner.request.patch(items, { data });
-  assert.equal((await patch([send])).status(), 422);
-  const edit = { ...input, action: "update", id: task.id, version: task.version, title: "Texto indevido" };
-  const move = { ...reschedule(batch, batch.deadline)[0], stageId: board.stages.find(s => s.completed).id };
-  assert.equal((await patch([edit, move])).status(), 422);
-  assert.ok(unique((await workspace(owner)).rows, title));
-  await write(owner, pipelines, { action: "preferences", id: board.id,
-    preferences: { tabs: [{ id: "todas", name: "Todas", layout: "kanban", filters: {} }] } }, "patch");
-  await owner.goto("/operacoes/esteiras?esteira=" + board.id);
-  const cards = owner.getByRole("region", { name: "Kanban por etapa" }).getByRole("listitem");
-  const source = cards.filter({ hasText: title }).first();
-  const target = cards.filter({ hasText: "Aurora · Piloto aprovado" }).first();
-  await expect(source).toBeVisible();
-  await target.scrollIntoViewIfNeeded();
-  await source.getByRole("button").first().hover();
-  const box = await target.boundingBox();
-  await owner.mouse.down();
-  await owner.mouse.move(box.x + 45, box.y + box.height * .25, { steps: 20 });
-  await expect(target.locator('[data-card-insertion="before"]')).toBeVisible();
-  const response = owner.waitForResponse(r => r.url().endsWith(items) && r.request().method() === "PATCH");
-  await owner.mouse.up();
-  assert.equal((await response).status(), 422);
-  assert.equal(unique((await workspace(owner)).rows, title).stageId, input.stageId);
   const button = (area, name) => area.getByRole("button", { name, exact: true });
   const row = member.getByRole("region", { name: "Suas prioridades" }).getByRole("listitem").filter({ hasText: title });
   const form = member.getByRole("dialog", { name: "Enviar para revisão" });
@@ -1125,6 +1105,31 @@ async function checkCopyReview(owner, member, lead, phone, outside, team, eviden
     await expect(row).toContainText("Em revisão");
     const current = (await workspace(owner)).rows.find(t => t.id === task.id);
     assert.equal((await patch([{ ...send, version: current.version }])).status(), 422);
+    if (round === 1) {
+      // O bloqueio protege material enviado explicitamente em Hoje.
+      const edit = { ...reschedule(batch, batch.deadline)[0], title: "Texto indevido" };
+      const move = { ...input, action: "update", id: task.id, version: current.version,
+        stageId: board.stages.find(s => s.completed).id };
+      assert.equal((await patch([edit, move])).status(), 422);
+      assert.equal(unique((await workspace(owner)).rows, batch.title).version, batch.version);
+      await write(owner, pipelines, { action: "preferences", id: board.id,
+        preferences: { tabs: [{ id: "todas", name: "Todas", layout: "kanban", filters: {} }] } }, "patch");
+      await owner.goto("/operacoes/esteiras?esteira=" + board.id);
+      const cards = owner.getByRole("region", { name: "Kanban por etapa" }).getByRole("listitem");
+      const source = cards.filter({ hasText: title }).first();
+      const target = cards.filter({ hasText: "Aurora · Piloto aprovado" }).first();
+      await expect(source).toBeVisible();
+      await target.scrollIntoViewIfNeeded();
+      await source.getByRole("button").first().hover();
+      const box = await target.boundingBox();
+      await owner.mouse.down();
+      await owner.mouse.move(box.x + 45, box.y + box.height * .25, { steps: 20 });
+      await expect(target.locator('[data-card-insertion="before"]')).toBeVisible();
+      const response = owner.waitForResponse(r => r.url().endsWith(items) && r.request().method() === "PATCH");
+      await owner.mouse.up();
+      assert.equal((await response).status(), 422);
+      assert.equal(unique((await workspace(owner)).rows, title).stageId, current.stageId);
+    }
     const reviewer = round === 1 ? phone : lead;
     await reviewer.goto("/inicio");
     if (reviewer === phone) await button(phone, "Abrir navegação").tap();
@@ -1361,7 +1366,8 @@ async function checkActivity(owner, member, outside, team, evidence) {
   assert.ok(batch);
   const action = page => region(page).locator('[data-action-id="' + batch.actionId + '"]');
   await owner.goto("/inicio");
-  await owner.getByRole("link", { name: "Atividade dos agentes", exact: true }).press("Enter");
+  await owner.getByRole("button", { name: /^Abrir menu de / }).click();
+  await owner.getByRole("menuitem", { name: "Atividade dos agentes", exact: true }).press("Enter");
   await expect(region(owner).getByRole("button", { name: "Próxima" })).toBeVisible();
   await region(owner).getByRole("button", { name: "Próxima" }).click();
   await expect(region(owner)).toContainText("Página 2");
@@ -2132,7 +2138,7 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
       await expect(health).toContainText(failure.requestId.slice(-8));
       await expect(health.getByRole("listitem")).toHaveCount(1);
       await expect(health.getByRole("button",{ name:"Retomar pedido" })).toHaveCount(0);
-      await expect(manual.getByRole("button",{ name:"Nova esteira", exact:true })).toBeEnabled();
+      await expect(manual.getByRole("button",{ name:"Nova", exact:true })).toBeEnabled();
       await manual.screenshot({ path: join(evidence, "indisponivel-escuro.png"), animations:"disabled" });
       await checkToday(owners[0], member, await open(teams[0][1], "light"), owners[1],
         await open(teams[0][0], "light"), await open(teams[0][0], "dark"), evidence, await open(teams[0][0], "dark", true)).catch(async error => {

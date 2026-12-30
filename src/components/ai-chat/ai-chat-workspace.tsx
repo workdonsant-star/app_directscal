@@ -6,6 +6,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   useEffect,
+  useId,
   useRef,
   useState,
 
@@ -186,11 +187,14 @@ function ChatBubble({
 export function AiChatWorkspace({
   user,
   assetTitle,
+  compact = false,
 }: {
+  compact?: boolean;
   user: { avatar?: string; id: string; name: string };
   assetTitle?: string;
 }) {
   const runtime = useAppRuntime();
+  const messageId = useId();
   const [messages, setMessages] = useState<ChatMessage[]>(() => [assetTitle ? {
     ...introMessage,
     content: "Como posso ajudar com este ativo? As respostas usam os documentos publicados pela empresa, com indicação das fontes.",
@@ -329,7 +333,7 @@ export function AiChatWorkspace({
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         <div
-          className={cn("mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-8", assetTitle && "gap-3 px-3 py-4")}
+          className={cn("mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-8", assetTitle && "gap-3 px-3 py-4", compact && "px-0 py-3")}
           aria-live="polite"
           aria-label="Conversa com o Assistente Directscal"
         >
@@ -348,21 +352,21 @@ export function AiChatWorkspace({
         </div>
       </div>
 
-      <footer className={cn("bg-background px-6 py-4", assetTitle && "px-3 py-3")}>
+      <footer className={cn("bg-background px-6 py-4", assetTitle && "px-3 py-3", compact && "p-0")}>
         <form className="mx-auto w-full max-w-3xl" onSubmit={handleSubmit}>
           <div className="flex items-center gap-2 rounded-lg border border-transparent bg-input p-2 transition-colors focus-within:border-foreground/40">
-            <label className="sr-only" htmlFor="assistant-message">
+            <label className="sr-only" htmlFor={messageId}>
               Mensagem para o assistente
             </label>
             <textarea
-              id="assistant-message"
+              id={messageId}
               rows={1}
               value={draft}
               maxLength={2000 - questionPrefix.length}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={assetTitle ? "Pergunte sobre este ativo" : "Pergunte sobre um processo, uma alçada ou um responsável"}
-              className="max-h-36 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground"
+              placeholder={assetTitle ? "Pergunte sobre este ativo" : compact ? "Pergunte sobre um processo" : "Pergunte sobre um processo, uma alçada ou um responsável"}
+              className="max-h-36 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-5 [field-sizing:content] outline-none placeholder:text-muted-foreground"
             />
             <Button
               type="submit"

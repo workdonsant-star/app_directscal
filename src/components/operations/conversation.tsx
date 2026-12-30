@@ -120,12 +120,17 @@ type ComposerProps = Pick<ConversationProps, "participants" | "busy" | "send"> &
   };
 };
 
+const Posting = createContext<Comment | undefined>(undefined);
+
 export const CommentDraftCount = createContext<Dispatch<SetStateAction<number>> | null>(null);
 
 function Composer({ participants, busy, send, canDecide, isLeader, offer, target }: ComposerProps) {
   const [decision, setDecision] = useState(false);
   const [body, setBody] = useState(target?.initial ?? "");
   const setCount = useContext(CommentDraftCount);
+  const pending = useContext(Posting);
+  const sending = pending && pending.parentId === (target?.row.id ?? null);
+  const value = sending ? "" : body;
   const dirty = body !== (target?.initial ?? "") && !!body.trim();
   useEffect(() => {
     if (!setCount || !dirty) return;
@@ -151,11 +156,11 @@ function Composer({ participants, busy, send, canDecide, isLeader, offer, target
     <CommentEditor label={target.mode === "reply" ? "Responder a " + target.author : "Editar comentário"}
       placeholder={target.mode === "reply" ? "Escreva uma resposta" : undefined}
       submitLabel={target.mode === "reply" ? "Responder" : "Salvar"}
-      value={body} onChange={setBody} onSubmit={submit} onCancel={target.cancel}
+      value={value} onChange={setBody} onSubmit={submit} onCancel={target.cancel}
       busy={busy} stale={target.stale} limit={limit} />
   );
   return (
-    <TaskCommentForm value={body} onChange={setBody} onSubmit={submit} busy={busy} limit={limit}
+    <TaskCommentForm value={value} onChange={setBody} onSubmit={submit} busy={busy} limit={limit}
       people={participants.map(({id,name}) => ({id,name,avatar:<CommentAvatar author={name} />}))}
       decision={isLeader ? {
         active:!!asDecision, enabled:!!canDecide && body.length <= 4990,
@@ -183,6 +188,8 @@ type MessageProps = Pick<ConversationProps, "participants" | "people" | "actor" 
 function Message({ row, threaded, people, participants, reactions, actor, busy, archived, send }: MessageProps) {
   const [target, setTarget] = useState<{ mode: "edit" | "reply" | "delete"; row: Comment }>();
   const [picking, setPicking] = useState(false);
+  const posting = useContext(Posting);
+  const sendingReply = target?.mode === "reply" && posting?.parentId === row.id;
   const author = nameOf(people, row.authorId);
   const nested = !!row.parentId;
   const stale = !!target && (!!row.deletedAt || (target.mode !== "reply" && target.row.version !== row.version));
@@ -200,8 +207,9 @@ function Message({ row, threaded, people, participants, reactions, actor, busy, 
     });
   }
   return (
-    <article id={"comentario-" + row.id} tabIndex={-1} className="group/comment scroll-m-3 rounded-md outline-none focus:ring-2 focus:ring-ring">
-      <div className="flex items-center gap-2">
+    <article ref={row.version === 0 ? element => { element?.scrollIntoView({ block: "nearest" }); } : undefined}
+      aria-busy={row.version === 0 || undefined} id={"comentario-" + row.id} tabIndex={-1} className="group/comment scroll-m-3 rounded-md outline-none focus:ring-2 focus:ring-ring">
+      <div className={cn("flex items-center gap-2", row.version === 0 && !recorded && "min-h-6")}>
         <CommentAvatar author={author} nested={nested} />
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="font-medium wrap-anywhere">{author}</span>
@@ -211,7 +219,7 @@ function Message({ row, threaded, people, participants, reactions, actor, busy, 
         {recorded && <span className="inline-flex h-6 items-center gap-1 rounded-[5px] bg-brand-600/10 px-2 text-xs font-medium text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
           <Gavel className="size-3" />Decisão
         </span>}
-        {!archived && !row.deletedAt && !recorded && !target && actor === row.authorId && (
+        {!archived && !row.deletedAt && !recorded && row.version > 0 && (!target || sendingReply) && actor === row.authorId && (
           <CommentOptions busy={busy} edit={() => setTarget({mode:"edit",row})}
             remove={() => setTarget({mode:"delete",row})} />
         )}
@@ -227,12 +235,17 @@ function Message({ row, threaded, people, participants, reactions, actor, busy, 
             if (await send({ action:"delete", id:row.id, version:target.row.version })) cancel();
           }} />
         ) : (
-          <Composer participants={participants} busy={busy} send={send} target={{
-            mode: target.mode, row: target.row, author, stale, cancel,
-            initial: target.mode === "edit" ? target.row.body ?? "" : mention ? "@" + author + " " : "",
-          }} />
+          <div hidden={sendingReply}>
+            <Composer participants={participants} busy={busy} send={send} target={{
+              mode: target.mode, row: target.row, author, stale, cancel,
+              initial: target.mode === "edit" ? target.row.body ?? "" : mention ? "@" + author + " " : "",
+            }} />
+          </div>
         ))}
-        {!target && !row.deletedAt && <div className="-ml-1 mt-1.5 flex flex-wrap items-center gap-1">
+        {(!target || sendingReply) && !row.deletedAt && <div className={cn(
+          "-ml-1 mt-1.5 flex flex-wrap items-center gap-1",
+          posting && !archived && "[&_button:disabled]:opacity-100",
+        )}>
         {reactions.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {Array.from(new Set(reactions.map((r) => r.emoji))).map((emoji) => {
@@ -284,7 +297,7 @@ function Thread({ data, people, actor, busy, archived, send, participants }: Pic
   "data" | "people" | "actor" | "busy" | "archived" | "send" | "participants">) {
   function message(row: Comment, threaded = false) {
     return <Message row={row} threaded={threaded} participants={participants} people={people} actor={actor}
-      busy={busy} archived={archived} send={send} reactions={data.reactions.filter(r => r.id === row.id)} />;
+      busy={busy || row.version === 0} archived={archived} send={send} reactions={data.reactions.filter(r => r.id === row.id)} />;
   }
   return (
     <ul className="space-y-4">
@@ -306,52 +319,100 @@ function Thread({ data, people, actor, busy, archived, send, participants }: Pic
   );
 }
 
-export function Conversation({ item, rows, canDecide, isLeader, data, people, actor, busy, archived, send, participants, shared, sendShared }: ConversationProps) {
+export function StageHistory({ item, people, rows }: Pick<ConversationProps, "item" | "people" | "rows">) {
+  const [expanded, setExpanded] = useState(false);
+  const task = item.kind === "task";
+  const history = (!task || expanded) && (
+      <section aria-label="Histórico de etapas" className="mt-2">
+        <p className="text-xs text-muted-foreground">O tempo por etapa inclui espera e não mede esforço.</p>
+        <ol>{item.events.map((event, index) => {
+          const last = item.events[index - 1];
+          const next = item.events.slice(index + 1).find(e => e.currentStage !== event.currentStage || e.snapshot.archived);
+          const duration = next && !event.snapshot.archived && (!last || last.snapshot.archived || last.currentStage !== event.currentStage)
+            ? Math.floor((Date.parse(next.recordedAt) - Date.parse(event.recordedAt)) / 1000) : null;
+          const related = event.relation && rows.find(row => row.id === event.relation?.targetId);
+          const action = !last ? "Criação" : event.snapshot.archived !== last.snapshot.archived
+            ? event.snapshot.archived ? "Arquivamento" : "Restauração"
+            : event.completed !== last.completed ? event.completed ? "Conclusão" : "Reabertura"
+            : event.previousStage === event.currentStage ? "Edição" : "Mudança de etapa";
+          return <li className="border-b py-3" key={event.version}>
+            <p>{action} · {last && event.previousStage !== event.currentStage && last.stageTitle + " → "}{event.stageTitle}</p>
+            {related && <p>{event.relation?.linked ? "Vinculou" : "Desvinculou"} {related.title}.</p>}
+            {JSON.stringify(itemDates(event.snapshot)) !== JSON.stringify(itemDates(last?.snapshot)) &&
+              <p>Datas · {describeDemoDrDateRange(itemDates(event.snapshot)) ?? "Sem datas"}</p>}
+            {event.snapshot.adStatus && event.snapshot.adStatus !== last?.snapshot.adStatus &&
+              <p>Ads prontos · {event.snapshot.adStatus}</p>}
+            {duration !== null && <p className="text-xs tabular-nums">{Math.floor(duration / 3600)} h {Math.floor(duration / 60) % 60} min {duration % 60} s na etapa</p>}
+            <p className="text-xs text-muted-foreground">{nameOf(people, event.actorId)} · {new Date(event.recordedAt).toLocaleString("pt-BR")} · v{event.version}</p>
+          </li>;
+        }).reverse()}</ol>
+      </section>
+  );
+  if (!task) return <section><h3 className="mb-2 font-medium">Histórico</h3>{history}</section>;
+  return <details className="mb-3" onToggle={event => setExpanded(event.currentTarget.open)}>
+    <summary className="cursor-pointer rounded-md text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring">Histórico de etapas</summary>
+    {history}
+  </details>;
+}
+
+export function Conversation({ posting, commentError, historyPending, failure, item, rows, canDecide, isLeader, data, people, actor, busy, archived, send, participants, shared, sendShared }: Omit<ConversationProps, "data"> & {
+  data?: WorkConversation;
+  posting?: { itemId: string; comment: Comment };
+  commentError?: string;
+  historyPending: boolean;
+  failure: React.ReactNode;
+}) {
   const scope = useProjectScope();
-  const events = [...data.activity, ...data.checkEvents, ...taskActivity(item, rows, people)].sort(
+  function displayed(id: string, thread: WorkConversation) {
+    return posting?.itemId === id ? { ...thread, comments: [...thread.comments, posting.comment] } : thread;
+  }
+  const events = [...(data?.activity ?? []), ...(data?.checkEvents ?? []), ...taskActivity(item, rows, people)].sort(
     (a, b) => Date.parse(b.recordedAt) - Date.parse(a.recordedAt),
   );
   return (
-    <>
+    <Posting.Provider value={posting?.comment}>
       <Tabs defaultValue="comments" className={styles.sidebar}>
         <div className="flex flex-wrap items-center justify-between">
           <TabsList variant="selector" aria-label="Conversa da tarefa">
             <TabsTrigger value="comments">Comentários</TabsTrigger>
             <TabsTrigger value="activity">Atividade</TabsTrigger>
           </TabsList>
-          <Button
+          {item.kind !== "task" && <Button
             size="sm"
             variant="ghost"
-            disabled={busy}
+            disabled={busy || !data}
             onClick={() => void send()}
           >
             Atualizar conversa
-          </Button>
+          </Button>}
         </div>
         <TabsContent
           value="comments"
           keepMounted
           className="flex min-h-0 flex-1 flex-col gap-4 pt-3 data-[hidden]:hidden"
         >
-          <div className={styles.thread}>
-            {!data.comments.length && <p className="text-sm text-muted-foreground">
+          <div className={styles.thread} aria-busy={!data && !failure}>
+            {failure}
+            {data && !data.comments.length && posting?.itemId !== item.id && <p className="text-sm text-muted-foreground">
               {archived ? "Ainda não há comentários." : "Ainda não há comentários. Use @ para mencionar alguém."}
             </p>}
-            <Thread data={data} people={people} actor={actor} busy={busy} archived={archived} send={send} participants={participants} />
+            {data && <Thread data={displayed(item.id, data)} people={people} actor={actor} busy={busy} archived={archived} send={send} participants={participants} />}
             {shared.map(thread => thread.data.comments.length > 0 && (
               <section key={thread.id} aria-label={thread.label} className="mt-5 space-y-2">
                 <h4 className="text-sm font-medium text-muted-foreground">{thread.label}</h4>
-                <Thread data={thread.data} people={people} actor={actor} busy={busy} archived={archived || thread.archived}
+                <Thread data={displayed(thread.id, thread.data)} people={people} actor={actor} busy={busy} archived={archived || thread.archived}
                   send={input => sendShared(thread.id, input)} participants={thread.participants} />
               </section>
             ))}
           </div>
-          {!archived && <Composer participants={participants} busy={busy} send={send} canDecide={canDecide}
+          {commentError && <p role="alert" className="text-sm text-destructive">{commentError}</p>}
+          {!archived && <Composer participants={participants} busy={busy || !data} send={send} canDecide={canDecide}
             isLeader={isLeader} offer={rows.find(row=>row.id===item.offerId)?.title} />}
         </TabsContent>
-        <TabsContent value="activity" className={styles.thread}>
+        <TabsContent value="activity" className={cn(styles.thread, "pt-3 text-sm")}>
+          {item.kind === "task" && !historyPending && item.events.length > 0 && <StageHistory item={item} people={people} rows={rows} />}
           {scope && !archived && <AgentActivity key={scope + item.id} scope={scope} itemId={item.id} />}
-          {!events.length && !scope && <p className="text-muted-foreground">Nenhuma atividade.</p>}
+          {data && !historyPending && !events.length && !scope && <p className="text-muted-foreground">Nenhuma atividade.</p>}
           {events.map((event) => (
             <p className="py-1" key={event.id + event.version}>
               {"message" in event ? event.message : verbs[event.action] + ("title" in event ? " " + event.title : "")} · {nameOf(people, event.actorId)} ·{" "}
@@ -360,7 +421,7 @@ export function Conversation({ item, rows, canDecide, isLeader, data, people, ac
           ))}
         </TabsContent>
       </Tabs>
-    </>
+    </Posting.Provider>
   );
 }
 

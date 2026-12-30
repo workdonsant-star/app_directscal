@@ -344,7 +344,7 @@ O resumo mensal usa MonthlyHeader com o período da fixture e a leitura guardada
 
 `DemoDrTaskComments` e o formulário de `demo-dr-task-dialog.tsx` usam `@/components/task-comment-controls`. Mantenha o limite de 1.000 caracteres, os nomes da demo e o histórico local. O menu de @ retorna ao campo com o cursor após o nome. A seleção não dispara aviso.
 
-O painel de tarefa delega o título, o seletor de etapa e responsável, as ações abaixo da descrição e a lista de ofertas a task-fields.tsx e task-offer-picker.tsx. A demo fornece o limite de 160 caracteres e o editor local de oferta. DemoDrChipSelect mantém o nome exportado para consumidores existentes.
+SubtaskList importa subtaskStyles de task-fields.tsx para a tabela, o cabeçalho, as células, os seletores e o campo de nome. O painel de tarefa delega o título, o seletor de etapa e responsável, as ações abaixo da descrição e a lista de ofertas a task-fields.tsx e task-offer-picker.tsx. A demo fornece o limite de 160 caracteres e o editor local de oferta. DemoDrChipSelect mantém o nome exportado para consumidores existentes.
 
 Em /demo/a/beta-teste, DemoAcquisition compartilha AuthPageShell e AcquisitionProgressiveForm. Preserve a escolha de falha de entrada ao alternar o provedor simulado. Só confirme a preferência após gravar o lead local. Reinicie somente o teste correspondente.
 
@@ -403,3 +403,7 @@ Em /demo/estudos/agentes?aba=galeria, pesquise o nome ou a tarefa e filtre por �
 `DemoIntegrations` usa `IntegrationCatalog` e `updateDemo`. Slack altera o sinal existente e as outras simulações guardam somente a seleção local. A Meta usa `MetaProfiles` ou, com origem local configurada, `LocalMetaSettings` após ação explícita. Não consulte contas ao listar o catálogo. Preserve os links diretos de Meta e Slack e o reinício da demo.
 
 AgentConversation consome os controles visuais de `@/components/conversation-controls`. Timeline, histórico, sugestão e envio continuam exclusivamente na demo. Não importe o painel de operações.
+
+TodayNavigation usa workspace-navigation.module.css e AgentMark da pasta de componentes compartilhados. Mantenha as fontes da demo no runtime de apresentação e os estilos exclusivos de Hoje em today.module.css.
+
+AddProperty usa PropertyPicker compartilhado com a tarefa autenticada. Preserve a gravação local, o limite de 40 caracteres e a ação de revelar a propriedade na demo.

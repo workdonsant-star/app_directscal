@@ -1,30 +1,28 @@
 import { TaskTitleButton, TaskTitleInput } from "@/components/task-fields";
 import { cn } from "@/lib/utils";
-import { activeRule, fields, type Rules, type Values } from "@/lib/contracts/nomenclature";
+import { fields, type Rules, type Values } from "@/lib/contracts/nomenclature";
 import { initialOfferProperties } from "@/lib/contracts/work-generation";
 import { previewTask, sourceOptions, type BriefInput, type TaskDraft } from "./task-creation";
 import { RelatedTasks } from "./related-tasks";
-import { CommentDraftCount } from "./conversation";
+import { CommentDraftCount, StageHistory } from "./conversation";
 import { WorkDates, dateFields, itemDates } from "./dates";
-import { describeDemoDrDateRange } from "@/components/demo/demo-dr-date-range";
+import { Archive, ArchiveRestore, Ellipsis, GitBranch, Paperclip, Plus, RefreshCw } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import styles from "@/components/demo/demo-dr-task-dialog.module.css";
 import { TaskChip, TaskProperties } from "./task-properties";
-import dynamic from "next/dynamic";
+import { WorkDescription } from "./work-description";
 import { CopyRevision, Transfer, type RevisionActions } from "./transfer";
 import { Subtasks } from "./subtasks";
 import { AdUrl } from "@/components/ad-url";
 import { FilePicker } from "./file-field";
 import { FieldPicker, type EditOption } from "./field-picker";
-import { FieldSettings, type UpdateFields } from "./field-settings";
-import { orderedFields, PropertyInput, setProperty } from "./properties";
+import { AddField, FieldSettings, type UpdateFields } from "./field-settings";
+import { orderedFields, previewProperties, PropertyInput, setProperty } from "./properties";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { WorkItem } from "@/lib/contracts/mappers";
-import { readyAd, editCommand, Choice, Panel, kindLabels, nameOf, options, priorities, taskTypes, type Person, type Pipeline } from "./controls";
-
-const WorkDescription = dynamic(() => import("./work-description").then(module => module.WorkDescription), {
-  loading: () => <div className="min-h-40 rounded-lg bg-input" role="status"><span className="sr-only">Carregando descrição</span></div>,
-});
+import { readyAd, editCommand, Choice, Panel, kindLabels, options, priorities, taskTypes, type Person, type Pipeline } from "./controls";
 
 type Kind = WorkItem["kind"];
 
@@ -33,14 +31,20 @@ function sameProperties(a: WorkItem["properties"], b: WorkItem["properties"]) {
     Object.keys(a).every(id => JSON.stringify(a[id]) === JSON.stringify(b[id]));
 }
 
-export function ItemEditor({ checklist, revisions, initialDraft, editOption, updateFields, ads, updateDetail, rules, changeRelation, pipelines, change, sidebar, changeChildren, open: navigate, initialStage, item, board, people, rows, busy, close, save, error, reload, children }: {
+export function ItemEditor({ actorId, sendingDraft = false, instantDraft, taskActions, creating, overrides, checklist, revisions, initialDraft, editOption, updateFields, ads, updateDetail, rules, changeRelation, pipelines, change, sidebar, changeChildren, open: navigate, initialStage, item, board, people, rows, busy: lockInputs, close, save, error, reload, children }: {
+  actorId: string;
+  taskActions?: { attach?: () => void; refresh?: () => void; prepareVideo?: () => void };
+  creating: boolean;
+  overrides: Parameters<typeof previewProperties>[2];
   revisions: RevisionActions;
   initialDraft?: TaskDraft;
   rules: Rules;
   ads: boolean;
   updateFields?: UpdateFields;
   editOption?: EditOption;
-  updateDetail: (command: object, message?: string) => Promise<boolean>;
+  sendingDraft?: boolean;
+  instantDraft?: boolean;
+  updateDetail: (command: object, message?: string, background?: boolean) => Promise<boolean>;
   changeRelation: (action: "link" | "unlink", targetId: string) => void;
   pipelines: Pipeline[]; change: (commands: object[]) => void;
   checklist?: ReactNode; sidebar?: ReactNode; changeChildren: (commands:object[],create?:boolean)=>Promise<boolean>;
@@ -81,7 +85,9 @@ export function ItemEditor({ checklist, revisions, initialDraft, editOption, upd
     : Boolean(title || description || offerName || sourceId !== null || code || ad || hook || assigneeId || priority || offerId || productId ||
         parentId || dates.startOn || dates.dueOn || Object.keys(properties).length);
   const [commentDrafts, setCommentDrafts] = useState(0);
-  const unsaved = changed || commentDrafts > 0;
+  const closeRequested = useRef(false);
+  const busy = lockInputs || sendingDraft;
+  const unsaved = changed || sendingDraft || commentDrafts > 0;
   useEffect(() => {
     if (!unsaved) return;
     function preserveDraft(event: BeforeUnloadEvent) {
@@ -109,8 +115,9 @@ export function ItemEditor({ checklist, revisions, initialDraft, editOption, upd
   const reference = item?.creativeBrief?.sourceId && directory.get(item.creativeBrief.sourceId);
   const vsl = !item && kind === "task" && taskType === "vsl";
   const operational = mother || (!item && kind === "task" && taskType === "operational" && !parentId);
-  const { offerRule, needsName, preview, existingOffer, brief, total, taskPreview, generatedTitle, missing, namingValues, incomplete } =
-    previewTask({ operational, vsl, inputs, generate, creatingOffer, rows, people, rules, offerName, code, productId, offerId, title, assigneeId, briefInput });
+  const { rule, required, offerRule, needsName, preview, existingOffer, brief, total, taskPreview, generatedTitle, missing, namingValues, incomplete } =
+    previewTask({ operational, vsl, creative: creative && (ad || hook) ? { ad, hook } : undefined, inputs, generate, creatingOffer, rows, people, rules, offerName, code, productId, offerId, title, assigneeId, briefInput });
+  const automaticTitle = (creative || vsl) && !!rule && !required.has("custom");
   const selectedOfferId = creatingOffer ? existingOffer?.id : offerId;
   const inherited = mother && selectedOfferId ? initialOfferProperties(board, selectedOfferId, rows) : {};
   for (const id of customized) delete inherited[id];
@@ -121,6 +128,7 @@ export function ItemEditor({ checklist, revisions, initialDraft, editOption, upd
   const [editingText, setEditingText] = useState(false);
   const [failed, setFailed] = useState(false);
   const [saved, setSaved] = useState(false);
+  const customFields = useRef<HTMLElement>(null);
   const writing = useRef(false);
   const [returned, setReturned] = useState(!!item?.transfer?.returned);
   // A devolução atualiza a tarefa sem desmontar a conversa nem perder seus rascunhos.
@@ -149,26 +157,39 @@ export function ItemEditor({ checklist, revisions, initialDraft, editOption, upd
     if (!draft || !validTask || busy || writing.current || !changed) return;
     writing.current = true;
     try {
-      const ok = await updateDetail(draft);
+      if (instantDraft && exit) closeRequested.current = true;
+      const ok = await updateDetail(draft, undefined, instantDraft);
       setFailed(!ok);
       if (ok) {
-        setTitle(draft.title);
+        setTitle(current => current === title ? draft.title : current);
         setSaved(true);
       }
-      if (ok && exit) close();
+      if (ok && exit && !instantDraft) close();
+      if (!ok) closeRequested.current = false;
     } finally {
       writing.current = false;
     }
   }
   const savePending = useEffectEvent(() => { void persist(); });
   const pending = automatic && changed && validTask && !failed && !busy && !editingText;
+  const finishClose = useEffectEvent(close);
+  useEffect(() => {
+    if (!closeRequested.current || busy) return;
+    if (editingText || !validTask || failed || commentDrafts) closeRequested.current = false;
+    else if (!changed) finishClose();
+  }, [busy, editingText, validTask, failed, commentDrafts, changed]);
   const fingerprint = pending ? JSON.stringify(draft) : "";
   useEffect(() => {
     if (!fingerprint) return;
+    if (instantDraft) return savePending();
     const timer = window.setTimeout(() => savePending(), 140);
     return () => window.clearTimeout(timer);
-  }, [fingerprint]);
+  }, [fingerprint, instantDraft]);
   function dismiss() {
+    if (sendingDraft && !commentDrafts) {
+      closeRequested.current = true;
+      return;
+    }
     if (busy || writing.current) return;
     if (automatic && changed && (!validTask || failed)) {
       if (window.confirm("Descartar as alterações não salvas desta tarefa e da conversa?")) close();
@@ -179,13 +200,39 @@ export function ItemEditor({ checklist, revisions, initialDraft, editOption, upd
     void persist(true);
   }
   const field = "grid min-w-0 content-start gap-1.5";
-  return <Panel sidebar={sidebar && <CommentDraftCount.Provider value={setCommentDrafts}>{sidebar}</CommentDraftCount.Provider>} title={item ? item.title : "Novo item"} busy={busy} close={dismiss}>
+  if (creating) return null;
+  const childRows = item && propertiesChanged && !failed
+    ? previewProperties(rows, board, overrides, new Map([[item.id, properties]])) : rows;
+  return <Panel sidebar={sidebar && <CommentDraftCount.Provider value={setCommentDrafts}>{sidebar}</CommentDraftCount.Provider>} title={item ? item.title : "Novo item"} busy={lockInputs} close={dismiss}>
+    {item?.kind === "task" && <DropdownMenu>
+      <DropdownMenuTrigger aria-label="Mais ações da tarefa"
+        render={<Button type="button" variant="ghost" size="icon-sm" className="absolute top-3 right-12 z-10 text-muted-foreground" />}>
+        <Ellipsis />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {!archived && <DropdownMenuItem disabled={lockInputs || !taskActions?.attach} onClick={taskActions?.attach}>
+          <Paperclip />Anexar arquivo
+        </DropdownMenuItem>}
+        <DropdownMenuItem disabled={lockInputs || !taskActions?.refresh} onClick={taskActions?.refresh}>
+          <RefreshCw />Atualizar conversa
+        </DropdownMenuItem>
+        {taskActions?.prepareVideo && <DropdownMenuItem disabled={busy} onClick={taskActions.prepareVideo}>
+          <Plus />Criar esteira Vídeo
+        </DropdownMenuItem>}
+        <DropdownMenuItem disabled={busy || !!changed} onClick={() => save({
+          action: archived ? "restore" : "archive", pipelineId: board.id, id: item.id, version: item.version,
+        })}>
+          {archived ? <ArchiveRestore /> : <Archive />}{archived ? "Restaurar" : "Arquivar"}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>}
     {item && (item.kind === "task" ?
-      <TaskChip label="Tipo de tarefa" value={taskType} items={options(taskTypes)} change={setType}
-        className="mb-2! flex h-auto px-0 text-xs text-muted-foreground" disabled={archived || busy || !!item.transfer || !!item.batch || !!(ads && ready)} />
+      <TaskChip label="Tipo de tarefa" value={taskType} items={options({ ...taskTypes, vsl: "Tarefa de VSL" })} change={setType}
+        className="mb-2! flex h-auto max-w-[calc(100%-5rem)] px-0 text-xs text-muted-foreground" disabled={archived || lockInputs || !!item.transfer || !!item.batch || !!(ads && ready)} />
       : <p className="text-xs text-muted-foreground">{kindLabels[kind]}</p>)}
-    {parent && <Button className="mb-3 max-w-full" variant="ghost" disabled={busy} onClick={()=>open(parent)}>
-      <span className="truncate">Subtarefa de {parent.title}</span></Button>}
+    {parent && <button type="button" className={cn(styles.tag, "mb-2! max-w-full cursor-pointer font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring")} disabled={busy} onClick={()=>open(parent)}>
+      <GitBranch className="size-3 shrink-0" aria-hidden="true" />
+      <span className="truncate">Subtarefa de {parent.title}</span></button>}
     <form className="space-y-5" onFocus={event => {
       if (automatic && event.currentTarget.contains(event.target) && event.target.matches("textarea, [contenteditable=true], input[type=text], input:not([type])")) setEditingText(true);
     }} onBlur={() => setEditingText(false)} onSubmit={event => {
@@ -207,7 +254,7 @@ export function ItemEditor({ checklist, revisions, initialDraft, editOption, upd
       };
       save(item ? { ...data, action: "update", id: item.id, version: item.version } : { ...data, action: "create" });
     }}>
-      <fieldset className={cn("grid grid-cols-2 gap-4", item?.kind === "task" && "gap-y-5")} disabled={archived || busy}>
+      <fieldset className={cn("grid grid-cols-2 gap-4", item?.kind === "task" && "gap-y-5")} disabled={archived || lockInputs}>
         {!item && <div className={field}>Tipo de item<Choice label="Tipo de item" value={kind} items={options(kindLabels)} change={value => setKind(value as Kind)} /></div>}
         {!item && kind === "task" && <div className={field}>Tipo de tarefa<Choice label="Tipo de tarefa" value={taskType} items={options(taskTypes)} change={next => { setType(next); setInputs({}); if (next === "creative_batch" || next === "mother") setParent(""); if (offerId === "new") setOffer(""); }} /></div>}
         {item?.kind === "task" ? (
@@ -244,14 +291,20 @@ export function ItemEditor({ checklist, revisions, initialDraft, editOption, upd
                 event.preventDefault();
                 event.currentTarget.blur();
               }
-            }} /> : <Input required={!generatedTitle} maxLength={200} value={title}
-              placeholder={vsl && activeRule(rules,"vsl") ? "Nome personalizado" : generatedTitle || undefined}
+            }} /> : automaticTitle ? <output className="break-words font-medium">{generatedTitle || "Aguardando dados da tarefa"}</output> : <Input required={!generatedTitle} maxLength={200} value={title}
+              placeholder={vsl && rule ? "Nome personalizado" : generatedTitle || undefined}
               onChange={event => setTitle(event.target.value)} />}
         </label>}
+      {item?.creativeBrief && <div className="col-span-2 -mt-3 space-y-1 text-sm text-muted-foreground">
+        <p>{item.creativeBrief.bodies} {item.creativeBrief.bodies === 1 ? "body" : "bodies"} × {item.creativeBrief.hooks} {item.creativeBrief.hooks === 1 ? "hook" : "hooks"}</p>
+        {item.creativeBrief.modeled && <p className="break-words">Modelagem de {reference
+          ? <button type="button" className="text-left underline" onClick={() => open(reference)}>{sourceLabel(reference)}</button>
+          : "criativo indisponível"}</p>}
+      </div>}
         {item?.transfer && <CopyRevision key={String(returned)} item={item} board={board} people={people}
           rows={rows} pipelines={pipelines} busy={busy || !!changed} actions={revisions} />}
         <div className={item ? "col-span-2 order-last min-w-0" : "col-span-2 min-w-0"}>
-          {kind === "task" ? <WorkDescription key={String(returned)} value={description} change={setTaskDescription} disabled={busy || archived} />
+          {kind === "task" ? <WorkDescription key={String(returned)} value={description} change={setTaskDescription} disabled={lockInputs || archived} />
             : <label className="grid gap-1.5">Descrição<textarea className="min-h-24 rounded-lg bg-input p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring" maxLength={20000} value={description} onChange={e => setPlainDescription(e.target.value)} /></label>}
           {overLimit && <p role="alert" className="text-sm text-destructive">A descrição ultrapassa 20 mil caracteres com a formatação. Reduza o conteúdo para salvar.</p>}
         </div>
@@ -292,7 +345,9 @@ export function ItemEditor({ checklist, revisions, initialDraft, editOption, upd
         {missing.map(key => <label key={key} className={field}>{key === "product" && creatingOffer ? "Nome do produto" : fields[key]}
           <Input required maxLength={60} value={inputs[key] ?? ""} onChange={event => setInputs({...inputs,[key]:event.target.value})} />
         </label>)}
-        {(vsl || operational) && generatedTitle && <p aria-live="polite" className="col-span-2 break-words font-medium">{generatedTitle}</p>}
+        {(vsl || operational || creative) && !automaticTitle && generatedTitle && <p aria-live="polite" className="col-span-2 break-words font-medium">{generatedTitle}</p>}
+        {(vsl || creative) && taskPreview && "error" in taskPreview && (title.trim() || automaticTitle) &&
+          <p className="col-span-2 text-muted-foreground" aria-live="polite">{taskPreview.error}</p>}
         {generate && <>
           {([["batch", "Número da leva"], ["firstAd", "Primeiro anúncio"], ["bodies", "Bodies"], ["hooks", "Hooks"]] as const).map(([key, label]) =>
             <label key={key} className={cn(field, key === "batch" && "col-start-1")}>{label}<Input required type="number" min={1} max={999999900} value={brief[key]}
@@ -316,18 +371,20 @@ export function ItemEditor({ checklist, revisions, initialDraft, editOption, upd
           items={available("task", "").filter(row => !("pipelineId" in row) || (!row.parentId && row.pipelineId === board.id && row.offerId === (offerId || null)))} /></div>}
         {item && ready && <div className="col-span-2 min-w-0"><AdUrl task={item} detail /><p className="text-xs text-muted-foreground">URL ilustrativa. Substitua o domínio pelo endereço da página de vendas.</p></div>}
         {item?.kind === "task" ? (board.properties.length > 0 || (updateFields && !archived)) &&
-          <section className="rule-fade-t col-span-2 -mt-2 min-w-0 space-y-1 pt-2" aria-label="Personalizadas">
+          <section ref={customFields} className="rule-fade-t col-span-2 -mt-2 min-w-0 space-y-1 pt-2" aria-label="Personalizadas">
             <div className="flex flex-wrap items-center justify-between gap-1">
               <h3 className="px-1.5 text-xs font-medium text-muted-foreground">Personalizadas</h3>
-              {updateFields && !archived && <FieldSettings board={board} pipelines={pipelines} update={updateFields} disabled={busy || !!changed}/>}
+              {updateFields && !archived && <AddField findControl={id => customFields.current?.querySelector<HTMLElement>(
+                `[data-property-id="${id}"] > button:last-of-type`) ?? undefined} board={board} pipelines={pipelines} update={updateFields} disabled={busy || !!changed}/>}
             </div>
+            {!board.properties.length && <p className="px-1.5 text-sm text-muted-foreground">Nenhuma propriedade. Use + para criar Tags, Categoria, Pessoa, URL ou Arquivo.</p>}
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(17rem,45%)),1fr))] gap-x-6 gap-y-0.5">
-              {orderedFields(board.properties).map(property=><div key={property.id} className="grid min-h-8 min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-start gap-1">
+              {orderedFields(board.properties).map(property=><div key={property.id} data-property-id={property.id} className="grid min-h-8 min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-start gap-1">
                 {updateFields && !archived ? <FieldSettings field={property} board={board} pipelines={pipelines}
                   update={updateFields} disabled={busy || !!changed}/> :
                   <span className="wrap-anywhere px-1.5 py-1.5 text-sm text-muted-foreground" title={property.title}>{property.title}</span>}
                 {property.type==="file" ? <FilePicker item={item.id} field={property.id} title={property.title}
-                  label={"Editar "+property.title} archived={archived} busy={busy}/> : <FieldPicker field={property} label={"Editar "+property.title} disabled={busy || archived}
+                  label={"Editar "+property.title} archived={archived} busy={busy}/> : <FieldPicker field={property} label={"Editar "+property.title} disabled={lockInputs || archived}
                   values={properties[property.id] ?? []}
                   people={people.filter(p => p.owner || board.participants[p.id]).map(p => ({id:p.id,title:p.name}))}
                   editOption={editOption && !archived && !changed ? (option,label,color)=>editOption(board.id,property.id,option,label,color) : undefined}
@@ -350,63 +407,34 @@ export function ItemEditor({ checklist, revisions, initialDraft, editOption, upd
           </div>)}
         </>}
       </fieldset>
-      {item?.creativeBrief && <div className="space-y-1 text-sm">
-        <p>{item.creativeBrief.bodies} {item.creativeBrief.bodies === 1 ? "body" : "bodies"} × {item.creativeBrief.hooks} {item.creativeBrief.hooks === 1 ? "hook" : "hooks"}</p>
-        {item.creativeBrief.modeled && <p className="break-words">Modelagem de {reference
-          ? <button type="button" className="text-left underline" onClick={() => open(reference)}>{sourceLabel(reference)}</button>
-          : "criativo indisponível"}</p>}
-      </div>}
       {requiresOffer && (!offerId || !assigneeId) && <p>Escolha uma oferta e um responsável para esta tarefa.</p>}
       {error && <div role="alert" className="text-destructive">{error} <Button type="button" variant="ghost" disabled={busy} onClick={() => {
         if (!unsaved || window.confirm("Descartar as alterações não salvas e recarregar as esteiras?")) reload();
       }}>Recarregar</Button></div>}
       <div className="flex gap-2 empty:hidden">
-        {automatic && (failed || changed || saved) && <p role="status" className="self-center text-xs text-muted-foreground">
-          {failed ? "Alterações não salvas." : changed ? (busy ? "Salvando…" : "Alterações pendentes") : saved ? "Alterações salvas." : ""}
+        {automatic && (failed || changed || saved) && <p role="status" className={failed ? "self-center text-xs text-muted-foreground" : "sr-only"}>
+          {failed ? "Alterações não salvas." : changed ? (instantDraft ? "" : busy ? "Salvando…" : "Alterações pendentes") : saved ? "Alterações salvas." : ""}
         </p>}
         {automatic && failed && changed && <Button type="submit" variant="outline" disabled={busy || !validTask}>Tentar novamente</Button>}
         {!automatic && !archived && <Button type="submit" disabled={busy || overLimit || !!(creative && (ad || hook) && !offerId) || (!title.trim() && !generatedTitle) || incomplete || (generate && (total > 500 || sourceId === "")) || (creatingOffer && !preview?.title) || (requiresOffer && (!offerId || !assigneeId))}>Salvar</Button>}
-        {item && ready && (item.transfer?.side === "video" || board.title.localeCompare("Vídeo", "pt-BR", { sensitivity: "base" }) === 0) && !archived && adjustment && <Button type="button" variant="outline" disabled={busy || changed}
+        {item && ready && (item.transfer?.side === "video" || board.title.localeCompare("Vídeo", "pt-BR", { sensitivity: "base" }) === 0) && !archived && adjustment && <Button type="button" size="sm" variant="ghost" disabled={busy || changed}
           onClick={() => save({ ...editCommand(item), stageId: adjustment.id })}>Devolver para edição</Button>}
       </div>
     </form>
     {item && <div className="mt-5 space-y-5">
       {links.length > 0 && <section><h3 className="mb-2 font-medium">Itens vinculados</h3>
         {links.map(link => <button type="button" key={link.id} disabled={busy} onClick={()=>open(link)} className="block break-words py-1 text-left hover:underline">{link.title}{link.archived && " · Arquivado"}</button>)}</section>}
-      <div className="-mx-2 flex flex-wrap gap-x-1 gap-y-5 empty:hidden [&>section]:order-first [&>section]:mx-2 [&>section]:min-w-0 [&>section]:basis-full">
-        <Subtasks rules={rules} item={item} rows={rows} board={board} people={people} busy={busy} open={open} change={changeChildren} />
+      <div className="-mx-2 flex flex-wrap gap-1 empty:hidden [&>section]:order-first [&>section]:mx-2 [&>section:not(:last-child)]:mb-4 [&>section]:min-w-0 [&>section]:basis-full">
+        <Subtasks key={actorId + ":" + board.id} actorId={actorId} sendingDraft={sendingDraft} rules={rules} item={item} rows={childRows} board={board} people={people} busy={busy} open={open} change={changeChildren} />
         {checklist}
-        {item.kind === "task" && <RelatedTasks item={item} rows={rows} pipelines={pipelines} busy={busy} open={open} change={changeRelation} />}
+        {item.kind === "task" && <RelatedTasks sendingDraft={sendingDraft} item={item} rows={rows} pipelines={pipelines} busy={busy} open={open} change={changeRelation} />}
       </div>
       <Transfer open={open} item={item} pipelines={pipelines} people={people} rows={rows} busy={busy || Boolean(automatic && changed)} change={change} />
       {children}
-      <Button type="button" variant="outline" disabled={busy || (automatic && changed)} onClick={() => save({
+      {item.kind !== "task" && <Button type="button" variant="outline" disabled={busy} onClick={() => save({
           action: archived ? "restore" : "archive", pipelineId: board.id, id: item.id, version: item.version,
-        })}>{archived ? "Restaurar" : "Arquivar"}</Button>
-      <section><h3 className="mb-2 font-medium">Histórico</h3>
-        <p className="text-xs text-muted-foreground">O tempo por etapa inclui espera e não mede esforço.</p>
-        <ol>{item.events.map((event, index) => {
-          const last = item.events[index - 1];
-          const next = item.events.slice(index + 1).find(e => e.currentStage !== event.currentStage || e.snapshot.archived);
-          const duration = next && !event.snapshot.archived && (!last || last.snapshot.archived || last.currentStage !== event.currentStage)
-            ? Math.floor((Date.parse(next.recordedAt) - Date.parse(event.recordedAt)) / 1000) : null;
-          const related = event.relation && rows.find(row => row.id === event.relation?.targetId);
-          const action = !last ? "Criação" : event.snapshot.archived !== last.snapshot.archived
-            ? event.snapshot.archived ? "Arquivamento" : "Restauração"
-            : event.completed !== last.completed ? event.completed ? "Conclusão" : "Reabertura"
-            : event.previousStage === event.currentStage ? "Edição" : "Mudança de etapa";
-          return <li className="border-b py-3" key={event.version}>
-            <p>{action} · {last && event.previousStage !== event.currentStage && last.stageTitle + " → "}{event.stageTitle}</p>
-            {related && <p>{event.relation?.linked ? "Vinculou" : "Desvinculou"} {related.title}.</p>}
-            {JSON.stringify(itemDates(event.snapshot)) !== JSON.stringify(itemDates(last?.snapshot)) &&
-              <p>Datas · {describeDemoDrDateRange(itemDates(event.snapshot)) ?? "Sem datas"}</p>}
-            {event.snapshot.adStatus && event.snapshot.adStatus !== last?.snapshot.adStatus &&
-              <p>Ads prontos · {event.snapshot.adStatus}</p>}
-            {duration !== null && <p className="text-xs tabular-nums">{Math.floor(duration / 3600)} h {Math.floor(duration / 60) % 60} min {duration % 60} s na etapa</p>}
-            <p className="text-xs text-muted-foreground">{nameOf(people, event.actorId)} · {new Date(event.recordedAt).toLocaleString("pt-BR")} · v{event.version}</p>
-          </li>;
-        }).reverse()}</ol>
-      </section>
+        })}>{archived ? "Restaurar" : "Arquivar"}</Button>}
+      {item.kind !== "task" && <StageHistory item={item} people={people} rows={rows} />}
     </div>}
   </Panel>;
 }

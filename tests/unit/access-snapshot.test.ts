@@ -145,3 +145,19 @@ describe("snapshot de acesso", () => {
     expect(state.calls).toEqual([]);
   });
 });
+
+it("compartilha o snapshot só na mesma resolução e para o mesmo usuário", async () => {
+  const { withAccessScope } = await import("@/lib/auth/access-scope");
+  const { getUserAccessSnapshot } = await import("@/lib/auth/access-snapshot");
+  const check = () => withAccessScope(async () => {
+    const pending = getUserAccessSnapshot(userId);
+    expect(getUserAccessSnapshot(userId)).toBe(pending);
+    await pending;
+    expect(getUserAccessSnapshot(userId)).toBe(pending);
+    await getUserAccessSnapshot("33333333-3333-4333-8333-333333333333");
+  });
+  await Promise.all([check(),check()]);
+  expect(state.calls).toEqual(Array(4).fill("rpc:get_user_access_snapshot"));
+  state.rpcError = {code:"PT403",message:"revogado"};
+  await expect(withAccessScope(()=>getUserAccessSnapshot(userId))).rejects.toThrow("validar a sessão");
+});

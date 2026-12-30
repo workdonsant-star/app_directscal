@@ -52,3 +52,5 @@ O Auth.js também chama `events.createUser` na primeira associação Google de u
 - Login (callback com `account`) continua pelo caminho original. Sessões de aquisição/convite usam o snapshot só para a versão de sessão; a promoção segue em `resolveSupabaseAuthUser`.
 
 A entrada de cliente e admin de empresa resolve para `/inicio`.
+
+Em Route Handlers, `withAccessScope` delimita um mapa assíncrono por resolução. Auth.js, perfil e vínculo consultam a mesma promessa por usuário dentro dessa chamada. Fora desse contexto continua valendo o cache de renderização do React. Nunca reutilize o mapa em outra requisição ou para guardar sessões.

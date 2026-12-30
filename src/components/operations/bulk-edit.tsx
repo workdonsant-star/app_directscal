@@ -95,7 +95,7 @@ export function BulkEdit(props:Props) {
   const apply:Apply=patch=>change(selected.map(row=>({...editCommand(row),...patch(row)})));
   function lifecycle(action:"archive"|"restore"|"delete") {
     setDeleting(false);
-    change(selected.map(({pipelineId,id,version})=>({action,pipelineId,id,version})));
+    change(selected.map(({pipelineId,id,version})=>({action,pipelineId,id,version,...(action==="delete"&&{confirmDecisions:true as const})})));
   }
   const archive=archived?"Restaurar":"Arquivar";
   return <>
@@ -139,7 +139,7 @@ export function BulkEdit(props:Props) {
           <DialogDescription>{ads
             ? "Os anúncios serão excluídos das esteiras de origem, com seus comentários e histórico. As levas serão mantidas."
             : subtasks ? "As subtarefas selecionadas serão excluídas com seus comentários e histórico."
-            : "As tarefas selecionadas serão excluídas com suas subtarefas, comentários e histórico. Peças já entregues em Vídeo serão mantidas se não estiverem selecionadas."} Esta ação não pode ser desfeita.</DialogDescription>
+            : "As tarefas selecionadas serão excluídas com suas subtarefas, comentários e histórico. Peças já entregues em Vídeo serão mantidas se não estiverem selecionadas."} As decisões registradas nos itens excluídos também serão apagadas do histórico da oferta. Esta ação não pode ser desfeita.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button ref={cancel} variant="ghost" onClick={()=>setDeleting(false)}>Cancelar</Button>

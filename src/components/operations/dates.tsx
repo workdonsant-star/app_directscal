@@ -18,7 +18,8 @@ export function dateFields({ startOn, startTime, dueOn, dueTime }: DemoDrDateRan
   return { deadline: dueOn, schedule: startOn || dueOn ? { startOn, startTime, dueTime } : null };
 }
 
-export function WorkDates({ value, onSave, disabled }: {
+export function WorkDates({ value, onSave, disabled, className = taskChipClass }: {
+  className?: string;
   value: DemoDrDateRange;
   onSave: (dates: DemoDrDateRange) => void;
   disabled?: boolean;
@@ -26,6 +27,6 @@ export function WorkDates({ value, onSave, disabled }: {
   if (disabled) return <span className="tabular-nums" title={describeDemoDrDateRange(value) ?? undefined}>
     {formatDemoDrDateRange(value) ?? "—"}
   </span>;
-  return <DemoDrDateRangePicker className={taskChipClass}
+  return <DemoDrDateRangePicker className={className}
     value={value} onSave={dates => { onSave(dates); return true; }} />;
 }

@@ -102,14 +102,8 @@ export function Transfer({ open, item, rows, pipelines, people, busy, change }: 
   const options = pipelines.filter(board => board.id !== item.pipelineId && board.stages.some(s => !s.completed));
   const board = pipelines.find(p => p.id === item.pipelineId);
   const isVideo = board?.title.localeCompare("Vídeo", "pt-BR", {sensitivity:"base"}) === 0;
-  if (!link && isVideo) return null;
-  if (!link && item.taskType==="vsl") return <p className="text-muted-foreground">Ao concluir esta VSL, uma cópia segue para Vídeo com os campos e anexos salvos.</p>;
-  if (!link && board?.editingMode && (batch || (item.parentId && item.taskType==="creative") || rows.some(r=>r.parentId===item.id&&r.taskType==="creative"))) {
-    return <p className="text-muted-foreground">{board.editingMode==="batch"
-      ? "Ao concluir a tarefa principal, os criativos ativos seguem juntos para Vídeo."
-      : "Cada criativo concluído segue para Vídeo. Concluir a tarefa envia os restantes."}</p>;
-  }
-  if (!link && (!item.offerId || (!batch && item.taskType !== "creative" && item.taskType !== "vsl"))) return null;
+  if (!link && (isVideo || !item.offerId || (!batch && item.taskType !== "creative") ||
+    (board?.editingMode && (batch || item.parentId || rows.some(row => row.parentId === item.id && row.taskType === "creative"))))) return null;
   return <section className="grid gap-2">
     <h3 className="font-medium">Entrega para Vídeo</h3>
     {link && <>

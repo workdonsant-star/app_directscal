@@ -31,3 +31,5 @@ GET, POST e PATCH com X-Agent-Scope comparam o contexto opaco da preparação ao
 Inclua X-Agent-Scope também no GET JSON de participantes para vincular as execuções do Gestor. A resposta binária de capa permanece independente.
 
 No piloto de Copywriting, a configuração não pode marcar como concluída uma etapa aberta com peças protegidas ou converter sua etapa de produção ocupada em revisão. O conflito retorna 409.
+
+Com include=items, o mapa opcional creativeOverrides distingue a escolha individual do valor herdado, inclusive quando os dois coincidem. Só aparecem IDs de peças da consulta autorizada.

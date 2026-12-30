@@ -2,7 +2,7 @@
 
 import { Copy, Trash2, TextCursorInput, MoreHorizontal, RotateCcw, Settings2, UsersRound } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useRef, createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useRef, useCallback, createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { BoardIcon, BoardIconPicker } from "@/components/board-icon";
@@ -12,9 +12,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { IntentPrefetchLink } from "@/components/intent-prefetch-link";
 import { SidebarPipelines } from "@/components/sidebar-pipelines";
 import { SidebarCreatePopover } from "@/components/sidebar-create-popover";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SidebarGroupLabel, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { copywritingIcon } from "@/lib/asset-navigation-icons";
+import type { WorkItem } from "@/lib/contracts/mappers";
 import type { PipelineWorkspace, PipelineCommand } from "@/lib/contracts/work-pipelines";
 import { withTaskFields } from "./properties";
 import { initialStages } from "./stages";
@@ -34,24 +35,101 @@ export function matchingTemplate(title?: string) {
   return templates.find(entry => entry.title.localeCompare(title ?? "", "pt-BR", { sensitivity: "base" }) === 0);
 }
 
-type Navigation = Pick<PipelineWorkspace, "pipelines" | "people" | "owner">;
+type Navigation = Pick<PipelineWorkspace, "pipelines" | "people" | "owner"> & Partial<Pick<PipelineWorkspace, "actorId">>;
+type BoardPosition = { route: string; tab: string; scrollTop: number };
+type Snapshot = PipelineWorkspace & { rows: WorkItem[] };
 const NavigationContext = createContext<{
   workspace?: Navigation;
   publish: (value?: Navigation) => void;
-}>({ publish: () => {} });
+  cached?: Snapshot;
+  cachedAt?: number;
+  position?: BoardPosition;
+  savePosition: (value: BoardPosition) => void;
+  remember: (value?: Snapshot) => void;
+}>({ publish: () => {}, remember: () => {}, savePosition: () => {} });
 
 export function PipelineNavigationProvider({ children }: { children: ReactNode }) {
-  const [workspace, publish] = useState<Navigation>();
-  return <NavigationContext.Provider value={{ workspace, publish }}>{children}</NavigationContext.Provider>;
+  // O layout remonta este provedor ao mudar a conta ou a organização.
+  const [workspace, setWorkspace] = useState<Navigation>();
+  const [position, savePosition] = useState<BoardPosition>();
+  const [entry, setEntry] = useState<{snapshot: Snapshot; at: number}>();
+  const remember = useCallback((snapshot?: Snapshot) => {
+    const at = Date.now();
+    setEntry(old => !snapshot ? undefined : old?.snapshot === snapshot ? old : { snapshot, at });
+  }, []);
+  useEffect(() => {
+    if (!entry) return;
+    const timer = window.setTimeout(() => setEntry(old => old === entry ? undefined : old), 30000);
+    return () => window.clearTimeout(timer);
+  }, [entry]);
+  const publish = useCallback((value?: Navigation) => {
+    setWorkspace(value);
+    if (!value) savePosition(undefined);
+    setEntry(entry => {
+      const previous = entry?.snapshot;
+      if (!previous || !value || previous.owner !== value.owner ||
+        (value.actorId && previous.actorId !== value.actorId)) return;
+      if (previous.pipelines === value.pipelines) return entry;
+      const roles = new Map(value.pipelines.map(board => [board.id, board.role]));
+      return previous.pipelines.every(board => roles.get(board.id) === board.role) ? entry : undefined;
+    });
+  }, []);
+  return <NavigationContext.Provider value={{ workspace, publish, position, savePosition, cached: entry?.snapshot, cachedAt: entry?.at, remember }}>{children}</NavigationContext.Provider>;
 }
 
-export function usePublishNavigation() {
-  return useContext(NavigationContext).publish;
+export function usePipelineNavigation() {
+  return useContext(NavigationContext);
 }
 
-export function PipelineNavigation({ owner }: { owner: boolean }) {
-  const { workspace, publish } = useContext(NavigationContext);
+export function usePipelineShortcuts(owner: boolean) {
+  const { workspace, publish, cachedAt } = useContext(NavigationContext);
   const path = usePathname();
+  const [preview, setPreview] = useState("");
+  const onBoard = path === workPath;
+  const boards = workspace?.pipelines ?? [];
+  const person = workspace?.people.find(entry => entry.id === preview && !entry.owner);
+  const canManage = owner && workspace?.owner !== false && !person;
+
+  useEffect(() => {
+    if (onBoard || (cachedAt && Date.now() - cachedAt < 3000)) return;
+    const controller = new AbortController();
+    fetch("/api/operations/pipelines", { cache: "no-store", signal: controller.signal })
+      .then(async response => {
+        if (!response.ok && ![401, 403].includes(response.status)) return;
+        const result = response.ok ? await response.json() : undefined;
+        if (!controller.signal.aborted) publish(result);
+      })
+      .catch(() => { /* Uma falha de rede não altera os atalhos já carregados. */ });
+    return () => controller.abort();
+  }, [onBoard, publish, cachedAt]);
+
+  const visible = boards.filter(board => !person || board.participants[person.id]);
+  const entries = templates.slice(1).flatMap(template => {
+    const board = visible.find(row => matchingTemplate(row.title) === template);
+    return board || canManage ? [{ ...template, board }] : [];
+  });
+  const links = [...entries, ...visible.filter(board => !entries.some(e => e.board === board) &&
+    board !== boards.find(row => matchingTemplate(row.title)?.id === "kickoff"))
+    .map(board => ({ id: board.id, title: board.title, icon: "workflow", board }))];
+  const previewMenu = owner && (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger aria-label="Simular acesso">
+        <UsersRound /><span>{person ? "Como " + person.name : "Simular acesso"}</span>
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="w-64">
+        <p className="px-2 py-1 text-xs text-muted-foreground">Prévia dos atalhos de esteiras. Sua conta continua ativa.</p>
+        <DropdownMenuItem onClick={() => setPreview("")}>Meu perfil (dono)</DropdownMenuItem>
+        {workspace?.people.filter(p => !p.owner).map(p =>
+          <DropdownMenuItem key={p.id} onClick={() => setPreview(p.id)}>{p.name}</DropdownMenuItem>)}
+        {!workspace?.people.some(p => !p.owner) && <p className="px-2 py-1 text-xs text-muted-foreground">Sem outros participantes.</p>}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+  return { links, previewMenu, person, canManage, workspace, publish, boards, onBoard };
+}
+
+export function PipelineNavigation({ shortcuts }: { shortcuts: ReturnType<typeof usePipelineShortcuts> }) {
+  const { links, canManage, workspace, publish, boards, onBoard } = shortcuts;
   const params = useSearchParams();
   const router = useRouter();
   const { setOpenMobile } = useSidebar();
@@ -64,25 +142,9 @@ export function PipelineNavigation({ owner }: { owner: boolean }) {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [preview, setPreview] = useState("");
-  const onBoard = path === workPath;
   const selected = params.get("esteira");
   const scope = params.get("quadro");
-  const boards = workspace?.pipelines ?? [];
   const edited = boards.find(board => board.id === editing);
-  const person = workspace?.people.find(entry => entry.id === preview && !entry.owner);
-  const canManage = owner && workspace?.owner !== false && !person;
-
-  useEffect(() => {
-    if (onBoard) return;
-    const controller = new AbortController();
-    fetch("/api/operations/pipelines", { cache: "no-store", signal: controller.signal })
-      .then(async response => response.ok ? await response.json() : undefined)
-      .then(result => { if (!controller.signal.aborted) publish(result); })
-      .catch(() => { if (!controller.signal.aborted) publish(undefined); });
-    return () => controller.abort();
-  }, [onBoard, publish]);
-
   async function save(command: PipelineCommand) {
     if (busy) return;
     setBusy(true);
@@ -123,14 +185,6 @@ export function PipelineNavigation({ owner }: { owner: boolean }) {
     finally { setBusy(false); }
   }
 
-  const visible = boards.filter(board => !person || board.participants[person.id]);
-  const entries = templates.slice(1).flatMap(template => {
-    const board = visible.find(row => matchingTemplate(row.title) === template);
-    return board || canManage ? [{ ...template, board }] : [];
-  });
-  const links = [...entries, ...visible.filter(board => !entries.some(e => e.board === board) &&
-    board !== boards.find(row => matchingTemplate(row.title)?.id === "kickoff"))
-    .map(board => ({ id: board.id, title: board.title, icon: "workflow", board }))];
   const close = () => setOpenMobile(false);
   const ready = onBoard && scope === "ads-prontos";
   return <SidebarPipelines readyHref={workPath + "?quadro=ads-prontos"} readyActive={ready} onNavigate={close}
@@ -152,7 +206,7 @@ export function PipelineNavigation({ owner }: { owner: boolean }) {
       {edited && workspace && canManage && <PipelineEditor pipelines={workspace.pipelines} board={edited} people={workspace.people} error={error}
       busy={busy} save={save} close={() => { setEditing(""); setError(""); }} />}
     </>}
-    header={canManage ? <SidebarCreatePopover groupLabel="Esteiras operacionais" label="Adicionar esteira" maxLength={100}
+    header={canManage ? <SidebarCreatePopover groupLabel="Esteiras" label="Adicionar esteira" maxLength={100}
       open={creating} onOpenChange={open => { setCreating(open); setName(""); setError(""); }}
       name={name} onNameChange={setName} saving={busy} error={error}
       onSubmit={event => {
@@ -162,22 +216,8 @@ export function PipelineNavigation({ owner }: { owner: boolean }) {
           setError("Já existe uma esteira com esse nome."); return;
         }
         void save({ action: "create", title: name.trim(), stages: initialStages(name.trim()), participants: {}, properties: withTaskFields() });
-      }} /> : <SidebarGroupLabel>Esteiras operacionais</SidebarGroupLabel>}
+      }} /> : <SidebarGroupLabel>Esteiras</SidebarGroupLabel>}
   >
-      {owner && <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<SidebarMenuButton tooltip="Simular acesso" />} aria-label="Simular acesso">
-            <UsersRound /><span>{person ? "Como " + person.name : "Simular acesso"}</span>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent side="right" align="start" className="w-64">
-            <p className="px-2 py-1 text-xs text-muted-foreground">Prévia dos atalhos de esteiras. Sua conta continua ativa.</p>
-            <DropdownMenuItem onClick={() => setPreview("")}>Meu perfil (dono)</DropdownMenuItem>
-            {workspace?.people.filter(p => !p.owner).map(p =>
-              <DropdownMenuItem key={p.id} onClick={() => setPreview(p.id)}>{p.name}</DropdownMenuItem>)}
-            {!workspace?.people.some(p => !p.owner) && <p className="px-2 py-1 text-xs text-muted-foreground">Sem outros participantes.</p>}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>}
       {links.map(({ id, title, icon, board }) => {
         const label = board?.title ?? title;
         const editable = board && canManage;

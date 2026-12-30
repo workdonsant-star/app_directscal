@@ -19,7 +19,17 @@ Por exemplo, ao enviar `GET /api/operations/pipelines?include=items` com `X-Agen
 
 Sem parâmetros, retorna as esteiras visíveis. O filtro opcional aceita até 100 parâmetros `id` com UUIDs distintos. Uma seleção com qualquer item inacessível falha por inteiro. A consulta não grava dados.
 
+O quadro autenticado reutiliza `GET /api/operations/pipelines?include=items` ao voltar à esteira com dados em memória, a cada 15 segundos com a aba visível e ao retomar o foco, a visibilidade ou a conexão. O cliente evita leituras simultâneas nesse ciclo e pausa durante a edição ou gravação. Falhas transitórias preservam os dados até a próxima tentativa. A perda de acesso ou troca de conta limpa o quadro.
+
 O parâmetro opcional `include=items` acrescenta `rows` ao resultado. Por exemplo, `GET /api/operations/pipelines?include=items` devolve os mesmos campos do exemplo abaixo mais `"rows":[]` quando não há itens. A lista usa o contrato de items sem eventos detalhados. Aceita os mesmos filtros id. Repetir include ou usar outro valor retorna 400. O acesso é verificado por esteira em uma única leitura, sem gravar. Permanecem os mesmos requisitos de sessão e códigos de erro.
+
+Com a migração local de revisão opcional, a resposta 200 de `GET /api/operations/pipelines?include=items` pode incluir `creativeOverrides`. O objeto mapeia o UUID de cada peça visível aos campos com escolha individual. Exemplo fictício de fragmento da resposta, com responsável e uma propriedade personalizada.
+
+```json
+{"creativeOverrides":{"00000000-0000-4000-8000-000000000005":["owner","00000000-0000-4000-8000-000000000006"]}}
+```
+
+O contrato `pipelineWorkspaceSchema` aceita a ausência do mapa. O cabeçalho interno `x-symbach-inheritance: 1` negocia essa leitura com o PostgREST. A rota do aplicativo mantém a autenticação, os filtros e os erros descritos nesta seção.
 
 Exemplo fictício de consulta sem esteiras visíveis, com resposta 200 de `pipelineWorkspaceSchema`.
 
@@ -170,6 +180,8 @@ GET /api/operations/items?pipelineId=00000000-0000-4000-8000-000000000004
 Retorna 200 e recibos de `workReceiptsSchema`, por exemplo `[{"id":"00000000-0000-4000-8000-000000000017","version":1}]`. A cópia cria uma nova árvore, sem transferências, comentários, contatos ou status de teste. O novo histórico inclui os vínculos copiados e pode começar com mais de uma versão.
 
 Para remover a cópia, envie `[{"action":"delete","pipelineId":"00000000-0000-4000-8000-000000000004","id":"00000000-0000-4000-8000-000000000017","version":1}]`. Retorna 200 com o ID e a última versão da tarefa removida. A exclusão afeta as subtarefas e demais dependências. Criativos já entregues a Ads prontos ficam sem mãe e recebem evento próprio. Decisão ou contato de projeto impede a exclusão dos itens protegidos.
+
+O cliente compara os IDs e as versões do lote com `workReceiptsSchema`. Uma exclusão simples confirmada usa o próprio recibo e dispensa outro GET do quadro. Se o retorno não corresponder aos comandos ou houver efeitos em outras peças, o cliente confere o resultado por `GET /api/operations/pipelines?include=items` com a tela montada. Um 409 desfaz a prévia do lote. Um 401 ou 403 limpa os dados da sessão exibidos na esteira. A [atualização da interface](/arquitetura#resposta-imediata-nas-esteiras) preserva o contrato HTTP.
 
 Para excluir várias tarefas, envie um array JSON sem parâmetros de consulta. Cada tarefa precisa de um UUID distinto, da esteira de origem e da versão atual. Se mãe e filha estiverem selecionadas, a filha é excluída primeiro. Uma peça já entregue fica preservada se apenas a mãe estiver selecionada. Selecione a própria peça para excluí-la.
 
@@ -460,20 +472,20 @@ Erros retornam JSON com message. 400 indica parâmetros ou lote inválidos, 401 
 
 Implementação autenticada local nos mesmos métodos GET, POST e PATCH de pipelines e items, com as permissões, recibos e códigos descritos acima. Omitir `properties` em uma atualização preserva o conteúdo. Informá-lo substitui o conjunto completo. As preferências individuais usam os IDs em `hiddenColumns`.
 
-Em pipelines, o dono define até 30 campos com UUID e nome distintos em `pipelineCommandSchema`. Tags exige de 1 a 50 opções distintas. Categoria aceita de 0 a 50. Pessoa, URL e Arquivo usam lista vazia. Exemplo do atributo na configuração e na leitura.
+Em pipelines, o dono define até 30 campos com UUID e nome distintos em `pipelineCommandSchema`. Tags e Categoria aceitam de 0 a 50 opções distintas. Pessoa, URL e Arquivo usam lista vazia. Exemplo do atributo na configuração e na leitura.
 
 ```json
-{"properties":[{"id":"00000000-0000-4000-8000-000000000005","title":"Canal","type":"tags","options":["Busca","Social"]}]}
+{"properties":[{"id":"00000000-0000-4000-8000-000000000005","title":"Canal","type":"tags","options":[]}]}
 ```
 
 ### Propriedades iniciais da esteira
 
-O app local monta os seis campos em `withTaskFields` com UUIDs novos. A API continua aceitando criações sem propriedades. O servidor só grava o catálogo enviado. Antes de gravar categorias vazias em ambiente compartilhado, atualize os leitores que ainda exigem uma opção.
+O app local monta os seis campos em `withTaskFields` com UUIDs novos. A API continua aceitando criações sem propriedades. O servidor só grava o catálogo enviado. Antes de gravar Tags ou Categoria sem opções em ambiente compartilhado, atualize os leitores que ainda exigem uma opção.
 
 - **POST /api/operations/pipelines** com `create` e **PATCH /api/operations/pipelines** com `update` exigem sessão definitiva do dono da empresa, JSON e nenhuma consulta. Use os corpos de configuração descritos acima. Inclua em `properties` o catálogo completo e, ao atualizar, informe também o ID e a versão da esteira. A gravação cria ou atualiza a definição compartilhada. O retorno é 201 na criação ou 200 na atualização, com o ID da esteira.
-- **GET /api/operations/pipelines** inclui o catálogo nas esteiras acessíveis ao dono ou participante com vínculo ativo. Sem corpo, com filtros opcionais `id` e `include=items`. A resposta 200 em `pipelineWorkspaceSchema` preserva categorias vazias em `pipelines[].properties`.
+- **GET /api/operations/pipelines** inclui o catálogo nas esteiras acessíveis ao dono ou participante com vínculo ativo. Sem corpo, com filtros opcionais `id` e `include=items`. A resposta 200 em `pipelineWorkspaceSchema` preserva listas de opções vazias em Tags e Categoria em `pipelines[].properties`.
 
-Exemplo de campo em `pipelineCommandSchema` e na leitura. Enquanto a lista estiver vazia, nenhum valor pode ser atribuído à categoria.
+Exemplo de campo em `pipelineCommandSchema` e na leitura. Enquanto a lista estiver vazia, nenhum valor pode ser atribuído ao campo de Tags ou Categoria.
 
 ```json
 {"id":"00000000-0000-4000-8000-000000000006","title":"Produto","type":"category","options":[]}
@@ -557,7 +569,7 @@ Produtos e ofertas aceitam code opcional com 1 a 30 caracteres. Uma tarefa creat
 [{"action":"create","kind":"task","taskType":"creative_batch","pipelineId":"00000000-0000-4000-8000-000000000004","stageId":"00000000-0000-4000-8000-000000000002","title":"Abertura","offerId":"00000000-0000-4000-8000-000000000005","assigneeId":"00000000-0000-4000-8000-000000000003","brief":{"batch":7,"firstAd":1,"bodies":2,"hooks":5}}]
 ```
 
-201 retorna recibos com id e version da mãe e depois das peças, em ordem de anúncio e hook. A leitura expõe code, namingVersion, batch, ad e hook, nulos quando ausentes. A regra ativa compõe o nome no servidor. Sem regra, o título informado é mantido e os filhos usam sigla ou título seguido de anúncio e hook. Falta de campos da regra, nomes repetidos ou mais de 500 combinações ou último anúncio acima de 999999900 retornam 400. Sequência ocupada e publicação concorrente retornam 409. Demais falhas seguem as operações de itens.
+201 retorna recibos com id e version da mãe e depois das peças, em ordem de anúncio e hook. A leitura expõe code, namingVersion, batch, ad e hook, nulos quando ausentes. A regra ativa compõe o nome no servidor. Quando a empresa ainda não definiu `vsl` ou `creative`, o servidor aplica o padrão correspondente na criação. Uma VSL com `title` igual a `Abertura`, oferta XPTO sem sigla e sem produto resulta em `XPTO - Abertura`. Um criativo da mesma oferta com `ad` 3 e `hook` 1 resulta em `XPTOAD03H01`. A peça avulsa sem numeração mantém o título livre por padrão. A desativação explícita mantém o título informado na VSL e a composição anterior da leva nos filhos. A mudança preserva permissões, contratos Zod e recibos. Falta de campos da regra, nomes repetidos ou mais de 500 combinações ou último anúncio acima de 999999900 retornam 400. Sequência ocupada e publicação concorrente retornam 409. Demais falhas seguem as operações de itens.
 
 #### Oferta no mesmo envio e modelagem
 
@@ -931,7 +943,8 @@ Ambas retornam 400 em entrada inválida, 401 sem sessão, 403 sem autorização,
 A nova rodada substitui a pendência anterior. A repetição do mesmo pedido recupera o recibo. Além dos erros documentados acima, o envio pode retornar 403 por autoria da tarefa, 409 por conflito e 422 por arquivo inválido ou reutilizado, ausência de revisor ou etapa ambígua. A ação genérica `deliver` também retorna 422 para essa peça.
 
 - `GET`, `POST` e `DELETE /api/operations/attachments` conferem o cabeçalho opcional `X-Agent-Scope` e retornam 409 se divergir. Use, por exemplo, `?itemId=10000000-0000-4000-8000-000000000012&id=30000000-0000-4000-8000-000000000003` para baixar com GET. A tentativa de excluir um arquivo vinculado a uma rodada retorna 409. O upload continua separado do envio para revisão. Se só a segunda operação falhar, o anexo permanece disponível.
-- `POST` e `PATCH /api/operations/items` retornam 422 para entrada em revisão sem material e conclusão ou passagem sem aprovação, inclusive ao arrastar ou editar em lote. A transação desfaz o lote inteiro. Exemplo de erro `{"message":"A versão atual de cada peça precisa de aprovação antes de seguir para Vídeo."}`.
+- **Entrada manual em revisão, aplicada no banco conectado em 30/12/2026.** A migração `20261230211209_work_manual_review_stage` remove de `guard_copy_stage` a recusa 422 `copy_material` ao criar ou mover uma tarefa para uma etapa aberta de revisão. Em `POST /api/operations/items` (201) e `PATCH /api/operations/items` (200), use o lote de [itens](/api-operacoes#produtos-ofertas-e-tarefas) com o `stageId` de Revisão ou Em revisão, por exemplo `"stageId": "10000000-0000-4000-8000-000000000002"` no comando. Não envie arquivo para mudar a etapa. Permanecem a sessão de cliente, a participação autorizada, a versão na atualização, os recibos de ID e versão e os erros de validação, acesso e conflito. Os contratos em `src/lib/contracts/work-items.ts` não mudaram. O movimento não cria uma entrega formal. O envio de material, a aprovação de versão e a passagem para Vídeo conservam suas validações.
+- Na implementação local com revisão opcional, `POST` e `PATCH /api/operations/items` permitem entrar em revisão sem anexo e concluir diretamente uma tarefa sem entrega formal. Use o mesmo comando de criação ou atualização com o `stageId` da etapa desejada. A revisão gera aviso para a liderança elegível quando o painel e a leitura estão liberados. A conclusão mantém o envio configurado para Vídeo. Os recibos, permissões, parâmetros e demais erros permanecem os de [itens](/api-operacoes#produtos-ofertas-e-tarefas). Uma peça já submetida por `review` exige aprovação da versão e liberação do envio, inclusive ao arrastar ou editar em lote. Uma falha desfaz o lote inteiro. Exemplo de 422 nessa situação específica é `{"message":"Esta peça foi enviada para aprovação em Hoje. Confira a versão em Sua vez."}`.
 - `PATCH /api/operations/pipelines` retorna 409 se o dono tentar converter uma etapa ocupada por peças abertas em conclusão ou transformar a produção em revisão com essas peças. Os demais parâmetros, exemplos, retornos e regras de acesso dessas rotas permanecem os das seções correspondentes.
 
 ## Edição recebida em Vídeo

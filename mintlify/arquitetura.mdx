@@ -10,7 +10,7 @@ O app usa Next.js com App Router e TypeScript. A camada de dados roda no servido
 | [Pesquisas](/implementacao-pesquisas) | `/omdx/diagnosticos` e formulário público `/r/[token]` | Rotas em `src/app/(app)/omdx/` e `src/app/r/`, APIs em `src/app/api/omdx/` e camada `src/lib/data/` |
 | [Agente de consulta](/implementacao-agente) | `/assistente` e Slack conectado | APIs em `src/app/api/assistant/`, núcleo em `src/lib/agent/` e integração em `src/app/api/integrations/slack/` |
 | [Agentes operacionais](/implementacao-agentes-operacionais) | Gestão de rotinas via Slack e evolução planejada para tarefas | Agenda e dados de acompanhamento em `src/lib/data/`, interpretação em `src/lib/agent/follow-up/` e entrega Slack em `src/lib/integrations/` |
-| [Nomenclaturas](/implementacao-nomenclaturas) | Editor local e consulta documental | Motor compartilhado pela prévia e pela criação nas esteiras da demo |
+| [Nomenclaturas](/implementacao-nomenclaturas) | Regras versionadas da empresa e rascunhos locais | Prévia e criação usam o mesmo avaliador. A demo mantém regras próprias |
 | [Ativos de gestão](/ativos-de-gestao) | `/ativos-de-gestao` e edição interna em `/admin/ativos` | Código em `src/components/management-assets/` e API em `src/app/api/management-assets/` |
 | [Relatórios](/relatorios) | `/relatorios` e download autenticado | `src/lib/data/customer-documents-data-source.ts` e `src/app/api/customer-documents/` |
 | [Rotinas](/rotinas) | `/action-points` | `src/lib/data/published-action-points.ts`, `src/lib/data/customer-company-action-points.ts` e `src/app/api/action-points/` |
@@ -22,7 +22,17 @@ Para mudanças técnicas, comece pelo `CLAUDE.md` da pasta afetada. Para testar 
 
 O layout raiz em `src/app/layout.tsx` define o favicon global em `/directscal/favicon.svg`. A distribuição isolada da demo serve o mesmo arquivo em `/demo-static/directscal/favicon.svg`.
 
-O `AppSidebar` usa `SymbachLogo` no cabeçalho. O componente compartilhado mostra “beta” em 12 px à direita da marca completa e apenas o símbolo na variante `compact`. O ícone de Configurações fica à direita do perfil no rodapé para o dono; Voltar fica no início da navegação de Configurações. O contexto e as permissões continuam definidos pelo servidor. `NavUser` mantém o menu pessoal no rodapé, inclusive na sidebar recolhida. Ver [Acesso e permissões](/acesso-e-permissoes).
+### Navegação do cliente
+
+Implementada e testada localmente. `CustomerNavigation` e `TodayNavigation` usam `AppShell`, `workspace-navigation.module.css` e `AgentMark` com suas próprias fontes de dados. A barra do cliente acompanha o tema e mede 236 px aberta ou 48 px recolhida. O conteúdo tem raio de 14 px no desktop.
+
+`AppShell` limita a altura a `100dvh` e lê a área visível de `visualViewport` na escala normal. O maior valor entre o recuo seguro e o deslocamento superior protege o perfil e o início da página. A barra usa o mesmo contêiner do conteúdo. O navegador controla o zoom por gesto. O teste em `demo-files.spec.ts` simula uma faixa de 34 px no WebKit e no Chromium. O cenário autenticado em `work-pipelines.spec.ts` verifica o alinhamento do avatar e a visibilidade do sino.
+
+Na administração global, o superadmin mantém `AppSidebar`. O indicador do Next.js fica desativado no desenvolvimento para preservar o acesso ao rodapé. Veja [Acesso e permissões](/acesso-e-permissoes#navegacao-do-cliente).
+
+`WorkPanels` valida a disponibilidade do piloto por empresa e pessoa. O painel ativo ocupa espaço junto à página a partir de 1100 px e abre em uma gaveta abaixo disso. `useDecisionQueue` atualiza a contagem de Sua vez ao recuperar o foco e em intervalos de 60 segundos com o painel fechado ou 8 segundos com ele aberto. A busca usa páginas autorizadas, ofertas, atalhos de esteiras e a pesquisa de tarefas do piloto. O parâmetro `app` em `/configuracoes?secao=integracoes` pré-filtra o catálogo por ID conhecido, sem iniciar conexão.
+
+A página `/inicio` escolhe a leitura do gestor ou do time. Sem leitura disponível, usa o resumo de gestão. `?painel=trabalho` solicita a fila pessoal. O placar e o resumo de tarefas abertas do Gestor de operações leem `overviewSchema`. A alteração reaproveita operações HTTP e contratos Zod existentes, sem migração. O cenário de navegação em `work-pipelines.spec.ts` cobre perfil, atalhos, temas, painel e permissões em empresas fictícias.
 
 ### Ícones de navegação e edição
 
@@ -61,7 +71,7 @@ O [catálogo de integrações](/acesso-e-permissoes#integracoes-da-empresa) est�
 - **Demo.** `DemoIntegrations` usa `slackConnected`, perfis da Meta e o campo opcional `simulatedConnections` do estado v2. O objeto estrito aceita apenas booleanos para `meet`, `drive`, `clickup` e `notion`. A busca global pode informar `app` para iniciar o filtro pelo nome. A origem de desenvolvimento habilita a consulta da Meta em **Ver contas**, sob as restrições existentes. Na distribuição isolada, todos os vínculos são fictícios.
 - **Verificação.** `tests/unit/settings-integrations.test.ts` usa provedores substituídos. `tests/e2e/settings-integrations.spec.ts` verifica navegação, persistência e acesso na demo. Sem mudanças nas operações HTTP, contratos de transporte, migrações ou permissões do painel.
 
-O `AppSidebar` compartilhado mostra a navegação de Configurações na rota `/configuracoes` e, para o dono, nas páginas de Coletas (`/omdx/diagnosticos`, conforme o módulo habilitado) e Relatórios (`/relatorios`), incluindo seus detalhes. O estado ativo acompanha o caminho. Na raiz de Configurações, `settings-navigation.ts` resolve a seção pelos parâmetros da URL. Admins da empresa conservam os atalhos Coletas e Relatórios na navegação principal, que também permanece nas páginas de Biblioteca e resultados. Biblioteca abre diretamente `/ativos-de-gestao` e usa `ManagementAssetCategoryTabs` para categorias, com `ManagementAssetsLibrary` em lista compacta compartilhando `Table density="compact"` com Esteiras. A página carrega os dados empresariais e as preferências de categoria sob autorização; os menus de categoria e a criação continuam pelas APIs existentes. As permissões continuam definidas no servidor. Os atalhos Playbooks (`/ativos-de-gestao/playbooks`) e Nomenclaturas (`/ativos-de-gestao/nomenclaturas`) usam a listagem existente por tipo e por nome de categoria, respectivamente, sob a mesma autorização da biblioteca. A demo resolve seus equivalentes pelo runtime. Estado implementado no código compartilhado.
+A navegação de Configurações do dono acompanha `/configuracoes`, `/agentes`, `/evolucao` e o relatório de operação. A seção de Organização usa `settings-navigation.ts`. Coletas e Relatórios pertencem a Maturidade. Biblioteca abre diretamente `/ativos-de-gestao` e usa `ManagementAssetCategoryTabs` para categorias, com `ManagementAssetsLibrary` em lista compacta compartilhando `Table density="compact"` com Esteiras. A página carrega os dados empresariais e as preferências de categoria sob autorização; os menus de categoria e a criação continuam pelas APIs existentes. As permissões continuam definidas no servidor. Os atalhos Playbooks (`/ativos-de-gestao/playbooks`) e Nomenclaturas (`/ativos-de-gestao/nomenclaturas`) usam a listagem existente por tipo e por nome de categoria, respectivamente, sob a mesma autorização da biblioteca. A demo resolve seus equivalentes pelo runtime. Estado implementado no código compartilhado.
 
 ## Documentos da Biblioteca
 
@@ -136,6 +146,8 @@ Em [Esteiras operacionais](/esteiras), o contrato Zod `demoDrBoardViewSchema` em
 Na demo, `BulkProperties` aplica `batchFieldClass` a todos os tipos e à renomeação. `batchSelector` fornece o texto e a seta dos seletores. `DemoDrOptionsProperty` permite buscar opções em ambos os lotes e mantém a criação e edição de opções apenas no lote de subtarefas. O teste `demo-task-selection.spec.ts` cobre Mercado e País. Contratos e operações HTTP permanecem iguais.
 
 Na edição coletiva de URLs, `TaskSelection` mostra `DemoDrUrlEditor` diretamente. Enter adiciona ao rascunho e Aplicar inclui o endereço pendente. Ambos usam `demoDrTaskLinkSchema` e rejeitam duplicatas antes de gravar. Verifique nos dois temas com duas tarefas selecionadas. Sem alteração de API.
+
+Na esteira autenticada, `WorkList` em modo `subtasks` usa a grade da demo e os estilos de `task-fields.tsx`. Tanto o rascunho quanto as linhas salvas usam `TaskOwner`, `TaskPriority` e `WorkDates`. O avatar usa as iniciais do nome disponível no diretório autorizado. A seleção mantém o ID do participante. A exclusão individual passa pela confirmação de `TaskMenu`.
 
 Na [tabela de subtarefas](/esteiras#editar-varias-subtarefas), `SubtaskList` fornece a `TaskSelection` os IDs compostos de uma única tarefa. A seleção é temporária. As células validam etiquetas, pessoas, URLs e arquivos com o contrato parcial derivado de `demoDrTaskFieldsSchema`. O lote reutiliza `saveDemoDrTaskBatch` e, para status, `withDemoDrMove` em uma atualização local. As propriedades seguem a ordem da visualização e incluem os padrões vazios. Durante a rolagem horizontal, a coluna fixa estende o fundo do tema com a mesma máscara CSS dos links por 2,5 rem. O lote de subtarefas usa `changeDemoDrSubtaskLifecycle` em uma única atualização local. O contrato Zod existente de `drArchivedTaskIds` aceita IDs compostos. A exclusão grava a lista restante na tarefa mãe, inclusive quando vazia, e remove os detalhes, status e referências de arquivo das linhas excluídas. O cálculo de horas considera separadamente os períodos de arquivamento da mãe e de cada subtarefa. Sem alteração de permissões ou API HTTP.
 
@@ -250,7 +262,7 @@ Metric agrupa os rótulos e valores em uma lista de definições. DelayPreview u
 
 Em `src/components/demo`, DemoShell conserva AppShell e usa TodayNavigation para o cliente. O superadmin continua em AppSidebar. TodayProvider usa demoDrCurrentAuthor para compartilhar o nome entre a navegação e a saudação. No portfólio, o cabeçalho omite a data e o botão de produção informa o estado do detalhamento com aria-expanded. TodayProvider mantém a fila e as entregas em memória durante a navegação. A troca de perfil reutiliza previewPersonId e a ação Reiniciar demo limpa o cenário. A prévia simula visibilidade e não concede permissões.
 
-Em `today.module.css`, a variável `--workspace-edge` define as margens verticais de 20 px do painel no desktop. O cabeçalho centraliza o avatar de 32 px. O rodapé desconta os 8 px entre a base do ícone e a do botão de Configurações. Verifique os dois alinhamentos ao expandir e recolher a barra. TodayNavigation mantém o perfil sem fundo no hover. O CSS limita o fundo transparente do botão de menu ao rodapé e preserva o foco e o atributo `aria-current`.
+Em `workspace-navigation.module.css`, a variável `--workspace-edge` define as margens verticais de 20 px do painel no desktop. O cabeçalho centraliza o avatar de 32 px. O rodapé desconta os 8 px entre a base do ícone e a do botão de Configurações. Verifique os dois alinhamentos ao expandir e recolher a barra. TodayNavigation mantém o perfil sem fundo no hover. O CSS limita o fundo transparente do botão de menu ao rodapé e preserva o foco e o atributo `aria-current`.
 
 DemoOverview lê `?iniciativa=<id>` para abrir uma linha e `?painel=trabalho` para mostrar os resultados e envios da pessoa. Em `work-results.tsx`, WorkResults restringe os registros fictícios aos participantes por ID. A autoria independe do responsável atual na esteira. PeopleResults aparece no espaço opcional people de OperationsOverview somente na demo do dono. A lista de entregas usa priorities e sent, sem antecipar aprovação. O pedido de revisão usa a combinação de pessoa e registro no estado reviews do TodayProvider. O texto não integra a cópia do resumo. A troca de perfil na mesma aba permite testar a leitura pelo gestor. Recarregar ou reiniciar descarta as contestações. Não há API, persistência nem controle de acesso de produção para esse estudo.
 
@@ -276,7 +288,7 @@ Para verificar, execute `npx playwright test demo-founder-today.spec.ts turn-dec
 
 ## Visão geral da operação
 
-Em `/demo?painel=analytics`, DemoOverview passa DemoPerformance a OperationsOverview. Quando recebe esse conteúdo, OperationsOverview usa TabsList com a variante selector. A aba inicial Operação contém DemoPerformance e a aba Rotinas e ativos de gestão contém os resumos de gestão e o acompanhamento por liderança. O componente lê o DemoState local via useDemo e deriva os indicadores no calendário do navegador. Em `/inicio`, WorkPerformance fornece ao mesmo PerformancePanel os eventos autorizados pela [API de operações](/api-operacoes#visao-geral). A aba de gestão preserva rotinas e consultas. A leitura de Custos é exclusiva do dono. Sem rateio completo, o indicador fica indisponível. Os cálculos a seguir descrevem a apresentação.
+Em `/demo?painel=analytics`, DemoOverview passa DemoPerformance a OperationsOverview. Quando recebe esse conteúdo, OperationsOverview usa TabsList com a variante selector. A aba inicial Operação contém DemoPerformance e a aba Rotinas e ativos de gestão contém os resumos de gestão e o acompanhamento por liderança. O componente lê o DemoState local via useDemo e deriva os indicadores no calendário do navegador. Em `/inicio?painel=analytics`, WorkPerformance fornece ao mesmo PerformancePanel os eventos autorizados pela [API de operações](/api-operacoes#visao-geral). A aba de gestão preserva rotinas e consultas. A leitura de Custos é exclusiva do dono. Sem rateio completo, o indicador fica indisponível. Os cálculos a seguir descrevem a apresentação.
 
 - Exclua arquivados e esteiras removidas. No Tráfego, considere criativos marcados e cartões locais não operacionais. A primeira entrada registrada em Em produção define o teste por peça. O menor instante por oferta define seu primeiro teste.
 - A taxa usa a última fase registrada por peça quando a decisão ocorreu no mês. Concluída representa validação e Ajuste representa rejeição. Sem decisões, a taxa fica indisponível.
@@ -336,6 +348,10 @@ O parâmetro include=items de pipelines usa read_work_workspace em uma única co
 
 ## Leitura das esteiras autenticadas
 
+A abertura do painel de tarefa autenticado reutiliza `sheet` e `backdrop` de `demo-dr-task-dialog.module.css`. A entrada dura 320 ms e o fundo com desfoque de 4 px aparece em 180 ms. Com `prefers-reduced-motion: reduce`, ambos usam opacidade por 120 ms. O foco de links de comentário é conferido ao concluir a abertura.
+
+No painel autenticado implementado localmente, `ItemEditor` reúne as ações secundárias da tarefa em um menu. `Workspace` fornece os controles de conversa, envio de arquivo e preparação de Vídeo conforme o acesso e a disponibilidade de cada seção. `Conversation` usa os eventos do detalhe para exibir o histórico de etapas sob demanda em Atividade. O envio automático continua no servidor. A reorganização mantém rotas, contratos e permissões.
+
 A migração `20261224003856_symbach_ad_status_offer_decisions_shared_fields.sql` sucede work_editing. O cliente administrativo em `src/lib/supabase/server.ts` envia `x-symbach-work: 2` ao PostgREST. A função privada `work_format_v2` habilita o formato novo nessa leitura e em SQL direto. Sem o cabeçalho, o PostgREST preserva o formato anterior, inclusive em snapshots e preferências. O cabeçalho só escolhe o formato. As verificações de empresa e participação permanecem obrigatórias.
 
 A atualização de ad_status grava evento e incrementa a versão sob trava da organização. O vínculo decision_offer_id guarda a oferta da decisão. A migração associa as decisões anteriores à oferta conhecida na atualização. O portfólio verifica os acessos na leitura. A tabela privada work_field_shares tem RLS e controla destinos autorizados para adoção. O UUID comum vincula definições e uma alteração incrementa as versões afetadas. Os valores ficam nas tarefas. Consulte os [contratos de operações](/api-operacoes).
@@ -356,9 +372,11 @@ FieldSettings envia a configuração da esteira pelo workspace do dono e relê o
 
 ### Edição automática no painel da tarefa
 
-O ItemEditor agrupa mudanças por 140 ms e aguarda o fim da edição de texto. Fechar com uma edição válida antecipa a gravação. Somente tarefas existentes e ativas usam esse fluxo. O cliente envia o comando de atualização com a versão exibida para `PATCH /api/operations/items`. Omite `schedule` e `properties` quando os respectivos campos não mudaram, preservando inclusive prazos legados sem horário.
+Por padrão, o ItemEditor agrupa mudanças por 140 ms e aguarda o fim da edição de texto. Fechar com uma edição válida antecipa a gravação. Somente tarefas existentes e ativas usam esse fluxo. O cliente envia o comando de atualização com a versão exibida para `PATCH /api/operations/items`. Omite `schedule` e `properties` quando os respectivos campos não mudaram, preservando inclusive prazos legados sem horário.
 
-Após o recibo, o workspace relê o detalhe e o quadro. Confere a identidade e a versão retornadas antes de atualizar a tarefa sem remontar o editor. Uma falha suspende novas tentativas automáticas e mantém o rascunho no painel. Um conflito HTTP 409 exige recuperar a versão atual para retomar a edição. Permanecem os contratos Zod de `src/lib/contracts/work-items.ts`, as permissões e as rotas existentes.
+No piloto autenticado de Copywriting, a seleção inicia o PATCH sem temporizador assim que o rascunho é válido. Há uma gravação automática por vez. Durante o envio, o painel mantém os campos editáveis e compara o rascunho mais recente com a nova versão confirmada para decidir o próximo envio. Para edições simples, `previewChanges` confere o comando e o recibo com `workCommandsSchema` e `workReceiptsSchema`. A confirmação atualiza o quadro em memória e o painel. O histórico é relido em segundo plano, preservando as leituras independentes de comentários e anexos.
+
+Nas demais esteiras, em mudanças com efeitos derivados ou sem projeção confirmada, o workspace relê o detalhe e o quadro após o recibo. Confere a identidade e a versão retornadas antes de atualizar a tarefa sem remontar o editor. Uma falha suspende novas tentativas automáticas e mantém o rascunho no painel. Um conflito HTTP 409 exige recuperar a versão atual para retomar a edição. Permanecem os contratos Zod de `src/lib/contracts/work-items.ts`, as permissões e as rotas existentes.
 
 ### Descrição e propriedades das tarefas
 
@@ -390,6 +408,8 @@ O comando position bloqueia a esteira para leitura, os dois itens em ordem de ID
 
 ## Criação rápida nas esteiras autenticadas
 
+Em Esteiras, `PipelineNavigationProvider` mantém em memória a última leitura confirmada e os resultados de gravações confirmadas. O layout delimita o ciclo de vida pelo perfil e pelo escopo de empresa e ator. `Workspace` reutiliza esses dados ao remontar e inicia a revalidação no mesmo ciclo que observa foco e conexão. Interrompe a leitura ao sair ou iniciar uma edição. A prévia de alterações pendentes e o conteúdo do editor ficam fora desse estado compartilhado. Uma mudança de ator, perda de esteira ou troca de papel detectada na navegação descarta a cópia. O navegador não grava os itens em armazenamento persistente.
+
 QuickTask usa o mesmo formulário na capa e no fim da coluna. O estado local do formulário é descartado ao cancelar. Mais opções transfere TaskDraft para ItemEditor. task-creation.ts compartilha a prévia de nomenclatura, os campos faltantes, os números sugeridos da leva e as referências elegíveis. A composição definitiva continua no servidor.
 
 O fluxo usa os contratos existentes de [operações](/api-operacoes). Workspace materializa a esteira de modelo no primeiro salvamento e envia um único comando create em POST /api/operations/items. Após o recibo, GET /api/operations/pipelines?include=items atualiza o quadro. Uma falha nessa segunda leitura gera aviso para recarregar, sem reenviar a criação. API, permissões e esquema do banco permanecem iguais.
@@ -408,7 +428,7 @@ A leitura de itens sem eventos converte o resultado nulo da agregação em lista
 
 WorkList determina os IDs visíveis distintos. BulkEdit envia um array por operação para [PATCH de itens](/api-operacoes). A camada de dados usa uma chamada a `app_private.write_editing_items`. A migração `20261224155547_work_bulk_actions.sql` mantém o contrato de recibos, bloqueia as linhas em ordem estável e valida o acesso do ator a todas as origens na mesma transação.
 
-Em exclusões, a função usa `delete_work_tree` por tarefa, começando pelas filhas selecionadas. Em Ads prontos, a operação `adStatus` combina o status da edição com a movimentação pelo título único da etapa de Tráfego. O histórico de cada origem permanece independente. A aplicação recarrega os dados após a gravação. Um conflito exige revisar os registros antes de repetir a ação.
+Em exclusões, a função usa `delete_work_tree` por tarefa, começando pelas filhas selecionadas. Em Ads prontos, a operação `adStatus` combina o status da edição com a movimentação pelo título único da etapa de Tráfego. O histórico de cada origem permanece independente. A aplicação usa os recibos para confirmar mudanças simples e relê o quadro em operações com efeitos derivados. Um conflito exige revisar os registros antes de repetir a ação.
 
 ### Opções compartilhadas nas esteiras autenticadas
 
@@ -448,7 +468,7 @@ A migração `20261224182303_work_appearance` adiciona appearance e cover_image 
 
 configure_work_pipeline exige dono, bloqueia a linha e compara a versão de appearance separadamente da versão de configuração. A imagem é substituída apenas ao gravar o fundo. Nenhum conteúdo pessoal de work_views é migrado. A cópia recebe versão independente e copy_view_fields remapeia também collapsedGroups e archivedPreferences. Veja a [referência de operações](/api-operacoes#cabecalho-compartilhado-das-esteiras).
 
-CardLinks no Kanban usa âncoras HTTP e HTTPS fora do botão arrastável. A prévia de arraste e valores inválidos são estáticos. A abertura dos links usa o navegador e preserva a API de tarefas.
+No Kanban autenticado, `CardProperties` em `operations/board.tsx` percorre as propriedades visíveis na ordem do quadro. Etiquetas, categorias, arquivos e links compartilham o mesmo bloco antes dos avatares. As âncoras HTTP e HTTPS ficam fora do botão arrastável. A prévia de arraste e valores inválidos são estáticos. A abertura dos links usa o navegador e preserva a API de tarefas.
 
 ## Seleção e publicação de ativos
 
@@ -608,3 +628,86 @@ Quando a consulta de liderança recusa acesso, `readTeamWork` verifica de forma 
 `project_team_events` associa pedido, pessoa e empresa ao comentário original, sem outra cópia do relato. O banco revalida a escrita, bloqueia a tarefa, confere as versões e registra o efeito e a autoria juntos. Veja a [API de Hoje do time](/api-operacoes#hoje-do-time-dir-40).
 
 Validação local da DIR-40 com `npm run lint`, `npx tsc --noEmit`, `npm run build`, 296 testes direcionados de 38 suítes e seis de isolamento da demo. O lote de 25 migrações passou em `npm run test:sprint -- --release`. A regressão `node supabase/tests/regression.mjs --native` confirmou 142 migrações, 27 casos SQL e sete cenários concorrentes. A jornada `npm run test:sprint -- --built --aurora --headless` cobre teclado, toque, temas claro e escuro, perda de resposta após gravação, filtro, retorno, arquivo e sessão expirada. Também foi executada com `--access-fallback`.
+
+## Resposta imediata nas esteiras
+
+Na implementação local, `WorkWorkspace` mantém o último quadro confirmado em memória e exibe a prévia da operação em curso. `task-changes.ts` valida o lote com `workCommandsSchema` e aplica as mudanças às linhas autorizadas. A exclusão considera filhas, vínculos e a exceção de peças já entregues. A rejeição descarta a prévia. Em 401 ou 403 o cliente também limpa o quadro, a navegação das esteiras e o editor.
+
+`patchRows` confere os recibos por ID e versão. Exclusão, arquivamento, restauração e edições simples podem terminar com o PATCH. Mover dentro da mesma coluna conserva a versão e confirma a ordem pessoal pelo recibo. Duplicação, posição com mudança de etapa, conclusão, transferências e outras alterações com efeitos derivados exigem a leitura do servidor. O componente mantém a tela montada enquanto aguarda. Se a leitura falhar após uma exclusão confirmada, o quadro conserva a remoção e pede atualização manual. O cliente nunca repete a escrita automaticamente.
+
+A criação rápida usa `pendingTask`. O recibo substitui a identidade temporária nas criações simples sem oferta vinculada e sem efeitos derivados. Uma resposta perdida leva à leitura do quadro. A correspondência por autor, esteira, tipo, título e identificador novo serve somente para pedir conferência. O cliente não confirma sucesso por aproximação. Enquanto a mesma tentativa estiver incerta na tela, repetir o comando apenas consulta. A proteção local não garante idempotência entre recargas, abas ou dispositivos. A [leitura das esteiras](/api-operacoes#get-api-operations-pipelines) inclui exceções por criativo para preservar escolhas individuais. A [revisão na esteira](/esteiras#copy-video-e-ads-prontos) usa o evento da etapa. A entrega formal pelo Gestor continua vinculada à decisão sobre o arquivo.
+
+### Acesso e sincronização
+
+Ao resolver `getWorkContext`, o servidor delimita com `AsyncLocalStorage` a consulta de acesso de Auth.js, perfil e vínculo. Uma promessa por usuário atende à mesma resolução. Cada nova operação revalida a sessão. Não há cache compartilhado de identidade, mudança de contrato HTTP ou alteração de banco. Para reverter, retire o escopo de `getWorkContext` e mantenha a validação original em cada leitura.
+
+A navegação usa a memória do layout por conta e empresa. Um único quadro confirmado expira em 30 segundos e a volta nos primeiros três segundos evita uma consulta imediata redundante. A projeção de edição não alimenta o cache. O sino e a recuperação de pedidos usam `backgroundRead` para agrupar avisos e limitar a uma leitura de cada vez por componente. O intervalo normal de 15 segundos começa ao fim da leitura. Falhas dobram o intervalo até dois minutos. Foco, visibilidade e reconexão retomam a consulta. Eventos de gravação durante uma consulta agendam uma única leitura posterior.
+
+### Medição da área autenticada
+
+O ensaio local da DIR-75 usa `npm run test:sprint -- --performance --grep=loopback`. Repita com `--built` após compilar a mesma revisão em uma cópia sem arquivos de ambiente. O runner usa PGlite, HTTP em loopback, uma conta fictícia e Chromium em 1440 × 960. O teste mede o intervalo entre o gesto e o quadro seguinte à detecção do conteúdo visível. A confirmação usa o fim da resposta HTTP. O relógio do adaptador separa acesso e operações de dados. Os tempos de compilação em desenvolvimento constam na saída do Next. Essas medidas se sobrepõem e não devem ser somadas.
+
+Referência anterior às mudanças da DIR-74, em 30/12/2026, na árvore local com base em `cb117ec` e alterações não commitadas. Cada coluna traz a primeira observação e depois p50 e p95 de 30 repetições em milissegundos. A lista cresce de uma para 32 tarefas.
+
+| Ação | Desenvolvimento | Build local |
+| --- | --- | --- |
+| Exibir quadro | 6497 / 175 / 560 | 417 / 54 / 84 |
+| Abrir tarefa | 1439 / 205 / 1059 | 54 / 67 / 152 |
+| Fechar tarefa | 29 / 110 / 194 | 44 / 63 / 92 |
+| Exibir nova linha | 69 / 104 / 205 | 17 / 33 / 60 |
+| Confirmar criação | 160 / 139 / 544 | 29 / 40 / 87 |
+| Voltar a Hoje | 415 / 82 / 687 | 49 / 49 / 50 |
+
+As duas execuções terminaram sem erros. O build local executou 959 consultas de acesso e 352 outras chamadas ao adaptador. O desenvolvimento executou 1067 e 405, respectivamente. A compilação sob demanda pesou na primeira visita e a repetição de validações de acesso ampliou o número de idas ao banco. O ensaio não estima a latência do Supabase remoto nem comprova homologação.
+
+### Resultado do build local
+
+A candidata `0qO7cgNgKUk1uQxR-ykxJ` foi compilada com Webpack em cópia sem arquivos de ambiente, com fontes de teste. No mesmo roteiro, os valores em milissegundos foram os seguintes.
+
+| Ação | Primeiro ciclo | p50 | p95 | Meta p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Exibir quadro | 416 | 51 | 88 | 150 no retorno |
+| Abrir tarefa | 48 | 38 | 49 | 100 |
+| Fechar tarefa | 31 | 32 | 33 | 50 |
+| Exibir nova linha | 19 | 34 | 64 | 100 |
+| Confirmar criação | 35 | 44 | 75 | 800 |
+| Voltar a Hoje | 44 | 48 | 50 | 150 |
+
+O percurso terminou sem erros. Foram 259 consultas de acesso e 290 outras chamadas ao adaptador. A queda de 959 para 259 inclui a redução de consultas de navegação. O p95 de criação oscilou de 60 para 64 ms. Os resultados são uma amostra local em loopback, com variação de carga do Mac. A resposta visual não comprova persistência.
+
+Em cenário separado com dois cartões e 30 ações de cada tipo, a etapa levou 30/35 ms, o responsável 30/32 ms e a ordem por teclado 25/31 ms em p50/p95. A ordem por arraste foi verificada funcionalmente. Também foram exercitados erro de seção, acesso revogado, retorno com a leitura bloqueada, criação com resposta perdida, duas empresas e persistência após recarga.
+
+O painel autenticado dispensa a animação de entrada e o desfoque do fundo. Os dados básicos vêm da linha clicada. O editor parte da versão autorizada no quadro. A leitura dos detalhes complementa o histórico e sinaliza uma versão mais nova. Comentários, conversas vinculadas e anexos podem ser repetidos separadamente. A abertura por link direto continua conferindo a tarefa e a conversa antes de posicionar o foco.
+
+O teste de atualização em segundo plano usa relógio controlado. Com uma resposta em 20 s, o agendamento antigo de 15 s iniciaria quatro leituras no primeiro minuto, cancelando a anterior antes do fim. O novo agendamento completou duas, sem sobreposição. A desconexão suspendeu as novas leituras e os eventos simultâneos de foco e reconexão causaram uma só retomada. O teste de navegador confere a preservação do rascunho durante edição e a retirada da lista após revogação.
+
+A escolha pelo provedor do layout mantém em memória somente o último quadro, com os filtros e permissões já aplicados pela aplicação. Não foi preciso instalar outra biblioteca nem sincronizar uma cópia persistente. O custo é a necessidade de invalidar essa cópia explicitamente e limitar a sua vida útil. A troca de conta ou empresa remonta o provedor. Eventos em tempo real permanecem como estudo posterior ao Beta.
+
+### Piloto local de Copywriting
+
+Implementado na árvore local da [esteira autenticada](/esteiras). O piloto usa as mesmas operações GET de itens, comentários e anexos da [API de operações](/api-operacoes). Os contratos Zod e as permissões permanecem iguais. A conversa inclui checklist e o conjunto de comentários retornado pelo servidor. A lista de anexos contém metadados. O binário continua sob demanda.
+
+Na Lista e no Kanban, `workspace.tsx` abre o editor da tarefa ativa com a linha autorizada, sem aguardar a rede. `CopyTaskCache` prepara a conversa com checklist e os metadados dos anexos de até 12 tarefas visíveis por janela, com duas tarefas em paralelo. Foco e ponteiro priorizam a próxima leitura. O clique reaproveita consultas em andamento. As partes ausentes entram juntas no painel sem remontar o editor. O histórico e as conversas vinculadas continuam sob demanda. Fechar ou trocar de tarefa impede aplicar as respostas no próximo painel.
+
+O cache guarda até 16 tarefas em memória na tela. A troca de conta ou empresa remonta o layout. Alterar o papel, os participantes ou a esteira descarta a instância. Uma nova leitura do quadro elimina tarefas removidas, arquivadas ou com versão diferente. A janela de 30 segundos é renovada por leitura da conversa ou pela confirmação de um quadro idêntico com a tarefa completa em memória. Essa confirmação verifica o acesso e não garante que o conteúdo da conversa esteja atualizado. A abertura revalida o conteúdo preparado sem substituir a versão em edição. Comentários, checklist e arquivos invalidam a leitura correspondente ao gravar. Falhas transitórias permitem repetir a seção. Uma resposta 401 ou 403 retira o quadro e descarta o cache, inclusive durante a antecipação. Links diretos mantêm a consulta inicial para posicionar o foco.
+
+Na criação de comentários e respostas de Copywriting, `postComment` usa o mesmo POST de comentários e separa o envio do estado de gravação do editor. A prévia local tem versão zero e pertence à conversa indicada por `itemId`. O componente `Message` renderiza Reagir e Responder junto com o texto, mantendo a posição e a opacidade dos controles. As ações aguardam o ID confirmado antes de aceitar cliques. A resposta em envio oculta o formulário sem desmontar o rascunho. O formulário preserva o rascunho até a confirmação. O cliente invalida a leitura da conversa antes de gravar e guarda em cache apenas o retorno confirmado. O fechamento ou a troca de tarefa impede aplicar a resposta no painel seguinte. Em falha transitória, a prévia sai e o rascunho reaparece. Uma recusa de acesso na tarefa aberta retira o quadro. Sem alterações HTTP ou de contrato.
+
+Em 30/12/2026, o ensaio do componente em Chromium usou nove tarefas fictícias, 180 ms de atraso simulado por seção, 1,1 segundo no quadro e 20 ciclos A, B, A, nona tarefa. Nas 80 aberturas, o primeiro quadro observado do painel continha descrição editável, etapa, checklist, comentário, compositor habilitado e nome do anexo. O P95 foi 38,7 ms. A nona tarefa, antes fora do lote, passou de 215 para 18,6 ms no P95. Em um clique separado com a rede retida por dois segundos, o editor abriu em 91 ms e as seções ausentes chegaram após a liberação. O ensaio exclui autenticação, servidor Next e banco remoto.
+
+### Repetição e variação no Mac
+
+Após separar o hook do diretório de tarefas, o build local `0o7TpjAO9viuDKEtHP41P` completou duas execuções sem erros funcionais. Cada célula informa p50 / p95 de 30 ciclos em milissegundos. O teste registra excessos no campo `deviations` para que sejam avaliados mesmo quando as verificações funcionais passam.
+
+| Ação | Primeira execução | Repetição |
+| --- | ---: | ---: |
+| Voltar ao quadro | 93 / 223 | 49 / 74 |
+| Abrir | 37 / 84 | 38 / 54 |
+| Fechar | 34 / 73 | 32 / 33 |
+| Criar | 82 / 187 | 31 / 50 |
+| Confirmar | 159 / 412 | 43 / 62 |
+| Voltar a Hoje | 62 / 115 | 49 / 50 |
+
+A primeira visita ao quadro levou 700 e 415 ms. A primeira execução excedeu as metas de retorno ao quadro, fechamento e criação. Os tempos do adaptador também variaram. O p95 de dados foi 36,5 e 3,9 ms. As contagens ficaram próximas em ambas, com 260 e 259 consultas de acesso. O teste separado de alterações registrou p95 de 37 ms para etapa, 38 ms para responsável e 32 ms para ordem. O comparativo confirma a redução das chamadas e a variação sob carga. As metas orientam a regressão local. Não constituem garantia de tempo máximo em qualquer máquina ou autorização para publicar.
+
+No desenvolvimento isolado com Webpack, a última execução completou os 30 ciclos sem erros, com 291 leituras de acesso e 321 de dados. A abertura ficou em 43/67 ms e a confirmação em 104/189 ms. O retorno a Hoje ficou em 63/149 ms. Permaneceram acima das metas o retorno ao quadro (151/308 ms), o fechamento (43/139 ms) e a prévia de criação (78/176 ms). No primeiro acesso, o quadro levou 5223 ms, incluindo a compilação sob demanda. O servidor habitual do Mac usa Turbopack e banco remoto, fora desta medição. Mantenha os desvios registrados para acompanhamento em homologação.

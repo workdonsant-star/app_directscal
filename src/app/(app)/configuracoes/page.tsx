@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ slack?: string; meet?: string; meta?: string; conta?: string; secao?: string }>;
+  searchParams: Promise<{ slack?: string; meet?: string; meta?: string; conta?: string; app?: string; secao?: string }>;
 }) {
   const session = await getCurrentAuthSession();
 
@@ -44,7 +44,7 @@ export default async function SettingsPage({
     redirect(session.user.role === "superadmin" ? "/admin/operacao" : "/omdx");
   }
 
-  const [profile, { slack, secao, meet, meta, conta }] = await Promise.all([
+  const [profile, { slack, secao, meet, meta, conta, app }] = await Promise.all([
     getProfileSettingsData(session.user),
     searchParams,
   ]);
@@ -69,7 +69,7 @@ export default async function SettingsPage({
             <ProjectPreference mode="workday" />
           </>
         ) : null}
-        {section === "integracoes" ? <IntegrationSettings key={companyScope} organizationId={profile.organizationId} /> : null}
+        {section === "integracoes" ? <IntegrationSettings key={companyScope + ":" + (app ?? "")} app={app} organizationId={profile.organizationId} /> : null}
         {section === "meta" ? <MetaSettings accountId={conta} result={meta} /> : null}
         {section === "meet" ? <MeetSettings result={meet} /> : null}
         {section === "slack" ? (

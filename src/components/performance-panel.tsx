@@ -117,7 +117,7 @@ function capacityHint(count: number, limit: number, date: Date) {
   );
 }
 
-export function PerformancePanel({ now, month, capacity, saveCapacity, production, traffic, history: events, cost, board, flow }: Props) {
+export function monthlyTests({ now, traffic, history: events }: Pick<Props, "now" | "traffic" | "history">) {
   const date = new Date(now);
   const start = new Date(date.getFullYear(), date.getMonth(), 1).getTime();
   const firstTests = new Map<string, number>();
@@ -138,6 +138,12 @@ export function PerformancePanel({ now, month, capacity, saveCapacity, productio
     }
   }
   const offers = [...firstTests].filter(([, at]) => at >= start);
+  return { offers, tested, validated, rejected };
+}
+
+export function PerformancePanel({ now, month, capacity, saveCapacity, production, traffic, history: events, cost, board, flow }: Props) {
+  const date = new Date(now);
+  const { offers, tested, validated, rejected } = monthlyTests({ now, traffic, history: events });
   const durations = offers.flatMap(([id, at]) => {
     const entered = production.filter(task => task.offerId === id)
       .flatMap(task => events(task.id).slice(0, 1).map(event => event.at));

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAppRuntime } from "@/components/app-runtime";
 import { useProfileConfirmation } from "@/components/profile/profile-confirmation";
 import { nextTheme } from "@/components/theme-cycle";
@@ -22,7 +22,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { LogOutIcon, Monitor, Moon, Sun, UserRound } from "lucide-react";
+import { Check, ChevronsUpDown, LogOutIcon, Monitor, Moon, Sun, UserRound } from "lucide-react";
 
 function getInitials(name: string) {
   return name
@@ -34,8 +34,9 @@ function getInitials(name: string) {
 }
 
 export function NavUser({
-  user,
+  user, workspace,
 }: {
+  workspace?: { menu: ReactNode; company: string; close: () => void };
   user: {
     avatar?: string;
     id: string;
@@ -84,38 +85,52 @@ export function NavUser({
     router.refresh();
   }
 
+  const avatar = (
+    <Avatar className={workspace ? "size-8" : "size-5 rounded-full"}>
+      <AvatarImage src={displayAvatar} alt="" />
+      <AvatarFallback className="rounded-full text-xs">{displayInitials}</AvatarFallback>
+    </Avatar>
+  );
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={`Abrir menu de ${displayName}`}
-            render={
-              <SidebarMenuButton size="lg" className="h-8 gap-2 px-2 py-0 transition-none" />
-            }
+            render={workspace
+              ? <button className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left group-data-[collapsible=icon]:px-0" />
+              : <SidebarMenuButton size="lg" className="h-8 gap-2 px-2 py-0 transition-none" />}
           >
-            <Avatar className="size-5 rounded-full">
-              <AvatarImage src={displayAvatar} alt={displayName} />
-              <AvatarFallback className="rounded-full text-xs">
-                {displayInitials}
-              </AvatarFallback>
-            </Avatar>
-            <span className="min-w-0 flex-1 truncate text-left text-sm">{displayName}</span>
+            {avatar}
+            {workspace ? <>
+              <span className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+                <strong className="block truncate text-sm font-semibold">{displayName}</strong>
+                <span className="block truncate text-xs text-muted-foreground">{workspace.company}</span>
+              </span>
+              <ChevronsUpDown className="size-4 group-data-[collapsible=icon]:hidden" />
+            </> : <span className="min-w-0 flex-1 truncate text-left text-sm">{displayName}</span>}
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="min-w-56 rounded-lg"
-            side={isMobile ? "top" : "right"}
-            align="end"
+            side={workspace ? "bottom" : isMobile ? "top" : "right"}
+            align={workspace ? "start" : "end"}
             sideOffset={4}
           >
-            <DropdownMenuItem render={<Link href={runtime.href(user.role === "superadmin" ? "/admin/perfil" : "/perfil")} />}>
+            {workspace?.menu}
+            <DropdownMenuItem onClick={workspace?.close} render={<Link href={runtime.href(user.role === "superadmin" ? "/admin/perfil" : "/perfil")} />}>
               <UserRound aria-hidden="true" className="size-4" />
               Meu perfil
             </DropdownMenuItem>
-            <DropdownMenuItem closeOnClick={false} onClick={() => setTheme(nextTheme(themeChoice))}>
+            {workspace ? (["light", "dark", "system"] as const).map((key, i) => (
+              <DropdownMenuItem key={key} onClick={() => setTheme(key)}>
+                Tema {["claro", "escuro", "do sistema"][i]}
+                {key === themeChoice && <Check className="ml-auto" />}
+              </DropdownMenuItem>
+            )) : <DropdownMenuItem closeOnClick={false} onClick={() => setTheme(nextTheme(themeChoice))}>
               {themeChoice === "system" ? <Monitor aria-hidden="true" /> : themeChoice === "light" ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
               Tema: {themeChoice === "system" ? "Sistema" : themeChoice === "light" ? "Claro" : "Escuro"}
-            </DropdownMenuItem>
+            </DropdownMenuItem>}
             <DropdownMenuItem
               disabled={isSigningOut}
               onClick={handleSignOut}

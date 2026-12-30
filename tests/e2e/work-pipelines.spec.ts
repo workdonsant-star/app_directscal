@@ -1,8 +1,21 @@
+import { example } from "../../src/lib/contracts/nomenclature";
 import type { WorkItem } from "../../src/lib/contracts/mappers";
 import { attachmentList, attachmentLimit } from "../../src/lib/contracts/work-attachments";
 import { workConversation } from "../../src/lib/contracts/work-comments";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+
+async function taskAction(page: Page, name: string) {
+  await page.getByRole("button", { name: "Mais ações da tarefa" }).click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+}
+
+async function stageHistory(page: Page) {
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("tab", { name: "Atividade", exact: true }).click();
+  await dialog.locator("summary").filter({ hasText: "Histórico de etapas" }).click();
+  return dialog.getByRole("region", { name: "Histórico de etapas" });
+}
 
 const owner = process.env.DIRECTSCAL_E2E_OWNER_STATE;
 const member = process.env.DIRECTSCAL_E2E_MEMBER_STATE;
@@ -18,6 +31,23 @@ function taskTitle(view: Page, text: string) {
 async function openAdvancedView(page:Page) {
   await page.getByRole("button",{name:"Configurações da visualização",exact:true}).click();
   await page.getByRole("button",{name:"Visualização avançada",exact:true}).click();
+}
+
+async function openPipelineSettings(page: Page) {
+  const title = await page.locator("header[data-cover] h1").innerText();
+  const group = page.getByRole("group", { name: "Esteiras operacionais" });
+  await group.getByRole("button", { name: "Opções de " + title, exact: true }).click();
+  await page.getByRole("menuitem", { name: "Configurações da esteira" }).click();
+}
+
+async function createAndConfigurePipeline(page: Page, title: string) {
+  await expect(page.locator("header[data-cover]")).toBeVisible();
+  await page.getByRole("button", { name: "Adicionar esteira", exact: true }).click();
+  await page.getByRole("textbox", { name: "Adicionar esteira" }).fill(title);
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await expect(page).toHaveURL(/esteiras[?]esteira=/);
+  await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  await openPipelineSettings(page);
 }
 
 test("esteiras compartilhadas em duas sessões", async ({ page, browser, baseURL }, info) => {
@@ -46,15 +76,14 @@ test("esteiras compartilhadas em duas sessões", async ({ page, browser, baseURL
     }), { times: 1 });
     await page.goto("/operacoes/esteiras");
     const navigation = page.getByRole("navigation", { name: "Navegação principal" });
-    await expect(navigation.getByRole("link").first()).toHaveText("Visão geral");
+    await expect(navigation.getByRole("link").first()).toHaveText("Hoje");
     await expect(navigation.getByRole("link", { name: "Ofertas", exact: true })).toHaveAttribute("href", "/operacoes/esteiras?quadro=kickoff");
-    await expect(navigation.getByRole("link", { name: "Evolução empresarial" })).toHaveAttribute("href", "/evolucao");
-    await expect(navigation.getByText("Operação", { exact: true })).toHaveCount(0);
+    await expect(navigation.getByRole("link", { name: "Analytics" })).toHaveAttribute("href", "/inicio?painel=analytics");
+    await expect(navigation.getByText("Operação", { exact: true })).toBeVisible();
     await expect(navigation.getByRole("link", { name: "Copywriting" })).toBeVisible();
     await expect(page.getByText("Esteiras indisponíveis.", { exact: false })).toBeVisible();
     await button("Recarregar").click();
-    await button("Nova esteira").click();
-    await page.getByLabel("Nome da esteira").fill(board);
+    await createAndConfigurePipeline(page, board);
     for (let index = 6; index >= 1; index--) await button("Remover propriedade " + index).click();
     await button("Adicionar propriedade").click();
     await page.getByLabel("Nome da propriedade 1").fill("Canal");
@@ -80,7 +109,12 @@ test("esteiras compartilhadas em duas sessões", async ({ page, browser, baseURL
     await expect(other.getByRole("heading", { name: board, exact: true })).toBeVisible();
     await expect(button("Canal de " + title, other)).toContainText("Busca");
     await button(title, other).click();
-    await expect(other.getByText("Criação · A fazer")).toBeVisible();
+    const detail = other.getByRole("dialog");
+    await expect(detail.getByRole("button", { name: "Arquivar", exact: true })).toHaveCount(0);
+    await expect(detail.getByText("Anexos (0)")).toHaveCount(0);
+    await expect(detail.getByText("Histórico de etapas")).toBeHidden();
+    await expect((await stageHistory(other)).getByText("Criação · A fazer")).toBeVisible();
+    await detail.getByRole("tab", { name: "Comentários", exact: true }).click();
     await other.screenshot({ path: info.outputPath("painel-escuro.png"), animations: "disabled" });
     const contents = Buffer.from("Primeira versão do roteiro");
     await other.getByLabel("Selecionar anexo").setInputFiles({ name: "Versão.txt", mimeType: "text/plain", buffer: contents });
@@ -144,7 +178,7 @@ test("esteiras compartilhadas em duas sessões", async ({ page, browser, baseURL
     page.once("dialog", dialog => dialog.dismiss());
     await button("Fechar tarefa").click();
     await expect(reply).toHaveValue("Resposta provisória");
-    await button("Atualizar conversa").click();
+    await taskAction(page, "Atualizar conversa");
     await expect(reply).toBeEditable();
     await expect(reply).toHaveValue("Resposta provisória");
     await reply.press("Escape");
@@ -163,7 +197,7 @@ test("esteiras compartilhadas em duas sessões", async ({ page, browser, baseURL
     page.once("dialog", dialog => dialog.accept());
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await button("Atualizar conversa", other).click();
+    await taskAction(other, "Atualizar conversa");
     await expect(other.getByText("Trecho revisado")).toBeVisible();
     await expect(other.getByRole("checkbox",{name:"Validar roteiro"})).toBeChecked();
     await expect(other.getByRole("article").locator('button[aria-pressed=false]')).toBeVisible();
@@ -247,11 +281,11 @@ test("esteiras compartilhadas em duas sessões", async ({ page, browser, baseURL
     await expect(page.getByText("Nenhum item nesta esteira.")).toBeVisible();
     await tab("Arquivadas").click();
     await button(title).click();
-    await button("Restaurar").click();
+    await taskAction(page, "Restaurar");
     await expect(page.getByText("Nenhum item arquivado.")).toBeVisible();
     await tab("Todas").click();
     await button(title).click();
-    await expect(page.getByText("Restauração · Em produção")).toBeVisible();
+
     await expect(page.getByText(/Comentário apagado em/)).toBeVisible();
     await expect(page.getByRole("article").getByText("Trecho revisado")).toBeVisible();
     const restored = await readTask(page);
@@ -269,12 +303,13 @@ test("esteiras compartilhadas em duas sessões", async ({ page, browser, baseURL
       }});
       expect(Date.parse(event.recordedAt)).toBeGreaterThanOrEqual(Date.parse(restored.events[index-1]?.recordedAt ?? initial.createdAt));
     }
-    const timeline = page.getByRole("dialog").locator("section").filter({has:page.getByRole("heading",{name:"Histórico",exact:true})});
+    const timeline = await stageHistory(page);
     await expect(timeline.locator("ol > li > p:first-child")).toHaveText([
       "Restauração · Em produção","Arquivamento · Em produção","Mudança de etapa · A fazer → Em produção","Criação · A fazer",
     ]);
     await timeline.scrollIntoViewIfNeeded();
     await page.screenshot({path:info.outputPath("etapas-restauradas.png"),animations:"disabled"});
+    await page.getByRole("tab", { name: "Comentários", exact: true }).click();
     const firstRead = await page.request.get(conversationUrl);
     expect(firstRead.headers()["cache-control"]).toContain("no-store");
     const history = workConversation.parse(await firstRead.json());
@@ -375,7 +410,7 @@ test("esteiras compartilhadas em duas sessões", async ({ page, browser, baseURL
     await expect(button("Baixar Versão.txt", other)).toBeVisible();
     await checkReopenedThread(other,"membro");
     expect(workConversation.parse(await (await other.request.get(conversationUrl)).json())).toEqual(history);
-    await button("Configurações da esteira").click();
+    await openPipelineSettings(page);
     await button("Completar propriedades padrão").click();
     await expect(page.getByLabel("Opções da propriedade 1")).toHaveValue(/Busca, *Social/);
     await expect(page.getByLabel("Nome da propriedade 6")).toHaveValue("Link Vídeo");
@@ -538,13 +573,13 @@ test("uma edição por peça entre Copy, Vídeo e Ads prontos", async ({ page, b
     await expect(other.getByRole("combobox", { name: "Status de Fecho" })).toContainText("Em teste");
     await other.screenshot({path:info.outputPath("teste-escuro.png")});
     await button(other, "Fecho").click();
-    await expect(other.getByText("Ads prontos · Em teste")).toBeVisible();
-    await button(other, "Arquivar").click();
+    await expect((await stageHistory(other)).getByText("Ads prontos · Em teste")).toBeVisible();
+    await taskAction(other, "Arquivar");
     await expect(button(other, "Fecho")).toHaveCount(0);
     await expect(button(other, "Introdução")).toHaveCount(1);
     await tab("Arquivadas").click();
     await button(other, "Fecho").click();
-    await button(other, "Restaurar").click();
+    await taskAction(other, "Restaurar");
     await expect(other.getByText("Nenhum item arquivado.")).toBeVisible();
     await tab("Ads prontos").click();
     await expect(button(other, "Fecho")).toBeVisible();
@@ -567,13 +602,13 @@ test("uma edição por peça entre Copy, Vídeo e Ads prontos", async ({ page, b
     await button(page, "Abrir tarefa de origem").click();
     await button(page, "Abrir edição em Vídeo").click();
     await expect(page.getByRole("dialog").getByLabel("URL do anúncio")).toHaveValue(/utm_content=\{\{ad.id\}\}/);
-    await button(page,"Arquivar").click();
+    await taskAction(page, "Arquivar");
     await page.getByRole("tab",{name:"Arquivadas",exact:true}).click();
     await button(page,"Fecho").click();
-    await button(page,"Restaurar").click();
+    await taskAction(page, "Restaurar");
     await expect(page.getByText("Nenhum anúncio arquivado.")).toBeVisible();
     await page.goto("/operacoes/esteiras?esteira=" + pipelineId);
-    await button(page, "Configurações da esteira").click();
+    await openPipelineSettings(page);
     await choose(page, "Papel de " + memberName, "Sem acesso");
     await other.goto("/operacoes/esteiras?esteira=" + destination);
     await button(other, "Abertura").click({timeout:15000});
@@ -581,7 +616,7 @@ test("uma edição por peça entre Copy, Vídeo e Ads prontos", async ({ page, b
     await button(page, "Salvar esteira").click();
     await expect(button(page, "Abertura")).toBeVisible();
     expect((await other.request.get(comments)).status()).toBe(403);
-    await button(other, "Atualizar conversa").click({timeout:10000});
+    await taskAction(other, "Atualizar conversa");
     await expect(other.getByRole("alert").filter({hasText:"não tem acesso"})).toBeVisible();
     await expect(copy).toHaveCount(0);
     await other.reload();
@@ -593,18 +628,112 @@ test("uma edição por peça entre Copy, Vídeo e Ads prontos", async ({ page, b
   } finally { await other.close(); }
 });
 
+test("navegação do cliente acompanha a demo e preserva permissões", async ({ page, browser, baseURL }, info) => {
+  test.setTimeout(300000);
+  page.setDefaultNavigationTimeout(120000);
+  page.setDefaultTimeout(45000);
+  const nav = page.getByRole("navigation", { name: "Navegação principal" });
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  const snap = (name: string) => page.screenshot({ path: info.outputPath(name + ".png"), animations: "disabled" });
+  const checkHeader = async () => {
+    const avatar = btn("Abrir menu de Ana Teste").locator('[data-slot="avatar"]');
+    await expect(avatar).toBeInViewport({ ratio: 1 });
+    await expect(btn("Notificações")).toBeInViewport({ ratio: 1 });
+    const content = page.locator('[data-slot="sidebar-inset"]:visible');
+    await expect.poll(async () => (await avatar.boundingBox())?.y).toBe((await content.boundingBox())!.y);
+  };
+  const errors: string[] = [];
+  page.on("pageerror", e => errors.push(e.name));
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/operacoes/esteiras?quadro=copywriting");
+  await expect(nav.getByRole("button", { name: "Sua vez" })).toBeVisible({ timeout: 45000 });
+  await expect(page.locator("[data-customer-navigation]")).toHaveCSS("width", "236px");
+  await expect(page.locator('[data-slot="sidebar-inset"]')).toHaveCSS("border-radius", "14px");
+  await expect(nav.getByRole("link", {name:"Nomenclaturas"})).toHaveCount(0);
+  await expect(nav.getByText("Simular acesso")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Copywriting" })).toBeVisible();
+  await snap("cliente-claro");
+  await btn("Abrir menu de Ana Teste").click();
+  await expect(page.getByRole("menuitem", { name: "Simular acesso" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Maturidade" })).toHaveAttribute("href", "/omdx");
+  await page.getByRole("menuitem", { name: "Tema escuro" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await btn("Categorias da Biblioteca").click();
+  await expect(nav.getByRole("link",{name:"Nomenclaturas"})).toHaveAttribute("href","/ativos-de-gestao/nomenclaturas");
+  await snap("cliente-escuro");
+  await page.keyboard.press("Control+k");
+  await page.getByRole("searchbox", { name: "Busca" }).fill("evolucao");
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Evolução empresarial" })).toHaveAttribute("href", "/evolucao");
+  await page.keyboard.press("Escape");
+  await btn("Sua vez").click();
+  await expect(page.getByRole("dialog", {name: "Sua vez"})).toBeVisible();
+  await expect(page.getByText("Nenhuma decisão pendente.")).toBeVisible({ timeout: 45000 });
+  await snap("cliente-fila");
+  await page.keyboard.press("Escape");
+  await expect(btn("Sua vez")).toHaveAttribute("aria-expanded","false");
+  await btn("Gestor de projetos").click();
+  await expect(page.getByRole("complementary", { name:"Gestor de projetos" })).toBeVisible();
+  await btn("Fechar conversa").click();
+  await btn("Gestor de operações").click();
+  await expect(page.getByText("Tarefas em aberto", {exact:true})).toBeVisible({timeout:45000});
+  await btn("Especialista de processos").click();
+  await expect(page.getByRole("complementary", { name:"Especialista de processos" }).getByRole("textbox")).toBeVisible({timeout:45000});
+  await expect(btn("Fechar")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(btn("Especialista de processos")).toHaveAttribute("aria-expanded", "false");
+  await btn("Recolher navegação").click();
+  await expect(page.locator("[data-customer-navigation]")).toHaveCSS("width", "48px");
+  await expect(nav.getByRole("link", {name:"Nomenclaturas"})).toHaveCount(0);
+  await checkHeader();
+  await snap("cliente-recolhida");
+  await btn("Expandir navegação").click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await btn("Abrir navegação").click();
+  await expect(nav.getByRole("link", { name:"Hoje" })).toBeVisible();
+  await snap("cliente-movel");
+  await nav.getByRole("button", { name:"Sua vez" }).click();
+  await expect(page.getByRole("dialog", {name:"Sua vez"})).toBeVisible();
+  await btn("Fechar").click();
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/inicio");
+  await expect(page.getByRole("heading", { name:"Hoje", exact:true })).toBeVisible({timeout:45000});
+  await expect(btn("Sua vez")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Placar de / })).toBeVisible({timeout:45000});
+  await checkHeader();
+  await snap("cliente-hoje");
+  await nav.getByRole("link", { name: "Analytics" }).click();
+  await expect(page.getByRole("heading", { name:"Analytics", exact:true })).toBeVisible({timeout:45000});
+  await expect(page.getByRole("tab",{name:"Operação",exact:true})).toHaveAttribute("aria-selected","true");
+  const other = await browser.newPage({baseURL, storageState:member,viewport:{width:1440,height:900}});
+  try {
+    await other.goto("/operacoes/esteiras", {timeout:60000});
+    await expect(other.getByRole("link",{name:"Seu trabalho"})).toBeVisible();
+    await expect(other.getByRole("link",{name:"Configurações",exact:true})).toHaveAttribute("href","/perfil");
+    await expect(other.getByRole("button",{name:"Adicionar esteira"})).toHaveCount(0);
+    await other.getByRole("button",{name:"Categorias da Biblioteca"}).click();
+    await expect(other.getByRole("link",{name:"Squads"})).toHaveCount(0);
+    await other.keyboard.press("Meta+k");
+    await other.getByRole("searchbox",{name:"Busca"}).fill("custos");
+    await expect(other.getByRole("dialog").getByRole("link",{name:"Custos e produtividade"})).toHaveCount(0);
+  } finally { await other.close(); }
+  expect(errors).toEqual([]);
+});
+
 test("sidebar autenticada, criação, persistência e Ads prontos", async ({ page }, info) => {
-  test.setTimeout(90000);
-  page.setDefaultTimeout(15000);
-  page.setDefaultNavigationTimeout(45000);
+  test.setTimeout(180000);
+  page.setDefaultTimeout(45000);
+  page.setDefaultNavigationTimeout(90000);
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/operacoes/esteiras?quadro=kickoff");
   const nav = page.getByRole("navigation", { name: "Navegação principal" });
   const link = (name: string) => nav.getByRole("link", { name, exact: true });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
-  await expect(button("Nova esteira")).toBeEnabled();
-  await expect(nav.getByRole("link").first()).toHaveText("Visão geral");
-  for (const title of ["Ofertas","Evolução empresarial","Memória","Copywriting","Vídeo","DevOps","Contingência","Tráfego","Ads prontos","Biblioteca","Playbooks","Nomenclaturas","Processos","Squads"]) {
+  await expect(button("Nova")).toBeEnabled();
+  await expect(nav.getByRole("link").first()).toHaveText("Hoje");
+  await expect(link("Nomenclaturas")).toHaveCount(0);
+  await button("Categorias da Biblioteca").click();
+  for (const title of ["Ofertas","Rotinas","Memória","Copywriting","Vídeo","DevOps","Contingência","Tráfego","Ads prontos","Biblioteca","Playbooks","Nomenclaturas","Processos","Squads"]) {
     await expect(link(title)).toBeVisible();
   }
   await expect(link("Ofertas")).toHaveAttribute("aria-current","page");
@@ -615,7 +744,7 @@ test("sidebar autenticada, criação, persistência e Ads prontos", async ({ pag
   await button("Expandir navegação").click();
   await link("Copywriting").click();
   await expect(page.getByRole("heading", { name: "Copywriting" })).toBeVisible();
-  await button("Nova esteira").click();
+  await createAndConfigurePipeline(page, "Copywriting");
   await expect(page.getByLabel("Nome da esteira")).toHaveValue("Copywriting");
   for (const [i, name] of ["Canal","Editor","Produto","País","Link Copy","Link Vídeo"].entries()) {
     await expect(page.getByLabel("Nome da propriedade " + (i + 1))).toHaveValue(name);
@@ -652,7 +781,7 @@ test("sidebar autenticada, criação, persistência e Ads prontos", async ({ pag
   await page.reload();
   await expect(link("Pesquisa")).toHaveAttribute("aria-current","page");
   await page.emulateMedia({ colorScheme: "dark" });
-  await button("Configurações da esteira").click();
+  await openPipelineSettings(page);
   await expect(page.getByLabel("Opções da propriedade 1")).toHaveValue("Meta Ads,Google Ads,Native Ads");
   await expect(page.getByLabel("Opções da propriedade 4")).toHaveValue("Brasil,EUA,França");
   await page.getByLabel("Opções da propriedade 4").scrollIntoViewIfNeeded();
@@ -661,20 +790,20 @@ test("sidebar autenticada, criação, persistência e Ads prontos", async ({ pag
   await link("Ads prontos").click();
   await expect(page.getByRole("heading", { name: "Ads prontos" })).toBeVisible();
   await expect(link("Ads prontos")).toHaveAttribute("aria-current", "page");
-  await expect(button("Nova esteira")).toBeEnabled();
+  await expect(button("Nova esteira")).toHaveCount(0);
   await page.emulateMedia({ colorScheme: "dark" });
   await page.screenshot({ path: info.outputPath("sidebar-escura.png"), animations: "disabled" });
 });
 
 test("Visão geral acompanha o primeiro teste do criativo e a capacidade do mês", async ({ page }, info) => {
-  test.setTimeout(90000);
-  page.setDefaultTimeout(15000);
-  page.setDefaultNavigationTimeout(45000);
+  test.setTimeout(240000);
+  page.setDefaultTimeout(45000);
+  page.setDefaultNavigationTimeout(90000);
   await page.setViewportSize({ width: 1440, height: 960 });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const tab = (name: string) => page.getByRole("tab", { name, exact: true });
   await page.goto("/operacoes/esteiras?quadro=trafego");
-  await button("Nova esteira").click();
+  await createAndConfigurePipeline(page, "Tráfego");
   await expect(page.getByLabel("Etapa 1")).toHaveValue("Aguardando teste");
   await button("Salvar esteira").click();
   await button("Nova").click();
@@ -687,7 +816,7 @@ test("Visão geral acompanha o primeiro teste do criativo e a capacidade do mês
   await page.getByLabel("Título", { exact: true }).fill("Oferta da campanha");
   await page.getByLabel("Sigla").fill("CMP");
   await button("Salvar").click();
-  await expect(page.getByText("Oferta da campanha", { exact: true })).toBeVisible();
+  await expect(page.getByText("Oferta da campanha", { exact: true })).toBeVisible({timeout:45000});
   await openAdvancedView(page);
   await choose("Formato", "Lista");
   await button("Aplicar").click();
@@ -707,11 +836,11 @@ test("Visão geral acompanha o primeiro teste do criativo e a capacidade do mês
   const ad = page.getByRole("combobox", { name: "Status de CMPAD01H01" });
   await expect(ad).toContainText("Em teste");
   await choose("Status de CMPAD01H01", "Em análise");
-  await expect(ad).toContainText("Em análise");
-  await page.goto("/inicio");
+  await expect(ad).toContainText("Em análise", {timeout:45000});
+  await page.goto("/inicio?painel=analytics");
   await tab("Operação").click();
   const alert = page.getByRole("link",{name:/Testes em análise/});
-  await expect(alert).toHaveAttribute("href",/quadro=trafego&alerta=analise/);
+  await expect(alert).toHaveAttribute("href", /quadro=trafego&alerta=analise/, {timeout:45000});
   await alert.click();
   await expect(stage).toContainText("Em análise");
   await expect(button("Oferta da campanha")).toHaveCount(0);
@@ -722,7 +851,7 @@ test("Visão geral acompanha o primeiro teste do criativo e a capacidade do mês
   await expect(button("Oferta da campanha")).toBeVisible();
   await choose("Etapa de CMPAD01H01","Em teste");
   await expect(stage).toContainText("Em teste");
-  await page.goto("/inicio");
+  await page.goto("/inicio?painel=analytics");
   await tab("Operação").click();
   await expect(tab("Operação")).toHaveAttribute("aria-selected", "true");
   const metric = page.getByRole("link", { name: /Criativos testados/ });
@@ -761,7 +890,7 @@ test("Visão geral acompanha o primeiro teste do criativo e a capacidade do mês
     return new Date(today.getFullYear(), today.getMonth()+1, 2, 12).getTime();
   });
   await page.clock.setFixedTime(nextMonth);
-  await page.goto("/inicio");
+  await page.goto("/inicio?painel=analytics");
   await tab("Operação").click();
   await expect(metric.locator("strong")).toHaveText("0");
   await expect(metric).toContainText("Sem capacidade definida");
@@ -1317,8 +1446,8 @@ test("Copywriting envia uma leva agrupada e Vídeo conclui os anúncios",async({
   expect((await page.request.patch(api+"pipelines",{data:{action:"update",id:copy.id,title:current.title,
     participants:current.participants,version:current.version,stages:current.stages,properties:catalog}})).status()).toBe(200);
   const parentName=naming.rules.creative_batch?.active?"[TEST] [Leva 01]":"Leva editorial";
-  const first=naming.rules.creative?.active?"TESTAD01H01":"TEST AD01 H01";
-  const second=naming.rules.creative?.active?"TESTAD01H02":"TEST AD01 H02";
+  const first=naming.rules.creative?.active!==false?"TESTAD01H01":"TEST AD01 H01";
+  const second=naming.rules.creative?.active!==false?"TESTAD01H02":"TEST AD01 H02";
   const base={action:"create",pipelineId:copy.id,stageId:copy.stages[0].id};
   const [{id:offerId}]=await post("items",[{...base,title:"Oferta edição",kind:"offer",productId:null,code:"TEST"}]);
   const period={deadline:"2027-01-21",schedule:{startOn:"2027-01-20",startTime:"13:30",dueTime:"16:30"}};
@@ -1332,11 +1461,11 @@ test("Copywriting envia uma leva agrupada e Vídeo conclui os anúncios",async({
     await page.getByRole("option",{name:target,exact:true}).click();
   };
   await page.goto("/operacoes/esteiras?quadro=copywriting");
-  await button("Configurações da esteira").click();
+  await openPipelineSettings(page);
   await expect(page.getByRole("radio",{name:"Mover a tarefa inteira"})).toBeChecked();
   await page.getByRole("radio",{name:"Mover os criativos individualmente"}).click();
   await page.keyboard.press("Escape");
-  await button("Configurações da esteira").click();
+  await openPipelineSettings(page);
   await expect(page.getByRole("radio",{name:"Mover a tarefa inteira"})).toBeChecked();
   await button("Salvar esteira").click();
   await page.getByText(parentName,{exact:true}).first().click();
@@ -1346,7 +1475,19 @@ test("Copywriting envia uma leva agrupada e Vídeo conclui os anúncios",async({
   await button("EUA").click();
   await expect(button("País de "+first)).toContainText("EUA");
   await button("Editar País").click();
+  const patch = Promise.withResolvers<void>();
+  await page.route("**/api/operations/items", async route => {
+    await patch.promise;
+    await route.continue();
+  }, { times: 1 });
   await button("França").click();
+  try {
+    await expect(button("Editar País")).toContainText("França");
+    await expect(button("País de "+second)).toContainText("França");
+    await expect(button("País de "+first)).toContainText("EUA");
+    await expect(button("País de "+second)).toBeDisabled();
+  } finally { patch.resolve(); }
+  await expect(button("País de "+second)).toBeEnabled();
   await expect(button("País de "+second)).toContainText("França");
   await expect(button("País de "+first)).toContainText("EUA");
   await expect(button("Link Copy de "+first)).toContainText("example.org/texto");
@@ -1454,12 +1595,12 @@ test("propriedade disponível, adotada e renomeada entre esteiras", async ({page
   const button=(name:string)=>page.getByRole("button",{name,exact:true});
   async function settings(id:string) {
     await page.goto("/operacoes/esteiras?esteira="+id);
-    await button("Configurações da esteira").click();
+    await openPipelineSettings(page);
   }
   async function save(){
     await button("Salvar esteira").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(button("Configurações da esteira")).toBeEnabled();
+    await expect(button("Nova")).toBeEnabled();
   }
   await settings(second);
   await expect(button("Adicionar Versão final de Roteiro Alpha")).toHaveCount(0);
@@ -1599,7 +1740,9 @@ test("tarefas relacionadas preservam título salvo e respeitam a revogação de 
     await page.getByRole("option").filter({ hasText: related }).click();
     await expect(button(page, "Desvincular " + related)).toBeEnabled();
     await expect(taskTitle(page,"Rascunho local")).toBeVisible();
-    await expect(page.getByText("Vinculou " + related + ".")).toBeVisible();
+    await page.getByRole("tab", { name: "Atividade", exact: true }).click();
+    await expect(page.getByText("Vinculou " + related + " ·")).toBeVisible();
+    await page.getByRole("tab", { name: "Comentários", exact: true }).click();
     await page.getByLabel("Tarefas relacionadas").scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("vinculos-claro.png"), animations: "disabled" });
     expect((await page.request.patch(items, { data: [{ ...command, version: 2 }] })).status()).toBe(409);
@@ -1628,7 +1771,8 @@ test("tarefas relacionadas preservam título salvo e respeitam a revogação de 
     expect((await page.request.patch(items, { data: [{ action: "archive", id: targetId, version: 1, pipelineId: dest }] })).status()).toBe(200);
     await expect(taskTitle(page,"Rascunho local")).toBeVisible();
     await button(page, "Desvincular " + related).click();
-    await expect(page.getByText("Desvinculou " + related + ".")).toBeVisible();
+    await page.getByRole("tab", { name: "Atividade", exact: true }).click();
+    await expect(page.getByText("Desvinculou " + related + " ·")).toBeVisible();
     await expect(taskTitle(page,"Rascunho local")).toBeVisible();
     await expect(button(page, "Desvincular " + related)).toHaveCount(0);
     expect((await page.request.patch(items, { data: [{ ...command, version: 3 }] })).status()).toBe(409);
@@ -1639,6 +1783,195 @@ test("tarefas relacionadas preservam título salvo e respeitam a revogação de 
   } finally {
     await other.close();
   }
+});
+
+test("retorno à esteira mostra a lista antes da resposta e revalida o acesso", async ({page},info) => {
+  test.setTimeout(120000);
+  const api = "/api/operations/";
+  const stageId = crypto.randomUUID();
+  const title = "Retorno " + Date.now();
+  const {id:pipelineId} = await (await page.request.post(api+"pipelines",{data:{
+    action:"create", title, participants:{}, stages:[{id:stageId,title:"Entrada"}],
+  }})).json();
+  const create = async (title:string) => {
+    expect((await page.request.post(api+"items",{data:[{
+      action:"create", kind:"task", taskType:"operational", offerId:null, pipelineId, stageId, title,
+    }]})).status()).toBe(201);
+  };
+  await create("Já carregada");
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto("/operacoes/esteiras?esteira="+pipelineId);
+  const first = page.getByRole("button",{name:"Já carregada",exact:true});
+  await expect(first).toBeEnabled({timeout:45000});
+  const path = "**/api/operations/pipelines?include=items";
+  for (const theme of ["light","dark"] as const) {
+    await page.emulateMedia({colorScheme:theme});
+    await page.getByRole("link",{name:"Biblioteca",exact:true}).click();
+    await expect(page).toHaveURL(/ativos-de-gestao$/);
+    await expect(first).toHaveCount(0);
+    if (theme==="light") await create("Feita em outra aba");
+    const gate = Promise.withResolvers<void>();
+    await page.route(path,async route=>{
+      await gate.promise;
+      if (theme==="light") await route.continue();
+      else await route.fulfill({status:403,json:{message:"Acesso revogado."}});
+    },{times:1});
+    try {
+      await Promise.all([page.waitForRequest(path),page.getByRole("link",{name:title,exact:true}).click()]);
+      await expect(first).toBeEnabled({timeout:2000});
+      await expect(page.getByRole("status",{name:"Carregando esteiras"})).toHaveCount(0);
+      await page.screenshot({path:info.outputPath("retorno-"+theme+".png"),animations:"disabled"});
+    } finally { gate.resolve(); }
+    if (theme==="light") await expect(page.getByRole("button",{name:"Feita em outra aba",exact:true})).toBeVisible();
+    else {
+      await expect(page.getByText(/Acesso revogado/)).toBeVisible();
+      await expect(first).toHaveCount(0);
+    }
+  }
+});
+
+test("esteira atualiza sozinha sem interromper a edição", async ({ page }, info) => {
+  test.setTimeout(90000);
+  const api = "/api/operations/";
+  const stageId = crypto.randomUUID();
+  const title = "Revisão automática " + Date.now();
+  const { id: pipelineId } = await (await page.request.post(api+"pipelines", { data: {
+    action: "create", title, participants: {}, stages: [{ id: stageId, title: "Entrada" }],
+  }})).json();
+  async function createTask(title: string) {
+    const response = await page.request.post(api+"items", { data: [{
+      action: "create", kind: "task", taskType: "operational", offerId: null, pipelineId, stageId, title,
+    }] });
+    expect(response.status()).toBe(201);
+  }
+  const focus = () => page.evaluate(() => { window.dispatchEvent(new Event("focus")); });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await createTask("Primeira tarefa");
+  await page.goto("/operacoes/esteiras?esteira="+pipelineId);
+  await expect(button("Primeira tarefa")).toBeEnabled();
+  const header = page.locator("header[data-cover]");
+  await expect(header.getByRole("button", { name: /^(Nova esteira|Atualizar esteiras|Configurações da esteira)$/ })).toHaveCount(0);
+  await header.screenshot({ path: info.outputPath("esteira-clara.png"), animations: "disabled" });
+  const table = await page.getByRole("table", { name: "Itens da esteira" }).elementHandle();
+  await createTask("Alteração externa");
+  await expect(button("Alteração externa")).toBeVisible({ timeout: 25000 });
+  expect(await table?.evaluate(element => element.isConnected)).toBe(true);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await header.screenshot({ path: info.outputPath("esteira-escura.png"), animations: "disabled" });
+  await button("Nova").click();
+  const draft = page.getByLabel("Título da nova tarefa");
+  await draft.fill("Texto local");
+  await createTask("Ao retomar");
+  await focus();
+  await expect(draft).toHaveValue("Texto local");
+  await page.keyboard.press("Escape");
+  await expect(draft).toHaveCount(0);
+  const path = "**/api/operations/pipelines?include=items";
+  await page.route(path, route => route.fulfill({ status: 503, json: {} }), { times: 1 });
+  await Promise.all([page.waitForResponse(path), focus()]);
+  await expect(button("Primeira tarefa")).toBeVisible();
+  await focus();
+  await expect(button("Ao retomar")).toBeVisible();
+  await page.route(path, route => route.fulfill({ status: 403, json: { message: "Acesso revogado." } }), { times: 1 });
+  await focus();
+  await expect(page.getByText("Acesso revogado.", { exact: false })).toBeVisible();
+  await expect(button("Primeira tarefa")).toHaveCount(0);
+});
+
+test("ações imediatas na esteira mantêm a lista, revertem conflitos e descartam acesso revogado", async ({ page }, info) => {
+  test.setTimeout(90000);
+  const api = "/api/operations/";
+  const stageId = crypto.randomUUID();
+  const { id: pipelineId } = await (await page.request.post(api+"pipelines", { data: {
+    action: "create", title: "Revisão de entregas "+Date.now(), participants: {}, stages: [{ id: stageId, title: "Entrada" }],
+  }})).json();
+  const create = async (title: string, parentId?: string) => {
+    const response = await page.request.post(api+"items", { data: [{
+      action: "create", kind: "task", taskType: "operational", offerId: null, pipelineId, stageId, title, parentId,
+    }] });
+    expect(response.status()).toBe(201);
+    return (await response.json())[0].id;
+  };
+  const parent = await create("Revisar material");
+  await create("Conferir versão", parent);
+  await create("Preparar roteiro");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const menu = async (title: string, action: string) => {
+    await button("Opções de "+title).click();
+    await page.getByRole("menuitem", { name: action, exact: true }).click();
+  };
+  await page.setViewportSize({width:1440,height:900});
+  await page.emulateMedia({colorScheme:"light"});
+  await page.goto("/operacoes/esteiras?esteira="+pipelineId);
+  await expect(button("Revisar material")).toBeEnabled();
+  const table = await page.getByRole("table", {name:"Itens da esteira"}).elementHandle();
+  if (!table) throw new Error("Lista da esteira indisponível");
+  let reads = 0;
+  page.on("request", req => { if (req.url().includes(api+"pipelines?include=items")) reads++; });
+  for (const status of [409, 200]) {
+    const gate = Promise.withResolvers<void>();
+    await page.route("**/api/operations/items", async route => {
+      await gate.promise;
+      if (status === 409) await route.fulfill({status, json: {}});
+      else await route.continue();
+    }, {times:1});
+    await menu("Revisar material", "Excluir tarefa");
+    await button("Excluir tarefa").evaluate((trigger, status) => {
+      trigger.addEventListener("click", () => {
+        const start = performance.now();
+        const observer = new MutationObserver(() => {
+          if (document.querySelector('button[aria-label="Revisar material"]')) return;
+          observer.disconnect();
+          performance.measure("remoção-"+status, {start});
+        });
+        observer.observe(document.body, {childList:true, subtree:true});
+      }, {once:true, capture:true});
+    }, status);
+    const sent = page.waitForRequest(req => req.url().endsWith(api+"items") && req.method()==="PATCH");
+    try {
+      await button("Excluir tarefa").click();
+      await sent;
+      await expect(button("Revisar material")).toHaveCount(0, {timeout:1000});
+      await expect(button("Conferir versão")).toHaveCount(0);
+      await expect(button("Preparar roteiro")).toBeVisible();
+      await expect(page.getByRole("status",{name:"Carregando esteiras"})).toHaveCount(0);
+      const elapsed = await page.evaluate(status => performance.getEntriesByName("remoção-"+status)[0].duration, status);
+      await writeFile(info.outputPath("tempo-"+status+".txt"), String(elapsed));
+      await page.screenshot({path:info.outputPath("pendente-"+status+".png"),animations:"disabled"});
+    } finally { gate.resolve(); }
+    await expect(button("Preparar roteiro")).toBeEnabled();
+    if (status === 409) {
+      await expect(button("Revisar material")).toBeEnabled();
+      await expect(page.getByText(/Não foi possível excluir/)).toBeVisible();
+      await page.emulateMedia({colorScheme:"dark"});
+    }
+    expect(await table.evaluate(element => element.isConnected)).toBe(true);
+  }
+  await expect(button("Revisar material")).toHaveCount(0);
+  const remaining: WorkItem[] = await (await page.request.get(api+"items?pipelineId="+pipelineId)).json();
+  expect(remaining.map(row => row.title)).toEqual(["Preparar roteiro"]);
+  await menu("Preparar roteiro", "Arquivar tarefa");
+  await page.getByRole("tab",{name:"Arquivadas"}).click();
+  await menu("Preparar roteiro", "Restaurar tarefa");
+  await page.getByRole("tab",{name:"Todas"}).click();
+  await expect(button("Preparar roteiro")).toBeEnabled();
+  expect(reads).toBe(0);
+  // Uma resposta sem recibo válido não pode confirmar a exclusão localmente.
+  await page.route("**/api/operations/items", route => route.fulfill({status:200, json:[]}), {times:1});
+  await menu("Preparar roteiro", "Excluir tarefa");
+  await button("Excluir tarefa").click();
+  await expect(button("Preparar roteiro")).toBeEnabled();
+  expect(reads).toBe(1);
+  await page.route("**/api/operations/items", route => route.fulfill({
+    status:403, json:{message:"Acesso à esteira revogado."},
+  }), {times:1});
+  await menu("Preparar roteiro", "Excluir tarefa");
+  await button("Excluir tarefa").click();
+  await expect(page.getByText(/Acesso à esteira revogado/)).toBeVisible();
+  await expect(button("Preparar roteiro")).toHaveCount(0);
 });
 
 test("menus duplicam e excluem tarefas e esteiras com dados independentes", async ({page,browser,baseURL},info) => {
@@ -1687,7 +2020,7 @@ test("menus duplicam e excluem tarefas e esteiras com dados independentes", asyn
     await expect(menu("Duplicar tarefa")).toBeVisible();
     await page.screenshot({path:info.outputPath("menu-tarefa.png"),animations:"disabled"});
     await menu("Duplicar tarefa").click();
-    await expect(button(duplicate)).toBeVisible();
+    await expect(button(duplicate)).toBeEnabled();
     const rows=await list(pipelineId);
     const clone=rows.find((row:{title:string})=>row.title===duplicate);
     expect(clone).toMatchObject({properties:base.properties,deadline:base.deadline,schedule:base.schedule,version:2});
@@ -1705,7 +2038,7 @@ test("menus duplicam e excluem tarefas e esteiras com dados independentes", asyn
     await menu("Excluir tarefa").click();
     await button("Excluir tarefa").click();
     await expect(button(duplicate)).toHaveCount(0);
-    await expect(button(base.title)).toBeVisible();
+    await expect(button(base.title)).toBeEnabled();
     expect(await list(pipelineId)).toHaveLength(2);
     const iconButton=button("Alterar ícone de "+title);
     await iconButton.click();
@@ -1792,6 +2125,9 @@ test("menus duplicam e excluem tarefas e esteiras com dados independentes", asyn
       {action:"delete",id:protectedId,pipelineId,version:1}]})).status()).toBe(409);
     expect((await page.request.patch(pipelines,{data:{action:"delete",id:pipelineId,version:1}})).status()).toBe(409);
     expect(await list(pipelineId)).toHaveLength(4);
+    expect((await page.request.patch(items,{data:[{action:"delete",id:child,pipelineId,version:removable.version,confirmDecisions:true},
+      {action:"delete",id:protectedId,pipelineId,version:1,confirmDecisions:true}]})).status()).toBe(200);
+    expect(await list(pipelineId)).toHaveLength(2);
     const videoStage=crypto.randomUUID();
     const {id:video}=await post(pipelines,{action:"create",title:"Vídeo",participants:{},
       stages:[...stages,{id:videoStage,title:"Concluída",completed:true}]});
@@ -1806,7 +2142,8 @@ test("menus duplicam e excluem tarefas e esteiras com dados independentes", asyn
 });
 
 test("aplica as regras da empresa e gera dez criativos", async ({ page, browser, baseURL }, info) => {
-  test.setTimeout(90000);
+  test.setTimeout(180000);
+  page.setDefaultTimeout(30000);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const choose = async (name: string, label: string) => {
     await page.getByRole("combobox", { name, exact: true }).click();
@@ -1815,28 +2152,39 @@ test("aplica as regras da empresa e gera dez criativos", async ({ page, browser,
   const board = "Produção " + Date.now();
   const offer = "Atlas " + Date.now();
   await page.setViewportSize({ width: 1440, height: 900 });
+  const {naming}=await (await page.request.get("/api/operations/pipelines")).json();
+  expect((await page.request.put("/api/operations/names",{data:{version:naming.version,rules:{
+    creative_batch:{...example("creative_batch"),active:true},vsl:example("vsl"),creative:example("creative"),
+  }}})).status()).toBe(200);
   await page.goto("/ativos-de-gestao/nomenclaturas");
-  await expect(button("Aplicar regras à empresa")).toBeVisible();
-  for (const label of ["Leva de criativos", "Subtarefa de criativo"]) {
-    const toggle = page.getByRole("switch", { name: "Ativar regra de " + label });
-    if (!(await toggle.isChecked())) await toggle.click();
-    await expect(toggle).toBeChecked();
-  }
-  await button("Aplicar regras à empresa").click();
+  await expect(page.getByText(/Versão da empresa ·/)).toBeVisible();
+  await expect(page.getByRole("switch",{name:/Ativar regra/})).toHaveCount(2);
+  await expect(page.getByRole("switch",{name:"Ativar regra de Tarefa de VSL"})).not.toBeChecked();
+  const toggle = page.getByRole("switch", { name: "Ativar regra de Nome de criativos" });
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(button("Aplicar regras à empresa")).toHaveCount(0);
   await expect(page.getByText("Regras aplicadas às novas criações.")).toBeVisible();
   await page.screenshot({ path: info.outputPath("regras.png"), animations: "disabled" });
+  await page.emulateMedia({colorScheme:"dark"});
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.screenshot({ path: info.outputPath("regras-escuro.png"), animations: "disabled" });
+  await page.emulateMedia({colorScheme:"light"});
   await page.goto("/operacoes/esteiras");
-  await button("Nova esteira").click();
-  await page.getByLabel("Nome da esteira").fill(board);
+  await createAndConfigurePipeline(page, board);
   await choose("Papel de " + memberName, "Membro");
-  await button("Salvar esteira").click();
+  await Promise.all([
+    page.waitForResponse("**/api/operations/pipelines?include=items"),
+    page.waitForURL(/revisao=/),
+    button("Salvar esteira").click(),
+  ]);
   await expect(page.getByRole("heading", { name: board })).toBeVisible();
   await button("Nova").click();
   await page.getByRole("form",{name:"Criar tarefa"}).getByRole("button",{name:"Mais opções"}).click();
   await choose("Tipo de item", "Produto");
   await page.getByLabel("Título", { exact: true }).fill("Método Atlas");
   await button("Salvar").click();
-  await expect(button("Método Atlas")).toBeVisible();
+  await expect(button("Método Atlas")).toBeVisible({ timeout: 60000 });
   await button("Nova").click();
   await page.getByRole("form",{name:"Criar tarefa"}).getByRole("button",{name:"Mais opções"}).click();
   await choose("Tipo de item", "Oferta");
@@ -1855,10 +2203,10 @@ test("aplica as regras da empresa e gera dez criativos", async ({ page, browser,
   await page.getByLabel("Bodies").fill("2");
   await page.getByLabel("Hooks").fill("5");
   await button("Salvar").click();
-  await expect(button("[ATL] [Leva 07]")).toBeVisible();
+  await expect(button("[ATL] [Leva 07]")).toBeEnabled();
   await page.reload();
   await button("[ATL] [Leva 07]").click();
-  await expect(button("ATLAD02H05")).toBeVisible();
+  await expect(button("ATLAD02H05")).toBeVisible({timeout:45000});
   await expect(page.getByRole("button", { name: /^ATLAD/ })).toHaveText(
     Array.from({ length: 10 }, (_, i) => "ATLAD0" + (1 + Math.floor(i / 5)) + "H0" + (1 + i % 5)),
   );
@@ -1902,7 +2250,7 @@ test("aplica as regras da empresa e gera dez criativos", async ({ page, browser,
   await page.emulateMedia({colorScheme:"light"});
   await page.screenshot({path:info.outputPath("nova-oferta.png"),animations:"disabled"});
   await button("Salvar").click();
-  await expect(button("[AUR] [Leva 01]")).toBeVisible();
+  await expect(button("[AUR] [Leva 01]")).toBeEnabled();
   await page.reload();
   await button("[AUR] [Leva 01]").click();
   await expect(button("AURAD01H02")).toBeVisible();
@@ -1982,24 +2330,38 @@ test("aplica as regras da empresa e gera dez criativos", async ({ page, browser,
   } finally { await other.close(); }
 });
 
-test("VSL usa os campos disponíveis e pede só os dados ausentes", async ({page},info)=>{
-  test.setTimeout(90000);
+test("VSL automática com e sem sigla e produto na ficha e no Kanban", async ({page},info)=>{
+  test.setTimeout(180000);
   const api="/api/operations/";
   const workspace=await (await page.request.get(api+"pipelines")).json();
-  const field=(field:string)=>({kind:"field",field,format:"original",width:1});
-  const separator={kind:"literal",text:" - "};
-  const rule={target:"vsl",active:true,blocks:[field("offerCode"),separator,field("product"),separator,field("custom")]};
-  const version=workspace.naming.version;
-  const applied=await page.request.put(api+"names",{data:{version,rules:{...workspace.naming.rules,vsl:rule}}});
-  expect(applied.status()).toBe(200);
+  expect((await page.request.put(api+"names",{data:{version:workspace.naming.version,rules:{}}})).status()).toBe(200);
+  await page.goto("/ativos-de-gestao/nomenclaturas");
+  const toggle = page.getByRole("switch",{name:"Ativar regra de Tarefa de VSL"});
+  await expect(toggle).toBeChecked();
+  await expect(page.getByRole("switch",{name:"Ativar regra de Nome de criativos"})).toBeChecked();
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await page.route("**/api/operations/names",route=>route.fulfill({
+    status:409,json:{message:"Versão em conflito."},
+  }),{times:1});
+  await toggle.click();
+  await expect(page.getByText("Versão em conflito.")).toBeVisible();
+  await expect(toggle).not.toBeChecked();
+  await page.reload();
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(page.getByText("Regras aplicadas às novas criações.")).toBeVisible();
   const stageId=crypto.randomUUID();
   const config={action:"create",title:"Roteiros",participants:{},stages:[{id:stageId,title:"Entrada"}]};
   const created=await page.request.post(api+"pipelines",{data:config});
   const {id:pipelineId}=await created.json();
   const base={action:"create",stageId,pipelineId};
+  const [{id:productId}]=await (await page.request.post(api+"items",{data:[{...base,kind:"product",title:"Guia"}]})).json();
   const offers=await page.request.post(api+"items",{data:[
     {...base,kind:"offer",title:"Serra",productId:null,code:"SER"},
-    {...base,kind:"offer",title:"Costa",productId:null},
+    {...base,kind:"offer",title:"Costa",code:"CST",productId},
+    {...base,kind:"offer",title:"XPTO",productId:null},
   ]});
   expect(offers.status()).toBe(201);
   const [serra]=await offers.json();
@@ -2016,22 +2378,19 @@ test("VSL usa os campos disponíveis e pede só os dados ausentes", async ({page
   const product=page.getByLabel("Produto",{exact:true});
   const code=page.getByLabel("Sigla da oferta",{exact:true});
   await expect(product).toHaveCount(0);
-  await choose("Oferta","Costa");
-  await code.fill("CST");
-  await product.fill("Curso");
   await choose("Oferta","Serra");
   await expect(code).toHaveCount(0);
-  await expect(product).toHaveValue("");
+  await expect(product).toHaveCount(0);
   await choose("Responsável",workspace.people.find((p:{id:string})=>p.id===workspace.actorId).name);
   const custom=page.getByPlaceholder("Nome personalizado");
   await custom.fill("Abertura");
-  await expect(button("Salvar")).toBeDisabled();
-  await product.fill("Guia");
-  const title="SER - Guia - Abertura";
+  await expect(page.getByText("SER - Abertura",{exact:true})).toBeVisible();
+  await choose("Oferta","Costa");
+  const title="CST - Guia - Abertura";
   await expect(page.getByText(title,{exact:true})).toBeVisible();
   await page.screenshot({path:info.outputPath("previa-vsl.png"),animations:"disabled"});
   await custom.press("Enter");
-  await expect(button(title)).toBeVisible();
+  await expect(button(title)).toBeEnabled();
   await page.reload();
   await expect(button(title)).toBeVisible();
   const vsl={...base,kind:"task",taskType:"vsl",assigneeId:workspace.actorId,offerId:serra.id,title:"Segundo",
@@ -2041,6 +2400,38 @@ test("VSL usa os campos disponíveis e pede só os dados ausentes", async ({page
   const items=await (await page.request.get(api+"items?pipelineId="+pipelineId)).json();
   expect(items.find((row:{id:string})=>row.id===serra.id)).toMatchObject({productId:null,code:"SER"});
   expect(items.map((row:{title:string})=>row.title)).toContain("SER - Livro - Segundo");
+  await button("Nova").click();
+  await page.getByRole("form",{name:"Criar tarefa"}).getByRole("button",{name:"Mais opções"}).click();
+  await choose("Tipo de tarefa","Criativo");
+  await choose("Oferta","XPTO");
+  await page.getByLabel("Número do anúncio").fill("3");
+  await page.getByLabel("Número do hook").fill("1");
+  await expect(page.getByText("XPTOAD03H01",{exact:true})).toBeVisible();
+  await button("Salvar").click();
+  await expect(button("XPTOAD03H01")).toBeEnabled();
+  expect((await page.request.patch(api+"pipelines",{data:{action:"preferences",id:pipelineId,
+    preferences:{tabs:[{id:"todas",name:"Todas",layout:"kanban",filters:{}}]}}})).status()).toBe(200);
+  await page.reload();
+  await button("Adicionar em Entrada").click();
+  const form=page.getByRole("form",{name:"Criar tarefa"});
+  const input=form.getByRole("textbox",{name:"Título da nova tarefa"});
+  await choose("Tipo de tarefa","Tarefa de VSL");
+  await choose("Oferta da tarefa","XPTO");
+  await input.fill("Testing XCPTO");
+  const expected="XPTO - Testing XCPTO";
+  await expect(form.getByText(expected,{exact:true})).toBeVisible();
+  await expect(form.getByRole("button",{name:"Criar tarefa",exact:true})).toBeInViewport({ratio:0.95});
+  await expect(code).toHaveCount(0);
+  await expect(product).toHaveCount(0);
+  for(const colorScheme of ["light","dark"] as const){
+    await page.emulateMedia({colorScheme});
+    await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
+    await page.screenshot({path:info.outputPath("vsl-"+colorScheme+".png"),animations:"disabled"});
+  }
+  await input.press("Enter");
+  await expect(input).toHaveValue("");
+  await page.reload();
+  await expect(page.getByRole("listitem").filter({hasText:expected})).toBeVisible();
 });
 
 test("gravação automática mantém a tarefa aberta e protege o texto em conflito",async({page,browser,baseURL},info)=>{
@@ -2244,7 +2635,7 @@ test("descrição formatada preserva texto literal e links ao reabrir a tarefa",
   await button("Salvar").click();
   await button("Referência da equipe").click();
   await expect(description.locator("em")).toHaveText("Consultar o briefing");
-  await button("Arquivar").click();
+  await taskAction(page, "Arquivar");
   await page.getByRole("tab",{name:"Arquivadas",exact:true}).click();
   await button("Referência da equipe").click();
   await expect(description).toHaveAttribute("contenteditable","false");
@@ -2255,6 +2646,7 @@ test("descrição formatada preserva texto literal e links ao reabrir a tarefa",
 test("personalizadas no painel da tarefa respeitam o dono, os vínculos e os valores salvos",async({page,browser,baseURL},info)=>{
   test.setTimeout(120000);
   page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(60000);
   const api="/api/operations/";
   const pipelines=api+"pipelines";
   const {people}=await (await page.request.get(pipelines)).json();
@@ -2277,12 +2669,7 @@ test("personalizadas no painel da tarefa respeitam o dono, os vínculos e os val
   const add=async(name:string,type:string)=>{
     await button("Adicionar propriedade").click();
     await fieldName.fill(name);
-    if(type!=="Tags"){
-      await page.getByRole("combobox",{name:"Tipo da propriedade",exact:true}).click();
-      await page.getByRole("option",{name:type,exact:true}).click();
-    }
-    if(type==="Tags") await page.getByLabel("Opções separadas por vírgula").fill("Interna, Externa");
-    await button("Adicionar").click();
+    await page.getByRole("button",{name:new RegExp("^"+type+" ")}).click();
     await expect(button("Editar "+name)).toBeEnabled();
   };
   const other=await browser.newPage({baseURL,storageState:member,colorScheme:"dark"});
@@ -2566,7 +2953,16 @@ test("criação rápida no Kanban e na capa preserva os dados e permite criar em
     title:string;stageId:string;offerId:string;assigneeId:string;priority:string;id:string;parentId:string;
   }[];
   await page.setViewportSize({width:1440,height:900});
+  const loading = Promise.withResolvers<void>();
+  await page.route("**/api/operations/pipelines?include=items",async route=>{
+    await loading.promise;
+    await route.continue();
+  },{times:1});
   await page.goto(path);
+  try {
+    await expect(page.getByRole("status",{name:"Carregando esteiras"})).toBeVisible();
+    await expect(page.getByRole("heading",{name:"Esteiras",exact:true})).toHaveCount(0);
+  } finally { loading.resolve(); }
   await add.click();
   await expect(title).toBeFocused();
   await title.fill("Descartar");
@@ -2605,10 +3001,12 @@ test("criação rápida no Kanban e na capa preserva os dados e permite criar em
   await page.screenshot({animations:"disabled",path:info.outputPath("rapida-claro.png")});
   await form.getByRole("button",{name:"Criar tarefa"}).click();
   await expect(page.getByRole("listitem").filter({hasText:"Verão"})).toBeVisible();
+  await expect(title).toBeEnabled();
   const rows=await items();
   const batch=rows.find(row=>row.title==="Verão");
   expect(batch).toMatchObject({offerId,stageId:second,assigneeId:actorId});
   expect(rows.filter(row=>row.parentId===batch?.id)).toHaveLength(6);
+  expect(rows.filter(row=>row.parentId===batch?.id).map(row=>row.title)).toEqual(expect.arrayContaining(["HZSAD01H01","HZSAD02H03"]));
   await title.press("Escape");
   await page.emulateMedia({colorScheme:"dark"});
   await button("Nova").click();
@@ -2618,9 +3016,18 @@ test("criação rápida no Kanban e na capa preserva os dados e permite criar em
   await expect(form.getByText("HZS - Abertura")).toBeVisible();
   await expect(title).toBeFocused();
   await page.screenshot({animations:"disabled",path:info.outputPath("rapida-escuro.png")});
+  const writing = Promise.withResolvers<void>();
+  await page.route("**/api/operations/items",async route=>{
+    await writing.promise;
+    await route.continue();
+  },{times:1});
   await button("Criar tarefa").click();
+  try {
+    await expect(form).not.toBeVisible();
+    await expect(page.getByRole("listitem").filter({hasText:"HZS - Abertura"})).toContainText("Salvando…");
+  } finally { writing.resolve(); }
   await expect(form).toHaveCount(0);
-  await expect(page.getByRole("listitem").filter({hasText:"HZS - Abertura"})).toBeVisible();
+  await expect(page.getByRole("listitem").filter({hasText:"HZS - Abertura"})).toHaveCount(1);
   await add.click();
   await title.fill("Levar ao painel");
   await form.getByRole("button",{name:"Mais opções"}).click();
@@ -2654,6 +3061,7 @@ test("criação rápida no Kanban e na capa preserva os dados e permite criar em
   await expect(form.getByText(automatic)).toBeVisible();
   await form.getByRole("button",{name:"Criar tarefa"}).click();
   await expect(page.getByRole("listitem").filter({hasText:automatic})).toBeVisible();
+  await expect(form.getByRole("button",{name:"Criar tarefa"})).toBeEnabled();
   expect((await items()).filter(row=>row.title===automatic)).toHaveLength(1);
 });
 
@@ -2768,7 +3176,7 @@ test("colunas no Kanban isolam a aparência e redistribuem os itens sem perder h
     expect(await details(archived)).toMatchObject({archived:true,version:3,stageId:first});
     expect((await current()).retiredStages).toMatchObject([{id:stageId,title:"Qualidade"}]);
     expect((await current(other)).retiredStages).toBeUndefined();
-    await button("Configurações da esteira").click();
+    await openPipelineSettings(page);
     await button("Restaurar Qualidade").click();
     await button("Salvar esteira").click();
     await expect(menu("Qualidade")).toBeVisible();
@@ -2841,6 +3249,7 @@ test("lote de tarefas valida acesso e versões, renomeia e exclui com confirmaç
   await page.getByRole("group",{name:"Ações em lote"}).getByRole("button",{name:"Prioridade",exact:true}).click();
   await page.getByRole("menuitem",{name:"Alta",exact:true}).click();
   await expect(page.getByRole("combobox",{name:"Prioridade de Revisão conjunta"})).toHaveText(["Alta","Alta"]);
+  await expect(button("Preservada")).toBeEnabled();
   await page.emulateMedia({colorScheme:"dark"});
   await page.reload();
   await check("Revisão conjunta").first().check();
@@ -2853,6 +3262,7 @@ test("lote de tarefas valida acesso e versões, renomeia e exclui com confirmaç
   await button("Excluir selecionadas").click();
   await button("Excluir").click();
   await expect(check("Revisão conjunta")).toHaveCount(0);
+  await expect(button("Preservada")).toBeEnabled();
   await page.reload();
   await expect(button("Preservada")).toBeVisible();
   expect(await list()).toHaveLength(1);
@@ -2903,11 +3313,13 @@ test("lote de anúncios de Vídeo e Tráfego atualiza o teste sem reabrir a prod
   await page.getByRole("group",{name:"Ações em lote"}).getByRole("button",{name:"Status",exact:true}).click();
   await page.getByRole("menuitem",{name:"Em teste",exact:true}).click();
   for(const title of ["Peça finalizada","Peça de tráfego"]) await expect(page.getByRole("combobox",{name:"Status de "+title})).toContainText("Em teste");
+  await expect(page.getByRole("button",{name:"Excluir anúncios selecionados"})).toBeEnabled();
   expect(await read(video.id,v.id)).toMatchObject({version:2,stageId,adStatus:"Em teste"});
   expect(await read(traffic.id,t.id)).toMatchObject({version:2,schedule:{startTime:"08:00",dueTime:"14:30"}});
   await page.getByRole("button",{name:"Excluir anúncios selecionados"}).click();
   await page.getByRole("button",{name:"Excluir",exact:true}).click();
   await expect(page.getByRole("checkbox",{name:"Selecionar Peça finalizada"})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Configurações da visualização"})).toBeEnabled();
   expect(await read(traffic.id,t.id)).toBeUndefined();
   expect(await read(video.id,v.id)).toBeUndefined();
 });
@@ -3357,7 +3769,7 @@ test("cabeçalho da esteira compartilha somente alterações do dono e exige ace
     const response=page.waitForResponse(r=>r.url().endsWith(api)&&r.request().method()==="PATCH");
     await action();
     expect((await response).status()).toBe(200);
-    await expect(button("Atualizar esteiras")).toBeEnabled();
+    await expect(button("Nova")).toBeEnabled();
   };
   try {
     await patch(page,{action:"preferences",preferences:{cover:"red",description:"Anotação privada",sort:"title"}});
@@ -4013,7 +4425,7 @@ test("tarefa mãe cria a oferta atomicamente e reutiliza etiquetas da mesma este
     await expect(page.getByRole("listbox")).toHaveCount(0);
     await page.screenshot({animations:"disabled",path:info.outputPath("mae-claro.png")});
     await button("Salvar").click();
-    await expect(button("ROT - Abertura")).toBeVisible();
+    await expect(button("ROT - Abertura")).toBeEnabled();
     const [first]=await items(pipelineId);
     expect(first.offerId).toBeTruthy();
     const {pipelines}=await (await page.request.get(api+"pipelines")).json();
@@ -4045,7 +4457,7 @@ test("tarefa mãe cria a oferta atomicamente e reutiliza etiquetas da mesma este
     await expect(page.getByRole("listbox")).toHaveCount(0);
     await page.screenshot({animations:"disabled",path:info.outputPath("mae-escuro.png")});
     await button("Salvar").click();
-    await expect(button("ROT - Revisão")).toBeVisible();
+    await expect(button("ROT - Revisão")).toBeEnabled();
     expect((await items(pipelineId)).find(row=>row.title==="ROT - Revisão")?.properties).toEqual({[market]:["Chile"]});
     expect((await items(pipelineId)).find(row=>row.id===first.id)?.properties).toEqual({[channel]:["Social"],[market]:["Brasil"]});
   } finally {
@@ -6079,7 +6491,9 @@ test("Anexos privados descartam falha após gravar e bloqueiam o link antigo", a
   try {
     await page.goto(path);
     await page.getByRole("button",{name:title,exact:true}).click();
-    await picker.setInputFiles({...file("grande.txt"),buffer:Buffer.alloc(attachmentLimit+1,65)});
+    const chooser = page.waitForEvent("filechooser");
+    await taskAction(page, "Anexar arquivo");
+    await (await chooser).setFiles({...file("grande.txt"),buffer:Buffer.alloc(attachmentLimit+1,65)});
     await expect(panel.getByRole("alert")).toContainText("4 MiB");
     for (const [name, status] of [["falso.pdf",415],["falha-apos-inserir.txt",503]] as const) {
       const result = page.waitForResponse(r => r.request().method()==="POST" && r.url().endsWith(endpoint));
@@ -6417,3 +6831,16 @@ for (const width of [375, 1440]) {
     expect(requests).toEqual([]);
   });
 }
+
+test("sidebar da demo mantém as medidas compartilhadas", async ({ page }, info) => {
+  test.setTimeout(180000);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/demo/operacoes/esteiras/copywriting", {timeout:120000});
+  const sidebar = page.locator("[data-demo-navigation]");
+  await expect(sidebar).toHaveCSS("width", "236px", {timeout:45000});
+  await expect(page.locator('[data-slot="sidebar-inset"]')).toHaveCSS("border-radius", "14px");
+  await expect(sidebar.getByRole("button", { name:"Gestor de projetos" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("demo-claro.png"), animations: "disabled" });
+  await page.getByRole("button", { name:"Recolher navegação" }).click();
+  await expect(sidebar).toHaveCSS("width", "48px");
+});

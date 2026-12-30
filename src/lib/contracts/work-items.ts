@@ -58,7 +58,8 @@ const command = z.union([
   z.strictObject({ action: z.literal("adStatus"), pipelineId: id, id, version, status: adStatus }),
   z.strictObject({ action: z.literal("send"), pipelineId: id, id, version, destination: id }),
   z.strictObject({ action: z.literal("return"), pipelineId: id, id, version, reason: z.string().trim().min(1).max(1000) }),
-  z.strictObject({ action: z.enum(["archive", "restore", "duplicate", "delete"]), pipelineId: id, id, version }),
+  z.strictObject({ action: z.enum(["archive", "restore", "duplicate"]), pipelineId: id, id, version }),
+  z.strictObject({ action: z.literal("delete"), pipelineId: id, id, version, confirmDecisions: z.literal(true).optional() }),
 ]).refine(value => {
   if (!("schedule" in value) || !value.schedule) return true;
   const { startOn, startTime, dueTime } = value.schedule;

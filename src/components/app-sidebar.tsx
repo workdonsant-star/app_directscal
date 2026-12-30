@@ -1,46 +1,29 @@
 "use client";
 
 import {
-  ArrowLeft,
-  House,
-  Rocket,
-  Brain,
-  TrendingUp,
   ClipboardList,
   ClipboardCheck,
-  FileChartColumn,
   FilePenLine,
   FileText,
   Files,
   ScrollText,
   Plug,
   PanelLeftClose,
-  Sparkle,
   Building2,
   BookOpen,
-  BookOpenText,
-  Tags,
-  ListTree,
   Megaphone,
-  Settings,
-  SquarePlus,
-  ListChecks,
   UserRoundCheck,
-  Users,
   Wallet,
 } from "lucide-react";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useState, type ComponentProps, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useState, type ReactNode } from "react";
 import { useAppRuntime } from "@/components/app-runtime";
-import { costsLink, organizationLinks, settingsSection } from "@/components/settings/settings-navigation";
 
-import { PipelineNavigation, workPath } from "@/components/operations/navigation";
 import { SidebarTools } from "@/components/sidebar-tools";
 import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
-import { IntentPrefetchLink } from "@/components/intent-prefetch-link";
 import { SymbachLogo } from "@/components/symbach-logo";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   Sidebar,
@@ -50,37 +33,6 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-
-function SidebarNavigation({ children }: { children: ReactNode }) {
-  return (
-    <SidebarContent className="px-3 overscroll-contain group-data-[collapsible=icon]:overflow-y-auto">
-      <nav aria-label="Navegação principal" className="shrink-0">{children}</nav>
-    </SidebarContent>
-  );
-}
-
-function SettingsNavigation({ hideDemoCosts, operations, diagnostics, onNavigate }: {
-  hideDemoCosts: boolean;
-  operations: ComponentProps<typeof NavMain>["items"];
-  diagnostics: ComponentProps<typeof NavMain>["items"];
-  onNavigate: () => void;
-}) {
-  const params = useSearchParams();
-  const path = useAppRuntime().pathname(usePathname());
-  const section = settingsSection(params.get("secao"), params.get("slack"));
-  const items = [
-    ...(!hideDemoCosts ? [{ ...costsLink, isActive: path === costsLink.url }] : []),
-    ...operations,
-  ];
-
-  return (
-    <div role="group" aria-label="Configurações">
-      <NavMain label="Organização" items={organizationLinks(path, section)} onNavigate={onNavigate} />
-      {items.length > 0 && <NavMain label="Operação" items={items} onNavigate={onNavigate} />}
-      <NavMain label="Maturidade" items={diagnostics} onNavigate={onNavigate} />
-    </div>
-  );
-}
 
 function getInitials(name: string) {
   return name
@@ -93,24 +45,14 @@ function getInitials(name: string) {
 
 export function AppSidebar({
   demoMode = false,
-  hideDemoCosts = false,
-  operationsNavigation,
-  homeNavigation,
-  workspaceAction,
   headerTools = <SidebarTools />,
   acquisitionEnabled = false,
-  enabledModuleIds,
   user,
 }: {
   demoMode?: boolean;
-  hideDemoCosts?: boolean;
-  operationsNavigation?: ReactNode;
-  homeNavigation?: ReactNode;
-  workspaceAction?: ReactNode;
   // Ações à direita do logo no desktop expandido e controle na borda da sidebar.
   headerTools?: ReactNode;
   acquisitionEnabled?: boolean;
-  enabledModuleIds?: string[];
   user: {
     avatar?: string;
     company: string;
@@ -122,7 +64,6 @@ export function AppSidebar({
   };
 }) {
   const runtime = useAppRuntime();
-  const query = useSearchParams();
   const pathname = runtime.pathname(usePathname());
   const { isMobile, state, setOpenMobile } = useSidebar();
   const compact = !isMobile && state === "collapsed";
@@ -134,52 +75,11 @@ export function AppSidebar({
     setAnimated(true);
   }
   const closeMobileSidebar = () => setOpenMobile(false);
-  const is = (url: string) => pathname === url || pathname.startsWith(`${url}/`);
   const sidebarUser = {
     ...user,
     avatar: user.avatarUrl ?? undefined,
     initials: user.initials ?? (getInitials(user.name) || "DS"),
   };
-  const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
-  const isSettings = pathname === "/configuracoes" || pathname.startsWith("/configuracoes/");
-  const isOrganizationAdmin = user.role === "admin";
-  const hasMaturity = enabledModuleIds === undefined || enabledModuleIds.includes("module_omdx");
-  const isCollections = is("/omdx/diagnosticos") || /^\/omdx\/[^/]+\/(configurar|compartilhar)$/.test(pathname);
-  const isReports = is("/relatorios") || is("/relatorio");
-  const showSettingsLink = !isAdmin && !isOrganizationAdmin;
-  const showSettingsNavigation = isSettings || (showSettingsLink && (is("/agentes") || isReports || (hasMaturity && isCollections)));
-  const memoryLink = { title: "Memória", url: "/memoria-organizacional", icon: Brain, isActive: is("/memoria-organizacional") };
-  const agentsLink = { title: "Agentes", url: "/agentes", icon: Sparkle, isActive: is("/agentes") };
-  const work = [
-    { title: "Visão geral", url: "/inicio", icon: House, isActive: is("/inicio") },
-    { title: "Ofertas", url: demoMode ? "/operacoes/esteiras/kickoff" : workPath + "?quadro=kickoff", icon: Rocket,
-      isActive: demoMode ? is("/operacoes/esteiras/kickoff") || is("/operacoes/ofertas") :
-        pathname === workPath && query.get("quadro") === "kickoff" },
-    ...(demoMode || user.role === "cliente" ? [
-      { title: "Evolução empresarial", url: "/evolucao", icon: TrendingUp,
-        isActive: is("/evolucao") || is("/operacoes/relatorio") },
-      memoryLink,
-    ] : []),
-  ];
-  const tools = [
-    { title: "Assistente", url: "/assistente", icon: Sparkle, isActive: is("/assistente") },
-    { title: "Rotinas", url: "/action-points", icon: ListChecks, isActive: is("/action-points") },
-  ];
-  const diagnosticLinks = [
-    ...(hasMaturity ? [
-      { title: "Coletas", url: "/omdx/diagnosticos", icon: SquarePlus, isActive: isCollections },
-    ] : []),
-    { title: "Relatórios", url: "/relatorios", icon: FileChartColumn, isActive: isReports },
-  ];
-  const assetLinks = [
-    { title: "Biblioteca", url: "/ativos-de-gestao", icon: BookOpen, isActive: is("/ativos-de-gestao") && !is("/ativos-de-gestao/playbooks") && !is("/ativos-de-gestao/nomenclaturas") && !is("/ativos-de-gestao/squads") && !is("/ativos-de-gestao/processos") },
-    { title: "Playbooks", url: "/ativos-de-gestao/playbooks", icon: BookOpenText, isActive: is("/ativos-de-gestao/playbooks") },
-    { title: "Nomenclaturas", url: "/ativos-de-gestao/nomenclaturas", icon: Tags, isActive: is("/ativos-de-gestao/nomenclaturas") },
-    ...(demoMode || user.role === "cliente" ? [
-      { title: "Processos", url: "/ativos-de-gestao/processos", icon: ListTree, isActive: is("/ativos-de-gestao/processos") },
-      { title: "Squads", url: "/ativos-de-gestao/squads", icon: Users, isActive: is("/ativos-de-gestao/squads") }] : []),
-    ...(isOrganizationAdmin ? [...diagnosticLinks, ...tools] : []),
-  ];
   const adminGroups = [
     ...(!demoMode && user.role === "superadmin" ? [{
       label: "Financeiro",
@@ -241,62 +141,28 @@ export function AppSidebar({
       {/* O logo, as ferramentas e os títulos das capas compartilham o centro de 40px. */}
       <SidebarHeader className={cn("h-14 shrink-0 flex-row items-center px-5 py-0", headerTools && "md:h-20")}>
         <SymbachLogo compact={compact} />
-        {headerTools && !compact && (!isMobile || (!demoMode && !isAdmin)) && <div className="ml-auto -mr-2 flex items-center">{headerTools}</div>}
-        <Button variant="ghost" size="icon" aria-label="Fechar menu" onClick={closeMobileSidebar} className={cn("hover:bg-sidebar-accent hover:text-sidebar-accent-foreground md:hidden", (demoMode || isAdmin || !headerTools) && "ml-auto")}>
+        {headerTools && !compact && !isMobile && <div className="ml-auto -mr-2 flex items-center">{headerTools}</div>}
+        <Button variant="ghost" size="icon" aria-label="Fechar menu" onClick={closeMobileSidebar} className="ml-auto hover:bg-sidebar-accent hover:text-sidebar-accent-foreground md:hidden">
           <PanelLeftClose aria-hidden="true" />
         </Button>
       </SidebarHeader>
-      {headerTools && compact && !demoMode && !isAdmin && <div className="flex justify-center pb-2">{headerTools}</div>}
-      {isAdmin ? (
-        <SidebarContent className="px-3">
-          <nav aria-label="Navegação principal">
-            {adminGroups.map((group) => (
-              <NavMain
-                key={group.label}
-                label={group.label}
-                items={group.items}
-                onNavigate={closeMobileSidebar}
-              />
-            ))}
-          </nav>
-        </SidebarContent>
-      ) : showSettingsNavigation ? (
-        <SidebarNavigation>
-          {showSettingsLink && <NavMain label={null} items={[{ title: "Voltar", url: "/inicio", icon: ArrowLeft }]} onNavigate={closeMobileSidebar} />}
-          <Suspense fallback={null}>
-            <SettingsNavigation
-              hideDemoCosts={hideDemoCosts}
-              operations={demoMode || user.role === "cliente" ? [agentsLink, ...(!demoMode ? tools : [])] : []}
-              diagnostics={diagnosticLinks}
+      <SidebarContent className="px-3">
+        <nav aria-label="Navegação principal">
+          {adminGroups.map((group) => (
+            <NavMain
+              key={group.label}
+              label={group.label}
+              items={group.items}
               onNavigate={closeMobileSidebar}
             />
-          </Suspense>
-        </SidebarNavigation>
-      ) : (
-        <SidebarNavigation>
-
-          <NavMain label="Trabalho" hideLabel beforeItems={homeNavigation} items={homeNavigation ? work.slice(1) : work} onNavigate={closeMobileSidebar} />
-          {demoMode ? operationsNavigation : <PipelineNavigation key={user.id} owner={user.role === "cliente"} />}
-          <NavMain label="Ativos de gestão" items={assetLinks} onNavigate={closeMobileSidebar} />
-        </SidebarNavigation>
-      )}
+          ))}
+        </nav>
+      </SidebarContent>
       <SidebarFooter className="gap-1 px-3 pt-1 pb-4 [&>[data-sidebar=group]]:py-0">
-        {workspaceAction}
         <div className="symbach-sidebar-profile flex items-center gap-2 px-2 group-data-[collapsible=icon]:flex-col">
           <div className="min-w-0 flex-1 group-data-[collapsible=icon]:w-full">
             <NavUser user={sidebarUser} />
           </div>
-          {showSettingsLink && !showSettingsNavigation && (
-            <IntentPrefetchLink
-              href={runtime.href("/configuracoes")}
-              aria-label="Configurações"
-              title="Configurações"
-              onClick={closeMobileSidebar}
-              className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-8 shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground")}
-            >
-              <Settings aria-hidden="true" />
-            </IntentPrefetchLink>
-          )}
         </div>
       </SidebarFooter>
       {/* Área de clique invisível na borda: só o cursor indica; sem linha nem divisão. */}

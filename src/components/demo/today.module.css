@@ -1,97 +1,3 @@
-.navigation {
-  --sidebar: var(--card);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-accent: color-mix(in srgb, var(--foreground) 8%, transparent);
-  --sidebar-accent-foreground: var(--foreground);
-  --sidebar-ring: var(--primary);
-  background: var(--sidebar);
-  color: var(--foreground);
-}
-:global(.symbach-shell):has(.navigation),
-.navigation[data-mobile="true"] {
-  --workspace-edge: 20px;
-}
-:global(.symbach-shell):has(.navigation) {
-  background: var(--card);
-  --sidebar-width: 236px !important;
-}
-:global(.symbach-shell):has(.navigation) > [data-slot="sidebar-inset"] {
-  background: var(--background);
-  border-radius: 14px;
-  margin: var(--workspace-edge) 8px var(--workspace-edge) 0;
-  overflow: hidden;
-}
-.navigation [data-sidebar="content"] {
-  padding: 0 10px;
-  gap: 15px;
-  scrollbar-width: none;
-}
-.navigation [data-sidebar="header"] {
-  min-height: calc(2 * var(--workspace-edge) + 2rem);
-  justify-content: center;
-  padding: 0 10px;
-}
-.navigation [data-sidebar="footer"] {
-  padding-inline: 10px;
-  padding-bottom: calc(var(--workspace-edge) - 0.5rem);
-}
-.navigation [data-sidebar="footer"] [data-sidebar="menu-button"] {
-  height: 2rem;
-  background-color: transparent;
-}
-.navigation [data-sidebar="footer"] [data-sidebar="menu-button"]:is(:hover, [aria-current="page"]) > svg {
-  color: var(--foreground);
-}
-.navigation [data-sidebar="group"] {
-  padding: 0;
-}
-.navigation [data-sidebar="menu"] {
-  gap: 1px;
-}
-.navigation [data-sidebar="menu-button"] {
-  height: 33px;
-  gap: 10px;
-  border-radius: 7px;
-}
-.navigation [data-sidebar="menu-button"] > svg:not([data-icon-color]) {
-  color: var(--muted-foreground);
-}
-.navigation .agentMark {
-  margin-inline: -3px;
-}
-.navigation [data-icon-color="orange"] {
-  color: var(--palette-orange-400);
-}
-:global(.dark) .navigation [data-icon-color="purple"],
-:global(.dark) .agentMark[data-icon-color="purple"] { color: var(--palette-purple-100); }
-:global(.dark) .navigation [data-icon-color="red"] { color: var(--palette-red-100); }
-:global(.dark) .navigation [data-icon-color="blue"],
-:global(.dark) .agentMark[data-icon-color="blue"] { color: var(--palette-blue-100); }
-:global(.dark) .navigation [data-icon-color="orange"] { color: var(--palette-orange-200); }
-:global(.dark) .navigation [data-icon-color="teal"],
-:global(.dark) .agentMark[data-icon-color="teal"] { color: var(--palette-teal-100); }
-.navigation [data-sidebar="group-label"],
-.label {
-  font-size: var(--text-ui-label);
-  font-weight: 400;
-  color: var(--muted-foreground);
-  padding: 3px 8px;
-  height: auto;
-}
-[data-collapsible="icon"] .label {
-  display: none;
-}
-[data-collapsible="icon"] .navigation [data-sidebar="content"] {
-  padding: 0 8px;
-}
-@media (max-height: 800px) {
-  .navigation [data-sidebar="content"] {
-    gap: 8px;
-  }
-  .navigation [data-sidebar="menu-button"] {
-    height: 29px;
-  }
-}
 .today {
   --today-active: var(--palette-blue-200);
   --today-active-text: var(--palette-blue-300);
@@ -107,8 +13,7 @@
   --today-active-text: var(--palette-blue-75);
   --today-done: var(--palette-teal-100);
 }
-.today button,
-.navigation button {
+.today button {
   cursor: pointer;
 }
 .commitments {
@@ -352,52 +257,10 @@
   font-size: var(--text-ui-label);
   font-weight: 600;
 }
-.today :is(button, summary):focus-visible,
-.navigation button:focus-visible {
+.today :is(button, summary):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
-[data-collapsible="icon"] .navigation :is([data-sidebar="header"], [data-sidebar="footer"]) {
-  padding-inline: 8px;
-}
-[data-collapsible="icon"] .navigation [data-sidebar="group-label"] {
-  display: none;
-}
-
-/* O conteúdo mantém a largura enquanto o painel desliza junto à área de trabalho. */
-.turnSlot {
-  --turn-width: clamp(380px, 28vw, 440px);
-  position: relative;
-  flex: none;
-  width: 0;
-  margin-block: var(--workspace-edge);
-  overflow: clip;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    width 280ms cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 190ms ease-in,
-    visibility 0s 280ms;
-}
-.turnSlot[data-open="true"] {
-  width: calc(var(--turn-width) + 8px);
-  opacity: 1;
-  visibility: visible;
-  transition:
-    width 400ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 280ms ease-out;
-}
-@media (prefers-reduced-motion: reduce) {
-  .turnSlot,
-  .turnSlot[data-open="true"] {
-    transition: none;
-  }
-}
-
-.navigation .railToggle {
-  cursor: ew-resize;
-}
-
 .week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));

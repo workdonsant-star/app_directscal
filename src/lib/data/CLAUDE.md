@@ -411,3 +411,7 @@ DIR-57 · `recordTeamUpdate` usa `project_handoff` nas ações da própria ediç
 `readRecovery` lista pendências do autor. Em resume, valide o pedido do painel no banco e reaproveite a execução por posição sem consultar o modelo.
 
 `monitorCompany` usa a RPC privada project_monitor para indicadores e interrupção versionada. Restrinja o resultado a agregados e evento codificado. A validação de superadmin é transacional.
+
+Na criação de itens com vínculos, creationWorkspace valida a leitura agregada de regras e itens autorizados. Evite consultas por esteira. copy_review e handoff protegem o material submetido explicitamente pelo Gestor. Mudar de etapa na esteira dispensa uma entrega formal.
+
+`getWorkContext` resolve o ator e a empresa dentro de `withAccessScope`. O escopo termina antes de executar a operação. Preserve as checagens de sessão, versão, papel e vínculo em toda chamada e as permissões das RPCs.

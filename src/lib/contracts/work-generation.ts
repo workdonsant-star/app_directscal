@@ -1,4 +1,4 @@
-import { activeRule, evaluateName, type Target, type Values } from "@/lib/contracts/nomenclature";
+import { activeRule, evaluateName, withNamingDefaults, type Rule, type Target, type Values } from "@/lib/contracts/nomenclature";
 import type { WorkItem } from "@/lib/contracts/mappers";
 import type { WorkCommands } from "@/lib/contracts/work-items";
 import type { PipelineWorkspace } from "@/lib/contracts/work-pipelines";
@@ -37,6 +37,29 @@ export function linkedTaskValues(
   };
 }
 
+export function evaluateWorkName(rule: Rule, values: Values) {
+  if (rule.target !== "vsl" && rule.target !== "creative" && rule.target !== "creative_batch") {
+    return evaluateName(rule, values);
+  }
+  const data = { ...values, offerCode: values.offerCode?.trim() || values.offer || "" };
+  const blocks = [...rule.blocks];
+  const separator = /^[\s·|/.,:_–—-]+$/;
+  // Um produto ausente também dispensa o separador que o acompanha.
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const block = blocks[i];
+    if (block.kind !== "field" || (block.field !== "product" && block.field !== "productCode") || data[block.field]?.trim()) continue;
+    const before = blocks[i - 1], after = blocks[i + 1];
+    if (before?.kind === "literal" && separator.test(before.text)) {
+      blocks.splice(i - 1, 2);
+      i--;
+    } else {
+      blocks.splice(i, after?.kind === "literal" && separator.test(after.text) ? 2 : 1);
+    }
+  }
+  if (!blocks.some(block => block.kind === "field")) return { error: "A regra usa apenas dados de produto indisponíveis." };
+  return evaluateName({ ...rule, blocks }, data);
+}
+
 export function initialOfferProperties(
   board: Pick<PipelineWorkspace["pipelines"][number], "id" | "properties">, offerId: string, rows: WorkItem[],
 ) {
@@ -66,7 +89,8 @@ export function initialOfferProperties(
 }
 
 export function composeWork(command: Create, workspace: PipelineWorkspace, rows: WorkItem[]) {
-  const { version: namingVersion, rules } = workspace.naming;
+  const { version: namingVersion } = workspace.naming;
+  const rules = withNamingDefaults(workspace.naming.rules);
   const task = command.kind === "task" ? command : undefined;
   const draft = task?.newOffer ?? task?.brief?.newOffer;
   const resolved = draft && previewInlineOffer(draft, rules, rows, task?.namingValues);
@@ -92,9 +116,10 @@ export function composeWork(command: Create, workspace: PipelineWorkspace, rows:
     ad: task?.ad?.toString(), hook: task?.hook?.toString(),
   };
   function compose(type: Target | "operational", data: Values, fallback: string) {
+    if (type === "creative" && !workspace.naming.rules.creative && !data.ad && !data.hook) return fallback;
     const rule = activeRule(rules, type);
     if (!rule) return fallback;
-    const result = evaluateName(rule, Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)));
+    const result = evaluateWorkName(rule, Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)));
     if ("error" in result) throw new Error(result.error);
     return result.name;
   }

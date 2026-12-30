@@ -10,8 +10,8 @@ import type { WorkItem } from "@/lib/contracts/mappers";
 import { cn } from "@/lib/utils";
 import type { Pipeline } from "./controls";
 
-export function RelatedTasks({ item, rows, pipelines, busy, open, change }: {
-  item: WorkItem; rows: WorkItem[]; pipelines: Pipeline[]; busy: boolean;
+export function RelatedTasks({ item, rows, pipelines, busy, sendingDraft = false, open, change }: {
+  item: WorkItem; rows: WorkItem[]; pipelines: Pipeline[]; busy: boolean; sendingDraft?: boolean;
   open: (item: WorkItem) => void;
   change: (action: "link" | "unlink", targetId: string) => void;
 }) {
@@ -23,7 +23,7 @@ export function RelatedTasks({ item, rows, pipelines, busy, open, change }: {
   const available = Array.from(tasks.values()).filter(row => !row.archived);
   if (!linked.length && item.archived) return null;
   if (!linked.length && !expanded) return <TaskSectionAction section="related"
-    disabled={busy} onClick={() => setExpanded(true)} />;
+    disabled={busy && !sendingDraft} onClick={() => setExpanded(true)} />;
 
   return <section aria-label="Tarefas relacionadas" className="space-y-3">
     <div className="flex items-center gap-3">

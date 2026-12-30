@@ -3,15 +3,21 @@ import type { WorkItem } from "@/lib/contracts/mappers";
 import type { PipelineWorkspace } from "@/lib/contracts/work-pipelines";
 
 export class OperationError extends Error {}
+export class UnconfirmedCreation extends OperationError {}
 export class AccessDenied extends OperationError {}
 
-export async function request<T>(path: string, method = "GET", body?: unknown, headers?: Record<string, string>): Promise<T> {
+export async function request<T>(path: string, method = "GET", body?: unknown, headers?: Record<string, string>, signal?: AbortSignal): Promise<T> {
+  const payload = JSON.stringify(body);
+  // Uma navegação pode ocorrer assim que a prévia aparece. O navegador limita keepalive a 64 KiB.
+  const keepalive = path === "items" && (method === "POST" || method === "PATCH") && new TextEncoder().encode(payload).length < 64 * 1024;
   const response = await fetch("/api/operations/" + path, {
-    method, cache: "no-store", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(body),
+    method, keepalive, signal, cache: "no-store", headers: { ...headers, "Content-Type": "application/json" }, body: payload,
   });
+  if (path === "items" && method === "POST" && response.status >= 500)
+    throw new UnconfirmedCreation("Não foi possível confirmar a criação.");
   if (path === "items" && response.status === 409 && Array.isArray(body) && body[0]?.action === "delete") {
-    if (body.length > 1) throw new OperationError("Nenhuma tarefa foi excluída. Recarregue a lista e confira as decisões e os contatos de projeto vinculados.");
-    throw new OperationError("Não foi possível excluir. Recarregue a tarefa e confira as decisões e os contatos de projeto vinculados.");
+    if (body.length > 1) throw new OperationError("Nenhuma tarefa foi excluída. Recarregue a lista e confira se há alterações recentes ou contatos de projeto vinculados.");
+    throw new OperationError("Não foi possível excluir. Recarregue a tarefa e confira se há alterações recentes ou contatos de projeto vinculados.");
   }
   await checkResponse(response);
   if (method !== "GET" && typeof window !== "undefined") window.dispatchEvent(new Event("symbach:project-changed"));
@@ -25,8 +31,8 @@ export async function checkResponse(response: Response) {
   throw new OperationError(result.message || "Serviço de operações indisponível. Tente novamente.");
 }
 
-export async function loadData(): Promise<PipelineWorkspace & { rows: WorkItem[] }> {
-  return request("pipelines?include=items");
+export async function loadData(signal?: AbortSignal): Promise<PipelineWorkspace & { rows: WorkItem[] }> {
+  return request("pipelines?include=items", "GET", undefined, undefined, signal);
 }
 
 export async function uploadAttachments(itemId: string, upload: File | {fieldId: string; form: FormData}) {

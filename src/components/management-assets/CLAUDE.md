@@ -87,7 +87,7 @@ Na sidebar Symbach, a seção Ativos de gestão oferece Biblioteca, Playbooks e 
 
 ## Nomenclaturas
 
-NomenclatureEditor apresenta cinco seções horizontais independentes com resultados alinhados na coluna Nomes prontos à direita em desktop, edição de blocos em popover e ativação no canto superior direito de cada seção, inclusive durante a edição. As prévias são calculadas pelos blocos com valores fictícios, sem edição direta, e aparecem abaixo do compositor de cada tipo em telas estreitas. LocalNomenclature restringe a persistência ao navegador por conta e empresa. A página entrega o editor ao dono com sessão definitiva e organização primária. Para quem tem acesso ao editor, a biblioteca aparece abaixo do editor apenas quando contém ativos ou arquivos.
+NomenclatureEditor apresenta apenas Tarefa de VSL e Nome de criativos. LocalNomenclature preserva regras legadas publicadas e ignora rascunhos de tipos ocultos. Use duas seções horizontais independentes com resultados alinhados na coluna Nomes prontos à direita em desktop, edição de blocos em popover e ativação no canto superior direito de cada seção, inclusive durante a edição. As prévias são calculadas pelos blocos com valores fictícios, sem edição direta, e aparecem abaixo do compositor de cada tipo em telas estreitas. LocalNomenclature separa os rascunhos por conta e empresa da configuração publicada. A página entrega o editor ao dono com sessão definitiva e organização primária. Para quem tem acesso ao editor, a biblioteca aparece abaixo do editor apenas quando contém ativos ou arquivos.
 
 O editor de nomenclaturas salva alterações válidas automaticamente. A chave exibe o estado salvo e permite desativar a regra durante uma composição incompleta. Rascunhos inválidos permanecem editáveis durante a sessão e exibem a mensagem de validação.
 
@@ -103,7 +103,7 @@ ProcessTable lista os mapas com Table operational e contagens de assessStage. A 
 
 ProcessFlow desenha as raias por responsável, decisões por review e retornos para a mesma etapa. O destaque do Cursor deriva de assessStage e a sugestão é apenas texto local. Fluxograma e Etapas usam o mesmo editor.
 
-LocalNomenclature conserva o rascunho local e, na ausência dele, lê naming de pipelines. Aplicar regras à empresa publica o conjunto pelo PUT de names. O editor da demonstração permanece isolado.
+LocalNomenclature lê naming de pipelines antes de exibir as chaves. Alternar uma chave ou editar uma regra ativa envia PUT de names em série, mesclando as seções alteradas com a última versão confirmada. Em conflito, mantenha o rascunho e sinalize o erro. Aplicar regras à empresa recupera os rascunhos indicados, inclusive os antigos. O editor da demonstração permanece isolado.
 
 ## Processos autenticados
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { evaluateName, example, fieldBlock, literal, rulesSchema, type Target } from "@/lib/contracts/nomenclature";
+import { evaluateWorkName } from "@/lib/contracts/work-generation";
+import { evaluateName, withNamingDefaults, example, fieldBlock, literal, rulesSchema, type Target } from "@/lib/contracts/nomenclature";
 import { createDemoDrTask, createDemoState, loadDemoState, previewTaskNames, restoreDemoState, suggestedVslTitle } from "@/lib/data/demo/demo-state";
 
 const active = (target: Target) => ({ ...example(target), active: true });
@@ -9,6 +10,18 @@ const input = {
 } as const;
 
 describe("Nomenclaturas", () => {
+  it("usa a oferta sem exigir sigla ou produto e mantém as desativações explícitas", () => {
+    const { vsl, creative } = withNamingDefaults({});
+    expect(vsl.active && creative.active).toBe(true);
+    const values = { offer: "XPTO", custom: "Abertura" };
+    expect(evaluateWorkName(vsl, values)).toEqual({ name: "XPTO - Abertura" });
+    expect(evaluateWorkName(creative, { ...values, ad: "1", hook: "2" })).toEqual({ name: "XPTOAD01H02" });
+    expect(evaluateWorkName(vsl, { ...values, product: "Guia", offerCode: "X" })).toEqual({ name: "X - Guia - Abertura" });
+    const custom = { ...vsl, blocks: [fieldBlock("productCode"), literal(" / "), fieldBlock("custom"), literal(" - "), fieldBlock("product")] };
+    expect(evaluateWorkName(custom, values)).toEqual({ name: "Abertura" });
+    expect(withNamingDefaults({ vsl: example("vsl") }).vsl.active).toBe(false);
+  });
+
   it("valida referências, tipo, ordem, caixa e preenchimento mínimo", () => {
     expect(rulesSchema.safeParse({ offer: example("creative") }).success).toBe(false);
     expect(rulesSchema.safeParse({ offer: { ...example("offer"), blocks: [fieldBlock("hook")] } }).success).toBe(false);

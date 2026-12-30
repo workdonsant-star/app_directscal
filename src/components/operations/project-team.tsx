@@ -87,10 +87,21 @@ export function remember(scope: string) {
   }, "");
 }
 
-export function TaskSearch({ scope, close }: { scope: string; close: () => void }) {
-  const [query, setQuery] = useState("");
+export function TaskResults({ scope, query, close }: { scope: string; query: string; close: () => void }) {
   const { data, status } = useTasks(scope);
   const results = data && findTasks(data.tasks, query);
+  return !results ? status : results.length ? <ul>{results.map(task =>
+            <li key={task.id}>
+              <Link href={taskLink(task)} prefetch={false} onNavigate={() => { remember(scope); close(); }}
+                className={cn(focus, "block p-2 hover:bg-muted [overflow-wrap:anywhere]")}>
+                <span className="block font-semibold">{task.title}</span>
+                <span className="text-xs text-muted-foreground">{taskCode(task)} · {task.pipeline} · {task.stage}</span>
+              </Link>
+            </li>)}</ul> : query.trim() && <p role="status">Nenhuma tarefa encontrada.</p>;
+}
+
+export function TaskSearch({ scope, close }: { scope: string; close: () => void }) {
+  const [query, setQuery] = useState("");
   const field = useRef<HTMLInputElement>(null);
   return (
     <Dialog open onOpenChange={next => { if (!next) close(); }}>
@@ -105,14 +116,7 @@ export function TaskSearch({ scope, close }: { scope: string; close: () => void 
             value={query} onChange={e => setQuery(e.target.value)} maxLength={200} />
         </div>
         <div className="min-h-0 overflow-y-auto p-1 text-sm">
-          {!results ? status : results.length ? <ul>{results.map(task =>
-            <li key={task.id}>
-              <Link href={taskLink(task)} prefetch={false} onNavigate={() => { remember(scope); close(); }}
-                className={cn(focus, "block p-2 hover:bg-muted [overflow-wrap:anywhere]")}>
-                <span className="block font-semibold">{task.title}</span>
-                <span className="text-xs text-muted-foreground">{taskCode(task)} · {task.pipeline} · {task.stage}</span>
-              </Link>
-            </li>)}</ul> : query.trim() && <p role="status">Nenhuma tarefa encontrada.</p>}
+          <TaskResults scope={scope} query={query} close={close} />
         </div>
       </DialogContent>
     </Dialog>

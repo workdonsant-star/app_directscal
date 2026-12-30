@@ -1,8 +1,21 @@
 .symbach-shell {
-  height: 100svh;
-  overflow: hidden;
+  height: min(100dvh, var(--shell-bottom, 100dvh));
+  min-height: 0;
+  padding-block: max(env(safe-area-inset-top, 0px), var(--shell-top, 0px)) env(safe-area-inset-bottom, 0px);
+  overflow: clip;
   color: var(--foreground);
   background: var(--background);
+}
+
+/* A barra e a página ocupam o mesmo espaço, inclusive com a barra do Safari aberta. */
+.symbach-shell > [data-slot="sidebar"] {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.symbach-shell > [data-slot="sidebar"] > [data-slot="sidebar-container"] {
+  position: absolute;
+  height: auto;
 }
 
 .symbach-navigation {

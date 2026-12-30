@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { backgroundRead } from "./background-read";
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { SidebarTools } from "@/components/sidebar-tools";
@@ -60,32 +61,30 @@ export function ProjectBell() {
   }
 
   useEffect(() => {
-    function load() {
-      loading.current?.abort();
-      if (!scope || document.hidden || saving.current) return;
+    if (!scope) return;
+    const { refresh, dispose } = backgroundRead(async signal => {
+      if (saving.current) return;
       const controller = new AbortController();
       loading.current = controller;
-      getFeed(scope, controller.signal, before).then(value => {
-        if (controller.signal.aborted) return;
+      const active = AbortSignal.any([signal, controller.signal, AbortSignal.timeout(15000)]);
+      try {
+        const value = await getFeed(scope, active, before);
+        if (active.aborted) return;
         setFeed(value);
         warn("");
-      }).catch(cause => { if (!controller.signal.aborted) fail(cause); });
-    }
-    if (!scope) return;
-    load();
-    const timer = window.setInterval(load, 15000);
+      } catch (cause) {
+        if (signal.aborted || controller.signal.aborted) return;
+        fail(cause);
+        throw cause;
+      }
+    });
     const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("symbach:bell:" + scope) : null;
-    channel?.addEventListener("message", load);
-    document.addEventListener("visibilitychange", load);
-    window.addEventListener("focus", load);
-    window.addEventListener("symbach:project-changed", load);
+    channel?.addEventListener("message", refresh);
+    window.addEventListener("symbach:project-changed", refresh);
     return () => {
-      loading.current?.abort();
-      window.clearInterval(timer);
+      dispose();
       channel?.close();
-      document.removeEventListener("visibilitychange", load);
-      window.removeEventListener("focus", load);
-      window.removeEventListener("symbach:project-changed", load);
+      window.removeEventListener("symbach:project-changed", refresh);
     };
   }, [scope, before, revision]);
 

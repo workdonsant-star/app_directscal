@@ -195,7 +195,7 @@ O teste de ciclo de vida de esteiras verifica duplicação, configurações, tar
 
 ## Nomenclaturas
 
-nomenclature.test.ts cobre referências, formatação, prévia, criação e restauração de regras e vínculos na demo. Para VSL, verifica também troca de oferta, limite do título composto e preservação da configuração anterior. Cobre a migração 1 → 2, preservação de dados, reabertura sem repetir a conversão e versão futura. Inclui estado em memória sem regra, uso pontual e correção sem prefixo duplicado.
+nomenclature.test.ts verifica os padrões autenticados, ofertas sem sigla ou produto e separadores nas duas pontas. Também cobre referências, formatação, prévia, criação e restauração de regras e vínculos na demo. Para VSL, verifica também troca de oferta, limite do título composto e preservação da configuração anterior. Cobre a migração 1 → 2, preservação de dados, reabertura sem repetir a conversão e versão futura. Inclui estado em memória sem regra, uso pontual e correção sem prefixo duplicado.
 
 `demo.test.ts` verifica os papéis por esteira, a restauração do navegador, a cópia independente e a exclusão da configuração.
 
@@ -341,7 +341,7 @@ routine-calendar cobre o próximo contato local de projetos em Brasília, inclus
 
 work-pipelines.test.ts verifica os complementos permitidos em subtarefas de criativo, precedência de dados vinculados e título livre de subtarefas operacionais com regra de mãe ativa.
 
-work-pipelines.test.ts aceita categoria vazia na configuração, recusa tags sem opções e recusa valor ainda não cadastrado na categoria.
+work-pipelines.test.ts aceita Tags e Categoria sem opções na configuração e recusa valores ainda não cadastrados nos dois tipos.
 
 work-pipelines.test.ts verifica a herança por campo, limpeza explícita, ordem de recibos, histórico, conflito, restauração, isolamento das subtarefas comuns, bloqueio de acesso direto e entrega de VSL com categorias vazias.
 
@@ -507,3 +507,9 @@ DIR-57 · `project-handoff.test.ts` valida evidência privada, consistência da 
 `project-recovery.test.ts` valida os contratos das pendências e da retomada sem novo texto.
 
 `slack-delivery-operations-api.test.ts` verifica o filtro exclusivo, a revisão, o motivo codificado, a identidade da sessão e o erro sem conteúdo da exceção.
+
+Em access-snapshot.test.ts, duas resoluções concorrentes devem chamar a RPC separadamente. Verifique a reutilização apenas dentro da resolução para o mesmo usuário e a revogação na próxima chamada. background-read.test.ts usa relógio controlado para sobreposição, rajadas, ocultação, retomada e falhas.
+
+Em `copy-task-cache.test.ts`, um recibo de edição simples avança uma versão e invalida somente o detalhe. Confira que as leituras de conversa e anexos continuam e que um salto de versão descarta a entrada.
+
+`copy-task-cache.test.ts` simula o transporte de operações e verifica leitura conjunta, renovação de acesso, descarte por versão, deduplicação, isolamento, validade, confirmação durante leitura, erros transitórios, tarefa divergente e revogação no piloto de Copywriting.

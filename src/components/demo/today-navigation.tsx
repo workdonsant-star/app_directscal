@@ -58,7 +58,7 @@ import { specialistNames } from "./agent-conversation-data";
 import { demoSpecialist, type DemoSpecialist } from "@/lib/contracts/local-agents";
 import { useDemo } from "./demo-store";
 import { demoDrBoardIdentity, demoDrPipelineIds } from "@/lib/data/demo/demo-dr-operations";
-import styles from "./today.module.css";
+import styles from "@/components/workspace-navigation.module.css";
 
 const secondary = [
   ["Assistente", "agente"],

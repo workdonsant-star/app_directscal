@@ -1,19 +1,21 @@
 ---
 title: "Nomenclaturas"
-description: "Configuração de padrões de nomes para ofertas, tarefas e criativos, com uso em automações."
+description: "Nomes automáticos para tarefas de VSL e criativos."
 ---
 
 **Estado** · A geração está implementada localmente nas esteiras autenticadas. A demonstração usa regras próprias.
 
 ## Aplicar às esteiras autenticadas
 
-O dono pode preparar as regras no navegador e selecionar **Aplicar regras à empresa**. A ação substitui o conjunto compartilhado pela última composição válida de cada seção salva localmente. Confira todas as chaves antes de aplicar. Um navegador sem rascunho começa com as regras da empresa. Rascunhos existentes prevalecem no editor. Se outro dono aplicar uma versão durante a edição, recarregue e confira as regras antes de tentar de novo. As criações posteriores seguem a versão da empresa. Os nomes anteriores permanecem iguais.
+O editor mostra somente **Tarefa de VSL** e **Nome de criativos**. Os dois padrões começam ativos quando a empresa ainda não salvou uma escolha. O Symbach respeita as regras já salvas, inclusive as desativadas. O dono pode editar cada padrão ou desligá-lo pela chave. A confirmação do servidor vale para as próximas criações e preserva os títulos existentes.
 
-Em **Esteiras**, cadastre a sigla ao criar o produto ou a oferta. Para gerar uma leva, selecione a oferta e o responsável e informe o número da leva, o primeiro anúncio, a quantidade de bodies e a de hooks. Dois bodies e cinco hooks geram dez peças vinculadas à mesma oferta e à tarefa mãe. O limite é de 500 peças por criação. Ao escolher a oferta, a tela sugere os próximos números de leva e de anúncio a partir dos maiores números que você pode consultar, inclusive nos itens arquivados. Você pode editar os dois valores. O banco verifica conflitos ao salvar, inclusive com itens de outras esteiras. Consulte a [API de operações](/api-operacoes#nomenclaturas-e-levas).
+Edições em regras desativadas ficam como rascunhos no navegador. Se houver rascunhos de uma versão anterior ou uma gravação recusada, confira as seções indicadas antes de usar **Aplicar regras à empresa**. Também é possível ativar uma regra individualmente pela chave. Se outro dono aplicar uma versão durante a edição, recarregue e confira as regras antes de tentar de novo. As criações posteriores seguem a versão da empresa. Os nomes anteriores permanecem iguais.
+
+Em **Esteiras**, a sigla é opcional no cadastro padrão de produto ou oferta. Para gerar uma leva, selecione a oferta e o responsável e informe o número da leva, o primeiro anúncio, a quantidade de bodies e a de hooks. Dois bodies e cinco hooks geram dez peças vinculadas à mesma oferta e à tarefa mãe. O limite é de 500 peças por criação. Ao escolher a oferta, a tela sugere os próximos números de leva e de anúncio a partir dos maiores números que você pode consultar, inclusive nos itens arquivados. Você pode editar os dois valores. O banco verifica conflitos ao salvar, inclusive com itens de outras esteiras. Consulte a [API de operações](/api-operacoes#nomenclaturas-e-levas).
 
 Ao escolher **Nova oferta** na leva, o sistema aplica primeiro a regra de oferta. Se ela dispensar o nome personalizado, o campo fica oculto. A prévia da leva considera a oferta resultante, o produto, a pessoa responsável e o número da leva. Confira [como criar uma leva e indicar a referência](/esteiras#criar-uma-leva-e-indicar-a-referencia).
 
-Ao criar uma VSL ou uma leva, selecione a oferta e preencha os campos de nomenclatura que estiverem faltando. A sigla da oferta, o produto e a sigla do produto já disponíveis prevalecem. Dados preenchidos só para compor o título não alteram os cadastros. Trocar de oferta limpa os complementos. Com a regra de VSL ativa, confira a prévia e confirme com Enter ou **Salvar**.
+Para criar uma VSL, selecione o responsável e a oferta e digite o título. A prévia acompanha a troca de oferta. O Symbach usa o nome da oferta quando ela não tem sigla e omite o produto quando não há vínculo. Não é preciso preencher esses dados na tarefa. O cadastro original permanece intacto.
 
 Para uma VSL existente, abra os três pontos e escolha **Aplicar padrão de VSL**. O comando usa o modelo fixo de sigla, produto e título atual, mesmo com a regra automática desligada. Por exemplo, “Abertura” passa a “ATL - Método Atlas - Abertura”. A opção aparece quando há sigla e produto acessíveis, a tarefa está ativa, o prefixo ainda falta e o título final cabe em 160 caracteres.
 
@@ -24,7 +26,7 @@ Em **Ativos de gestão → Nomenclaturas**, cada tipo tem uma seção própria. 
 1. Na seção desejada, use **Adicionar bloco** para escolher um campo ou texto fixo. Monte o nome da esquerda para a direita.
 2. Clique em um bloco para trocar o campo, alterar maiúsculas e minúsculas, definir dígitos, mover ou excluir. Os separadores também são editáveis.
 3. Confira o resultado de exemplo na coluna **Nomes prontos**, alinhada à direita do compositor de lógica. O nome é calculado automaticamente a partir dos blocos e dos valores de exemplo.
-4. Use a chave no canto superior direito da seção para ativar ou desativar a regra. A chave e as alterações válidas nos blocos são salvas automaticamente. Na demo, Leva de criativos e Tarefa de VSL começam ativas. No editor fora da demo, todos os exemplos começam desativados.
+4. Use a chave no canto superior direito da seção para ativar ou desativar a regra. A chave e as alterações válidas nos blocos são salvas automaticamente.
 
 Uma composição incompleta fica disponível para edição durante a sessão. A última composição válida permanece salva até que a regra seja completada. É possível desativar uma regra mesmo durante uma edição incompleta.
 
@@ -32,30 +34,15 @@ A coluna Nomes prontos acompanha as edições dos blocos em tempo real, inclusiv
 
 ## Padrões iniciais
 
-Cada tipo de objeto tem sua própria estrutura configurável.
-
-| Objeto | Finalidade |
-| --- | --- |
-| Oferta | Compor a identificação da oferta a partir de campos como sigla da oferta, sigla do produto e nome personalizado. |
-| Tarefa mãe | Gerar o nome da tarefa principal da operação conforme seu contexto e oferta vinculada. |
-| Tarefa de leva ou de criativo | Identificar a produção de criativos, aproveitando as informações da oferta e do processo. |
-| Tarefa de VSL | Identificar os trabalhos de produção de VSL com os dados aplicáveis. |
-| Subtarefa de criativo | Nomear cada unidade de produção vinculada à respectiva tarefa, com as informações de identificação do criativo, como anúncio e hook quando previstos na regra. |
-
-Novas categorias de nomenclatura poderão ser definidas à medida que outros tipos de tarefas e processos forem incorporados.
+| Formato | Dados usados | Exemplo |
+| --- | --- | --- |
+| Tarefa de VSL | Sigla, produto e título | `ATL - Método Atlas - Abertura` |
+| Tarefa de VSL sem sigla nem produto | Oferta e título | `XPTO - Abertura` |
+| Nome de criativos | Sigla ou oferta, anúncio e hook | `ATLAD01H02` |
 
 ## Configuração por blocos de lógica
 
-A interface permite criar e editar estruturas de nomenclatura combinando blocos de lógica em uma ordem definida. Exemplos de componentes da regra:
-
-- Referência a um campo preenchido na entidade atual, como uma sigla ou um nome personalizado.
-- Referência a um campo de outra entidade vinculada, como a sigla da oferta disponível na tarefa ou a sigla do produto da oferta.
-- Texto fixo, prefixos e separadores, como `AD`, `H`, hífen ou espaço.
-- Numeração e formatação de valores, quando a política de nomenclatura do processo exigir sequência de levas, anúncios ou hooks.
-
-Uma empresa poderá compor, por exemplo, a nomenclatura de oferta com os blocos `Sigla da oferta`, `Sigla do produto` e `Nome personalizado`, separados por hífens. Usando valores fictícios `ATL`, `ESS` e `Campanha de dezembro`, a composição produziria `ATL - ESS - Campanha de dezembro`. A estrutura e os valores apresentados são ilustrativos e poderão variar de acordo com o padrão configurado.
-
-O editor permite visualizar o resultado da regra com valores de exemplo e identificar quais campos são necessários para gerar o nome. A sequência dos blocos, seus vínculos e sua formatação determinam o resultado. Campos necessários ainda vazios devem ser sinalizados, permitindo que a operação complete as informações exigidas.
+Combine campos vinculados, textos fixos e separadores. A largura mínima de dois dígitos transforma 3 em 03. A empresa mantém regras anteriores de oferta, tarefa mãe e leva por compatibilidade. Elas continuam valendo quando ativas, sem seções próprias no editor.
 
 ## Criação nas esteiras da demo
 
@@ -67,7 +54,7 @@ Em **Leva de criativos**, selecione a pessoa e a oferta. O padrão da demo gera 
 
 A opção **Nova oferta** permite cadastrar a oferta no mesmo envio. Se as duas regras estiverem ativas, o nome da oferta é composto primeiro. Na janela da tarefa, marque **Subtarefa de criativo** para aplicar a regra individual. A opção começa marcada nas levas com regra de subtarefa ativa.
 
-Ao criar uma **Leva de criativos**, o Symbach preenche **Número do anúncio** e **Número do hook** automaticamente na regra de **Subtarefa de criativo**. Cada body mantém o mesmo anúncio enquanto os hooks variam. Com a sigla ATL e dois hooks, a sequência padrão começa com `ATLAD01H01`, `ATLAD01H02`, `ATLAD02H01` e `ATLAD02H02`. A próxima leva da mesma oferta continua a numeração de anúncios. Os hooks recomeçam em 1 a cada anúncio.
+Ao criar uma **Leva de criativos**, o Symbach preenche **Número do anúncio** e **Número do hook** automaticamente na regra de **Nome de criativos**. Cada body mantém o mesmo anúncio enquanto os hooks variam. Com a sigla ATL e dois hooks, a sequência padrão começa com `ATLAD01H01`, `ATLAD01H02`, `ATLAD02H01` e `ATLAD02H02`. A próxima leva da mesma oferta continua a numeração de anúncios. Os hooks recomeçam em 1 a cada anúncio.
 
 A regra ativa define os blocos, a ordem e o número de dígitos. Se precisar de um nome personalizado, preencha o texto comum no formulário da leva. Sem uma regra de criativo ativa, a geração em lote usa o código padrão ou, quando falta a sigla, um título como `Anúncio 1 · Hook 1`. Se dois nomes da mesma leva coincidirem, revise os blocos antes de salvar. As levas anteriores permanecem como estavam.
 
@@ -116,11 +103,11 @@ Consulte as [Esteiras operacionais](/esteiras) e a [referência técnica de Nome
 
 ## Criativo avulso na esteira autenticada
 
-Para aplicar a regra de criativo a uma peça individual, escolha a oferta com sigla e informe Número do anúncio e Número do hook em conjunto. A combinação deve estar livre na oferta, inclusive entre as levas. O Tráfego sugere Criativo ao selecionar Nova.
+Para aplicar a regra de criativo a uma peça individual, escolha a oferta e informe Número do anúncio e Número do hook em conjunto. A combinação deve estar livre na oferta, inclusive entre as levas. O Tráfego sugere Criativo ao selecionar Nova.
 
 ## Subtarefas na tabela
 
-Uma subtarefa comum mantém o título digitado mesmo quando existe uma regra para tarefas mãe. Para um criativo, a prévia considera a regra ativa da empresa, a tarefa mãe, a leva, a oferta, o produto e o responsável escolhido. Complete os campos solicitados. A sigla ou o número de leva preenchido para compor o nome vale apenas para essa criação.
+Uma subtarefa comum mantém o título digitado mesmo quando existe uma regra para tarefas mãe. Para um criativo, a prévia considera a regra ativa da empresa, a tarefa mãe, a leva, a oferta, o produto e o responsável escolhido. A oferta fornece a sigla ou seu próprio nome. Se a regra precisar de uma leva ausente, informe o número apenas para essa criação.
 
 Quando a regra usa anúncio ou hook, vincule a oferta à mãe e informe os dois números. Cada par só pode ser usado uma vez na oferta, inclusive entre levas. Se a combinação estiver ocupada, escolha outra e confirme de novo.
 

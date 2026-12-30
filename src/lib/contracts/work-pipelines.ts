@@ -30,7 +30,7 @@ const property = z.strictObject({
   id, title, type: z.enum(["tags", "person", "category", "url", "file"]),
   colors: z.array(z.strictObject({option:title,color:stageColor})).max(50).optional(),
   options: z.array(title).max(50).refine(values => new Set(values).size === values.length),
-}).refine(field => field.type === "category" || (field.type === "tags") === !!field.options.length)
+}).refine(field => field.type === "category" || field.type === "tags" || !field.options.length)
   .refine(field=>!field.colors || (new Set(field.colors.map(c=>c.option)).size===field.colors.length &&
     field.colors.every(c=>field.options.includes(c.option))));
 const properties = z.array(property).max(30).refine(fields =>
@@ -107,6 +107,7 @@ export const workNaming = z.strictObject({ version: z.int().nonnegative().max(21
 export const pipelineWorkspaceSchema = z.strictObject({
   adView: z.strictObject({version, preferences}).optional(),
   fieldFiles:fieldFiles.optional(),
+  creativeOverrides: z.record(id, z.array(z.union([id, z.literal("owner")]))).optional(),
   naming: workNaming,
   actorId: id,
   owner: z.boolean(),

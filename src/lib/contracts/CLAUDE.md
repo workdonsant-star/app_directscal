@@ -112,7 +112,7 @@ O DTO administrativo inclui o último ciclo de teste e propostas/relatos de todo
 
 ## Nomenclaturas
 
-nomenclature.ts valida chaves, campos por tipo, blocos ordenados e valores. evaluateName é determinístico, sem reserva de números. activeRule filtra regras na criação. O exemplo de VSL combina offerCode, product e custom com hífens entre espaços.
+nomenclature.ts valida chaves, campos por tipo, blocos ordenados e valores. evaluateName é determinístico, sem reserva de números. activeRule filtra regras na criação. withNamingDefaults ativa vsl e creative somente na ausência de configuração. evaluateWorkName usa a oferta quando falta sigla e omite o produto ausente com um separador. Preserve a validação dos demais blocos, a prioridade dos vínculos e as escolhas explícitas.
 
 
 ## Participantes de esteiras
@@ -249,7 +249,7 @@ importedTranscript aceita participants como lista de nomes com padrão vazio par
 
 local-agents.ts valida preferências anteriores com legacyAgentSettings e listas locais com agentRoutines. O modelo local não integra o contrato HTTP projectCommand.
 
-pipelineCommandSchema e pipelineWorkspaceSchema permitem category com options vazio. Tags exige opções. O valor de categoria em um item continua limitado a uma opção cadastrada.
+pipelineCommandSchema e pipelineWorkspaceSchema permitem category e tags com options vazio. Somente opções cadastradas podem ser atribuídas ao item. O valor de categoria em um item continua limitado a uma opção cadastrada.
 
 A criação de mother exige responsável e exatamente uma oferta, por offerId ou newOffer na raiz. O segundo caso é individual. initialOfferProperties respeita o limite de 40 valores e prioriza tarefas mãe. O mapa explícito substitui as sugestões inclusive quando vazio.
 
@@ -385,3 +385,5 @@ DIR-57 · `project-team.ts` valida o anexo da edição, estado coerente, devolu�
 `project-conversation.ts` separa recoveryQuery, recoveryStatus e recoveryAllowed. A ação resume contém somente a referência do pedido original.
 
 `slack-delivery-page.ts` define monitorQuery, monitorChange e monitorSnapshot. A interrupção administrativa aparece como interrupted no contrato de disponibilidade das esteiras.
+
+pipelineWorkspaceSchema aceita creativeOverrides opcional na leitura com itens. Cada UUID de peça aponta para uma lista de UUIDs de campo ou owner. Preserve a compatibilidade com o retorno anterior sem o mapa.

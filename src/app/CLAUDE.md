@@ -98,6 +98,7 @@ src/app/
 - As variáveis semânticas de cor do Figma (`surface/*`, `content/*`, `brand/*` e `border/default`) são espelhadas em CSS com nomes sem a categoria `color/`; os aliases shadcn (`background`, `foreground`, `muted`, `primary`, `sidebar`, etc.) devem resolver para esses tokens, não duplicar valores.
 - Não use unidades diferentes do design system: spacing 4px-base, raios 0/4/6/10/14/20/999px, durations 120/180/280ms.
 - O app desativa o overscroll elástico do macOS com `overscroll-behavior: none` no viewport e em containers internos de scroll.
+- Em `symbach-shell.css`, a barra lateral usa a altura do contêiner da página. O espaço superior considera a área segura e o deslocamento visível do navegador. Preserve a rolagem independente da lista de atalhos.
 - O shell autenticado bloqueia scroll horizontal no wrapper da sidebar e no `SidebarInset`; páginas internas não devem depender de overflow horizontal do documento.
 - Elementos clicáveis/interativos devem exibir cursor de mão. A regra global cobre tags semânticas e `data-slot` dos primitives; novos primitives devem respeitar esse padrão e só usar `cursor-default` quando o elemento não tiver ação real.
 
@@ -154,15 +155,14 @@ Quando criar essas rotas, abra um `CLAUDE.md` na nova pasta:
 
 ## Navegação e breadcrumb
 
-- O shell autenticado usa o bloco shadcn `sidebar-07` como base visual, adaptado para Directscal. O cabeçalho da sidebar usa o logo Symbach. O perfil compacto fica no rodapé.
+- O shell do cliente usa CustomerNavigation e compartilha a aparência com a demo. A administração global usa AppSidebar.
 - O route group `(app)` valida o cookie de sessão no layout antes de renderizar sidebar e cabeçalho.
 - As rotas de autenticação em `(auth)` ficam fora do shell e redirecionam usuários autenticados conforme role.
-- A sidebar colapsa para ícones e mantém a navegação principal do cliente plana. `Analytics`, `Pesquisas`, `Action Points` e `Agente` aparecem no grupo principal; `Pesquisas` preserva a rota `/omdx/diagnosticos`. `Pessoas` permanece fora da navegação.
+- Hoje abre em `/inicio`, Analytics em `/inicio?painel=analytics` e Seu trabalho em `/inicio?painel=trabalho`.
 - `Action Points` aponta para `/action-points` (`/gantt` é redirect legado); a rota usa o plano de ação mais recente quando houver diagnóstico consolidável e mostra estado vazio quando não houver.
-- A sidebar tem uma seção `Maturidade` com as seis dimensões analíticas.
-- A sidebar tem uma seção `Ativos de gestão` com links ativos para `SOPs`, `Playbooks`, `Governança` e `Matriz RACI`.
-- A sidebar tem uma seção `Documentos` com `Contratos` e `Relatórios` desabilitados como placeholders, sem rotas nesta fase. `Contratos` não aparece para `admin` da empresa.
-- O ícone de `Configurações` fica à direita do perfil no rodapé da sidebar do Superadmin da empresa (`cliente`) e aponta para `/configuracoes`; não aparece para `admin` da empresa nem para o `superadmin` global.
+- No perfil, Maturidade dá acesso a Resultados e Coletas conforme o módulo habilitado. Relatórios preserva sua autorização.
+- Conhecimento contém a Biblioteca expansível. O dono também acessa Memória, Squads e Processos.
+- Configurações no rodapé abre `/configuracoes` para o dono ou `/perfil` para o admin da empresa.
 - Quando o pathname começa com `/admin`, a sidebar muda para `Administração`, com `Operação`, `Especialistas`, `Empresas`, `Leads` e `Campanhas`.
 - Usuários `superadmin` ficam restritos à superfície `/admin/*`, incluindo o perfil pessoal em `/admin/perfil`. Tentativas de abrir `/omdx`, `/insights`, `/action-points`, `/assistente`, `/docs`, `/configuracoes` ou `/perfil` redirecionam para `/admin/operacao`; APIs internas de cliente respondem `403`.
 - Usuários `admin` da empresa acessam toda a superfície cliente, exceto Configurações e Contratos. A rota `/configuracoes` redireciona para `/omdx` e as APIs `/api/settings/*` respondem `403`.
@@ -190,7 +190,7 @@ Quando criar essas rotas, abra um `CLAUDE.md` na nova pasta:
 - `/admin/geradores/[tipo]` oferece cinco formulários de briefing exclusivos do superadmin. O tipo diagnósticos combina CSV de respostas com briefing em rascunho local revisável; não usa IA nem persiste documentos. São raízes sem breadcrumb.
 - Futuras rotas de acompanhamento e resultado começam o breadcrumb pela raiz imediata `Pesquisas`.
 - Criação e configuração não devem abrir páginas próprias; acontecem em drawer dentro de `/omdx/diagnosticos`.
-- `Pesquisas` deve ser item da sidebar e apontar para `/omdx/diagnosticos`; não use CTA no Overview para acessar essa área.
+- Use Coletas na navegação de Maturidade para abrir `/omdx/diagnosticos`.
 - As rotas temporárias `/omdx/novo` e `/omdx/[id]/configurar`, enquanto existirem, devem redirecionar para `/omdx/diagnosticos` ou indicar depreciação.
 
 ## Largura de página
@@ -232,11 +232,11 @@ A pasta `src/app/r/[token]/` será **um layout próprio**, não dentro de `(app)
 
 ## Interface Symbach
 
-A home aprovada da demo usa o mesmo `AppShell` do sistema autenticado. Na demo, o cabeçalho da sidebar desktop alinha visualmente o logo Symbach e o primeiro atalho entre os estados expandido e recolhido. A superfície principal começa pelo cabeçalho da página. A faixa escura expandida tem 256px e recolhe para 48px. A superfície de conteúdo segue o tema do sistema.
+A demo e o cliente autenticado usam AppShell com navegação de 236 px, recolhida para 48 px. A superfície principal segue o tema e começa pelo cabeçalho da página.
 
 A navegação cliente organiza Trabalho, Conhecimento e Análises. A seção de pastas reaproveita as preferências e a edição de categorias. A administração conserva seu catálogo autorizado com o mesmo shell. As rotas públicas usam a marca Symbach e suas superfícies próprias, sem navegação autenticada.
 
-A sidebar concentra os ativos em Ativos de gestão, sem Bibliotecas por tipo. `/ativos-de-gestao/categorias/[categoria]` abre categorias adicionais; Sem categoria preserva ativos não classificados. `/ativos-de-gestao/matriz-raci/[id]` permite leitura do documento publicado. O breadcrumb de cada ativo retorna à sua categoria.
+A sidebar concentra os ativos em Conhecimento, sem Bibliotecas por tipo. `/ativos-de-gestao/categorias/[categoria]` abre categorias adicionais; Sem categoria preserva ativos não classificados. `/ativos-de-gestao/matriz-raci/[id]` permite leitura do documento publicado. O breadcrumb de cada ativo retorna à sua categoria.
 
 ## Configuração inicial do cliente
 
