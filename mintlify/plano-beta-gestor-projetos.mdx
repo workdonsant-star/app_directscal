@@ -19,6 +19,21 @@ description: "Inventário verificado, ordem de implementação, dependências e 
 
 O lote local de referência contém dez migrações de `20261224210511` a `20261228005500`. Conferir equivalências, histórico, permissões, pré-requisitos e versão do aplicativo antes de qualquer aplicação. Há itens do Beta geral que não pertencem ao Gestor. Evitar reaplicar lotes já incorporados. Seguir o [ensaio e retorno](/producao-symbach#verificacao-de-versao-do-beta).
 
+### Acessos para homologação isolada
+
+**DIR-65 · verificação de 30/12/2026 pelo Codex local, com provisionamento pendente da Operação DirectScal.** A revisão local durante a consulta foi `0510cb3`. A busca no GitHub encontrou a branch principal, mas não localizou `codex/gestor-beta-dir19` nem uma branch com Beta no nome. A equipe acessível na Vercel listou somente o site. No Supabase, o projeto OMDx acessível não listou branches de teste. O inventário é limitado às contas conectadas. A consulta usou apenas metadados. A revisão não foi enviada à nuvem e não há aprovação de publicação automática.
+
+**Decisão operacional** · Manter a homologação externa pendente e os ensaios com dados fictícios em ambiente local. A liberação requer evidências da Operação DirectScal para cada item abaixo.
+
+| Verificação pendente | Evidência para liberar o ensaio |
+| --- | --- |
+| Revisão e ambiente | Registrar o responsável pela revisão, o SHA aprovado e o mesmo SHA no ambiente de teste. Verificar que app, banco, armazenamento, logs e agendas estão isolados da produção. Se o trabalho for delegado, confirmar leitura da revisão pelo Codex no time DIR antes da delegação. |
+| Acesso | Entrar com contas de teste das duas empresas Aurora, validar o retorno OAuth e negar acesso à outra organização. Conferir identidades de suporte e usuários separadamente. |
+| Integrações | Confirmar modelo real autorizado, credenciais mantidas em armazenamento privado, workspace de teste, destinatário fictício verificado e canais permitidos. Restringir os consumidores de fila à empresa do ensaio. |
+| Resultado | Registrar data, responsável, revisão, ambiente, cenário, recibo anonimizado, falha ou sucesso e decisão humana. Repetir a verificação após atualizar a candidata e antes de usar painel ou Slack reais. |
+
+Este registro não altera operações HTTP, configurações remotas ou permissões. O [ensaio local da Aurora](/beta-gestor-projetos#ensaio-local-da-aurora) usa integrações simuladas.
+
 ## Base local reproduzível do Gestor
 
 **DIR-19 · verificação de 29/12/2026.** A revisão local `4f3203c7d5850e04ef514a1988ba79654328be48` parte de `cb117ec8fd239e80f200fa698e5609c03c965139`. Preserva as dependências de produto, operações, componentes, contratos, testes e Mintlify presentes no checkout. O delta tem 60 inclusões, 200 modificações e uma remoção. O protótipo em HTML, notas locais e a imagem gerada ficaram fora desse delta. Nenhum arquivo de ambiente é necessário.
