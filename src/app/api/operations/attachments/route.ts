@@ -1,12 +1,15 @@
 import { attachmentQuery } from "@/lib/contracts/work-attachments";
 import { readAttachmentBody, readFieldFiles, workFiles } from "@/lib/data/work-attachments";
-import { getWorkContext, WorkError } from "@/lib/data/work-pipelines";
+import { getWorkContext, squadScope, WorkError } from "@/lib/data/work-pipelines";
 
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
 
 async function handle(request: Request) {
   try {
     const context = await getWorkContext();
+    const scope = request.headers.get("X-Agent-Scope");
+    if (scope !== null && scope !== squadScope(context.p_org, context.p_actor))
+      throw new WorkError(409, "Confira a empresa e a sessão antes de anexar o arquivo.");
     const query = new URL(request.url).searchParams;
     const parsed = attachmentQuery.safeParse(Object.fromEntries(query));
     if (!parsed.success || new Set(query.keys()).size !== query.size) throw new WorkError(400, "Informe a tarefa.");

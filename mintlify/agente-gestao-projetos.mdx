@@ -55,7 +55,7 @@ Na demo, abra **Comparar horários** para simular o formulário e comparar três
 
 ## Responder na conversa privada
 
-Use ANDAMENTO e o relato, BLOQUEIO e o motivo ou REVISÃO e o link HTTPS da entrega. O agente pede esclarecimento para mensagens fora desses formatos. Aguarde a proposta e responda CONFIRMO ou CANCELAR na mesma thread. A confirmação registra a declaração no comentário e, quando autorizado, move a tarefa. O link é uma referência declarada. A entrega ainda precisa ser verificada.
+Para peças e VSLs de Copywriting protegidas pelo piloto, envie o arquivo em [Hoje](/agente-gestao-projetos#revisao-de-copy). Nas demais tarefas, use ANDAMENTO e o relato, BLOQUEIO e o motivo ou REVISÃO e o link HTTPS da entrega. O agente pede esclarecimento para mensagens fora desses formatos. Aguarde a proposta e responda CONFIRMO ou CANCELAR na mesma thread. A confirmação registra a declaração no comentário e, quando autorizado, move a tarefa. O link é uma referência declarada. A entrega ainda precisa ser verificada.
 
 Mudanças de versão, acesso ou responsável exigem reavaliação. Não há mudança de prazo, outras propriedades, contato com gestores por DM nem interpretação livre por IA nesta versão.
 
@@ -95,7 +95,7 @@ O agente de gestão de projetos deve utilizar a mesma estrutura de acompanhament
 
 ## Exemplo de acompanhamento
 
-O agente pergunta pelo Slack ao responsável pela tarefa Preparar VSL da oferta Horizonte Pro sobre o andamento. Ele responde REVISÃO https://exemplo.invalid/peca e confirma a proposta. Se a esteira possui a etapa Em revisão e a passagem é autorizada, o agente publica um comentário na tarefa registrando o relato, altera seu status para Em revisão e registra essa mudança na atividade. A tarefa passa a aparecer na nova etapa nas visualizações da esteira.
+O agente pergunta pelo Slack ao responsável pela tarefa Preparar a gravação da oferta Horizonte Pro sobre o andamento. Ele responde REVISÃO https://exemplo.invalid/peca e confirma a proposta. Se a esteira possui a etapa Em revisão e a passagem é autorizada, o agente publica um comentário na tarefa registrando o relato, altera seu status para Em revisão e registra essa mudança na atividade. A tarefa passa a aparecer na nova etapa nas visualizações da esteira.
 
 ## Critérios de aceite
 
@@ -242,7 +242,7 @@ Abra **Tarefas do período** para conferir as fontes. O relatório indica quando
 
 ## Decisões em Sua vez
 
-Na candidata local do piloto, abra **Hoje → Minhas tarefas → Pedir prioridade** em uma tarefa sua. Escolha a prioridade e registre o motivo. A primeira ação disponível é uma mudança de prioridade em uma única tarefa. Os fluxos de revisão de entrega e negociação entre tarefas ficam nas etapas seguintes do Beta.
+Na candidata local do piloto, abra **Hoje → Minhas tarefas → Pedir prioridade** em uma tarefa sua. Escolha a prioridade e registre o motivo. A solicitação altera a prioridade de uma única tarefa quando aprovada. A fila inclui também a [revisão de copy](/agente-gestao-projetos#revisao-de-copy).
 
 O pedido segue para uma liderança da esteira diferente do executor. Sem liderança elegível, segue para um dono com acesso. A liderança da esteira tem 24 horas corridas para avaliar. Quando a decisão cabe ao dono, o sistema soma duas horas úteis e depois 24 horas corridas a partir do pedido. Em **Sua vez**, ela vê o motivo, a prioridade atual e a proposta, a etapa, o prazo, o link da tarefa e o impacto. O filtro de Hoje não limita a fila.
 
@@ -298,3 +298,15 @@ Em um canal autorizado para progresso, escreva “Terminei a primeira parte da V
 Uma atualização pode dispensar a próxima pergunta de andamento da mesma tarefa naquele dia em Brasília. Se o contato pede também um impedimento ou o próximo passo, informe esses pontos. A dispensa não cancela os outros horários. Um pedido de link ou de material para revisão continua pendente.
 
 Implementado na candidata local com Slack simulado. O reconhecimento usa expressões em primeira pessoa e referências explícitas. Mensagens sem referência suficiente podem ficar sem registro.
+
+## Revisão de copy
+
+Na candidata local, a equipe que usa o piloto com escrita entrega cada peça criativa e VSL de **Copywriting** pelo painel. Se você também acompanha a equipe, expanda **Minhas tarefas** em **Hoje**.
+
+1. Na sua tarefa, escolha **Entregar**. Selecione um arquivo seu ou cole o link privado de um anexo seu dessa tarefa. Use PDF, TXT, PNG, JPEG ou WebP de até 4 MiB. Cada nova versão precisa de um anexo novo. Um endereço externo não permite conferir o acesso ao material.
+2. Confirme o envio. A tarefa passa para **Revisão** ou **Em revisão** e continua aberta. Deve haver uma única etapa de revisão aberta e uma liderança elegível diferente do autor. Na falta de liderança, o pedido segue para o dono elegível. O diretor delegado precisa de acesso à esteira.
+3. Como revisor, abra **Sua vez**, baixe o arquivo da rodada e confira o texto e o briefing. Justifique a decisão. Também é possível responder na thread da mensagem privada de decisão vinculada no Slack. Um relato comum no Slack não aprova a peça.
+4. **Recusar** e **Pedir ajuste** devolvem a tarefa para Ajuste ou, na ausência dessa etapa, para a primeira etapa aberta fora de revisão. Veja o critério pendente no comentário e no histórico de **Sua vez**. Ao reenviar, a pendência anterior perde a validade.
+5. **Aprovar** libera somente aquela versão para a passagem a Vídeo. A etapa de revisão permanece até a movimentação. Mudanças na tarefa ou na configuração da esteira exigem nova revisão. As peças ativas da leva precisam estar aprovadas antes de concluir o conjunto.
+
+Ao enviar para Vídeo, a cópia do material aprovado conserva a autoria. Os anexos de campos personalizados continuam seguindo o mapeamento da esteira. A seleção automática de editor e o acompanhamento da edição pertencem à etapa seguinte do Beta.

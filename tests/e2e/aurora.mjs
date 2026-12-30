@@ -1033,6 +1033,98 @@ async function checkBatches(owner, member, outsider, team, batch, failLastPiece)
   console.log("Levas em posição estável, rollback da última peça, retomada, repetição e duas reservas concorrentes conferidas.");
 }
 
+async function checkCopyReview(owner, member, lead, phone, outside, team, evidence) {
+  const before = await workspace(owner);
+  const board = unique(before.pipelines, "Copywriting");
+  const batch = unique(before.rows, "Aurora · Leva 12");
+  const title = "Aurora · Texto para revisão";
+  const input = { action: "create", title, taskType: "vsl", kind: "task", assigneeId: team[4].id,
+    pipelineId: board.id, stageId: board.stages.find(s => s.title === "Ajuste").id, offerId: batch.offerId };
+  const [task] = await write(owner, items, [input]);
+  const send = { action: "send", id: task.id, version: task.version, pipelineId: board.id,
+    destination: unique(before.pipelines, "Vídeo").id };
+  const patch = data => owner.request.patch(items, { data });
+  assert.equal((await patch([send])).status(), 422);
+  const edit = { ...input, action: "update", id: task.id, version: task.version, title: "Texto indevido" };
+  const move = { ...reschedule(batch, batch.deadline)[0], stageId: board.stages.find(s => s.completed).id };
+  assert.equal((await patch([edit, move])).status(), 422);
+  assert.ok(unique((await workspace(owner)).rows, title));
+  await write(owner, pipelines, { action: "preferences", id: board.id,
+    preferences: { tabs: [{ id: "todas", name: "Todas", layout: "kanban", filters: {} }] } }, "patch");
+  await owner.goto("/operacoes/esteiras?esteira=" + board.id);
+  const cards = owner.getByRole("region", { name: "Kanban por etapa" }).getByRole("listitem");
+  const source = cards.filter({ hasText: title }).first();
+  const target = cards.filter({ hasText: "Aurora · Piloto aprovado" }).first();
+  await expect(source).toBeVisible();
+  await target.scrollIntoViewIfNeeded();
+  await source.getByRole("button").first().hover();
+  const box = await target.boundingBox();
+  await owner.mouse.down();
+  await owner.mouse.move(box.x + 45, box.y + box.height * .25, { steps: 20 });
+  await expect(target.locator('[data-card-insertion="before"]')).toBeVisible();
+  const response = owner.waitForResponse(r => r.url().endsWith(items) && r.request().method() === "PATCH");
+  await owner.mouse.up();
+  assert.equal((await response).status(), 422);
+  assert.equal(unique((await workspace(owner)).rows, title).stageId, input.stageId);
+  const button = (area, name) => area.getByRole("button", { name, exact: true });
+  const row = member.getByRole("region", { name: "Suas prioridades" }).getByRole("listitem").filter({ hasText: title });
+  const form = member.getByRole("dialog", { name: "Enviar para revisão" });
+  const decisions = page => page.getByRole("dialog", { name: "Sua vez" });
+  await lead.goto("/inicio");
+  await lead.locator("summary").filter({ hasText: "Minhas tarefas" }).press("Enter");
+  await expect(lead.getByRole("region", { name: "Suas prioridades" })).toBeVisible();
+  const entry = page => decisions(page).getByRole("region", { name: "Aguardando você" }).getByRole("article", { name: title });
+  for (const round of [1, 2]) {
+    await member.goto("/inicio");
+    await button(row, "Entregar").press("Enter");
+    const url = form.getByRole("textbox");
+    if (round === 1) {
+      await url.fill("https://example.invalid/privado");
+      await button(form, "Confirmar envio").press("Enter");
+      await expect(form.getByRole("alert")).toContainText("anexo desta tarefa");
+      await url.clear();
+    }
+    const name = "roteiro-" + round + ".txt";
+    const text = "Texto da peça " + round;
+    await form.locator('input[type="file"]').setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text) });
+    await form.screenshot({ path: join(evidence, "envio-copy.png"), animations: "disabled" });
+    await button(form, "Confirmar envio").press("Enter");
+    await expect(form).toHaveCount(0);
+    await expect(row).toContainText("Em revisão");
+    const current = unique((await workspace(owner)).rows, title);
+    assert.equal((await patch([{ ...send, version: current.version }])).status(), 422);
+    const reviewer = round === 1 ? phone : lead;
+    await reviewer.goto("/inicio");
+    if (reviewer === phone) await button(phone, "Abrir navegação").tap();
+    await button(reviewer, "Sua vez").click();
+    const review = entry(reviewer);
+    await expect(review).toContainText("Revisar copy · versão " + round);
+    const link = await review.getByRole("link", { name: "Baixar " + name }).getAttribute("href");
+    assert.equal(await (await reviewer.request.get(link)).text(), text);
+    assert.equal((await outside.request.get(link)).status(), 403);
+    assert.equal((await member.request.delete(link)).status(), 409);
+    const choice = round === 1 ? "Pedir ajuste" : "Aprovar";
+    const select = () => round === 1 ? button(review, choice).tap() : button(review, choice).press("Enter");
+    await select();
+    const reason = round === 1 ? "Falta o texto da chamada final." : "Chamada conferida.";
+    await review.getByRole("textbox").fill(reason);
+    assert.ok(await decisions(reviewer).evaluate(el => el.scrollWidth <= el.clientWidth));
+    await decisions(reviewer).screenshot({ path: join(evidence, "revisao-copy-" + round + ".png"), animations: "disabled" });
+    await select();
+    await expect(review).toHaveCount(0);
+    await expect(decisions(reviewer)).toContainText("Resposta registrada");
+    if (round === 1) {
+      await button(member, "Sua vez").press("Enter");
+      await decisions(member).locator("summary").press("Enter");
+      await expect(decisions(member)).toContainText("Critério pendente · " + reason);
+      assert.equal(unique((await workspace(owner)).rows, title).stageId, input.stageId);
+    } else {
+      assert.equal((await patch([{ ...send, version: current.version }])).status(), 200);
+    }
+  }
+  console.log("Copy com anexo privado, arraste e lote recusados, devolução, reenvio e aprovação da versão conferidos.");
+}
+
 async function checkDecisions(owner, member, lead, mobile, outside, team, evidence) {
   const api = "/api/operations/agents/decisions";
   const headers = async page => ({ "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] });
@@ -1462,6 +1554,12 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
           await page.screenshot({ path: join(evidence, "erro-delegacao-" + i + ".png") });
         }
         console.log("Conferir delegação em", evidence);
+        throw error;
+      });
+      await checkCopyReview(owners[0], readers[0], decider, decisionPhone, owners[1], teams[0], evidence).catch(async error => {
+        for (const [i, page] of [owners[0], readers[0], decider, decisionPhone].entries())
+          await page.screenshot({ path: join(evidence, "erro-copy-" + i + ".png") });
+        console.log("Conferir revisão em", evidence);
         throw error;
       });
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");

@@ -5,3 +5,5 @@ GET lê o histórico autorizado e a capacidade mensal. PUT é exclusivo do dono 
 Hoje usa GET com `today=1` e POST com `action=seen`. Exija `X-Agent-Scope` e contratos de `project-today.ts`. GET mensal e PUT de capacidade preservam os contratos anteriores.
 
 `team=1` seleciona GET de tarefas e POST de atualização com Zod em `project-team.ts`. Valide o escopo antes de ler o corpo. A autorização de escrita e as versões são conferidas em `project_team`.
+
+No piloto, GET com `team=1` identifica `copyReview`. POST na mesma consulta envia `review` com `attachmentId`, versões e UUID do pedido. Não aceite escolha de revisor, campo de aprovação ou URL nesse comando. O erro 422 preserva a tarefa.

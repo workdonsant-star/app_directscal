@@ -123,11 +123,14 @@ function Respond({ scope, entry, finish }: { scope: string; entry: PersonalDecis
     </Button>)}
   </div>;
   return <form className="mt-3 grid gap-2" onSubmit={event => { event.preventDefault(); void send(); }}>
-    <label className="grid gap-1.5">{answer === "adjust" ? "O que precisa de ajuste?" : "Motivo da decisão"}
+    <label className="grid gap-1.5">{entry.action === "copy" && answer !== "approve"
+      ? "Motivo e critério pendente" : answer === "adjust" ? "O que precisa de ajuste?" : "Motivo da decisão"}
       <textarea autoFocus required minLength={3} maxLength={800} className={inputStyle} disabled={busy} value={reason}
         onChange={event => { requestId.current = ""; setReason(event.target.value); }} />
     </label>
-    <p className="text-xs text-muted-foreground">A justificativa ficará na tarefa. {answer === "approve"
+    <p className="text-xs text-muted-foreground">A justificativa ficará na tarefa. {entry.action === "copy"
+      ? answer === "approve" ? "A aprovação vale apenas para este arquivo." : "A peça voltará ao autor para uma nova entrega."
+      : answer === "approve"
       ? "Aprovar aplica a prioridade " + entry.proposed + " à versão " + entry.version + "." : "A prioridade atual será mantida."}</p>
     {error && <p role="alert">{error}</p>}
     <div className="flex flex-wrap justify-end gap-2">
@@ -187,11 +190,17 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
     return <article key={entry.id + entry.revision} aria-label={entry.title}>
       <DecisionEntry author={entry.requester} createdAt={entry.createdAt} className="bg-card wrap-anywhere"
         avatar={<span aria-hidden className="w-6 text-center font-semibold">{entry.requester.slice(0, 1)}</span>}>
-        <h3 className="mt-1 font-semibold">Prioridade {entry.original ?? "não definida"} → {entry.proposed}</h3>
+        <h3 className="mt-1 font-semibold">{entry.action === "copy" ? "Revisar copy · versão " + entry.evidence.round
+          : "Prioridade " + (entry.original ?? "não definida") + " → " + entry.proposed}</h3>
+        {entry.action === "copy" && entry.canOpen && <a download
+          href={"/api/operations/attachments?itemId=" + entry.itemId + "&id=" + entry.evidence.attachmentId}
+          className="mt-2 inline-block rounded-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Baixar {entry.evidence.filename}
+        </a>}
         <p className="mt-2">{entry.reason}</p>
         {entry.canOpen ? <Link href={href} prefetch={false} onNavigate={close}
           className="mt-2 inline-block rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-          {entry.title} · v{entry.version} <ArrowUpRight className="inline size-3" aria-hidden />
+          {entry.title} · {entry.action === "copy" && "tarefa "}v{entry.version} <ArrowUpRight className="inline size-3" aria-hidden />
         </Link> : <p className="mt-2">{entry.title} · v{entry.version}</p>}
         {entry.delegation && <p className="mt-2 text-xs text-muted-foreground">
           {entry.holder} em nome de {entry.delegation.holder} · {clock.format(new Date(entry.delegation.startsAt))} a{" "}
@@ -201,7 +210,7 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
           ? "Prazo " + entry.evidence.deadline.split("-").reverse().join("/") : "Sem prazo"}</p>
         {outcome ? <div className="mt-3 space-y-1">
           <p className="font-medium">{outcomes[outcome.answer]} por {outcome.author}</p>
-          <p>{outcome.reason}</p>
+          <p>{entry.action === "copy" && outcome.answer !== "approve" && "Critério pendente · "}{outcome.reason}</p>
           <p className="text-xs text-muted-foreground">{clock.format(new Date(outcome.at))} · {outcome.channel === "panel" ? "Painel" : "Slack"}</p>
         </div> : entry.state !== "open" ?
           <p className="mt-2">{entry.state === "expired" ? "Prazo encerrado." : "A tarefa ou o acesso mudou."} É preciso um novo pedido.</p> :

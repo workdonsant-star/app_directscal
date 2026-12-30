@@ -2,7 +2,7 @@ import "server-only";
 import { teamWork, teamReceipt, type TeamUpdate } from "@/lib/contracts/project-team";
 import { projectToday, todayRecorded, todaySources, type TodayVisit } from "@/lib/contracts/project-today";
 import { resolveProjectPortfolio } from "@/lib/data/project-work";
-import { checkWorkError, type getWorkContext } from "@/lib/data/work-pipelines";
+import { checkWorkError, WorkError, type getWorkContext } from "@/lib/data/work-pipelines";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 type Context = Awaited<ReturnType<typeof getWorkContext>>;
@@ -30,7 +30,10 @@ export async function readTeamWork(context: Context) {
 
 export async function recordTeamUpdate(context: Context, input: TeamUpdate) {
   const { data, error } = await createSupabaseAdminClient().schema("app_private")
-    .rpc("project_team", { ...context, p_input: input });
+    .rpc(input.action === "review" ? "project_copy_review" : "project_team", { ...context, p_input: input });
+  if (error?.code === "PT422") throw new WorkError(422, error.message === "copy_reviewer"
+    ? "Confira se há um revisor disponível e uma única etapa de revisão aberta."
+    : "Use um novo anexo seu, disponível nesta tarefa.");
   checkWorkError(error);
   return teamReceipt.parse(data);
 }

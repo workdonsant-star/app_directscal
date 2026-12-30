@@ -29,3 +29,5 @@ GET com include=items traz valores efetivos da leva. A duplicação da esteira r
 GET, POST e PATCH com X-Agent-Scope comparam o contexto opaco da preparação ao squadScope do ator e da empresa antes da operação. Divergência retorna 409 session_changed. Sem o cabeçalho, preserve os mesmos controles de sessão e participação.
 
 Inclua X-Agent-Scope também no GET JSON de participantes para vincular as execuções do Gestor. A resposta binária de capa permanece independente.
+
+No piloto de Copywriting, a configuração não pode marcar como concluída uma etapa aberta com peças protegidas ou converter sua etapa de produção ocupada em revisão. O conflito retorna 409.

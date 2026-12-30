@@ -355,3 +355,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 `slackOrderInput` valida ator, texto, lista de esteiras compartilhadas ou nulo em DM e contexto opcional de decisão com versão e revisão. O resultado vem do banco sob lease.
 
 `slackQuestionSchema` inclui `ambient` para declarações em canal autorizado. `project-slack-progress.ts` separa a declaração em primeira pessoa de uma pergunta posterior e resolve as referências contra as tarefas elegíveis. `progressContext` valida as opções privadas e os estados da RPC.
+
+A entrega de copy em `project-team` separa `review` de `deliver` e valida o endereço privado da própria tarefa antes de extrair o UUID. `project-decisions` discrimina prioridade e arquivo de copy por ação. Preserve `round` do material separado de `version` da tarefa.

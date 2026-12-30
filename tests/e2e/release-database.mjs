@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { withPilotGuard, withReviewGuard } from "../../supabase/tests/migration-state.mjs";
+import { withMaterial, withPilotGuard, withReviewGuard } from "../../supabase/tests/migration-state.mjs";
 
 const migrations = [
   "20261224210511_work_mother_offers",
@@ -36,6 +36,7 @@ const migrations = [
   "20261230075500_project_decision_alerts",
   "20261230083000_project_slack",
   "20261230091000_project_slack_progress",
+  "20261230094500_project_copy_review",
 ];
 
 export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {
@@ -129,8 +130,8 @@ export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {
   const [updatedReply] = await projectReply();
   assert.equal(previousReply.definition.split("^revisão ").length, 3);
   assert.deepEqual(updatedReply, { ...previousReply,
-    definition: withReviewGuard(withPilotGuard("project_reply(uuid,uuid,boolean)",
-      previousReply.definition.replaceAll("^revisão ", "^revis[ãÃ]o "))) });
+    definition: withMaterial(withReviewGuard(withPilotGuard("project_reply(uuid,uuid,boolean)",
+      previousReply.definition.replaceAll("^revisão ", "^revis[ãÃ]o ")))) });
   assert.deepEqual(await state(),before);
   await db.exec("rollback");
   assert.deepEqual(await body(),original);

@@ -845,3 +845,21 @@ Na candidata local, `npm run test:sprint -- --built --aurora --headless` recuper
 O ensaio local com `npm run test:sprint -- --built --aurora --headless` confirmou um único comentário por mensagem e a recusa da resposta de terceiro. O teste `node supabase/tests/regression.mjs --native --routines` manteve as confirmações de Projetos, Rotinas e Action Points. O transporte Slack permaneceu local.
 
 Na validação local passaram 331 testes direcionados, os ensaios de 33 migrações e 34 testes SQL. O comando `npm run test:sprint -- --built --core-operations --grep="dono agenda e cancela|dono autoriza dois"` verificou o agendamento avulso e a série com a mensagem de dispensa em 375 e 1440 px.
+
+## Aprovação humana de copy
+
+A candidata local da DIR-50 inclui `20261230094500_project_copy_review.sql`. A RPC privada `project_copy_review` grava a rodada, o vínculo com o arquivo e a decisão na transação da [entrega](/api-operacoes#entrega-de-copy-no-piloto). Ela bloqueia a organização na ordem das operações de esteira e de delegação, verifica versões, autor, anexo e revisor e deixa um comentário. A proteção vale para peças e VSLs em Copywriting com escrita concedida no piloto, mesmo durante uma pausa. Uma peça já submetida mantém a exigência de revisão.
+
+`GET /api/operations/agents/decisions` mantém parâmetros, autenticação, permissões e erros da seção de decisões. Em `personalDecisions`, além de prioridade, pode devolver `action: "copy"`, `original: null`, `proposed: "Aprovar versão"` e evidência como `{"stage":"Em revisão","deadline":null,"round":2,"filename":"texto.txt","attachmentId":"30000000-0000-4000-8000-000000000003"}`. A rodada identifica o arquivo e a versão identifica a tarefa. O diretor precisa ter acesso à esteira para receber uma revisão.
+
+`POST /api/operations/agents/decisions` reutiliza o comando `respond` de `decisionChange` e o retorno `decisionReceipt`, com o mesmo escopo e erros já documentados. Exemplo fictício de ajuste
+
+```json
+{"action":"respond","id":"30000000-0000-4000-8000-000000000005","revision":1,"version":4,"requestId":"20000000-0000-4000-8000-000000000002","answer":"adjust","reason":"Falta explicar o prazo da oferta."}
+```
+
+O sucesso retorna 200 com o id e `state: "answered"`. Um ajuste ou recusa devolve a peça e registra o critério pendente. A aprovação não troca a prioridade. A função `copy_approval` exige a decisão humana da última rodada, o mesmo autor, a mesma versão e o arquivo preservado. A etapa, a posição e a versão de saída podem mudar na passagem. O gatilho da transferência copia o arquivo aprovado, sem os demais anexos gerais. A aprovação anterior não acompanha uma edição posterior.
+
+O recebimento em `POST /api/integrations/slack/events` e o consumo em `POST /api/internal/slack-deliveries` preservam autenticação, corpos e respostas. A thread de decisão confirmada usa a mesma transação do painel. No contato de andamento, o comando REVISÃO para uma peça protegida orienta a enviar por Hoje. Esse contato não cria uma revisão com URL externa.
+
+Na DIR-50, `npm run test -- --maxWorkers=3` com 47 arquivos selecionados passou em 334 casos. Os três arquivos da demo passaram em seis casos. Também passaram `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run test:sprint -- --release` com 34 migrações e `node supabase/tests/regression.mjs --native --routines` com 151 migrações, 35 testes SQL e nove cenários de concorrência. O percurso `npm run test:sprint -- --built --aurora --headless`, com e sem `--access-fallback`, conferiu o arraste, o lote, a recusa de acesso entre empresas e duas rodadas de revisão em 375 e 1440 px. O Slack foi simulado.

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { TeamToday } from "@/components/operations/project-team";
 import { SymbachLogo } from "@/components/symbach-logo";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -202,6 +203,7 @@ function TodayPanel({ data, scope, selected, change }: {
 export function LeaderToday({ scope, initial }: { scope: string; initial: ProjectToday }) {
   const [data, setData] = useState<ProjectToday | null>(initial);
   const [selected, filter] = useState("");
+  const [personal, showPersonal] = useState(false);
   useEffect(() => {
     let pending: AbortController | undefined;
     const refresh = () => {
@@ -223,5 +225,11 @@ export function LeaderToday({ scope, initial }: { scope: string; initial: Projec
   }, [scope]);
   if (!data) return <p role="alert">Não foi possível atualizar Hoje. Confira seu acesso e recarregue a página.</p>;
   const id = data.offers.some(row => row.offer.id === selected) ? selected : "";
-  return <TodayPanel data={data} scope={scope} selected={id} change={filter} />;
+  return <div className="space-y-5">
+    <details onToggle={event => showPersonal(event.currentTarget.open)}>
+      <summary className={cn(focus, "w-fit cursor-pointer py-2 text-sm font-medium")}>Minhas tarefas</summary>
+      {personal && <TeamToday scope={scope} />}
+    </details>
+    <TodayPanel data={data} scope={scope} selected={id} change={filter} />
+  </div>;
 }

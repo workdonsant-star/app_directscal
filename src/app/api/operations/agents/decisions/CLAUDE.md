@@ -5,3 +5,5 @@ GET lê a fila pessoal, pedidos enviados e histórico. POST aceita propose ou re
 A revisão acompanha a entrada e a saída do delegado. A fila pode conter decisão delegada com `canOpen=false`. O acesso termina ao responder ou perder a delegação quando não há participação na esteira.
 
 A liderança da esteira mantém 24 horas corridas. Para o titular dono, a validade reserva duas horas úteis desde a proposta mais 24 horas corridas. Mostre `expiresAt` do servidor.
+
+A ação `copy` exige versão do material, arquivo e acesso ao quadro. O diretor sem acesso não assume a revisão. A decisão continua protegida pela revisão de alçada e versão da tarefa. O autor nunca decide a própria peça.

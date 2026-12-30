@@ -904,7 +904,7 @@ Sem corpo. Responde 200 com `teamWork`. A busca recebe tarefas não arquivadas d
 
 ### POST /api/operations/overview?team=1
 
-Exige escrita, responsabilidade pela tarefa aberta e JSON `teamUpdate`. Use `progress`, `help` ou `deliver`, UUID do pedido, UUID da tarefa, versões positivas e texto de 1 a 1.900 caracteres. A entrega exige HTTPS sem credenciais. Exemplo fictício
+Exige escrita, responsabilidade pela tarefa aberta e JSON `teamUpdate`. Para [copy protegida](/api-operacoes#entrega-de-copy-no-piloto), use `review` com o anexo. Nas demais atualizações, use `progress`, `help` ou `deliver`, UUID do pedido, UUID da tarefa, versões positivas e texto de 1 a 1.900 caracteres. A entrega exige HTTPS sem credenciais. Exemplo fictício
 
 ```json
 {"action":"deliver","requestId":"20000000-0000-4000-8000-000000000001","id":"10000000-0000-4000-8000-000000000012","boardVersion":2,"version":3,"text":"https://example.org/revisao"}
@@ -913,3 +913,23 @@ Exige escrita, responsabilidade pela tarefa aberta e JSON `teamUpdate`. Use `pro
 Responde 200 com `teamReceipt`, por exemplo `{"commentId":"30000000-0000-4000-8000-000000000003","moved":true}`. Na mesma transação grava o comentário, a atividade, o vínculo do pedido e a eventual passagem para uma etapa de revisão aberta e inequívoca. Repetir o mesmo pedido com acesso vigente recupera o recibo. Não há aprovação automática.
 
 Ambas retornam 400 em entrada inválida, 401 sem sessão, 403 sem autorização, 409 se o escopo mudou e 503 em falha de serviço. POST também retorna 409 por versão, atribuição ou pedido divergente e 415 sem JSON.
+
+## Entrega de copy no piloto
+
+**Candidata local, DIR-50.** Nas operações acima, valem a sessão de cliente ou admin, a empresa ativa e a permissão na esteira. As operações de Hoje exigem também painel, leitura e `X-Agent-Scope` da sessão. Escrita no piloto é necessária para enviar. Os contratos ficam em `src/lib/contracts/project-team.ts`, `work-attachments.ts`, `work-items.ts` e `work-pipelines.ts`.
+
+- `GET /api/operations/overview?team=1` inclui `copyReview` nas tarefas. Quando verdadeiro, use a ação `review` em `POST /api/operations/overview?team=1` como responsável. Envie as versões atuais e o UUID de um anexo geral próprio, novo e acessível. O cliente extrai o UUID apenas de um link do Symbach para essa tarefa ou do retorno do upload. Exemplo fictício de entrada e saída 200
+
+```json
+{"action":"review","requestId":"20000000-0000-4000-8000-000000000001","id":"10000000-0000-4000-8000-000000000012","boardVersion":2,"version":3,"attachmentId":"30000000-0000-4000-8000-000000000003"}
+```
+
+```json
+{"commentId":"30000000-0000-4000-8000-000000000004","reviewId":"30000000-0000-4000-8000-000000000005","moved":true}
+```
+
+A nova rodada substitui a pendência anterior. A repetição do mesmo pedido recupera o recibo. Além dos erros documentados acima, o envio pode retornar 403 por autoria da tarefa, 409 por conflito e 422 por arquivo inválido ou reutilizado, ausência de revisor ou etapa ambígua. A ação genérica `deliver` também retorna 422 para essa peça.
+
+- `GET`, `POST` e `DELETE /api/operations/attachments` conferem o cabeçalho opcional `X-Agent-Scope` e retornam 409 se divergir. Use, por exemplo, `?itemId=10000000-0000-4000-8000-000000000012&id=30000000-0000-4000-8000-000000000003` para baixar com GET. A tentativa de excluir um arquivo vinculado a uma rodada retorna 409. O upload continua separado do envio para revisão. Se só a segunda operação falhar, o anexo permanece disponível.
+- `POST` e `PATCH /api/operations/items` retornam 422 para entrada em revisão sem material e conclusão ou passagem sem aprovação, inclusive ao arrastar ou editar em lote. A transação desfaz o lote inteiro. Exemplo de erro `{"message":"A versão atual de cada peça precisa de aprovação antes de seguir para Vídeo."}`.
+- `PATCH /api/operations/pipelines` retorna 409 se o dono tentar converter uma etapa ocupada por peças abertas em conclusão ou transformar a produção em revisão com essas peças. Os demais parâmetros, exemplos, retornos e regras de acesso dessas rotas permanecem os das seções correspondentes.

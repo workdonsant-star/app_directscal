@@ -93,7 +93,8 @@ export async function checkConcurrency(db, baseline) {
   assert.equal(server(`select revision,catalog#>>'{imports,0}' from app_private.company_agent_profiles`), "1|A");
   console.log("✓ Configuração simultânea de agentes mantém a primeira revisão");
 
-  const copy = server(configure({ ...board, title: "Copywriting" }));
+  const copy = server(configure({ ...board, title: "Copywriting",
+    stages: [...board.stages, { id: randomUUID(), title: "Revisão" }] }));
   const [{ id: offerId }] = JSON.parse(server(write(owner, { action: "create", kind: "offer",
     title: "Aurora", stageId, pipelineId: copy, description: "", productId: null })));
   server(`select app_private.project_pilot('${org}','${admin}',
@@ -124,4 +125,16 @@ export async function checkConcurrency(db, baseline) {
   assert.equal(server(`select count(*) from app_private.work_comments where item_id='${requestTask.id}' and author_id='${owner}'`), "1");
   assert.equal(server(`select count(*) from app_private.project_notices where item_id='${requestTask.id}' and kind='outcome'`), "1");
   console.log("✓ Uma decisão concorrente altera somente a prioridade exibida e deixa um comentário e um aviso");
+
+  const [script] = JSON.parse(server(write(owner, { ...task, taskType: "vsl", pipelineId: copy, offerId })));
+  const [file] = JSON.parse(server(`select app_private.work_files('${org}','${member}','${script.id}',
+    '{"action":"upload","filename":"texto.txt","mediaType":"text/plain","bytes":"YWJj"}')`));
+  const submission = { action: "review", requestId: randomUUID(), attachmentId: file.id, id: script.id, version: 1, boardVersion: 1 };
+  const { reviewId } = JSON.parse(server(`select app_private.project_copy_review('${org}','${member}','${JSON.stringify(submission)}')`));
+  const review = answer => decisions(owner, { action: "respond", id: reviewId, revision: 1, version: 2, answer,
+    requestId: randomUUID(), reason: "Conferi a abertura." });
+  await db.race(review("approve"), review("adjust"), "PT409");
+  assert.equal(server(`select app_private.copy_approval(i) from app_private.work_items i where id='${script.id}'`), reviewId);
+  assert.equal(server(`select count(*) from app_private.work_comments where item_id='${script.id}' and author_id='${owner}'`), "1");
+  console.log("✓ Aprovação e ajuste simultâneos resultam em uma única revisão humana da versão enviada");
 }

@@ -387,3 +387,5 @@ O POST de intenções só interpreta. Em `continueConversation`, a ordem prepara
 `readDecisions` e `recordDecision` compartilham a RPC `project_decisions`. O painel fixa sua origem. O consumidor Slack precisa fornecer o id do job como requestId e o lease da DM verificada. O tópico precisa corresponder ao aviso confirmado para o destinatário.
 
 O `slackOrderSender` lê a mensagem da fila, a interseção com o canal e a revisão da decisão na DM original. `continueConversation` e `recordDecision` usam a identidade resolvida no servidor e o mesmo identificador do evento reservado.
+
+`recordTeamUpdate` envia `review` a `project_copy_review`. A tarefa, seu anexo, o revisor e a ação são verificados no banco. `writeWorkItems` traduz as recusas de material e revisão em 422.

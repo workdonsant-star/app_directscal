@@ -504,3 +504,5 @@ O ensaio Aurora deixa o WhatsApp desligado, usa segredo próprio, recusa comando
 A opção `--aurora --headless` inclui um webhook assinado localmente, bot e assinatura inválida, canal sem acesso, leva arquivada e consulta na thread autorizada da leva 23. Também recupera a falha da segunda posição em DM e consulta o recibo pelo painel. O simulador recusa a saída fora dos destinos esperados.
 
 Em `--aurora --headless`, o webhook assinado de progresso usa duas tarefas abertas. Confirme que o comentário tem o autor e a frase original, inclusive depois da resposta de terceiro e da escolha correta, sem duplicar a notificação. `project-contacts.spec.ts` confere a instrução de dispensa em 375 e 1440 px.
+
+No ensaio Aurora, `checkCopyReview` arrasta uma VSL da coluna Ajuste para Concluída, testa a atualização em lote da leva e a passagem direta, pede ajuste por toque, reenvia e aprova pelo teclado. A outra empresa não lê o arquivo.

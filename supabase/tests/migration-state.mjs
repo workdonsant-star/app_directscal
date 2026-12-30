@@ -26,6 +26,14 @@ const pilot = "20261229221000_project_pilot";
 const review = "20261229230500_project_review_link";
 const preferences = "20261230040500_project_preferences";
 const progress = "20261230091000_project_slack_progress";
+const copyFile = "20261230094500_project_copy_review";
+export function withMaterial(definition) {
+  const block = migration(copyFile).split("'app_private.project_reply(uuid,uuid,boolean)'::regprocedure")[1];
+  const anchor = block.split("$old$")[1];
+  const replacement = block.split("$new$")[1];
+  assert.equal(definition.split(anchor).length, 2);
+  return definition.replace(anchor, replacement);
+}
 function withProgress(definition) {
   const block = migration(progress).split("'app_private.schedule_projects()'::regprocedure")[1];
   const anchor = block.split("$old$")[1];
@@ -95,12 +103,13 @@ const values = routines.map(([file, signature, previous]) => {
   const prior = previous ? "'" + digest(previous) + "'" : "null";
   const guard = guards.get(signature);
   const guarded = withPilotGuard(signature, candidate);
-  const final = signature === "schedule_projects()" ? withProgress(guarded) : file === accent ? withReviewGuard(guarded) : signature === contactContext ? withWindow(guarded) : guarded;
-  const version = signature === "schedule_projects()" ? progress : file === accent ? review : signature === contactContext ? preferences : guard ? pilot : file;
-  return `('${version.slice(0, 14)}', '${signature}', ${prior}, '${digest(candidate)}', '${digest(guarded)}', '${digest(final)}')`;
+  const preceding = signature === "schedule_projects()" ? withProgress(guarded) : file === accent ? withReviewGuard(guarded) : signature === contactContext ? withWindow(guarded) : guarded;
+  const final = file === accent ? withMaterial(preceding) : preceding;
+  const version = signature === "schedule_projects()" ? progress : file === accent ? copyFile : signature === contactContext ? preferences : guard ? pilot : file;
+  return `('${version.slice(0, 14)}', '${signature}', ${prior}, '${digest(candidate)}', '${digest(guarded)}', '${digest(preceding)}', '${digest(final)}')`;
 });
 
-export const migrationState = `with expected(version, name, prior, base, guarded, candidate) as (
+export const migrationState = `with expected(version, name, prior, base, guarded, reviewed, candidate) as (
   values ${values.join(",\n         ")}
 ), inspected as (
   select e.*, pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p.prosrc, 'UTF8')), 'hex') as actual
@@ -111,6 +120,7 @@ select version, name, case
   when actual is null then 'ausente'
   when actual = prior then 'anterior'
   when actual = candidate then 'candidata'
+  when actual = reviewed then 'sem material de copy'
   when actual = guarded and name = 'schedule_projects()' then 'sem dispensa por progresso'
   when actual = guarded and name = '${contactContext}' then 'sem janela pessoal'
   when actual = guarded then 'sem validação de link'
@@ -128,7 +138,8 @@ export async function verifyMigrationState(database, through = "") {
       : guards.has(name) && through < pilot.slice(0,14) ? "sem controle do piloto"
       : name === "schedule_projects()" && through < progress.slice(0,14) ? "sem dispensa por progresso"
       : name === contactContext && through < preferences.slice(0,14) ? "sem janela pessoal"
-      : file === accent && through < review.slice(0,14) ? "sem validação de link" : "candidata";
+      : file === accent && through < review.slice(0,14) ? "sem validação de link"
+      : file === accent && through < copyFile.slice(0,14) ? "sem material de copy" : "candidata";
     assert.equal(results.get(name), expected, name + " · etapa " + (through || "inicial"));
   }
 }

@@ -19,3 +19,5 @@ A migração work_creative_inheritance mantém as exceções de creative por cam
 POST mother aceita newOffer na raiz em um comando individual. A RPC devolve o recibo da mãe e, se foi criada, da oferta. Não use o comando de leva para uma tarefa mãe. Consulte mintlify/api-operacoes.mdx.
 
 Exceção para série de briefs de Copywriting em uma mesma oferta. Exija X-Agent-Scope e X-Request-Id, use writeProjectBatches e devolva 201 com as posições concluídas ou 409 parcial com next. Repita o pedido idêntico para retomar. Não misture a série com a criação da oferta.
+
+`copy_material` e `copy_review` retornam 422. O banco valida peça e VSL de Copywriting no piloto, inclusive em mudanças de posição, lotes e passagem manual. A conclusão da leva depende de todas as peças ativas.
