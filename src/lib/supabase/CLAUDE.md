@@ -235,3 +235,5 @@ DIR-57 · A RPC `project_handoff` recebe identidade da sessão e comando version
 `project_support` aceita p_org nulo apenas na listagem de suporte. O acesso a um caso exige o par empresa e protocolo.
 
 `project_correction` opera no schema privado. O ajuste usa um recibo único por empresa e ação, independente da decisão do suporte.
+
+A RPC privada `project_recovery` devolve disponibilidade com pendências ou confirma a permissão para retomar um pedido do painel.

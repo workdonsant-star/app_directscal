@@ -8,7 +8,18 @@ const timestamp = z.iso.datetime({ offset: true });
 const batch = z.int().positive().max(999999900);
 const kind = z.enum(["answered", "simulated", "prepared", "refresh", "open"]);
 export const threadQuery = z.strictObject({ threadId: id });
+export const recoveryQuery = z.strictObject({ recovery: z.literal("1") });
+export const recoveryAllowed = z.strictObject({ allowed: z.literal(true) });
+const availability = z.enum(["normal","off","paused","unavailable"]);
+export const recoveryStatus = z.strictObject({
+  ai: availability, slack: availability.or(z.literal("disconnected")),
+  requests: z.strictObject({ id, at: timestamp, offer: z.string().nullable(), channel: z.enum(["panel","slack"]),
+    reason: z.enum(["ready","policy","changed","expired","reported","uncertain","waiting","failed","uninterpreted"]),
+  }).array().max(50),
+});
+export type RecoveryStatus = z.infer<typeof recoveryStatus>;
 export const conversationRequest = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("resume"), requestId: id }),
   intentRequest.extend({ action: z.literal("ask"), threadId: id.optional() }),
   z.strictObject({ action: z.literal("open"), requestId: id, offerId: id, batch: batch.optional() }),
   z.strictObject({ action: z.literal("refresh"), requestId: id, threadId: id }),

@@ -381,3 +381,5 @@ DIR-57 · `project-team.ts` valida o anexo da edição, estado coerente, devolu�
 `project-support.ts` distingue resumo, detalhe administrativo e os três comandos com vínculo ao evento anterior. A autoria vem da sessão.
 
 `moveProgress` exige o protocolo e os dois pares tarefa e versão. `correctionState` distingue prévia, mudança posterior e ajuste concluído. Os comandos de DM usam as mesmas referências.
+
+`project-conversation.ts` separa recoveryQuery, recoveryStatus e recoveryAllowed. A ação resume contém somente a referência do pedido original.

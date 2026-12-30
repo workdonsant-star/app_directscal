@@ -227,3 +227,5 @@ DIR-57 · `project-handoff.sql` cobre a troca de editor, ausência de acesso cru
 `project-support.sql` cobre correção visível com caso aberto e privacidade da devolutiva. `concurrency.mjs` disputa o mesmo atendimento em duas sessões e rejeita encerramento pelo segundo operador.
 
 `project-correction.sql` verifica transferência de Abertura 1 para 2, recusa sem protocolo, versão posterior, transação interrompida, repetição, suporte e progresso manual independente.
+
+`project-recovery.sql` cobre retomada, mudança de estado, indisponibilidade e isolamento da revogação do Slack entre empresas.

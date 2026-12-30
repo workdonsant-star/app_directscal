@@ -33,3 +33,5 @@ DIR-57 · Uma aprovação de copy em DM verificada usa a passagem transacional d
 `prepareQualityReport` precede interpretação de pedidos, processos e relatos. O job da DM identifica a operação. Reconfira acesso antes do envio.
 
 A prévia de correção e a retomada por protocolo em DM são determinísticas. Uma tentativa de ajuste sem confirmação mantém o protocolo para reuso.
+
+A fila exclui instalações revogadas e revalida pedidos antes do envio. invalid_auth suspende a instalação original da empresa e equipe, preservando reinstalações posteriores.

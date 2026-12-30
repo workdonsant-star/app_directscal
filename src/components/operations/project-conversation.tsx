@@ -31,6 +31,7 @@ const labels = {
 };
 const changes = { deadline: "prazo", stage: "etapa", assignee: "responsável", new: "nova tarefa", version: "dados da tarefa" };
 type Panel = "conversation" | "decisions" | null;
+const RecoveryScope = createContext<string | null>(null);
 const Panels = createContext<{ scope: string; active: Panel; serial: number; show: (value: Panel) => void } | null>(null);
 
 async function request(scope: string, input?: ConversationRequest | string, signal?: AbortSignal) {
@@ -47,6 +48,10 @@ async function request(scope: string, input?: ConversationRequest | string, sign
 }
 
 class AccessChanged extends Error {}
+
+export function useRecoveryScope() {
+  return useContext(RecoveryScope);
+}
 
 export function useProjectScope() {
   return useContext(Panels)?.scope;
@@ -104,7 +109,7 @@ export function WorkPanels({ scope, children }: { scope: string | null; children
     };
   }, [scope]);
   return <Panels.Provider value={scope && available ? { scope, active, serial, show } : null}>
-    {children}
+    <RecoveryScope.Provider value={scope}>{children}</RecoveryScope.Provider>
     {scope && available && searching && <TaskSearch scope={scope} close={() => search(false)} />}
     {scope && available && active === "decisions" &&
       <PersonalQueue scope={scope} close={() => show(null)} />}
@@ -357,6 +362,7 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
     try {
       const payload = await request(scope, { action: "ask", requestId, message, threadId: key || undefined });
       const reply = conversationReply.parse(payload);
+      window.dispatchEvent(new Event("symbach:project-recovery"));
       if (reply.requestId !== requestId) throw new Error();
       if (reply.status === "pending") {
         setNotice({ state: "Em andamento", text: "Confira a resposta deste pedido." });

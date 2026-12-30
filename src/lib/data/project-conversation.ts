@@ -1,6 +1,6 @@
 import "server-only";
 import {
-  conversationCatalog, conversationRemoved, conversationState, type ConversationRequest, type SourceVersion,
+  conversationCatalog, recoveryAllowed, recoveryStatus, conversationRemoved, conversationState, type ConversationRequest, type SourceVersion,
 } from "@/lib/contracts/project-conversation";
 import type { ProjectWorkResult } from "@/lib/contracts/project-work";
 import { languageMessage, projectLanguage } from "@/lib/data/project-guidance";
@@ -89,8 +89,26 @@ async function introduce(context: Context, work: Found, batchId: string | null, 
   return languageMessage(style, message ?? "Consulta atualizada.", batch);
 }
 
+async function recovery(context: Context, p_input: Json) {
+  const { data, error } = await createSupabaseAdminClient().schema("app_private")
+    .rpc("project_recovery", { ...context, p_input });
+  checkWorkError(error);
+  return data;
+}
+
+export async function readRecovery(context: Context) {
+  return recoveryStatus.parse(await recovery(context, {}));
+}
+
 export async function continueConversation(context: Context, input: ConversationRequest, leaseId?: string) {
   const { requestId } = input;
+  if (input.action === "resume") {
+    if (leaseId) throw new WorkError(403, "Retome pelo painel.");
+    recoveryAllowed.parse(await recovery(context, { requestId }));
+    const order = await executeOrder(context, requestId);
+    if (order.status === "clarification") return order;
+    return { ...order, ...await append(context, requestId, order.work, null, "prepared") };
+  }
   if (input.action === "refresh" || (input.action === "ask" && isProjectFollowUp(input.message))) {
     const source = await currentTopic(context, input.threadId);
     if (!source) return { requestId, status: "clarification" as const, message: "Qual oferta ou leva você quer consultar?" };

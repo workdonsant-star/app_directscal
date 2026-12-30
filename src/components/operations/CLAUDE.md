@@ -207,3 +207,5 @@ DIR-57 · Hoje apresenta versão e download, devolução e conclusão para o edi
 As explicações curtas em `lib/project-activity.ts` são compartilhadas com o atendimento. Não importe os dados privados do suporte no painel do cliente.
 
 Em `ReportAction`, andamento do Slack pode oferecer destinos. Confirme o protocolo antes do PATCH. Mantenha a referência para repetir e permita retomar por Meus protocolos nesta ação.
+
+`ProjectRecovery` usa o escopo da sessão mesmo quando o agente não está disponível. A consulta em primeiro plano distingue pausa, falha e pedidos pendentes. Preserve acesso às esteiras e permita retomar só posições faltantes em estado ready.

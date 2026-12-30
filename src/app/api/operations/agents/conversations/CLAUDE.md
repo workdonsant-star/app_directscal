@@ -7,3 +7,5 @@ Ordens completas em ask executam e retornam receipt com posições e comunicaç�
 GET `?plan=1` é exclusivo, sem corpo e sem gravação. Não aceite IDs da empresa ou do ator. Os recibos incluem `reportTarget` quando a mãe estiver acessível. A explicação continua na leitura autorizada de distribuição.
 
 A abertura de resposta pode refletir o vocabulário autorizado da oferta. Preserve as referências e o formato do resultado.
+
+GET com recovery=1 consulta disponibilidade e pendências próprias. POST resume exige requestId e revalidação de autoria, acesso e estado. Preserve X-Agent-Scope em cada sucesso.

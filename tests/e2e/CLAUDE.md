@@ -530,3 +530,5 @@ Aurora perde a confirmação após o POST, repete com o mesmo UUID, registra out
 Aurora verifica o atendimento com sessão de superadmin, erro de rede, filtros, empresa divergente e encerramento em outro dispositivo. O cliente recebe apenas a devolutiva.
 
 Aurora transfere vínculos por DM e pela atividade da tarefa. Repete uma versão recusada e uma confirmação perdida. O suporte vê a correção com o caso aberto.
+
+Aurora simula duas horas de falha da interpretação, verifica a pendência pessoal, entrega, revisão, correção e retirada do aviso após sucesso. Repete a retomada sem duplicar peças.

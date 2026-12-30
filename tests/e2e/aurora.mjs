@@ -598,7 +598,17 @@ async function checkOrders(owner, member, team, batch, setClassifier, failLastPi
   assert.equal(interrupted.receipt.next, 2);
   assert.equal((await rows()).length, 9);
   await failLastPiece(false);
-  const resumed = await conversation(owner, retry);
+  const recovery = owner.getByRole("region", { name: "Disponibilidade do Gestor" });
+  await owner.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await recovery.locator("summary").press("Enter");
+  await expect(recovery).toContainText(retry.requestId.slice(-8));
+  await owner.screenshot({ path: join(evidence,"retomada-claro.png"), animations:"disabled" });
+  const resume = { action: "resume", requestId: retry.requestId };
+  await conversation(member, resume, 403);
+  await recovery.getByRole("button", { name: "Retomar pedido" }).press("Enter");
+  await expect(recovery).toContainText("Pedido concluído", { timeout: 15000 });
+  const resumed = await conversation(owner, resume);
+  assert.deepEqual((await conversation(owner,retry)).receipt, resumed.receipt);
   assert.equal(resumed.status, "completed");
   assert.deepEqual(resumed.receipt.batches[0], interrupted.receipt.batches[0]);
   assert.equal((await rows()).length, 12);
@@ -1946,7 +1956,7 @@ async function checkSupport(page, phone, author, outside, evidence) {
   console.log("Suporte humano, atribuição, notas reservadas e resposta ao autor conferidos.");
 }
 
-export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence, exchangeOrders, sendLoad, enableOther, operator, prepareProgress) {
+export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence, exchangeOrders, sendLoad, enableOther, operator, prepareProgress, ageOutage) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
   try {
@@ -2099,6 +2109,19 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
           await owners[0].screenshot({ path: join(evidence, "falha-pedido.png") });
           throw error;
         });
+      const failure = await conversation(owners[0], { action:"ask", requestId:randomUUID(), message:"Quando sai a leva 12 da Aurora?" },503);
+      assert.equal(failure.reason,"provider_unavailable");
+      await ageOutage();
+      const manual = await open(teams[0][0], "dark", true);
+      await manual.goto("/operacoes/esteiras");
+      const health = manual.getByRole("region", { name:"Disponibilidade do Gestor" });
+      await expect(health).toContainText("Interpretação por IA indisponível");
+      await health.locator("summary").tap();
+      await expect(health).toContainText(failure.requestId.slice(-8));
+      await expect(health.getByRole("listitem")).toHaveCount(1);
+      await expect(health.getByRole("button",{ name:"Retomar pedido" })).toHaveCount(0);
+      await expect(manual.getByRole("button",{ name:"Nova esteira", exact:true })).toBeEnabled();
+      await manual.screenshot({ path: join(evidence, "indisponivel-escuro.png"), animations:"disabled" });
       await checkToday(owners[0], member, await open(teams[0][1], "light"), owners[1],
         await open(teams[0][0], "light"), await open(teams[0][0], "dark"), evidence, await open(teams[0][0], "dark", true)).catch(async error => {
           await owners[0].screenshot({ path: join(evidence, "falha-hoje.png") });
@@ -2190,6 +2213,14 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
         console.log("Conferir correção em", evidence);
         throw error;
       });
+      await manual.reload();
+      await expect(health).toContainText("Interpretação por IA indisponível");
+      await setClassifier(true);
+      const restored = await conversation(owners[0], { action:"ask", requestId:randomUUID(), message:"Quando sai a leva 12 da Aurora?" });
+      assert.equal(restored.status,"answered");
+      await manual.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await expect(health).toHaveCount(0);
+      console.log("Após duas horas simuladas de falha, operação manual, revisão e correção permaneceram disponíveis. A consulta seguinte removeu o aviso.");
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
       return;

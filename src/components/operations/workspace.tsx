@@ -4,6 +4,7 @@ import { LocalMetaControls, useLocalMeta } from "@/components/demo/local-meta-ad
 import { adColumns, adWorkspace } from "./ad-views";
 import { insertStage, type StageControls } from "./stage-controls";
 import { ViewControls } from "./view-controls";
+import { ProjectRecovery } from "@/components/operations/project-recovery";
 import { Portfolio } from "./portfolio";
 import { withTaskFields } from "./properties";
 import { ClearPerformanceAlert, performanceAlert } from "../performance-alert";
@@ -644,6 +645,7 @@ function Workspace({ localOrigin, scope, current, detail, alertId, taskId }: { t
       </div>}
       {board && !busy && views.length < 50 && <ViewTabActions {...tabActions} className={styles.coverTab} />}
     </BoardCover>}
+    <ProjectRecovery />
     <p role="status" className="sr-only">{announcement}</p>
     {error && !editor && <div role="alert" className="text-sm text-destructive">{error} <Button variant="ghost" onClick={reload}>Recarregar</Button></div>}
     {!data && busy && <div role="status" aria-label="Carregando esteiras" className="space-y-3"><Skeleton className="h-10" /><Skeleton className="h-8" /></div>}

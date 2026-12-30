@@ -1,10 +1,10 @@
 import { agentSessionChanged } from "@/lib/contracts/local-agents";
-import { conversationRequest, threadQuery } from "@/lib/contracts/project-conversation";
+import { conversationRequest, recoveryQuery, threadQuery } from "@/lib/contracts/project-conversation";
 import { receiptQuery } from "@/lib/contracts/agent-operations";
 import { readOrderReceipt } from "@/lib/data/project-order";
 import { projectPlanQuery } from "@/lib/contracts/project-work";
 import { readProjectPortfolio } from "@/lib/data/project-work";
-import { continueConversation, forgetConversation, listConversations, readConversation } from "@/lib/data/project-conversation";
+import { continueConversation, forgetConversation, listConversations, readConversation, readRecovery } from "@/lib/data/project-conversation";
 import { getWorkContext, squadScope, WorkError } from "@/lib/data/work-pipelines";
 
 const headers = { "Cache-Control": "private, no-store" };
@@ -25,6 +25,11 @@ async function handle(request: Request) {
       return respond(reply, reply.status === "failed" ? 503 : reply.status === "pending" ? 202 : 200);
     }
     if (request.method === "GET" && !params.size) return respond(await listConversations(context));
+    if (request.method === "GET" && params.has("recovery")) {
+      if (params.size !== 1 || !recoveryQuery.safeParse(Object.fromEntries(params)).success)
+        throw new WorkError(400, "Confira a consulta de pendências.");
+      return respond(await readRecovery(context));
+    }
     if (request.method === "GET" && params.has("plan")) {
       if (params.size !== 1 || !projectPlanQuery.safeParse(Object.fromEntries(params)).success)
         throw new WorkError(400, "Confira o pedido de plano.");

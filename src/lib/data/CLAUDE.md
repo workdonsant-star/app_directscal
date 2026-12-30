@@ -407,3 +407,5 @@ DIR-57 · `recordTeamUpdate` usa `project_handoff` nas ações da própria ediç
 `project-support.ts` exige superadmin autenticado, escopo próprio e RPC project_support. A consulta global é exclusiva da fila.
 
 `projectCorrection` revalida consentimento, autoria e destino no banco. Um protocolo não é autorização para alterar prioridade, responsável ou etapa.
+
+`readRecovery` lista pendências do autor. Em resume, valide o pedido do painel no banco e reaproveite a execução por posição sem consultar o modelo.
