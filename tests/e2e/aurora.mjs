@@ -1822,7 +1822,69 @@ async function checkReports(owners, readers, teams, generate, evidence) {
   console.log("Relatórios semanais e mensais dos dois vínculos, origens, falha e links entre empresas e contas conferidos.");
 }
 
-export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence, exchangeOrders, sendLoad, enableOther) {
+async function checkSupport(page, phone, author, outside, evidence) {
+  const api = "/api/admin/quality";
+  const panel = "/admin/qualidade";
+  const queue = target => target.getByRole("region", { name: "Reportes operacionais" });
+  const ticket = target => queue(target).getByRole("row").nth(1).getByRole("button");
+  const detail = target => target.getByRole("dialog", { name: "Atendimento do reporte" });
+  await page.route("**" + api + "*", route => route.fulfill({ status: 503 }), { times: 1 });
+  await page.goto(panel);
+  const reading = page.waitForResponse(r => r.url().includes(api) && r.ok());
+  await queue(page).getByRole("button", { name: "Tentar novamente" }).press("Enter");
+  const response = await reading;
+  const headers = { "X-Agent-Scope": response.headers()["x-agent-scope"] };
+  const { cases, total } = await response.json();
+  assert.equal(total, 2);
+  const { protocol, organizationId } = cases[0];
+  const mismatched = api + "?protocol=" + protocol + "&organizationId=" + randomUUID();
+  assert.equal((await page.request.get(mismatched, { headers })).status(), 403);
+  assert.equal((await page.request.get(api)).status(), 409);
+  for (const who of [author, outside]) assert.equal((await who.request.get(api, { headers })).status(), 403);
+  const filter = queue(page).getByRole("combobox", { name: "Situação" });
+  await filter.click();
+  await page.getByRole("option", { name: "Encerrado" }).click();
+  await expect(queue(page)).toContainText("Nenhum reporte");
+  await filter.click();
+  await page.getByRole("option", { name: "Recebido" }).click();
+  await expect(queue(page)).toContainText("2 reportes");
+  await page.screenshot({ path: join(evidence, "fila-claro.png"), animations: "disabled" });
+  await ticket(page).press("Enter");
+  const review = detail(page);
+  await expect(review).toContainText(protocol);
+  await expect(review).toContainText("Situação atual");
+  await review.getByLabel("Nota interna").fill("Assumo a revisão do vínculo");
+  await review.getByRole("button", { name: "Assumir caso" }).press("Enter");
+  await expect(review).toContainText("Em análise");
+  await review.getByLabel("Nota interna").fill("Somente equipe interna");
+  await review.getByRole("button", { name: "Salvar nota" }).press("Enter");
+  await expect(review.getByRole("region", { name: "Histórico de atendimento" })).toContainText("Somente equipe interna");
+  await page.screenshot({ path: join(evidence, "suporte-claro.png"), animations: "disabled" });
+  await phone.goto(panel);
+  await ticket(phone).tap();
+  const active = detail(phone);
+  await expect(active).toContainText(protocol);
+  await active.getByRole("button", { name: "Preparar encerramento" }).tap();
+  await active.getByLabel("Justificativa interna").fill("Versões coincidentes");
+  await active.getByLabel("Evidência interna").fill("Extrato restrito da leva");
+  const feedback = "Verificamos a atribuição da leva com a equipe.";
+  await active.getByLabel("Resposta ao autor").fill(feedback);
+  await active.getByRole("button", { name: "Encerrar caso" }).scrollIntoViewIfNeeded();
+  assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await phone.screenshot({ path: join(evidence, "suporte-escuro.png"), animations: "disabled" });
+  await active.getByRole("button", { name: "Encerrar caso" }).tap();
+  await expect(active).toContainText("Encerrou o caso");
+  const closed = await page.request.get(api + "?organizationId=" + organizationId + "&protocol=" + protocol, { headers });
+  assert.equal((await closed.json()).history.length, 3);
+  await author.goto("/atividade-dos-agentes");
+  await author.getByRole("button", { name: "Meus protocolos", exact: true }).tap();
+  const mine = author.getByRole("dialog", { name: "Meus protocolos" });
+  await expect(mine).toContainText(feedback);
+  await expect(mine).not.toContainText(/equipe interna|Versões coincidentes|Extrato restrito/);
+  console.log("Suporte humano, atribuição, notas reservadas e resposta ao autor conferidos.");
+}
+
+export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence, exchangeOrders, sendLoad, enableOther, operator) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
   try {
@@ -2051,6 +2113,14 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
           console.log("Conferir orientações em", evidence);
           throw error;
         });
+      const support = await open(operator, "light");
+      const supportPhone = await open(operator, "dark", true);
+      await checkSupport(support, supportPhone, handheld, owners[1], evidence).catch(async error => {
+        await support.screenshot({ path: join(evidence, "erro-suporte.png") });
+        await supportPhone.screenshot({ path: join(evidence, "erro-suporte-movel.png") });
+        console.log("Conferir suporte em", evidence);
+        throw error;
+      });
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
       return;

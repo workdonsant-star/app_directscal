@@ -526,3 +526,5 @@ Aurora compara os identificadores no recibo e na tarefa. `checkActivity` confere
 `checkCompanyGuidance` em Aurora verifica a mesma regra em duas sessões, a separação entre duas empresas e a recusa das alterações técnicas. Só no fim do cenário concede escrita à empresa B no banco descartável.
 
 Aurora perde a confirmação após o POST, repete com o mesmo UUID, registra outro caso e consulta os dois no celular. Repete DM assinada e consulta sem envio externo nem interpretação do relato.
+
+Aurora verifica o atendimento com sessão de superadmin, erro de rede, filtros, empresa divergente e encerramento em outro dispositivo. O cliente recebe apenas a devolutiva.

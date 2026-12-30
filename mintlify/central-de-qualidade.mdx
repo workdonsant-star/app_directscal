@@ -3,7 +3,7 @@ title: "Central de Qualidade dos agentes"
 description: "Como explicar uma decisão, reportar um problema à DirectScal e auditar as orientações do cliente."
 ---
 
-**Em especificação para o [Beta do Gestor de Projetos](/beta-gestor-projetos).** A Central de Qualidade será uma área administrativa da DirectScal. A fila atual de lacunas do Assistente trata respostas sobre documentos. A nova central deve permitir investigar ações operacionais, como atribuições e mudanças de prazo.
+**Implementada na candidata local do [Beta do Gestor de Projetos](/beta-gestor-projetos).** A Central de Qualidade reúne reportes operacionais. A fila de lacunas do Assistente continua dedicada às respostas sobre documentos.
 
 ## Entender uma ação
 
@@ -50,13 +50,15 @@ O protocolo libera apenas a correção da ação e versão reportadas. Se outra 
 
 ## Análise manual pela DirectScal
 
-**Desenho proposto para o painel administrativo.** Na fila, filtrar por empresa, agente, situação e responsável. Abrir um caso mostra a ação reportada, a versão afetada, a justificativa da decisão, os efeitos posteriores e o histórico da análise. Restringir as evidências ao necessário para investigar o caso.
+Em **Agentes → Central de Qualidade** (`/admin/qualidade`), o suporte humano da DirectScal pode filtrar por empresa, agente, situação e responsável. A fila mostra 30 registros por página e prioriza os casos em aberto mais antigos. Abra o protocolo para conferir o relato, a ação de origem, a versão, o motivo da decisão, a pendência original e a situação atual da tarefa. Se já houver uma correção vinculada, o detalhe mostra o antes, o depois, o horário e o protocolo mesmo durante a análise.
 
 | Situação | Ação do suporte | Registro |
 | --- | --- | --- |
-| Aberto | Conferir o problema e identificar a entrega afetada. | Protocolo, empresa, ação, autor e data. |
-| Em análise | Assumir o caso, comparar a orientação vigente com o resultado e solicitar contexto se necessário. | Responsável, evidências consultadas e próximos passos. |
-| Resolvido | Registrar a conclusão e comunicar o resultado. Se houver correção, vincular a autorização e o efeito observado. | Pessoa que concluiu, justificativa, evidência, horário e devolutiva. |
+| Recebido | Conferir o problema e identificar a entrega afetada. | Protocolo, empresa, ação, autor e data. |
+| Em análise | Quem assumiu o caso pode registrar notas internas. | Responsável, horário e histórico das notas. |
+| Encerrado | A pessoa responsável registra justificativa, evidência e resposta ao autor. | Histórico preservado e devolutiva disponível em **Meus protocolos**. |
+
+Se duas pessoas tentarem assumir o mesmo protocolo, a primeira confirmação define o responsável. A equipe do cliente não vê a fila, as notas nem a evidência interna. O agente fornece o registro da ação. Somente a pessoa responsável pode encerrar o caso.
 
 Se o suporte identificar que a causa é uma orientação da empresa, pode explicar a divergência e encaminhar a revisão ao dono ou líder autorizado. Encerrar o caso não concede ao suporte o direito de reescrever essa orientação.
 

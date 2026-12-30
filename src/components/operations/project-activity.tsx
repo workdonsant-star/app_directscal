@@ -10,25 +10,12 @@ import { Decision } from "@/components/operations/project-plan";
 import { ReportAction } from "@/components/operations/project-report-action";
 import { activityAgents, activityBasis, activityKinds, activityPage, activityQuery, activityResults, pendingActions,
   type ActivityEvent, type ActivityPage, type ActivityQuery } from "@/lib/contracts/project-activity";
+import { activityReasons as reasons } from "@/lib/project-activity";
 import { taskLink } from "@/lib/project-team";
 
 const categories = { execution: "Execução", human: "Decisão humana", suggestion: "Sugestão" };
 const channels = { system: "Symbach", panel: "Painel", slack: "Slack" };
 const when = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
-const reasons = {
-  batch: "O pedido autorizou a criação das peças e a escolha de responsável.",
-  assignment: "A distribuição considerou as indicações, a experiência e a fila no momento do pedido.",
-  priority: "A mudança de prioridade exige uma decisão da liderança.",
-  copy: "A versão enviada para revisão precisa de aprovação humana antes da edição.",
-  deadline: "A análise considera o compromisso anterior e as tarefas que dependem dele.",
-  substitute: "Uma troca de responsável exige confirmação da liderança.",
-  mediation: "Duas prioridades disputaram a mesma capacidade no mesmo horário.",
-  handoff: "A revisão aprovada liberou o material para a pessoa responsável pela edição.",
-  editing: "A pessoa responsável respondeu sobre a versão recebida para edição.",
-  progress: "O relato foi associado a uma tarefa sob responsabilidade da pessoa que o enviou.",
-  contact: "O dono alterou o acompanhamento desta tarefa.",
-  routine: "O ciclo segue a versão do acordo de rotina em vigor na abertura.",
-};
 const all = "all";
 const agents = [{ value: all, label: "Todos os agentes" },
   ...Object.entries(activityAgents).map(([value, label]) => ({ value, label }))];

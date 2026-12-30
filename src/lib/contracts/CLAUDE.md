@@ -377,3 +377,5 @@ DIR-57 · `project-team.ts` valida o anexo da edição, estado coerente, devolu�
 `project-guidance.ts` restringe linguagem a concise, formal, rodada e lote. Não aceite instruções livres, motores ou ferramentas no contrato de linguagem.
 
 `project-quality.ts` restringe referência, motivo e recibo público. O vocabulário de DM é separado do classificador.
+
+`project-support.ts` distingue resumo, detalhe administrativo e os três comandos com vínculo ao evento anterior. A autoria vem da sessão.

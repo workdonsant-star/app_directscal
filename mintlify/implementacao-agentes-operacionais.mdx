@@ -1088,3 +1088,28 @@ O POST devolve 200 com o recibo em `cases`, inclusive na repetição idêntica. 
 `POST /api/integrations/slack/events` mantém o envelope assinado. Um exemplo de texto em DM é `Reportar ação 12345678-1111-4111-8111-123456789012 v1 — Conferir a peça`. `Consultar protocolo` recebe o UUID da resposta. O endpoint confirma recebimento com 200, recusa assinatura com 401, corpo inválido com 400 e falha de fila com 503. `POST /api/internal/slack-deliveries` mantém autenticação interna e contagem de processamento. A reserva vigente, instalação, identidade, pessoa ativa, autorização de contato e acesso à ação são conferidos no servidor. O UUID do job identifica o envio original. A resposta na DM contém o protocolo e a situação. O comando é excluído do contexto do modelo e ignorado fora de mensagem direta. Os botões de avaliação do Assistente permanecem independentes.
 
 Na candidata local passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 376 testes em 57 suítes direcionadas e seis testes da demo. `npm run test:sprint -- --release` verificou o lote de 43 migrações. `node supabase/tests/regression.mjs --native --routines` passou com 160 migrações, 44 testes SQL e dez verificações concorrentes. Aurora passou em `npm run test:sprint -- --built --aurora --headless` e com `--access-fallback`. Verificamos toque, teclado, dois temas, falha após gravação, reenvio, acesso entre empresas, perda de acesso e DM duplicada com transporte simulado.
+
+## Atendimento operacional · DIR-61
+
+Na candidata local, `/admin/qualidade` e `/api/admin/quality` exigem sessão Auth.js de operador humano da DirectScal. A função privada `project_support` verifica de novo o papel global superadmin. O cliente usa o cabeçalho `X-Agent-Scope` da página. Respostas privadas sem cache, contratos estritos em `src/lib/contracts/project-support.ts`.
+
+- `GET /api/admin/quality?agent=projetos&state=open&reviewer=unassigned&page=1` é um exemplo de consulta. Filtros opcionais por organizationId (UUID), agent (projetos ou rotinas), state (open, review ou closed), reviewer (UUID ou unassigned) e page (1 a 100.000). A resposta 200 inclui companies, reviewers, total, page e cases com até 30 resumos. Exemplo vazio `{"companies":[],"reviewers":[],"total":0,"page":1,"cases":[]}`.
+- `GET /api/admin/quality?organizationId=10000000-1111-4111-8111-111111111111&protocol=20000000-2222-4222-8222-222222222222` consulta o par exato sem outros filtros. Retorna 200 com identificação, autor, agente, data, motivo, versão da ação, resultado, fundamento disponível, pendência, referência atual da tarefa, correção associada se houver e histórico interno. As leituras não alteram o atendimento.
+- `POST /api/admin/quality` sem consulta recebe JSON e devolve o mesmo detalhe atualizado com 200. Para assumir use claim com previous nulo. Para acrescentar nota use note com previous igual ao lastEvent do detalhe. Para encerrar use close como no exemplo fictício abaixo. A nota é obrigatória nas três operações (3 a 2.000 caracteres). Somente o encerramento recebe evidence (3 a 1.200) e response (3 a 1.600).
+
+```json
+{
+  "organizationId": "10000000-1111-4111-8111-111111111111",
+  "protocol": "20000000-2222-4222-8222-222222222222",
+  "id": "30000000-3333-4333-8333-333333333333",
+  "previous": "40000000-4444-4444-8444-444444444444",
+  "action": "close",
+  "note": "A tarefa corresponde ao pedido.",
+  "evidence": "Histórico da versão 3.",
+  "response": "Conferimos o pedido e mantivemos a atribuição."
+}
+```
+
+A transação trava o protocolo e encadeia eventos imutáveis em `project_quality_reviews`. Só o responsável que assumiu o caso pode prosseguir. Repetir um evento idêntico recupera a situação vigente. Apenas a devolutiva passa ao recibo público do autor. Os comprovantes em `project_quality_corrections` têm registro independente. Nenhuma operação do suporte grava correções ou orientações. Ambas as rotas de leitura e escrita devolvem 400 para entrada inválida, 401 sem sessão, 403 sem permissão ou com empresa divergente, 409 por troca de escopo e 503 para falha de serviço. Escrita também devolve 415 para corpo sem JSON e 409 para evento divergente, versão ultrapassada ou caso encerrado.
+
+Na candidata local passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 380 testes em 58 suítes direcionadas e seis testes da demo. `npm run test:sprint -- --release` verificou o lote de 44 migrações. `node supabase/tests/regression.mjs --native --routines` passou com 161 migrações, 45 testes SQL e onze verificações concorrentes. Em `npm run test:sprint -- --built --aurora --headless` conferimos teclado no desktop claro de 1.440 px e toque no celular escuro de 375 px. O teste cobre falha, fila vazia, 403 entre empresas, notas restritas, troca de dispositivo e devolutiva ao autor. A disputa de dois operadores foi validada no PostgreSQL, com um único responsável.

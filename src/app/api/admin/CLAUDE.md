@@ -34,3 +34,5 @@ A10: companies/[id]/result-baselines GET/POST exige superadmin definitivo; POST 
 `/companies/[id]/action-points` cadastra os pontos com agenda; POST não envia Slack. PUT mantém teste explícito e GET devolve ciclo e relatos.
 
 /methods lê e publica modelos metodológicos da operação, sem acesso de clientes. A RPC revalida o vínculo global.
+
+`quality` usa escopo do operador, sem assumir identidade da empresa, para consultar e analisar reportes operacionais.

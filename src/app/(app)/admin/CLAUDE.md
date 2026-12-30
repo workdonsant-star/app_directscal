@@ -53,3 +53,5 @@ C2: /admin/guia apresenta o procedimento operacional, acessível pelo detalhe da
 `/admin/financeiro` aparece em Financeiro somente na sidebar do superadmin global. A rota exige sessão definitiva do app e a base do caixa fica no navegador. A rota inicia com importação de CSV bancário e reúne fluxo diário, categorização, conciliação, previsões e backup. Ver `financeiro/CLAUDE.md`.
 
 /admin/metodologia lista e versiona os modelos internos, fora da produção editorial por empresa.
+
+`/admin/qualidade` atende protocolos operacionais em sessão humana global, separado das lacunas do Assistente. A empresa do caso não muda a sessão do suporte.

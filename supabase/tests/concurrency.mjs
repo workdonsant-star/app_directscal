@@ -165,4 +165,21 @@ export async function checkConcurrency(db, baseline) {
       and recipient='${recipient}' and kind in ('outcome','assigned','handoff','approved') and cancelled_at is null`), "1");
   }
   console.log("✓ Duas aprovações da mesma versão geram uma edição, um anexo e um aviso por responsável");
+
+  const peer = randomUUID();
+  db.exec(`insert into next_auth.users(id,email) values ('${peer}','outro-atendimento@example.invalid');
+    insert into public.organization_members(organization_id,user_id,role) values('${org}','${peer}','superadmin')`);
+  const action = { actionId: proposal.id, itemId: requestTask.id, version: 1, channel: "panel", operation: "report",
+    requestId: randomUUID(), reason: "Conferir prioridade solicitada" };
+  const report = `select app_private.project_quality('${org}','${member}','${JSON.stringify(action)}')`;
+  const { protocol } = JSON.parse(server(report)).cases[0];
+  const support = (actor, input) => `select app_private.project_support('${org}','${actor}','${JSON.stringify(input)}')`;
+  const takeCase = { protocol, action: "claim", previous: null, id: randomUUID(), note: "Conferindo o pedido" };
+  await db.race(support(admin, takeCase), support(peer, { ...takeCase, id: randomUUID() }), "PT409");
+  const view = JSON.parse(server(support(admin, takeCase)));
+  assert.equal(view.history.length, 1);
+  assert.equal(view.mine, true);
+  assert.throws(() => server(support(peer, { protocol, action: "close", previous: takeCase.id, id: randomUUID(),
+    note: "Encerramento por terceiro", response: "Retorno", evidence: "Conferência do pedido" })));
+  console.log("✓ Dois atendentes, uma atribuição e encerramento recusado ao segundo operador");
 }

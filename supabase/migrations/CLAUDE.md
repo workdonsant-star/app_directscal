@@ -178,3 +178,5 @@ DIR-57 · `20261230134500_project_handoff` vincula aprovação, par, arquivo, pr
 `20261230142500_project_activity` projeta apenas ações consultáveis. Não use identificadores de pedido controlados pelo cliente como identificador global de evento. Preserve a versão do recibo independente das edições seguintes.
 
 `20261230151000_project_quality` grava protocolo e destinos support e agent. A versão identifica o evento original. O autor não recebe notas internas nem a fila de terceiros.
+
+`20261230154500_project_support` encadeia claim, note e close por protocolo e registra recibos de correção separadamente. A fila não altera dados da tarefa.

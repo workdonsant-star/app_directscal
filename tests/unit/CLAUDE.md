@@ -497,3 +497,5 @@ DIR-57 · `project-handoff.test.ts` valida evidência privada, consistência da 
 `project-language.test.ts` confere vocabulário controlado, proteção do conteúdo e rejeição de campos técnicos no perfil do cliente.
 
 `project-quality.test.ts` valida contrato, limites de autoria, comandos em DM e exclusão do relato do histórico do agente.
+
+`project-support.test.ts` verifica filtros da fila, comando com autoria derivada e exigência de justificativa, evidência e resposta.

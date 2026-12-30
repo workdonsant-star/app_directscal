@@ -231,3 +231,5 @@ DIR-57 · A RPC `project_handoff` recebe identidade da sessão e comando version
 `project_activity` recebe organização, ator e consulta em JSON. A função auxiliar `visible_project_actions` permanece interna ao SQL.
 
 `project_quality` registra protocolos e consulta apenas casos de autoria e acesso atuais. Os destinos compartilham a transação de criação.
+
+`project_support` aceita p_org nulo apenas na listagem de suporte. O acesso a um caso exige o par empresa e protocolo.

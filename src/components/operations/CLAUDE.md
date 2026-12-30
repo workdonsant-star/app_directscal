@@ -203,3 +203,5 @@ DIR-57 · Hoje apresenta versão e download, devolução e conclusão para o edi
 `ProjectGuidance` no Hoje de liderança e na preparação do dono usa o histórico de regras por esteira. O BroadcastChannel transporta somente o pedido de recarga. Atualize sessões visíveis no foco e em quatro segundos, mantenha o rascunho em falhas e bloqueie edição concorrente.
 
 `ReportAction` abre sem exigir a explicação. Preserve texto e UUID em falha de confirmação. `MyProtocols` e o histórico por ação exibem apenas a devolutiva pública.
+
+As explicações curtas em `lib/project-activity.ts` são compartilhadas com o atendimento. Não importe os dados privados do suporte no painel do cliente.

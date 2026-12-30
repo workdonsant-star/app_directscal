@@ -304,3 +304,5 @@ No app, `SidebarTools` aceita conteúdo pessoal autenticado. Preserve o acesso a
 `SidebarTools` exibe o conteúdo e a contagem opcionais de `ProjectBell`. O estado vazio permanece como padrão fora do piloto e na demonstração. Preserve o nome acessível Notificações e os atalhos no celular e na barra compacta.
 
 `AgentSettings` diferencia as rotinas da empresa dos limites técnicos controlados pela DirectScal. A configuração do piloto e a edição das orientações usam o escopo autenticado.
+
+O item Central de Qualidade só aparece na administração global fora da demo. Preserve o vínculo exclusivo com a fila operacional.

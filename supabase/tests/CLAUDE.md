@@ -223,3 +223,5 @@ DIR-57 · `project-handoff.sql` cobre a troca de editor, ausência de acesso cru
 `project-activity.sql` cobre recorte por liderança antes da contagem, paginação, virada do dia em Brasília, revogação e exclusão de conteúdo privado.
 
 `project-quality.sql` cobre repetição, conflitos, autoria, revogação e duas entregas internas por protocolo. Não há integração externa.
+
+`project-support.sql` cobre correção visível com caso aberto e privacidade da devolutiva. `concurrency.mjs` disputa o mesmo atendimento em duas sessões e rejeita encerramento pelo segundo operador.
