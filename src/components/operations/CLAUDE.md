@@ -195,3 +195,5 @@ DIR-54 · `PersonalQueue` diferencia prazo e substituição. Apresente os dois n
 DIR-55 · `PersonalQueue` apresenta os dois pedidos de prioridade e permite escolher a opção na aprovação. A justificativa permanece em Sua vez. O comentário e o canal registram apenas o resultado.
 
 DIR-56 · `CapacityCard` em Sua vez exige confirmação da atribuição e perde a seleção quando a referência muda. A síntese do líder separa relato, fatos, hipótese e alternativas. Confirmar leitura conserva a fila.
+
+DIR-57 · Hoje apresenta versão e download, devolução e conclusão para o editor. Em Sua vez, `DeliveryStatus` explica o envio ou a pendência e oferece nova verificação ao revisor autorizado.

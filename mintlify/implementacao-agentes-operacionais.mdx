@@ -1025,3 +1025,25 @@ Exemplo fictício do POST em JSON após consultar a sugestão
 `assign` e `dismiss` exigem a referência da sugestão. `reviewed` confirma leitura de sobrecarga sem referência ou redistribuição. O painel recebe 200 com o mesmo `id` e `state` igual a `answered`. Repetir o mesmo pedido recupera o recibo. As respostas incluem 400 para entrada inválida, 401 para sessão ausente, 403 para falta de alçada ou piloto suspenso, 409 para escopo ou situação alterados, 415 para mídia incorreta no POST e 503 para indisponibilidade. Contratos Zod em `project-capacity.ts`, `project-decisions.ts` e `slack-delivery.ts`.
 
 Na candidata local passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 361 testes em 53 suítes direcionadas e seis testes da demo. `npm run test:sprint -- --release` verificou o lote de 40 migrações. `node supabase/tests/regression.mjs --native --routines` passou com 157 migrações, 41 testes SQL e nove verificações concorrentes. `npm run test:sprint -- --built --aurora --headless` passou com duas empresas, líder de Vídeo sem acesso à origem, teclado e toque em 1440 e 375 px nos temas claro e escuro. O Slack foi simulado com eventos assinados e repetidos em grupo e DM.
+
+## Recebimento de edição e nova tentativa · DIR-57
+
+A migração local `20261230134500_project_handoff` usa `project_copy_reviews`, o par de `work_transfers` e o escritor nativo `create_work_edit`. O gatilho da aprovação registra o recebimento em `project_handoffs`. A chave da decisão e a unicidade da entrega vigente evitam duplicação. A operação guarda a versão, a escolha de editor, prazo, vínculo com a evidência de destino, horário de recebimento, devolução e conclusão. A referência de arquivo protege a cópia aprovada. Nenhuma permissão de leitura é concedida entre esteiras. A escrita técnica é restrita à preparação do par aprovado na mesma empresa. A decisão humana e os eventos do editor conservam seus autores.
+
+A seleção descarta o autor da copy, exclusões, ausência, indisponibilidade e relatos de sobrecarga abertos. Prioriza indicação no campo Editor, preferência vigente, menor número de prazos anteriores ou simultâneos, experiência no formato da oferta e menor fila. A primeira entrega conserva o período da tarefa ou herda o da mãe quando aplicável. A devolução revalida aprovação e editor no reenvio, conservando a data vigente da edição. O modo por leva desfaz os envios parciais em uma falha de preparação. A recusa de acesso e as tentativas concorrentes não criam outra edição.
+
+### Decisão e envio
+
+`GET /api/operations/agents/decisions` mantém sessão da empresa e `X-Agent-Scope`. Para copy aprovada, a evidência pode incluir `canRetry` e `delivery`. O estado informa espera pelas outras peças, falta de data, editor ou configuração, dependência, versão alterada, envio, devolução ou conclusão. Exemplo parcial de evidência em 200 é `{"delivery":"editor","canRetry":true}`. O contrato fica em `project-decisions.ts`.
+
+`POST /api/operations/agents/decisions` com aprovação da DIR-50 aciona a conferência na mesma transação. Uma nova tentativa requer a sessão da pessoa que aprovou, ainda com alçada de líder ou dono, painel e escrita vigentes e o mesmo escopo. Sem parâmetros de URL. Exemplo fictício de corpo JSON
+
+```json
+{"action":"retryEdit","id":"20000000-0000-4000-8000-000000000001","requestId":"20000000-0000-4000-8000-000000000003"}
+```
+
+O 200 com `id` e `state` igual a `answered` confirma a decisão. Consulte `delivery` no GET antes de afirmar que a edição foi recebida. Repetir a aprovação ou tentar de novo preserva o recebimento já registrado. Permanecem 400 para entrada inválida, 401 para sessão, 403 para alçada ou piloto, 409 para versão ou escopo, 415 para mídia e 503 para indisponibilidade.
+
+A aprovação no Slack via `POST /api/integrations/slack/events` e `POST /api/internal/slack-deliveries` tem o mesmo efeito. Mantém os envelopes, autenticação, respostas e tratamento de falha da DIR-50. A [atualização de Hoje](/api-operacoes#edicao-recebida-em-video) usa `project_handoff` e o registro de idempotência da equipe. A conclusão por atividade da esteira atualiza o acompanhamento sem criar ação de mídia.
+
+Na candidata local passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 365 testes em 54 suítes direcionadas e seis testes da demo. `npm run test:sprint -- --release` verificou o lote de 41 migrações. `node supabase/tests/regression.mjs --native --routines` passou com 158 migrações, 42 testes SQL e dez verificações concorrentes. `npm run test:sprint -- --built --aurora --headless` verificou aprovação, download e devolução com a equipe restrita, nova versão no mesmo cartão e conclusão sem ação de mídia em 1440 e 375 px, temas claro e escuro, teclado e toque. A conferência incluiu Hoje, Lista, Kanban e conversa. Os serviços externos são simulados.

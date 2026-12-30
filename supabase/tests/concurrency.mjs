@@ -94,7 +94,7 @@ export async function checkConcurrency(db, baseline) {
   console.log("✓ Configuração simultânea de agentes mantém a primeira revisão");
 
   const copy = server(configure({ ...board, title: "Copywriting",
-    stages: [...board.stages, { id: randomUUID(), title: "Revisão" }] }));
+    stages: [...board.stages, { id: randomUUID(), title: "Revisão" }, { id: randomUUID(), title: "Aprovada", completed: true }] }));
   const [{ id: offerId }] = JSON.parse(server(write(owner, { action: "create", kind: "offer",
     title: "Aurora", stageId, pipelineId: copy, description: "", productId: null })));
   server(`select app_private.project_pilot('${org}','${admin}',
@@ -137,4 +137,32 @@ export async function checkConcurrency(db, baseline) {
   assert.equal(server(`select app_private.copy_approval(i) from app_private.work_items i where id='${script.id}'`), reviewId);
   assert.equal(server(`select count(*) from app_private.work_comments where item_id='${script.id}' and author_id='${owner}'`), "1");
   console.log("✓ Aprovação e ajuste simultâneos resultam em uma única revisão humana da versão enviada");
+
+  const editor = randomUUID();
+  const finished = randomUUID();
+  db.exec(`insert into next_auth.users(id,name) values('${editor}','Editor');
+    insert into public.organization_members(organization_id,user_id,role) values('${org}','${editor}','admin')`);
+  server(configure({ ...board, action: "update", id: pipelineId, version: 2, participants: { [editor]: "member" },
+    stages: [...board.stages, { id: finished, title: "Concluída", completed: true }] }));
+  const sample = { ...task, title: "Roteiro piloto", taskType: "vsl", offerId, assigneeId: editor };
+  const [example] = JSON.parse(server(write(owner, sample)));
+  server(write(owner, { ...sample, action: "update", ...example, stageId: finished }));
+  const [draftCopy] = JSON.parse(server(write(owner, { ...sample, title: "Roteiro final", pipelineId: copy,
+    deadline: new Date(Date.now() + 604800000).toISOString().slice(0, 10), assigneeId: member })));
+  const [evidence] = JSON.parse(server(`select app_private.work_files('${org}','${member}','${draftCopy.id}',
+    '{"action":"upload","filename":"texto.txt","mediaType":"text/plain","bytes":"YWJj"}')`));
+  const approvedVersion = { ...submission, id: draftCopy.id, requestId: randomUUID(), attachmentId: evidence.id };
+  const nextReview = JSON.parse(server(`select app_private.project_copy_review('${org}','${member}','${JSON.stringify(approvedVersion)}')`));
+  const release = decisions(owner, { action: "respond", id: nextReview.reviewId, revision: 1, version: 2, answer: "approve",
+    requestId: randomUUID(), reason: "Versão conferida." });
+  await db.race(release, release);
+  const target = server(`select video_id from app_private.work_transfers where source_id='${draftCopy.id}'`);
+  assert.match(target, /^[0-9a-f-]{36}$/);
+  assert.equal(server(`select count(*) from app_private.project_handoffs where video_id='${target}' and editor='${editor}'`), "1");
+  assert.equal(server(`select count(*) from app_private.work_attachments where item_id='${target}'`), "1");
+  for (const [item, recipient] of [[draftCopy.id, member], [target, editor]]) {
+    assert.equal(server(`select count(*) from app_private.project_notices where channel='bell' and item_id='${item}'
+      and recipient='${recipient}' and kind in ('outcome','assigned','handoff','approved') and cancelled_at is null`), "1");
+  }
+  console.log("✓ Duas aprovações da mesma versão geram uma edição, um anexo e um aviso por responsável");
 }

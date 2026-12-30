@@ -121,9 +121,13 @@ begin
           'action','update','version',item.version+1,'id',a,'stageId',review_id,'title','Novo roteiro')));
         assert (select app_private.copy_approval(i) is null from app_private.work_items i where id=a);
       else
-        perform app_private.write_editing_items(org,boss,jsonb_build_array(move||jsonb_build_object('version',item.version+1)));
-        assert (select count(*)=1 from app_private.work_transfers where source_id=a and not returned);
-        assert (select count(*)=1 and bool_and(f.author_id=person)
+        assert (select delivery='date' from app_private.project_copy_reviews where decision_id=(result->>'reviewId')::uuid);
+        begin
+          perform app_private.write_editing_items(org,boss,jsonb_build_array(move||jsonb_build_object('version',item.version+1)));
+          raise exception 'Envio sem prazo e editor';
+        exception when sqlstate 'PT422' then assert sqlerrm='handoff'; end;
+        assert not exists(select from app_private.work_transfers where source_id=a);
+        assert not exists(select 1
           from app_private.work_transfers w join app_private.work_attachments f on f.item_id=w.video_id
             where w.source_id=a);
       end if;

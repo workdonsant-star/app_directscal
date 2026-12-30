@@ -172,3 +172,5 @@ DIR-54 · `20261230115000_project_absences` cruza o período único com vencimen
 DIR-55 · `20261230122500_project_mediations` identifica choque de horário e recurso. Preserve o grupo comum autorizado, as versões, os dois votos e a revalidação da delegação no impasse.
 
 DIR-56 · `20261230130500_project_capacity` separa a fila privada da atividade das tarefas. Confira sempre o líder, a elegibilidade e a versão da sugestão. Atribua só na esteira de destino, sem permissão adicional na origem.
+
+DIR-57 · `20261230134500_project_handoff` vincula aprovação, par, arquivo, prazo e editor. A criação técnica é restrita à janela transacional do par. Preserve escolha atual, agrupamento e histórico na devolução.

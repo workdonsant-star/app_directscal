@@ -217,3 +217,5 @@ DIR-54 · `project-absences.sql` exercita período repetido, prazo com folga, ap
 DIR-55 · `project-mediations.sql` cobre acordo, votos divergentes, duas horas úteis, reentrega, canal ausente e revogado, falta de alçada, andamento independente e revogação de diretor.
 
 DIR-56 · `project-capacity.sql` confere motivo da seleção, dependência, líder sem acesso à origem, invalidação, repetição, síntese, indicadores e mensagem direta ambígua.
+
+DIR-57 · `project-handoff.sql` cobre a troca de editor, ausência de acesso cruzado, retorno, arquivo, conclusão, modos e falha na última peça da leva. `concurrency.mjs` repete a aprovação em conexões distintas e confere uma edição, uma cópia e um aviso por destinatário.

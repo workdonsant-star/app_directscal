@@ -489,3 +489,5 @@ DIR-54 · `project-absence` e `slack-format` cobrem primeira pessoa, datas no fu
 DIR-55 · `project-mediation` verifica ordem, recurso e voto, menção, ausência de canal, perda de vínculo e formato do resultado.
 
 DIR-56 · `project-capacity` cobre declaração pessoal, remoção de motivo, reserva, amostra e referência. Respostas anteriores de decisões iniciam `capacity` vazia.
+
+DIR-57 · `project-handoff.test.ts` valida evidência privada, consistência da conclusão, bloqueio, texto e campos de nova tentativa.

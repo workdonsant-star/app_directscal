@@ -1033,12 +1033,18 @@ async function checkBatches(owner, member, outsider, team, batch, failLastPiece)
   console.log("Levas em posição estável, rollback da última peça, retomada, repetição e duas reservas concorrentes conferidas.");
 }
 
-async function checkCopyReview(owner, member, lead, phone, outside, team, evidence) {
+async function checkCopyReview(owner, member, lead, phone, outside, team, evidence, editing, mobile) {
   const before = await workspace(owner);
   const board = unique(before.pipelines, "Copywriting");
   const batch = unique(before.rows, "Aurora · Leva 12");
   const title = "Aurora · Texto para revisão";
-  const input = { action: "create", title, taskType: "vsl", kind: "task", assigneeId: team[4].id,
+  const video = unique(before.pipelines, "Vídeo");
+  const sample = { action: "create", pipelineId: video.id, stageId: video.stages[0].id, title: "Roteiro do mês anterior",
+    kind: "task", taskType: "vsl", offerId: batch.offerId, assigneeId: team[8].id };
+  const [past] = await write(owner, items, [sample]);
+  await write(owner, items, [{ ...sample, ...past, action: "update", stageId: video.stages.find(s => s.completed).id }], "patch");
+  let videoId;
+  const input = { action: "create", title, deadline: "2030-06-02", taskType: "vsl", kind: "task", assigneeId: team[4].id,
     pipelineId: board.id, stageId: board.stages.find(s => s.title === "Ajuste").id, offerId: batch.offerId };
   const [task] = await write(owner, items, [input]);
   const send = { action: "send", id: task.id, version: task.version, pipelineId: board.id,
@@ -1080,7 +1086,7 @@ async function checkCopyReview(owner, member, lead, phone, outside, team, eviden
   await personal.press("Enter");
   await expect(lead.getByRole("region", { name: "Suas prioridades" })).toBeVisible();
   const entry = page => decisions(page).getByRole("region", { name: "Aguardando você" }).getByRole("article", { name: title });
-  for (const round of [1, 2]) {
+  for (const round of [1, 2, 3]) {
     await member.goto("/inicio");
     await button(row, "Entregar").press("Enter");
     const url = form.getByRole("textbox");
@@ -1097,7 +1103,7 @@ async function checkCopyReview(owner, member, lead, phone, outside, team, eviden
     await button(form, "Confirmar envio").press("Enter");
     await expect(form).toHaveCount(0);
     await expect(row).toContainText("Em revisão");
-    const current = unique((await workspace(owner)).rows, title);
+    const current = (await workspace(owner)).rows.find(t => t.id === task.id);
     assert.equal((await patch([{ ...send, version: current.version }])).status(), 422);
     const reviewer = round === 1 ? phone : lead;
     await reviewer.goto("/inicio");
@@ -1125,9 +1131,61 @@ async function checkCopyReview(owner, member, lead, phone, outside, team, eviden
       await expect(decisions(member)).toContainText("Critério pendente · " + reason);
       assert.equal(unique((await workspace(owner)).rows, title).stageId, input.stageId);
     } else {
-      assert.equal((await patch([{ ...send, version: current.version }])).status(), 200);
+      const delivered = (await workspace(owner)).rows.filter(t => t.pipelineId === video.id && t.title === title);
+      assert.equal(delivered.length, 1);
+      const work = delivered[0];
+      assert.equal(work.assigneeId, team[8].id);
+      assert.equal(work.deadline, input.deadline);
+      if (round === 2) videoId = work.id;
+      else assert.equal(work.id, videoId);
+      const page = round === 2 ? editing : mobile;
+      await page.goto("/inicio");
+      const assigned = page.getByRole("region", { name: "Suas prioridades" }).getByRole("listitem").filter({ hasText: title });
+      await expect(assigned).toContainText("Copy aprovada · versão " + round);
+      const href = await assigned.getByRole("link", { name: "Baixar " + name }).getAttribute("href");
+      assert.equal(await (await page.request.get(href)).text(), text);
+      assert.equal((await outside.request.get(href)).status(), 403);
+      assert.equal((await page.request.get(link)).status(), 403);
+      assert.ok(await assigned.evaluate(el => el.scrollWidth <= el.clientWidth));
+      await assigned.screenshot({ path: join(evidence,"edicao-" + round + ".png"), animations: "disabled" });
+      const action = round === 2 ? "Devolver para Copywriting" : "Concluir edição";
+      if (page === mobile) await button(assigned, action).tap();
+      else await button(assigned, action).press("Enter");
+      const dialog = page.getByRole("dialog", { name: action });
+      await dialog.getByRole("textbox").fill(round === 2 ? "Ajuste a duração da chamada." : "Corte final e áudio conferidos.");
+      if (round === 2) {
+        await button(dialog, "Confirmar devolução").press("Enter");
+        await expect(assigned).toContainText("Aguardando correção de Copywriting");
+        await expect(button(assigned, "Concluir edição")).toHaveCount(0);
+      } else {
+        await button(dialog, "Confirmar conclusão").tap();
+        await expect(page.getByText("Edição concluída. Nenhum teste de mídia foi iniciado.", { exact: true })).toBeVisible();
+        await expect(assigned).toHaveCount(0);
+      }
     }
   }
+  const detail = (await (await editing.request.get(items + "?pipelineId=" + video.id + "&id=" + videoId)).json())[0];
+  assert.equal(detail.transfer.counterpart, null);
+  assert.deepEqual(detail.transfer.history.map(e => e.action), ["send", "return", "send"]);
+  assert.equal(detail.adStatus, null);
+  assert.equal(detail.stageId, video.stages.find(s => s.completed).id);
+  const thread = await conversation(owner, { action: "open", requestId: randomUUID(), offerId: batch.offerId });
+  assert.ok(thread.work.tasks.some(t => t.id === videoId && t.done && t.stage === "Concluída"));
+  assert.ok(thread.work.transfers.some(t => t.videoId === videoId && t.sourceId === task.id && !t.returned));
+  await write(editing, pipelines, { action: "preferences", id: video.id,
+    preferences: { tabs: [{ id: "todas", name: "Todas", layout: "lista", filters: {} }] } }, "patch");
+  await editing.goto("/operacoes/esteiras?esteira=" + video.id);
+  await expect(editing.getByRole("row").filter({ hasText: title })).toContainText("Concluída");
+  await button(editing, "Configurações da visualização").click();
+  await button(editing, "Visualização avançada").click();
+  await editing.getByRole("combobox", { name: "Formato", exact: true }).click();
+  await editing.getByRole("option", { name: "Kanban", exact: true }).click();
+  await button(editing, "Aplicar").click();
+  const kanban = editing.getByRole("region", { name: "Kanban por etapa" });
+  await expect(kanban.getByText(title, { exact: true })).toHaveCount(1);
+  await expect(kanban.getByText(title, { exact: true })).toBeVisible();
+  await expect(kanban.getByRole("heading", { name: /^Concluída/ }).locator("../..").getByText(title, { exact: true })).toBeVisible();
+  console.log("Mesma edição em Vídeo, dois arquivos aprovados, retorno e conclusão em Hoje, Lista, Kanban e conversa conferidos.");
   console.log("Copy com anexo privado, arraste e lote recusados, devolução, reenvio e aprovação da versão conferidos.");
 }
 
@@ -1789,7 +1847,8 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
         console.log("Conferir delegação em", evidence);
         throw error;
       });
-      await checkCopyReview(owners[0], readers[0], decider, decisionPhone, owners[1], teams[0], evidence).catch(async error => {
+      await checkCopyReview(owners[0], readers[0], decider, decisionPhone, owners[1], teams[0], evidence,
+        await open(teams[0][8], "light"), await open(teams[0][8], "dark", true)).catch(async error => {
         for (const [i, page] of [owners[0], readers[0], decider, decisionPhone].entries())
           await page.screenshot({ path: join(evidence, "erro-copy-" + i + ".png") });
         console.log("Conferir revisão em", evidence);

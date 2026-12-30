@@ -159,6 +159,43 @@ function Respond({ scope, entry, finish }: { scope: string; entry: PersonalDecis
   </form>;
 }
 
+const deliveryLabels = {
+  waiting: "Aguardando a aprovação das outras peças da leva.",
+  sent: "Edição recebida em Vídeo.",
+  changed: "A versão mudou. Confira a tarefa antes de pedir nova revisão.",
+  date: "Defina um prazo futuro e envie a nova versão para revisão.",
+  editor: "Sem editor disponível para este formato. Confira a indicação e a fila em Vídeo.",
+  setup: "Confira a esteira Vídeo, os campos e as etapas de edição e conclusão.",
+  dependency: "Aguardando a liberação de uma dependência.",
+  returned: "Devolvida para ajuste da copy. Envie uma nova versão para revisão.",
+  completed: "Edição concluída em Vídeo.",
+};
+
+function DeliveryStatus({ scope, entry, finish, canWrite }: {
+  scope: string; entry: Extract<PersonalDecision, { action: "copy" }>; finish: (message: string) => void; canWrite: boolean;
+}) {
+  const [saving, wait] = useState(false);
+  const { delivery, canRetry } = entry.evidence;
+  if (!delivery) return null;
+  async function retry() {
+    if (saving) return;
+    wait(true);
+    try {
+      await save(scope, { action: "retryEdit", id: entry.id, requestId: crypto.randomUUID() });
+      finish("Conferência realizada. Consulte a situação da edição no histórico.");
+    } catch (cause) {
+      finish(cause instanceof Failure ? cause.message : "Falha ao verificar a edição. Tente novamente.");
+    } finally { wait(false); }
+  }
+  return <div className="mt-2 space-y-2">
+    <p>{deliveryLabels[delivery]}</p>
+    {canWrite && canRetry && ["dependency", "editor", "setup", "waiting", "date"].includes(delivery) &&
+      <Button size="sm" variant="secondary" disabled={saving} onClick={retry}>
+        {saving ? "Conferindo…" : "Verificar envio para Vídeo"}
+      </Button>}
+  </div>;
+}
+
 type Capacity = PersonalDecisions["capacity"][number];
 type CapacityResolution = Extract<DecisionChange, { action: "capacity" }>["resolution"];
 
@@ -329,6 +366,7 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
           ? "Prazo " + entry.evidence.deadline.split("-").reverse().join("/") : "Sem prazo"}</p>
         {outcome ? <div className="mt-3 space-y-1">
           <p className="font-medium">{outcomes[outcome.answer]} por {outcome.author}</p>
+          {entry.action === "copy" && <DeliveryStatus scope={scope} entry={entry} canWrite={!!data?.canWrite} finish={finish} />}
           <p>{entry.action === "copy" && outcome.answer !== "approve" && "Critério pendente · "}{outcome.reason}</p>
           <p className="text-xs text-muted-foreground">{clock.format(new Date(outcome.at))} · {outcome.channel === "panel" ? "Painel" : "Slack"}</p>
         </div> : entry.state !== "open" ?

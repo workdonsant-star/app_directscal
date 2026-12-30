@@ -12,6 +12,7 @@ const answer = z.enum(["approve", "decline", "adjust"]);
 const state = z.enum(["open", "changed", "expired", "answered"]);
 
 export const decisionChange = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("retryEdit"), id, requestId: id }),
   z.strictObject({ action: z.literal("capacity"), id, requestId: id,
     resolution: z.enum(["assign", "dismiss", "reviewed"]), reference: capacityReference.optional(),
   }).refine(row => (row.resolution !== "reviewed") === !!row.reference),
@@ -42,7 +43,9 @@ const entry = z.discriminatedUnion("action", [
     evidence: evidence.extend({ ...deadlineBasis, deadline: z.iso.date() }) }),
   z.strictObject({ ...common, action: z.literal("priority"), original: priority.nullable(), proposed: priority, evidence }),
   z.strictObject({ ...common, action: z.literal("copy"), original: z.null(), proposed: z.literal("Aprovar versão"),
-    evidence: evidence.extend({ attachmentId: id, filename: attachmentName, round: version }) }),
+    evidence: evidence.extend({ attachmentId: id, filename: attachmentName, round: version,
+      canRetry: z.boolean().optional(),
+      delivery: z.enum(["waiting", "sent", "changed", "date", "editor", "setup", "dependency", "returned", "completed"]).nullish() }) }),
 ]).refine(row => (row.state === "answered") === !!row.outcome && row.original !== row.proposed);
 export const personalDecisions = z.strictObject({
   canWrite: z.boolean(),

@@ -27,3 +27,5 @@ DIR-54 · `prepareProjectAbsence` consome o aviso com o vínculo da reserva ante
 DIR-55 · `mediacao` usa exclusivamente o canal e a thread gravados pela RPC. Confira os dois vínculos antes de postar, inclusive nas retomadas.
 
 DIR-56 · `prepareCapacity` verifica a identidade. A mensagem de origem fica sem resposta. `aviso` de tipo `capacity` leva só orientação genérica em DM.
+
+DIR-57 · Uma aprovação de copy em DM verificada usa a passagem transacional do painel. Preserve a distinção entre aprovação e recebimento efetivo da edição.

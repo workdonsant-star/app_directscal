@@ -933,3 +933,21 @@ A nova rodada substitui a pendência anterior. A repetição do mesmo pedido rec
 - `GET`, `POST` e `DELETE /api/operations/attachments` conferem o cabeçalho opcional `X-Agent-Scope` e retornam 409 se divergir. Use, por exemplo, `?itemId=10000000-0000-4000-8000-000000000012&id=30000000-0000-4000-8000-000000000003` para baixar com GET. A tentativa de excluir um arquivo vinculado a uma rodada retorna 409. O upload continua separado do envio para revisão. Se só a segunda operação falhar, o anexo permanece disponível.
 - `POST` e `PATCH /api/operations/items` retornam 422 para entrada em revisão sem material e conclusão ou passagem sem aprovação, inclusive ao arrastar ou editar em lote. A transação desfaz o lote inteiro. Exemplo de erro `{"message":"A versão atual de cada peça precisa de aprovação antes de seguir para Vídeo."}`.
 - `PATCH /api/operations/pipelines` retorna 409 se o dono tentar converter uma etapa ocupada por peças abertas em conclusão ou transformar a produção em revisão com essas peças. Os demais parâmetros, exemplos, retornos e regras de acesso dessas rotas permanecem os das seções correspondentes.
+
+## Edição recebida em Vídeo
+
+Na candidata local da DIR-57, `GET /api/operations/overview?team=1` inclui `editing` nas tarefas da resposta de Hoje. O valor é nulo sem edição recebida ou quando o leitor não é o executor. A sessão de cliente ou admin da empresa, `X-Agent-Scope` atual, piloto com painel e leitura e participação continuam obrigatórios. O campo não revela o identificador da origem. Exemplo fictício de valor na resposta 200
+
+```json
+{"round":2,"filename":"roteiro.txt","attachmentId":"30000000-0000-4000-8000-000000000003","receivedAt":"2027-01-05T13:30:00Z","returned":false,"completedAt":null}
+```
+
+`POST /api/operations/overview?team=1` exige também escrita no piloto e o executor atual da edição aberta. O corpo JSON validado por `teamUpdate` usa `returnEdit` com motivo ou `finishEdit` com descrição da entrega, entre 3 e 500 caracteres. As duas ações exigem versões de tarefa e esteira. Exemplo fictício
+
+```json
+{"action":"returnEdit","id":"20000000-0000-4000-8000-000000000001","version":1,"boardVersion":2,"requestId":"30000000-0000-4000-8000-000000000002","text":"Ajuste a duração da chamada."}
+```
+
+A devolução registra motivo, autoria e ajuste nas duas pontas. A conclusão registra o comentário e a etapa final, preservando o estado de mídia. A resposta 200 segue `teamReceipt`, por exemplo `{"moved":true,"commentId":"40000000-0000-4000-8000-000000000004"}`. A mesma requisição recupera o recibo. Os erros incluem 400 para consulta ou entrada, 401 para sessão, 403 para falta de alçada, 409 para escopo, versão ou situação, 415 para mídia incorreta no POST, 422 para bloqueio ou configuração de etapas e 503 para indisponibilidade.
+
+`GET /api/operations/items?pipelineId=…&id=…` e `GET /api/operations/pipelines?include=items` preservam os recibos, papéis e regras de acesso das esteiras. Histórico e contraparte seguem [transferências e revisão](/api-operacoes#transferencias-e-revisao). O download autenticado pelo identificador do anexo em Vídeo usa a tarefa de destino. O arquivo aprovado é protegido contra exclusão. Um envio manual que contorne a verificação do piloto por `PATCH /api/operations/items` é recusado com 422, por exemplo `{"message":"Confira a liberação da versão aprovada em Sua vez. A edição precisa de prazo e editor elegível."}`. As demais entradas e respostas de itens permanecem iguais.

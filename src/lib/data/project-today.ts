@@ -30,7 +30,10 @@ export async function readTeamWork(context: Context) {
 
 export async function recordTeamUpdate(context: Context, input: TeamUpdate) {
   const { data, error } = await createSupabaseAdminClient().schema("app_private")
-    .rpc(input.action === "review" ? "project_copy_review" : "project_team", { ...context, p_input: input });
+    .rpc(input.action === "review" ? "project_copy_review" :
+      input.action === "returnEdit" || input.action === "finishEdit" ? "project_handoff" : "project_team", { ...context, p_input: input });
+  if (error?.code === "PT422" && (input.action === "returnEdit" || input.action === "finishEdit"))
+    throw new WorkError(422, "Confira se há dependências em aberto e se as etapas de ajuste e conclusão estão disponíveis.");
   if (error?.code === "PT422") throw new WorkError(422, error.message === "copy_reviewer"
     ? "Confira se há um revisor disponível e uma única etapa de revisão aberta."
     : "Use um novo anexo seu, disponível nesta tarefa.");

@@ -42,6 +42,7 @@ export async function writeWorkItems(context: Context, commands: WorkCommands, r
     : await db.rpc("write_editing_items", { ...context, p_commands: payload });
   if (error?.code === "PT422") {
     const messages: Record<string, string> = {
+      handoff: "Confira a liberação da versão aprovada em Sua vez. A edição precisa de prazo e editor elegível.",
       copy_review: "A versão atual de cada peça precisa de aprovação antes de seguir para Vídeo.",
       copy_material: "Envie o material em Hoje pelo botão Entregar para iniciar a revisão.",
       video: "Configure uma única esteira Vídeo com uma etapa aberta antes de concluir.",

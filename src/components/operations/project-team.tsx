@@ -19,7 +19,8 @@ const endpoint = "/api/operations/overview?team=1";
 const options = teamFilters.map(value => ({ value, label: value }));
 const focus = "rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const actions = { progress: "Informar andamento", help: "Pedir ajuda", deliver: "Entregar" };
-type Action = keyof typeof actions;
+const editActions = { returnEdit: "Devolver para Copywriting", finishEdit: "Concluir edição" };
+type Action = keyof typeof actions | keyof typeof editActions;
 const outcomes = { applied: "Prazo definido pelo Gestor", held: "Prazo mantido", open: "Aguardando decisão",
   approve: "Aprovada", decline: "Recusada", adjust: "Ajuste solicitado", changed: "Proposta desatualizada", expired: "Proposta vencida" };
 class Failure extends Error {}
@@ -137,6 +138,7 @@ function UpdateTask({ task, action, scope, close, finish }: {
   const [error, warn] = useState("");
   const requestId = useRef("");
   const delivery = action === "deliver";
+  const production = action === "finishEdit" || action === "returnEdit";
   const review = delivery && task.copyReview;
   const [file, selectFile] = useState<File>();
   const uploaded = useRef("");
@@ -153,10 +155,12 @@ function UpdateTask({ task, action, scope, close, finish }: {
         ? { ...ref, action: "review", attachmentId: uploaded.current || reviewAttachment(text, location.origin, id) }
         : { ...ref, action, text });
       if (!input.success) throw new Failure(review ? "Use o link de um anexo desta tarefa ou envie o arquivo."
-        : delivery ? "Informe um link HTTPS sem credenciais." : "Descreva a atualização.");
+        : production ? "Escreva de 3 a 500 caracteres." : delivery ? "Informe um link HTTPS sem credenciais." : "Descreva a atualização.");
       const receipt = teamReceipt.parse(await access(scope, undefined, input.data));
       window.dispatchEvent(new Event("symbach:project-changed"));
-      finish(receipt.reviewId ? "Versão enviada. Aguardando revisão humana." : receipt.moved ? "Entrega registrada. A tarefa está em revisão." :
+      finish(action === "returnEdit" ? "Peça devolvida. A edição aguarda uma nova aprovação." :
+        action === "finishEdit" ? "Edição concluída. Nenhum teste de mídia foi iniciado." :
+        receipt.reviewId ? "Versão enviada. Aguardando revisão humana." : receipt.moved ? "Entrega registrada. A tarefa está em revisão." :
         delivery ? "Entrega registrada para revisão. A etapa foi mantida." :
         action === "help" ? "Pedido de ajuda registrado na tarefa." : "Andamento registrado na tarefa.");
     } catch (failure) {
@@ -164,18 +168,19 @@ function UpdateTask({ task, action, scope, close, finish }: {
       wait(false);
     }
   }
-  const field = { required: true, maxLength: 1900, value: text, disabled: busy, onChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+  const field = { required: true, minLength: production ? 3 : 1, maxLength: production ? 500 : 1900, value: text, disabled: busy, onChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     requestId.current = "";
     setText(e.target.value);
   } };
   return (
     <Dialog open onOpenChange={next => { if (!next && !busy) close(); }}>
       <DialogContent>
-        <DialogTitle>{review ? "Enviar para revisão" : actions[action]}</DialogTitle>
+        <DialogTitle>{production ? editActions[action] : review ? "Enviar para revisão" : actions[action]}</DialogTitle>
         <DialogDescription className="[overflow-wrap:anywhere]">{task.title} · {task.pipeline}</DialogDescription>
         <form className="space-y-4 text-sm" onSubmit={e => { e.preventDefault(); void send(); }}>
           <label className="grid gap-2">
-            {review ? "Link de um anexo desta tarefa" : delivery ? "Link HTTPS da entrega" : action === "help" ? "De que ajuda você precisa?" : "O que avançou?"}
+            {action === "returnEdit" ? "Motivo do ajuste" : action === "finishEdit" ? "O que foi entregue?" :
+              review ? "Link de um anexo desta tarefa" : delivery ? "Link HTTPS da entrega" : action === "help" ? "De que ajuda você precisa?" : "O que avançou?"}
             {delivery ? <Input type="url" {...field} disabled={busy || !!file} required={!review} /> : <textarea className="min-h-28 resize-y rounded-md border border-input p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring" {...field} />}
           </label>
           {review && <div className="grid min-w-0 gap-2">
@@ -199,7 +204,10 @@ function UpdateTask({ task, action, scope, close, finish }: {
               Remover seleção
             </Button>}
           </div>}
-          <p className="text-muted-foreground">{review
+          <p className="text-muted-foreground">{action === "returnEdit"
+            ? "O autor da copy verá o motivo. A edição ficará bloqueada até a nova aprovação."
+            : action === "finishEdit" ? "A tarefa passará para a etapa de conclusão. Nenhum teste de mídia será iniciado."
+            : review
             ? "Use um novo PDF, TXT, PNG, JPEG ou WebP seu. O envio substitui a versão anterior e exige aprovação humana."
             : delivery
             ? "O link ficará no comentário. Se houver uma única etapa de revisão aberta, a tarefa seguirá para ela. A aprovação é humana."
@@ -207,7 +215,8 @@ function UpdateTask({ task, action, scope, close, finish }: {
           {error && <p role="alert">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="ghost" disabled={busy} onClick={close}>Cancelar</Button>
-            <Button type="submit" disabled={busy}>{busy ? "Registrando…" : review ? "Confirmar envio" : "Confirmar registro"}</Button>
+            <Button type="submit" disabled={busy}>{busy ? "Registrando…" : action === "returnEdit" ? "Confirmar devolução" :
+              action === "finishEdit" ? "Confirmar conclusão" : review ? "Confirmar envio" : "Confirmar registro"}</Button>
           </div>
         </form>
       </DialogContent>
@@ -264,13 +273,25 @@ export function TeamToday({ scope, initial }: { scope: string; initial?: TeamWor
                 <span className={late ? "text-destructive" : undefined}>{late && "Atrasada desde "}
                   {task.deadline ? task.deadline.split("-").reverse().join("/") : "Sem prazo"} {task.dueTime}</span>
                 {task.blocked && " · Bloqueada por dependência"}</p>
+              {task.editing && <div className="mt-2 space-y-1">
+                <p className="font-medium">{task.editing.returned ? "Aguardando correção de Copywriting" :
+                  "Copy aprovada · versão " + task.editing.round}</p>
+                {!task.editing.returned && <a download className={cn(focus, "inline-block underline underline-offset-4")}
+                  href={"/api/operations/attachments?itemId=" + task.id + "&id=" + task.editing.attachmentId}>
+                  Baixar {task.editing.filename}
+                </a>}
+              </div>}
               {task.negotiation && <p className="text-xs text-muted-foreground">
                 Prazo original {task.negotiation.original.split("-").reverse().join("/")} · Última proposta {task.negotiation.forecast.split("-").reverse().join("/")} · {outcomes[task.negotiation.outcome]}
               </p>}
             </div>
           </div>
           {data.canWrite && <div className="flex flex-wrap gap-1">
-            {(Object.keys(actions) as Action[]).map(action =>
+            {task.editing && !task.editing.returned && (Object.keys(editActions) as (keyof typeof editActions)[]).map(action =>
+              <Button key={action} size="sm" variant={action === "finishEdit" ? "secondary" : "ghost"}
+                disabled={action === "finishEdit" && task.blocked} className="max-sm:h-10 max-sm:px-2"
+                onClick={() => { notify(""); edit({ task, action }); }}>{editActions[action]}</Button>)}
+            {(Object.keys(actions) as (keyof typeof actions)[]).filter(action => !task.editing || action !== "deliver").map(action =>
               <Button key={action} size="sm" variant={action === "deliver" ? "secondary" : "ghost"} className="max-sm:h-10 max-sm:px-2"
                 onClick={() => { notify(""); edit({ task, action }); }}>{actions[action]}</Button>)}
             <Button size="sm" variant="ghost" className="max-sm:h-10 max-sm:px-2"

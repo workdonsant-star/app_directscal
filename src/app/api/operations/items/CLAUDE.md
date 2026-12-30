@@ -23,3 +23,5 @@ Exceção para série de briefs de Copywriting em uma mesma oferta. Exija X-Agen
 `copy_material` e `copy_review` retornam 422. O banco valida peça e VSL de Copywriting no piloto, inclusive em mudanças de posição, lotes e passagem manual. A conclusão da leva depende de todas as peças ativas.
 
 DIR-56 · Concluir a última tarefa pode gerar uma sugestão em Sua vez para a liderança. O recebimento de nova tarefa cancela a disponibilidade. Os recibos continuam iguais.
+
+DIR-57 · A primeira passagem da copy do piloto usa o recebimento associado à aprovação. Tentativa manual sem a verificação da entrega recebe 422. O histórico do par continua em `transfer`.

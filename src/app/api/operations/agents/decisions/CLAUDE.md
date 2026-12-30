@@ -15,3 +15,5 @@ DIR-54 · `substitute` é uma segunda decisão. O respondente não envia uma pes
 DIR-55 · Na mediação, `choice` A ou B apenas para aprovação no painel. Sem escolha explícita vale a sugestão examinada. O recibo vincula a opção à resposta.
 
 DIR-56 · GET inclui `capacity` somente para o destinatário. No POST `capacity`, exija referência para atribuir ou dispensar e dispense referência para confirmar leitura de sobrecarga.
+
+DIR-57 · A aprovação de copy tenta enviar a versão. O resultado da decisão e o envio são distintos. A evidência do GET mostra `delivery` e `canRetry`. `retryEdit` exige quem aprovou e alçada atual.
