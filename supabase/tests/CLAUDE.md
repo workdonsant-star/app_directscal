@@ -115,6 +115,8 @@ Execute `node supabase/tests/regression.mjs --native --oauth` e repita com `--ac
 
 Use os mesmos contextos do retorno OIDC ao criar a esteira e a oferta de cada empresa. Não injete sessões na segunda etapa. Confira a ausência da esteira na lista da outra conta, o 403 ao ler e gravar e a permanência exclusiva da oferta original na releitura. Nenhum dono pode consultar a aquisição administrativa. A conta recusada precisa continuar sem acesso às esteiras.
 
+O cenário também requer o Chromium do Playwright. O botão Entrar com Google solicita retorno para `/entrar`. Intercepte a autorização do provedor antes da rede, mantenha o mesmo identificador fictício por conta nas reentradas e deixe o Auth.js trocar o código via ponte local. A primeira entrada leva à configuração inicial. Depois das instalações simuladas, alterne as duas contas na mesma aba sem limpar cookies ou armazenamento pelo teste. Confira a empresa na sessão, a Visão geral e a oferta visível no quadro. A cada saída pela interface, exija sessão vazia e 401 nas esteiras. Ao terminar devem restar duas contas, dois vínculos Google e as empresas e permissões originais.
+
 ## Storage em disco
 
 `--native --storage` usa o mesmo build limpo e requer zip e uma cópia isolada do Supabase Storage v1.112.8. Defina SYMBACH_STORAGE_DIR como a raiz que contém dist/start/server.js e migrations/tenant e SYMBACH_STORAGE_NODE como o executável do Node 26. Não substitua o Node 24 do painel. No macOS com Node 26.15.1, npm 12.2.1 e ferramentas de compilação, a preparação usou npm ci --ignore-scripts, node-gyp rebuild no módulo fs-xattr com os headers do Node 26 e node build.js no repositório oficial do Storage.
