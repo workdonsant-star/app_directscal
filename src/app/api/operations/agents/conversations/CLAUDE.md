@@ -9,3 +9,5 @@ GET `?plan=1` é exclusivo, sem corpo e sem gravação. Não aceite IDs da empre
 A abertura de resposta pode refletir o vocabulário autorizado da oferta. Preserve as referências e o formato do resultado.
 
 GET com recovery=1 consulta disponibilidade e pendências próprias. POST resume exige requestId e revalidação de autoria, acesso e estado. Preserve X-Agent-Scope em cada sucesso.
+
+O filtro recovery também admite interrupted, interrupção administrativa da empresa. A lista de pedidos do Gestor fica vazia nesse estado.

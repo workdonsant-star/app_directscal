@@ -10,7 +10,7 @@ const kind = z.enum(["answered", "simulated", "prepared", "refresh", "open"]);
 export const threadQuery = z.strictObject({ threadId: id });
 export const recoveryQuery = z.strictObject({ recovery: z.literal("1") });
 export const recoveryAllowed = z.strictObject({ allowed: z.literal(true) });
-const availability = z.enum(["normal","off","paused","unavailable"]);
+const availability = z.enum(["normal","off","paused","unavailable","interrupted"]);
 export const recoveryStatus = z.strictObject({
   ai: availability, slack: availability.or(z.literal("disconnected")),
   requests: z.strictObject({ id, at: timestamp, offer: z.string().nullable(), channel: z.enum(["panel","slack"]),

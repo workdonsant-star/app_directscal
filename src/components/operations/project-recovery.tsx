@@ -82,6 +82,7 @@ export function ProjectRecovery() {
 
   if (!scope || !state) return null;
   const notices = [
+    state.ai === "interrupted" ? "Gestor e envios no Slack interrompidos pela DirectScal." : null,
     state.ai === "paused" ? "Gestor pausado pela empresa." : state.ai === "unavailable" ? "Interpretação por IA indisponível." : null,
     state.slack === "disconnected" ? "Slack desconectado." : state.slack === "unavailable" ? "Slack indisponível." :
       state.slack === "paused" && state.ai !== "paused" ? "Contatos pausados pela empresa." : null,

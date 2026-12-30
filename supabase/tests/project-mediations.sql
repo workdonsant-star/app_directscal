@@ -76,6 +76,7 @@ begin
         perform app_private.project_slack_channel(org,boss,proposal||jsonb_build_object('pipeline',second_board));
       elsif k=1 then assert result->>'state'='ignored',result::text;
       else assert result->>'state'='handled',result::text; end if;
+      perform app_private.transition_slack_delivery(job,lease,'ignorar');
     end loop;
     select id,root_job into strict mid,root from app_private.project_mediations where organization_id=org and slot=stamp_at;
     assert (select priority='Normal' from app_private.work_items where id=a);
@@ -117,6 +118,7 @@ begin
         result:=app_private.project_mediation(org,null,input);
         assert result->>'state'=case when k=0 then 'ignored' else 'handled' end,result::text;
         if k<2 or n=2 then assert (select priority='Normal' from app_private.work_items where id=a); end if;
+      perform app_private.transition_slack_delivery(job,lease,'ignorar');
       end loop;
     end if;
     if n=1 then

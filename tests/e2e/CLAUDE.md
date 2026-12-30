@@ -532,3 +532,5 @@ Aurora verifica o atendimento com sessão de superadmin, erro de rede, filtros, 
 Aurora transfere vínculos por DM e pela atividade da tarefa. Repete uma versão recusada e uma confirmação perdida. O suporte vê a correção com o caso aberto.
 
 Aurora simula duas horas de falha da interpretação, verifica a pendência pessoal, entrega, revisão, correção e retirada do aviso após sucesso. Repete a retomada sem duplicar peças.
+
+Na suíte --account, Monitoramento da empresa testa falha, carregamento, estado vazio, versão obsoleta, bloqueio do dono e interrupção pelo superadmin em 1.440 px com teclado e 375 px com toque.

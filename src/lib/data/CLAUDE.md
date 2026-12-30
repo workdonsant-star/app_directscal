@@ -409,3 +409,5 @@ DIR-57 · `recordTeamUpdate` usa `project_handoff` nas ações da própria ediç
 `projectCorrection` revalida consentimento, autoria e destino no banco. Um protocolo não é autorização para alterar prioridade, responsável ou etapa.
 
 `readRecovery` lista pendências do autor. Em resume, valide o pedido do painel no banco e reaproveite a execução por posição sem consultar o modelo.
+
+`monitorCompany` usa a RPC privada project_monitor para indicadores e interrupção versionada. Restrinja o resultado a agregados e evento codificado. A validação de superadmin é transacional.

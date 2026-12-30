@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AdminCompanyDetail } from "@/components/admin/admin-company-detail";
 import { SpecialistsProvider } from "@/components/admin/use-specialists";
 import { AppPage } from "@/components/app-page";
-import { ProjectPilotSettings } from "@/components/operations/project-pilot";
+import { ProjectMonitor } from "@/components/admin/project-monitor";
 import { getAdminCompanyContext } from "@/lib/data/admin-company-operations-data-source";
 import { requireAdminPageSession } from "@/lib/data/admin-page-data";
 import { getSpecialists } from "@/lib/data/person-profiles-data-source";
@@ -22,7 +22,7 @@ export default async function AdminCompanyOperationPage({ params }: { params: Pr
       <SpecialistsProvider initialSpecialists={specialists.filter(item => !item.deleted)}>
         <AdminCompanyDetail key={`${id}:${context.operations.assignment.updatedAt}`} context={context} />
       </SpecialistsProvider>
-      <ProjectPilotSettings key={id} companyId={id} />
+      <ProjectMonitor key={id} companyId={id} />
     </AppPage>
   );
 }

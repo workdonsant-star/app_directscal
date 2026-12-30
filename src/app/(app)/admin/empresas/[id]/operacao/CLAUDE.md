@@ -4,3 +4,5 @@ Rota administrativa do superadmin para atribuir o especialista principal, prepar
 
 
 ProjectPilotSettings recebe companyId da rota e só altera concessões da DirectScal. Preserve a chave da empresa na troca de contexto e os bloqueios do dono.
+
+`ProjectMonitor` agrupa os indicadores da fila e `ProjectPilotSettings` com chave por empresa. O monitor fica fora de AdminCompanyDetail para manter a demo isolada.

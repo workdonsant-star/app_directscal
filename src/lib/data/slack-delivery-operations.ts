@@ -1,4 +1,5 @@
 import "server-only";
+import { monitorSnapshot, type MonitorChange } from "@/lib/contracts/slack-delivery-page";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -39,4 +40,20 @@ export async function retrySlackDelivery(companyId: string, actorId: string, id:
   const { db, organizationId } = await authorize(companyId, actorId);
   const { error } = await db.schema("app_private").rpc("retry_slack_delivery", { p_id: id, p_organization_id: organizationId, p_actor_user_id: actorId, p_expected_updated_at: expectedUpdatedAt });
   if (error) throw new SlackOperationsError(error.code === "PT409" ? 409 : error.code === "42501" ? 403 : 500, "A entrega mudou ou exige revisão antes de tentar novamente.");
+}
+
+export async function monitorCompany(companyId: string, actorId: string, change?: MonitorChange) {
+  const organizationId = companyId.replace(/^company_/, "");
+  if (!z.uuid().safeParse(organizationId).success || !z.uuid().safeParse(actorId).success)
+    throw new SlackOperationsError(404, "Empresa indisponível.");
+  const { data, error } = await createSupabaseAdminClient().schema("app_private").rpc("project_monitor", {
+    p_org: organizationId, p_actor: actorId, p_input: change ?? {},
+  });
+  if (error) {
+    if (error.code === "PT403") throw new SlackOperationsError(403, "Acesso restrito à operação DirectScal.");
+    if (error.code === "PT404") throw new SlackOperationsError(404, "Empresa indisponível.");
+    if (error.code === "PT409") throw new SlackOperationsError(409, "O incidente mudou ou há reservas em andamento. Atualize os indicadores.");
+    throw new SlackOperationsError(503, "Monitoramento indisponível.");
+  }
+  return monitorSnapshot.parse(data);
 }

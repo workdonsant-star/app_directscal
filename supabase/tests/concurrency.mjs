@@ -77,6 +77,12 @@ export async function checkConcurrency(db, baseline) {
   assert.equal(server(`select status,attempts from app_private.slack_delivery_jobs where event_id='fixture'`),
     "processando|1");
   console.log("✓ Uma reserva, um evento e uma tentativa entre dois consumidores, sem transporte Slack");
+  const pending = Array.from({ length: 4 }, (_, i) => server(enqueue.replace("'fixture'", "'slot-" + i + "'")));
+  for (const id of pending.slice(0,2)) server(claim.replace(job,id));
+  await db.race(claim.replace(job,pending[2]), claim.replace(job,pending[3]) + " is null", null, true);
+  assert.equal(server(`select count(*) from app_private.slack_delivery_jobs where organization_id='${org}' and status='processando'`), "4");
+  assert.equal(server(claim.replace(job,pending[3]) + " is null"), "t");
+  console.log("✓ A última vaga da empresa só admite um consumidor entre dois eventos distintos");
 
   const save = title => `select app_private.meet_sync_guard('${org}','${owner}','${time}','save',
     '{"source":"fixture","title":"${title}","started_at":"${time}","minutes":5,"content":"Teste","participants":[]}')`;

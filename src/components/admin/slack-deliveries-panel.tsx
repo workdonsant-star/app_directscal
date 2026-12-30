@@ -15,6 +15,7 @@ const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", tim
 function recoveryText(item: Delivery) {
   if (item.status === "incerto") return "Confira a conversa no Slack. Não reenviar sem confirmar o recebimento.";
   if (item.status === "falhou" && item.retryable) return `Nova tentativa automática a partir de ${dateFormatter.format(new Date(item.nextAttemptAt))}.`;
+  if (item.status === "falhou" && item.attempts >= 5) return "Limite de tentativas atingido. Solicite análise da operação.";
   if (item.status === "falhou") return "Corrija a causa antes de tentar novamente.";
   if (item.status === "concluido") return item.deliveredTs ? "Recebimento confirmado pelo Slack." : "Evento encerrado sem envio de mensagem.";
   return "Aguardando processamento. Use Atualizar para consultar o estado.";
@@ -94,7 +95,7 @@ export function SlackDeliveriesPanel({ companyId }: { companyId: string }) {
               <p className="text-sm text-muted-foreground">{recoveryText(item)}</p>
               {item.errorCode ? <p className="mt-1 text-xs text-muted-foreground">Código: {item.errorCode}</p> : null}
               {item.deliveredTs ? <p className="mt-1 text-xs text-muted-foreground tabular-nums">Confirmação: {item.deliveredTs}</p> : null}
-              {item.status === "falhou" && !item.retryable ? <Button className="mt-2" size="sm" variant="secondary" disabled={busy || retryLocked} onClick={() => setSelected(item)}>Recuperar entrega</Button> : null}
+              {item.status === "falhou" && !item.retryable && item.attempts < 5 ? <Button className="mt-2" size="sm" variant="secondary" disabled={busy || retryLocked} onClick={() => setSelected(item)}>Recuperar entrega</Button> : null}
             </TableCell>
           </TableRow>)}
           {data.items.length === 0 ? <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">Nenhuma entrega registrada para esta empresa.</TableCell></TableRow> : null}

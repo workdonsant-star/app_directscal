@@ -62,6 +62,7 @@ begin
       perform app_private.project_decisions(org,boss,response||jsonb_build_object('requestId',incoming,'leaseId',lease));
       raise exception 'Autorização sem correspondência de conversa e usuário';
     exception when sqlstate 'PT403' then null; end;
+    perform app_private.transition_slack_delivery(incoming,lease,'ignorar');
   end loop;
   incoming:=app_private.enqueue_slack_delivery('answer-1',team,prompt);
   lease:=(app_private.claim_slack_delivery(incoming)->>'lease_id')::uuid;

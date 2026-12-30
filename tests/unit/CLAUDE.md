@@ -503,3 +503,5 @@ DIR-57 · `project-handoff.test.ts` valida evidência privada, consistência da 
 `project-quality.test.ts` cobre os comandos de correção e retomada, a exclusão do histórico e as referências obrigatórias do PATCH.
 
 `project-recovery.test.ts` valida os contratos das pendências e da retomada sem novo texto.
+
+`slack-delivery-operations-api.test.ts` verifica o filtro exclusivo, a revisão, o motivo codificado, a identidade da sessão e o erro sem conteúdo da exceção.

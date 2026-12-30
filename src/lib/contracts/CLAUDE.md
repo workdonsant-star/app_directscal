@@ -383,3 +383,5 @@ DIR-57 · `project-team.ts` valida o anexo da edição, estado coerente, devolu�
 `moveProgress` exige o protocolo e os dois pares tarefa e versão. `correctionState` distingue prévia, mudança posterior e ajuste concluído. Os comandos de DM usam as mesmas referências.
 
 `project-conversation.ts` separa recoveryQuery, recoveryStatus e recoveryAllowed. A ação resume contém somente a referência do pedido original.
+
+`slack-delivery-page.ts` define monitorQuery, monitorChange e monitorSnapshot. A interrupção administrativa aparece como interrupted no contrato de disponibilidade das esteiras.

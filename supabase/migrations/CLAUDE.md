@@ -184,3 +184,5 @@ DIR-57 · `20261230134500_project_handoff` vincula aprovação, par, arquivo, pr
 `20261230162500_project_correction` conserva a origem na atividade, impede editar ou apagar o vínculo por work_conversation e registra o destino no acompanhamento. Valide ação, protocolo, versões e escopo na mesma transação do ajuste.
 
 `20261230162501_project_recovery` revalida pedidos parciais, escrita e comunicação com project_resume_reason. A suspensão por invalid_auth compara instalação e início da reserva.
+
+`20261230162502_project_monitor` coordena a versão de incidente com a concessão administrativa, limita reservas por empresa, contabiliza repetições e não reinicia tentativas. Encerrar libera a fila sem restaurar as permissões.

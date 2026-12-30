@@ -188,6 +188,61 @@ test("Fila de entregas restringe diagnósticos à empresa escolhida e mantém o 
   }
 });
 
+test("Monitoramento da empresa preserva a fila e exige nova concessão", async ({ browser, baseURL }, info) => {
+  test.setTimeout(120000);
+  const [a, b] = JSON.parse(process.env.DIRECTSCAL_E2E_COMPANIES ?? "[]") as string[];
+  const endpoint = (org: string) => "/api/admin/companies/company_" + org + "/slack-deliveries";
+  const admin = await browser.newPage({ baseURL, hasTouch: true, storageState: process.env.DIRECTSCAL_E2E_SUPERADMIN_STATE });
+  const owner = await browser.newPage({ baseURL, storageState: process.env.DIRECTSCAL_E2E_OWNER_STATE });
+  const surface = admin.getByRole("region", { name: "Monitoramento da empresa" });
+  try {
+    const data = { revision: 0, event: "recipient" };
+    expect((await owner.request.patch(endpoint(b), { data })).status()).toBe(403);
+    expect((await owner.request.get(endpoint(a) + "?monitor=1")).status()).toBe(403);
+    await admin.goto("/admin/empresas/company_" + b + "/operacao", { waitUntil: "networkidle" });
+    await admin.route("**/slack-deliveries?monitor=1", route => route.abort(), { times: 1 });
+    await surface.getByText("Consultar indicadores").click();
+    await expect(surface.getByRole("alert")).toContainText("Não foi possível");
+    let resume!: () => void;
+    const pending = new Promise<void>(resolve => { resume = resolve; });
+    await admin.route("**/slack-deliveries?monitor=1", async route => { await pending; await route.continue(); }, { times: 1 });
+    await surface.getByText("Consultar indicadores").click();
+    await expect(surface.getByText("Verificando…")).toBeVisible();
+    resume();
+    await expect(surface.getByText("Fila vazia")).toBeVisible();
+    for (const width of [1440,375]) {
+      const colorScheme = width === 375 ? "dark" : "light";
+      await admin.setViewportSize({ width, height: width === 375 ? 812 : 960 });
+      await admin.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await surface.scrollIntoViewIfNeeded();
+      expect(await surface.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await surface.screenshot({ path: info.outputPath("monitor-" + colorScheme + ".png"), animations: "disabled" });
+      if (width === 1440) {
+        await surface.getByRole("button", { name: "Interromper operação" }).press("Enter");
+        const dialog = admin.getByRole("dialog");
+        const submit = dialog.getByText("Confirmar interrupção");
+        await expect(submit).toBeDisabled();
+        await dialog.getByRole("radio", { name: "Envio à pessoa errada" }).press("Space");
+        await submit.press("Enter");
+        await expect(surface.getByRole("status")).toContainText("Interrupção em vigor");
+        expect((await admin.request.patch(endpoint(b), { data })).status()).toBe(409);
+        expect(await (await admin.request.get(endpoint(a) + "?monitor=1")).json()).toMatchObject({ revision: 0, event: null });
+        await admin.reload();
+        await surface.getByText("Consultar indicadores").click();
+        await expect(surface.getByRole("status")).toContainText("pessoa errada");
+      } else {
+        await surface.getByText("Revisar interrupção").tap();
+        await admin.getByRole("dialog").getByText("Fila conferida, encerrar").tap();
+        await expect(surface.getByRole("status")).toContainText("Incidente encerrado");
+        const policy = await admin.request.get("/api/admin/companies/company_" + b + "/agent-operations");
+        expect(await policy.json()).toMatchObject({ granted: [] });
+      }
+    }
+  } finally {
+    await Promise.all([owner.close(), admin.close()]);
+  }
+});
+
 test("Atribuição por empresa mantém versão, seleção e controles da demo", async ({
   page,
   browser,

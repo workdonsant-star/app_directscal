@@ -51,6 +51,7 @@ begin
  v_confirm:=app_private.enqueue_slack_delivery('fixture-other-'||gen_random_uuid(),v_team,jsonb_build_object('kind','direct','teamId',v_team,'userId','OUTRA','channel','DQA','ts','201.1','text','confirmar '||v_id));
  v_value:=app_private.claim_slack_delivery(v_confirm);v_confirm_lease:=(v_value->>'lease_id')::uuid;
  if app_private.resolve_routine_reply(v_confirm,v_confirm_lease,v_id,true)->>'status' is distinct from 'indisponivel' then raise exception 'Outra pessoa confirmou';end if;
+ perform app_private.transition_slack_delivery(v_confirm,v_confirm_lease,'ignorar');
  v_confirm:=app_private.enqueue_slack_delivery('fixture-confirm-'||gen_random_uuid(),v_team,jsonb_build_object('kind','direct','teamId',v_team,'userId','UQA','channel','DQA','ts','202.1','text','confirmar '||v_id));
  v_value:=app_private.claim_slack_delivery(v_confirm);v_confirm_lease:=(v_value->>'lease_id')::uuid;
  perform set_config('qa.reject_reply','yes',true);
@@ -64,6 +65,8 @@ begin
    (select count(*) from public.action_point_events where organization_id=v_org)<>1 then raise exception 'Duplicou fato/histórico';end if;
  if not exists(select 1 from app_private.asset_adherence_facts where cycle_id=v_cycle and origin='slack' and actor_user_id is null and slack_user_id='UQA' and slack_event_job_id=v_confirm and payload->'evidence'='["https://example.invalid/ata"]'::jsonb) then raise exception 'Perdeu identidade/evidência';end if;
  if (select progress from public.action_point_assignments where diagnostic_id=v_diag)<>0 then raise exception 'Confundiu execução com implantação';end if;
+ perform app_private.transition_slack_delivery(v_source,v_lease,'ignorar');
+ perform app_private.transition_slack_delivery(v_confirm,v_confirm_lease,'ignorar');
  -- Novo relato concorrente impede a confirmação antiga.
  v_source:=app_private.enqueue_slack_delivery('fixture-stale-'||gen_random_uuid(),v_team,jsonb_build_object('kind','direct','teamId',v_team,'userId','UQA','channel','DQA','ts','203.1','text','Bloqueado: dependência'));
  v_value:=app_private.claim_slack_delivery(v_source);v_lease:=(v_value->>'lease_id')::uuid;
@@ -72,6 +75,8 @@ begin
  v_confirm:=app_private.enqueue_slack_delivery('fixture-stale-confirm-'||gen_random_uuid(),v_team,jsonb_build_object('kind','direct','teamId',v_team,'userId','UQA','channel','DQA','ts','204.1','text','confirmar '||v_id));
  v_value:=app_private.claim_slack_delivery(v_confirm);v_confirm_lease:=(v_value->>'lease_id')::uuid;
  if app_private.resolve_routine_reply(v_confirm,v_confirm_lease,v_id,true)->>'status' is distinct from 'mudou' then raise exception 'Sobrescreveu relato mais recente';end if;
+ perform app_private.transition_slack_delivery(v_source,v_lease,'ignorar');
+ perform app_private.transition_slack_delivery(v_confirm,v_confirm_lease,'ignorar');
  -- Solicitação de exceção não aprova exceção; progresso nunca conclui a etapa.
  for v_operation in select value from jsonb_array_elements('[{"kind":"excecao","reason":"Sem oportunidade"},{"kind":"progresso","value":50,"reason":"Primeira etapa pronta"},{"kind":"leitura"}]'::jsonb) loop
    v_source:=app_private.enqueue_slack_delivery('fixture-kind-'||gen_random_uuid(),v_team,jsonb_build_object('kind','direct','teamId',v_team,'userId','UQA','channel','DQA','ts','205.1','text','Relato fixture'));
@@ -80,6 +85,8 @@ begin
    v_confirm:=app_private.enqueue_slack_delivery('fixture-kind-confirm-'||gen_random_uuid(),v_team,jsonb_build_object('kind','direct','teamId',v_team,'userId','UQA','channel','DQA','ts','206.1','text','confirmar '||v_id));
    v_value:=app_private.claim_slack_delivery(v_confirm);v_confirm_lease:=(v_value->>'lease_id')::uuid;
    if app_private.resolve_routine_reply(v_confirm,v_confirm_lease,v_id,true)->>'status' is distinct from 'confirmada' then raise exception 'Tipo não confirmado';end if;
+ perform app_private.transition_slack_delivery(v_source,v_lease,'ignorar');
+ perform app_private.transition_slack_delivery(v_confirm,v_confirm_lease,'ignorar');
  end loop;
  if (select progress from public.action_point_assignments where diagnostic_id=v_diag)<>50 or (select stage from public.action_point_assignments where diagnostic_id=v_diag)<>'atribuido' then raise exception 'Progresso mudou etapa';end if;
  if exists(select 1 from app_private.asset_adherence_facts where organization_id=v_org and payload->>'kind'='excecao_revisada') then raise exception 'Exceção autoaprovada';end if;

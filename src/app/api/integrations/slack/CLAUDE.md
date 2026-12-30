@@ -38,3 +38,5 @@ DIR-56 · Ao reconhecer uma declaração de disponibilidade ou sobrecarga, retir
 Comandos de qualidade seguem a fila assinada em DM. Ignore tentativas em canal. O recebimento do evento não confirma o protocolo.
 
 Consultar correção, Reportar e corrigir e Corrigir protocolo são comandos de qualidade de DM. Não os envie ao classificador.
+
+A repetição válida soma uma unidade em replays no evento original. Divergência de empresa, equipe ou conteúdo desfaz a contagem. Não registre a pergunta no log.

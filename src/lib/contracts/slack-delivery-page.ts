@@ -21,3 +21,18 @@ export const slackDeliveryPageSchema = z.object({
 });
 
 export type SlackDeliveryPage = z.infer<typeof slackDeliveryPageSchema>;
+
+const monitorCount = z.int().nonnegative();
+const monitorTime = z.iso.datetime({ offset: true }).nullable();
+const incident = z.enum(["exposure", "write", "recipient", "duplicate", "approval", "release"]);
+export const monitorQuery = z.strictObject({ monitor: z.literal("1") });
+export const monitorChange = z.strictObject({ revision: monitorCount, event: incident });
+export const monitorSnapshot = z.strictObject({
+  revision: monitorCount, event: incident.nullable(), changedAt: monitorTime,
+  queued: monitorCount, oldestSeconds: monitorCount.nullable(), attempts: monitorCount, lastProcessing: monitorTime,
+  inFlight: monitorCount, stuck: monitorCount, failures: monitorCount, uncertain: monitorCount,
+  replays: monitorCount, duplicates: monitorCount, openCases: monitorCount,
+  corrections: monitorCount, unresolved: monitorCount,
+});
+export type MonitorChange = z.infer<typeof monitorChange>;
+export type MonitorSnapshot = z.infer<typeof monitorSnapshot>;

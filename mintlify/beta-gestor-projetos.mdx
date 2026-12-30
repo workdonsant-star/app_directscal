@@ -273,3 +273,11 @@ Comparar um ciclo conduzido manualmente com um ciclo assistido de volume similar
 **Proposta de aceite interno.** Completar o roteiro duas vezes, uma começando pelo painel e outra pelo Slack, incluindo ao menos uma devolução e um bloqueio. Exigir zero duplicações, exposição indevida, aprovações automáticas de copy ou alegações de execução sem registro. Ampliar apenas se a liderança precisar intervir menos sem perder rastreabilidade e a equipe conseguir concluir o fluxo sem ajuda operacional. Se faltar amostra, continuar o piloto.
 
 Consulte as [dependências e verificações de engenharia](/plano-beta-gestor-projetos) e o [acompanhamento por comandos disponível no código](/agente-gestao-projetos).
+
+## Interrupção por empresa
+
+Na candidata local, somente a operação DirectScal com papel global de superadmin usa **Empresas → Operação → Fila e incidentes**. Selecione **Consultar indicadores** para verificar a espera mais longa, reservas vencidas, tentativas, falhas e entregas incertas. Pedidos sem desfecho incluem interpretações pendentes e criações parciais. A contagem separa eventos recebidos outra vez de incidentes de duplicação registrados pela operação.
+
+Em exposição de dados, alteração indevida, pessoa errada, efeito duplicado ou aprovação indevida, selecione **Interromper operação**, escolha o motivo e confirme. O Gestor perde as concessões e a fila do Slack dessa empresa deixa de iniciar envios. A equipe vê o aviso nas esteiras e pode continuar o trabalho manual. Outra empresa mantém a própria fila.
+
+Após a [conferência das entregas](/infraestrutura-agentes#incidente-no-gestor), selecione **Revisar interrupção**. Encerrar libera a fila. Para reativar o Gestor, confira e salve as permissões separadamente. Os bloqueios do dono continuam valendo.

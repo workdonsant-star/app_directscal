@@ -209,3 +209,5 @@ As explicações curtas em `lib/project-activity.ts` são compartilhadas com o a
 Em `ReportAction`, andamento do Slack pode oferecer destinos. Confirme o protocolo antes do PATCH. Mantenha a referência para repetir e permita retomar por Meus protocolos nesta ação.
 
 `ProjectRecovery` usa o escopo da sessão mesmo quando o agente não está disponível. A consulta em primeiro plano distingue pausa, falha e pedidos pendentes. Preserve acesso às esteiras e permita retomar só posições faltantes em estado ready.
+
+`ProjectRecovery` distingue a interrupção administrativa da pausa voluntária. Preserve a operação manual com as mesmas permissões de esteira.

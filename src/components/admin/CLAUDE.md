@@ -167,3 +167,5 @@ MethodLibrary compartilha a lista, o editor e as versões com a apresentação. 
 AiCatalogWorkspace informa no painel que Classificação atende aos pedidos do Gestor de projetos. Preserve o catálogo fictício da demo e a conexão geral das rotinas.
 
 `SupportQueue` consulta a fila operacional com quatro filtros. O detalhe conserva notas, evidência e devolutiva em campos distintos. Revalide no foco e antes de alterar o histórico.
+
+`ProjectMonitor` fica na Operação autenticada de uma empresa. Leia os agregados sob demanda e confirme o motivo antes do PATCH. A releitura de indicadores preserva a edição das permissões. Uma tentativa de mudar o incidente exige recarregar a política. `SlackDeliveriesPanel` não oferece recuperação após cinco tentativas.
