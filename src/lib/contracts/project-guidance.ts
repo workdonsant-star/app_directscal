@@ -3,7 +3,10 @@ import { executionId as id } from "@/lib/contracts/agent-operations";
 
 const version = z.int().positive().max(2147483647);
 const taskType = z.enum(["creative_batch", "creative", "vsl", "operational", "mother"]);
-const style = z.enum(["concise", "formal"]);
+export const languageStyles = {
+  concise: "Conciso", formal: "Formal", rodada: "Informal · Bora conferir a rodada", lote: "Informal · Vamos dar uma olhada no lote",
+};
+const style = z.enum(["concise", "formal", "rodada", "lote"]);
 const until = z.iso.datetime({ offset: true }).nullable();
 const value = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("exclude"), personId: id, until }),
@@ -26,6 +29,8 @@ export const guidanceHistory = z.strictObject({
     previous: value.nullable(), value: value.nullable(), active: z.boolean(),
   }).array(),
 });
+export type GuidanceEvent = z.infer<typeof guidanceHistory>["events"][number];
+export type LanguageStyle = z.infer<typeof style>;
 export const guidanceStyle = z.strictObject({ style: style.nullable() });
 export const appliedGuidance = guidanceStyle.extend({
   revision: id.array(), preferred: id.array(), excluded: id.array(),

@@ -302,3 +302,5 @@ No app, `SidebarTools` aceita conteúdo pessoal autenticado. Preserve o acesso a
 `NavMain.beforeItems` recebe as entradas autenticadas de Hoje dentro do mesmo menu de trabalho. Preserve a navegação original sem esse conteúdo. A aba de Hoje aceita o rótulo Minhas tarefas no perfil de execução.
 
 `SidebarTools` exibe o conteúdo e a contagem opcionais de `ProjectBell`. O estado vazio permanece como padrão fora do piloto e na demonstração. Preserve o nome acessível Notificações e os atalhos no celular e na barra compacta.
+
+`AgentSettings` diferencia as rotinas da empresa dos limites técnicos controlados pela DirectScal. A configuração do piloto e a edição das orientações usam o escopo autenticado.

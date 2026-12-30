@@ -515,7 +515,7 @@ Em ambiente isolado passaram build, lint, tipos, 88 testes em 12 suítes, dois t
 Implementação local em `src/lib/contracts/project-guidance.ts` e `src/lib/data/project-guidance.ts`. As duas operações exigem sessão Auth.js definitiva, escopo atual no cabeçalho `X-Agent-Scope`, piloto com leitura e painel e papel de dono ou líder na esteira. A escrita exige também a concessão de escrita. As respostas são privadas, sem cache.
 
 - `GET /api/operations/agents/guidance?pipelineId=12345678-1111-4111-8111-123456789012` lê o histórico visível de uma esteira. Sem corpo nem efeitos de escrita. A consulta exige apenas esse UUID.
-- `POST /api/operations/agents/guidance` recebe JSON sem parâmetros de URL. Em `add`, informe o UUID da regra e do evento, a esteira, confirmação explícita, escopo e valor. `offerId`, `batchId` e `taskType` aceitam nulo. A leva exige a oferta. O tipo pode ser `creative_batch`, `creative`, `vsl`, `operational` ou `mother`. O valor aceita `prefer` ou `exclude` com `personId`, ou `language` com `style` igual a `concise` ou `formal`. A validade `until` aceita instante futuro com fuso ou nulo.
+- `POST /api/operations/agents/guidance` recebe JSON sem parâmetros de URL. Em `add`, informe o UUID da regra e do evento, a esteira, confirmação explícita, escopo e valor. `offerId`, `batchId` e `taskType` aceitam nulo. A leva exige a oferta. O tipo pode ser `creative_batch`, `creative`, `vsl`, `operational` ou `mother`. O valor aceita `prefer` ou `exclude` com `personId`, ou `language` com `style` igual a `concise`, `formal`, `rodada` ou `lote`. A validade `until` aceita instante futuro com fuso ou nulo.
 
 Exemplo fictício de inclusão.
 
@@ -1057,3 +1057,17 @@ Por exemplo, `GET /api/operations/agents/activity?agent=projetos&q=Leva+19&page=
 A função `visible_project_actions` restringe os registros antes dos filtros e da contagem de `project_activity`. Usa a decisão da leva, os eventos da distribuição e das respostas humanas, negociações, repasses, andamentos e controle de contatos. A abertura do ciclo de Rotinas é exclusiva do dono com vínculo à empresa. Nenhum corpo de mensagem, nome de candidato, dado do relatório pessoal ou nota de atendimento integra a resposta. O detalhe do recibo usa a autorização própria de distribuição. O painel visível confere a sessão a cada oito segundos e no foco. O retorno do navegador conserva os filtros, a página e o link de origem na entrada de histórico daquela sessão.
 
 Na candidata local passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 369 testes em 55 suítes direcionadas e seis testes da demo. `npm run test:sprint -- --release` verificou o lote de 42 migrações. `node supabase/tests/regression.mjs --native --routines` passou com 159 migrações, 43 testes SQL e dez verificações concorrentes. `npm run test:sprint -- --built --aurora --headless` passou com sessão normal e com `--access-fallback`, em 375 e 1440 px, com toque, teclado, retorno à tarefa, filtro vazio, falha simulada e revogação por outro usuário. Sem publicação ou uso de integrações externas.
+
+## Configuração técnica e linguagem · DIR-59
+
+Na candidata local, o contrato de `POST /api/operations/agents/guidance` aceita também os estilos `rodada` e `lote`. Exemplo fictício de valor em uma adição explícita no escopo da esteira
+
+```json
+{ "type": "language", "style": "rodada", "until": null }
+```
+
+A operação mantém os requisitos de sessão, cabeçalho, histórico, concorrência e respostas registrados nesta página. O mesmo domínio aparece nos valores anterior e atual de `GET` e `POST`. A tela usa `GET /api/operations/pipelines?include=items` da sessão e limita o formulário às esteiras em que a pessoa tem papel owner ou leader. O serviço confere novamente o papel, a empresa e a permissão de escrita. O formulário usa o mesmo identificador se a confirmação falhar. Cada nova regra continua explícita e versionada.
+
+Os textos em `POST /api/operations/agents/intents`, `POST /api/operations/agents/conversations` e nas respostas privadas do processamento de eventos do Slack podem incluir uma abertura informal, por exemplo “Bora conferir a rodada?”. O prefixo é aplicado após a consulta, fora do classificador e das regras de execução. Os campos, códigos e efeitos das operações permanecem iguais. Nenhum novo endpoint, segredo ou migração. A conexão reutiliza Configurações. O catálogo técnico, as capacidades e a política continuam no servidor administrativo e os perfis da empresa continuam separados.
+
+Passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 372 testes em 56 suítes direcionadas e seis da demo. `npm run test:sprint -- --built --aurora --headless` verificou empresa com leitura antes da concessão, acesso direto negado a cliente e membro, vocabulários independentes, edição e retirada entre sessões, teclado em 1440 px claro e toque em 375 px escuro. Três testes de `--core-operations` em project-contacts verificaram pausa, retomada, cancelamento e suspensão de recorrência. Integrações simuladas.

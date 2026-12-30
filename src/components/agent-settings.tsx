@@ -401,12 +401,12 @@ function AgentForm({ agent, storageKey, title, company }: {
     <>
     <section className="flex min-w-0 flex-col gap-3" aria-labelledby="agent-routines">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h3 id="agent-routines" className="text-sm font-semibold">Quando faz contato</h3>
+        <h3 id="agent-routines" className="text-sm font-semibold">{company ? "Rotinas da empresa" : "Quando faz contato"}</h3>
         <Button variant="outline" size="sm" disabled={!stored} onClick={() => setEditing({ ...defaults(projects), id: crypto.randomUUID(), name: "" })}>
           <Plus /> Nova rotina
         </Button>
       </div>
-      {company && <p className="text-sm text-muted-foreground">Rotinas salvas na empresa. Ativar uma rotina não envia mensagens ao Slack.</p>}
+      {company && <p className="text-sm text-muted-foreground">A DirectScal define os modelos de IA, as ferramentas e a política de contato. Ativar uma rotina não envia mensagens ao Slack.</p>}
       {!stored && <p role="alert" className="text-sm text-destructive">Não foi possível carregar as preferências deste navegador. Os dados foram preservados.</p>}
       {notice && <p role="alert" className="text-sm text-destructive">{notice}</p>}
       <Table variant="operational" density="compact" aria-label="Rotinas de acompanhamento">

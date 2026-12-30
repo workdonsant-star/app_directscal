@@ -17,3 +17,5 @@ ProjectReadinessPanel aparece com painel e leitura liberados. O dono abre a cons
 A preparação do Gestor oferece prévia e salva a preferência de informes do dono em `agents/preferences`. Não anuncie envio ou crie agenda ao salvar.
 
 `CompanyAgentSettings` inclui `ProjectDelegation` na preparação de Projetos. A escolha vale para as decisões operacionais do dono autenticado, no fuso da empresa.
+
+O dono acessa `ProjectGuidance` na preparação. Líderes usam o Hoje e continuam sem acesso ao catálogo e às configurações exclusivas do dono.

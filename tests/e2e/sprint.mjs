@@ -842,7 +842,7 @@ async function runBrowserSuite() {
     console.log("Alerta de decisão isolado, sem destinatário ou comandos de entrada.");
     const { reviewAurora } = await import("./aurora.mjs");
     await reviewAurora(url, teams.map(team => team.map(person => ({
-      id: person.id, name: person.name, path: paths[users.indexOf(person)],
+      id: person.id, name: person.name, organizationId: person.organizationId, path: paths[users.indexOf(person)],
     }))), process.argv.includes("--headless"), async (actor, input) => {
       const fn = input.action === "assign" ? "apply_project_assignment" : "project_guidance";
       return (await db.query("select app_private." + fn + "($1,$2,$3) as data",
@@ -1079,7 +1079,9 @@ async function runBrowserSuite() {
       });
       const generate = async () => (await db.query("select app_private.schedule_project_reports() as reports")).rows[0].reports;
       if ((await generate()) < 4 || await generate()) throw new Error("Apuração ausente ou repetida");
-    }, video => sendAbsence(video), (video, final) => exchangeOrders(video, final), () => sendLoad());
+    }, video => sendAbsence(video), (video, final) => exchangeOrders(video, final), () => sendLoad(),
+    async () => db.query("select app_private.project_pilot($1,$2,$3)", [secondOrg, users[2].id,
+      JSON.stringify({mode:"admin",revision:1,flags:["panel","read","write"]})]));
     if (process.argv.includes("--headless")) {
       const grouped = await db.query(`select n.channel,n.group_key,count(*)::int as total
         from app_private.project_notices n join app_private.work_items i on i.organization_id=n.organization_id and i.id=n.item_id

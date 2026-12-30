@@ -8,7 +8,7 @@ import {
 } from "@/lib/contracts/project-intent";
 import type { ProjectWorkResult } from "@/lib/contracts/project-work";
 import { getProjectClassifier } from "@/lib/data/agent-provider-data-source";
-import { projectLanguage } from "@/lib/data/project-guidance";
+import { languageMessage, projectLanguage } from "@/lib/data/project-guidance";
 import { readProjectWork } from "@/lib/data/project-work";
 import { checkWorkError, WorkError, type getWorkContext } from "@/lib/data/work-pipelines";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -112,7 +112,7 @@ export async function executeProjectIntent(context: Context, input: IntentReques
       pipelineId: work.offer.pipelineId, offerId: work.offer.id,
       batchId: batch?.id ?? null, taskType: batch || plan ? "creative_batch" : null,
     });
-    if (style === "formal") response = "Conforme solicitado, " + response[0].toLowerCase() + response.slice(1);
+    response = languageMessage(style, response, Boolean(batch || plan));
     if (style === "concise") response = status === "prepared" ? "Criação pendente." :
       status === "simulated" ? "Simulação sem criação." : "Dados atualizados.";
   }

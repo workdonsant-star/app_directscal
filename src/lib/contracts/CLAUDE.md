@@ -373,3 +373,5 @@ DIR-56 · `project-capacity.ts` identifica declarações, valida fatos, amostra 
 DIR-57 · `project-team.ts` valida o anexo da edição, estado coerente, devolução e conclusão. `project-decisions.ts` distingue entrega de decisão e permite `retryEdit` sem escolher editor nem destino.
 
 `project-activity.ts` limita os filtros, a origem, os tipos e os resultados aceitos na lista. Nunca inclua textos de DMs ou fatos pessoais livres.
+
+`project-guidance.ts` restringe linguagem a concise, formal, rodada e lote. Não aceite instruções livres, motores ou ferramentas no contrato de linguagem.

@@ -493,3 +493,5 @@ DIR-56 · `project-capacity` cobre declaração pessoal, remoção de motivo, re
 DIR-57 · `project-handoff.test.ts` valida evidência privada, consistência da conclusão, bloqueio, texto e campos de nova tentativa.
 
 `project-activity.test.ts` cobre filtros, campos rejeitados, origens e limite da projeção.
+
+`project-language.test.ts` confere vocabulário controlado, proteção do conteúdo e rejeição de campos técnicos no perfil do cliente.

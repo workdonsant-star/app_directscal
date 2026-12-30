@@ -522,3 +522,5 @@ DIR-56 · Aurora encerra a fila de Marina, acompanha uma única sugestão, verif
 DIR-57 · Aurora abre a versão 2 no desktop, devolve a peça, envia a versão 3 e conclui no celular com o mesmo vínculo. Confira acesso ao arquivo, Lista, Kanban, Hoje, conversa e ausência de teste de mídia.
 
 Aurora compara os identificadores no recibo e na tarefa. `checkActivity` confere paginação, análise por esteira, teclado, toque, retorno, falha de rede e revogação em outra sessão.
+
+`checkCompanyGuidance` em Aurora verifica a mesma regra em duas sessões, a separação entre duas empresas e a recusa das alterações técnicas. Só no fim do cenário concede escrita à empresa B no banco descartável.

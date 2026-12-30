@@ -86,7 +86,8 @@ export async function prepareSlackOrder(job: SlackDeliveryJob, installation: Sla
     const result = await continueConversation(context, { action: "ask", requestId: job.id, message: text }, job.lease_id);
     if (result.status === "pending" || result.status === "partial") throw new Error("Pedido em andamento.");
     if (result.status === "answered" && result.work?.status === "found")
-      return { text: summarize(result.work, actor.pipelines) };
+      return { text: (!shared && result.message && result.message !== "Consulta atualizada." ? escapeSlackText(result.message) + "\n" : "") +
+        summarize(result.work, actor.pipelines) };
     if (shared) {
       if ("receipt" in result && result.receipt)
         return { text: "Pedido registrado. Consulte o recibo na sua conversa com o Gestor no Symbach." };

@@ -199,3 +199,5 @@ DIR-56 · `CapacityCard` em Sua vez exige confirmação da atribuição e perde 
 DIR-57 · Hoje apresenta versão e download, devolução e conclusão para o editor. Em Sua vez, `DeliveryStatus` explica o envio ou a pendência e oferece nova verificação ao revisor autorizado.
 
 `AgentActivity` mostra o histórico paginado na página e na aba Atividade da tarefa. `ReportAction` mantém a referência original nos recibos da conversa, na tarefa e na lista. A cada perda de acesso descarte a projeção e revalide antes de reabrir.
+
+`ProjectGuidance` no Hoje de liderança e na preparação do dono usa o histórico de regras por esteira. O BroadcastChannel transporta somente o pedido de recarga. Atualize sessões visíveis no foco e em quatro segundos, mantenha o rascunho em falhas e bloqueie edição concorrente.

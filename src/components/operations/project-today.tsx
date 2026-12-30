@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { ProjectGuidance } from "@/components/operations/project-guidance";
 import { TeamToday } from "@/components/operations/project-team";
 import { SymbachLogo } from "@/components/symbach-logo";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -226,6 +227,7 @@ export function LeaderToday({ scope, initial }: { scope: string; initial: Projec
   if (!data) return <p role="alert">Não foi possível atualizar Hoje. Confira seu acesso e recarregue a página.</p>;
   const id = data.offers.some(row => row.offer.id === selected) ? selected : "";
   return <div className="space-y-5">
+    <ProjectGuidance scope={scope} />
     <details onToggle={event => showPersonal(event.currentTarget.open)}>
       <summary className={cn(focus, "w-fit cursor-pointer py-2 text-sm font-medium")}>Minhas tarefas</summary>
       {personal && <TeamToday scope={scope} />}

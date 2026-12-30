@@ -1263,6 +1263,75 @@ async function checkDeadlines(owner, member, phone, outside, team, evidence) {
   console.log("Simulação, prazo com folga, disputa entre Aurora e Atlas e recusa em Sua vez preservaram as versões corretas.");
 }
 
+async function checkCompanyGuidance(owner, leader, member, outside, team, evidence, enableOther) {
+  const req = async page => ({ "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] });
+  for (const page of [owner, member]) {
+    const data = { model: "ficticio", tools: ["escrever"] };
+    assert.equal((await page.request.patch("/api/admin/ai-providers", { data })).status(), 403);
+    assert.equal((await page.request.post("/api/admin/companies/company_" + team[0].organizationId + "/routine-contact-policy", { data })).status(), 403);
+    const injected = await page.request.post("/api/operations/agents", { headers: await req(page),
+      data: { revision: 0, change: { action: "create", profile: { name: "Teste", description: "Teste", ...data } } } });
+    assert.equal(injected.status(), page === owner ? 400 : 403);
+  }
+  const api = "/api/operations/agents/guidance";
+  const workspaceB = await workspace(outside);
+  const copyB = unique(workspaceB.pipelines, "Copywriting").id;
+  const setB = () => outside.request.post(api, { headers: headersB, data: {
+    action: "add", explicit: true, pipelineId: copyB, taskType: null, batchId: null, offerId: null,
+    value: { type: "language", style: "lote", until: null }, eventId: randomUUID(), ruleId: randomUUID(),
+  } });
+  const headersB = await req(outside);
+  assert.equal((await setB()).status(), 403);
+  await enableOther();
+  assert.equal((await setB()).status(), 200);
+  const dlg = page => page.getByRole("dialog", { name: "Orientações da empresa" });
+  const history = page => dlg(page).getByRole("region", { name: "Histórico de orientações" });
+  async function select(page, label, name) {
+    await dlg(page).getByRole("combobox", { name: label, exact: true }).click();
+    await page.getByRole("option", { name, exact: true }).click();
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+  }
+  for (const page of [owner, leader]) {
+    await page.goto(page === owner ? panel : "/inicio");
+    const trigger = page.getByRole("button", { name: "Orientações da empresa", exact: true });
+    if (page === leader) await trigger.tap();
+    else await trigger.press("Enter");
+    const board = dlg(page).getByRole("combobox", { name: "Esteira" });
+    await expect(board).toBeVisible();
+    if (!(await board.innerText()).includes("Copywriting")) await select(page, "Esteira", "Copywriting");
+    await expect(history(page)).toBeVisible();
+  }
+  const style = "Informal · Bora conferir a rodada";
+  await select(leader, "Tom e vocabulário", style);
+  await dlg(leader).getByRole("button", { name: "Salvar orientação" }).tap();
+  const latest = page => history(page).getByRole("article").first();
+  await expect(latest(leader)).toContainText(style);
+  await expect(latest(owner)).toContainText(style, { timeout: 10000 });
+  await expect(latest(owner)).toContainText(team[1].name);
+  await expect(latest(owner)).toContainText("Painel · Versão 1");
+  await expect(latest(leader)).toContainText("Vigente");
+  for (const [n, page] of [owner, leader].entries()) {
+    assert.ok(await dlg(page).evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await page.screenshot({ path: join(evidence, "orientacoes-" + n + ".png") });
+  }
+  for (const [page, batch, term] of [[owner, 19, "Bora conferir a rodada?"], [outside, 12, "Vamos dar uma olhada no lote?"]]) {
+    const record = unique((await workspace(page)).rows, "Aurora · Leva " + batch);
+    const answer = await conversation(page, { action: "open", requestId: randomUUID(), offerId: record.offerId, batch });
+    assert.ok(answer.message.startsWith(term));
+    assert.equal(answer.work.offer.id, record.offerId);
+  }
+  await latest(owner).getByRole("button", { name: "Editar" }).press("Enter");
+  await select(owner, "Tom e vocabulário", "Formal");
+  await dlg(owner).getByRole("button", { name: "Salvar alteração" }).press("Enter");
+  await expect(latest(leader)).toContainText("Painel · Versão 2", { timeout: 10000 });
+  await expect(latest(leader)).toContainText("Formal");
+  await latest(owner).getByRole("button", { name: "Retirar" }).click();
+  await expect(latest(leader)).toContainText("Retirada", { timeout: 10000 });
+  await owner.keyboard.press("Escape");
+  await leader.keyboard.press("Escape");
+  console.log("Orientações em duas sessões e dois vocabulários, histórico, retirada e isolamento da configuração técnica conferidos.");
+}
+
 async function checkActivity(owner, member, outside, team, evidence) {
   const path = "/atividade-dos-agentes";
   const api = "/api/operations/agents/activity";
@@ -1711,7 +1780,7 @@ async function checkReports(owners, readers, teams, generate, evidence) {
   console.log("Relatórios semanais e mensais dos dois vínculos, origens, falha e links entre empresas e contas conferidos.");
 }
 
-export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence, exchangeOrders, sendLoad) {
+export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence, exchangeOrders, sendLoad, enableOther) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
   try {
@@ -1933,6 +2002,13 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
         console.log("Conferir atividade em", evidence);
         throw error;
       });
+      await checkCompanyGuidance(owners[0], decisionPhone, handheld, owners[1], teams[0], evidence, enableOther)
+        .catch(async error => {
+          await owners[0].screenshot({ path: join(evidence, "erro-orientacoes.png") });
+          await decisionPhone.screenshot({ path: join(evidence, "erro-orientacoes-movel.png") });
+          console.log("Conferir orientações em", evidence);
+          throw error;
+        });
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
       return;

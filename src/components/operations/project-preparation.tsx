@@ -112,6 +112,8 @@ export function ProjectPreparation({ companyName, slackConnected, context, deny 
       <p className="text-muted-foreground">{slackConnected
         ? "Slack conectado. O contato ainda depende do vínculo individual e das permissões de envio."
         : "Slack desconectado. Você pode ensaiar no painel sem enviar mensagens."}</p>
+      <Link className="inline-block rounded-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
+        href="/configuracoes?secao=slack">Gerenciar conexão com o Slack</Link>
       {editing && <PipelineEditor pipelines={data.pipelines} people={data.people} initialTitle={editing}
         board={checks.find(check => check.name === editing)?.board} save={save}
         busy={busy} close={() => { setEditing(undefined); setError(""); }} error={error} />}

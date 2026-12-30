@@ -399,3 +399,5 @@ DIR-55 · A lista administrativa de entregas reconhece `mediacao` como projeto. 
 DIR-57 · `recordTeamUpdate` usa `project_handoff` nas ações da própria edição. Em `work-items.ts`, diferencie aprovação ausente de falha na liberação com editor e data.
 
 `readActivity` valida a projeção de `project_activity` e usa apenas a empresa e o ator da sessão.
+
+`languageMessage` usa o estilo resolvido no servidor para a esteira e a oferta de origem. Aplique somente na apresentação de resultados confirmados. Não altere a classificação, os nomes canônicos nem os dados do recibo.

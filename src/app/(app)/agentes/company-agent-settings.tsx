@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AgentSettings, parseCatalog, parseRoutines, RoutineSaveError } from "@/components/agent-settings";
 import { AppPage } from "@/components/app-page";
+import { ProjectGuidance } from "@/components/operations/project-guidance";
 import { ProjectPreparation } from "@/components/operations/project-preparation";
 import { ProjectDelegation } from "@/components/operations/project-delegation";
 import { ProjectPreference } from "@/components/operations/project-preferences";
@@ -186,6 +187,7 @@ export function CompanyAgentSettings({
   ) : null;
   const preparation = <>
     <ProjectPreparation context={context} companyName={companyName} slackConnected={slackConnected} deny={deny} />
+    <ProjectGuidance scope={context} />
     <ProjectPreference mode="briefing" />
     <ProjectDelegation />
     <ProjectReadinessPanel context={context} deny={deny} />
