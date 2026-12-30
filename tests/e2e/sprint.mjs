@@ -173,6 +173,7 @@ async function seed() {
   await db.exec(sql("20261230033500_project_today"));
   await db.exec(sql("20261230040500_project_preferences"));
   await db.exec(sql("20261230043500_project_team"));
+  await db.exec(sql("20261230051000_project_notifications"));
   await db.query("select app_private.project_pilot($1,$2,$3)",[org,users[2].id,
     JSON.stringify({mode:"admin",revision:0,flags:["panel","read","write","contact","integration"]})]);
   const grants = await db.query(`select
@@ -809,6 +810,15 @@ async function runBrowserSuite() {
       }
       return query(id);
     });
+    if (process.argv.includes("--headless")) {
+      const grouped = await db.query(`select n.channel,n.group_key,count(*)::int as total
+        from app_private.project_notices n join app_private.work_items i on i.organization_id=n.organization_id and i.id=n.item_id
+        where n.organization_id=$1 and n.kind='assigned' and n.recipient=$2 and i.batch between 19 and 24
+        group by n.channel,n.group_key`,[org,teams[0][5].id]);
+      if (grouped.rows.length!==6 || grouped.rows.some(group=>group.total!==6 || !group.group_key.startsWith("pedido/")))
+        throw new Error("Agrupamento por pedido e canal divergente");
+      console.log("Três pedidos, seis tarefas por pedido e apenas um grupo por destinatário e canal.");
+    }
     const messages = await db.query(`select 1 from app_private.project_contacts
       union all select 1 from app_private.slack_delivery_jobs where event_id<>'order-fixture' limit 1`);
     if (messages.rows.length) throw new Error("O ensaio não pode gerar contatos ou mensagens adicionais.");

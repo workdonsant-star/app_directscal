@@ -281,6 +281,7 @@ export function replaceSlackFeedbackBlock(
 }
 
 export type SlackConversationMessage = {
+  client_msg_id?: string;
   ts?: string;
   user?: string;
   bot_id?: string;

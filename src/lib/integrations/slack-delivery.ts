@@ -1,4 +1,5 @@
 import "server-only";
+import { noticeDisposition } from "./project-notices";
 import { projectDisposition, prepareProjectContact, prepareProjectReply } from "./project-contacts";
 import { prepareSlackOrder } from "./project-orders";
 import { slackReplySchema } from "@/lib/contracts/slack-delivery";
@@ -36,7 +37,11 @@ export async function processSlackDelivery(id?: string) {
   if (!installation) return true;
   const routine = job.question.kind === "rotina";
   const project = job.question.kind === "projeto";
-  const outbound = routine || project;
+  const notice = job.question.kind === "aviso";
+  const outbound = routine || project || notice;
+  const notification = notice ? await noticeDisposition(job) : null;
+  if (notification?.disposition === "cancelar") { await transition("ignorar"); return true; }
+  if (notification?.disposition === "adiar") { await deferRoutineContact(job, notification.availableAt); return true; }
   let projectContext;
   if (project) {
     projectContext = await projectDisposition(job);
@@ -53,7 +58,15 @@ export async function processSlackDelivery(id?: string) {
   if (!reply) {
     try {
       let prepared;
-      if (job.question.kind === "projeto") {
+      if (job.question.kind === "aviso") {
+        if (notification?.disposition !== "enviar") throw new Error("Aviso sem contexto.");
+        const person = await getSlackWorkspaceUser(installation.botToken, job.question.userId);
+        if (!person || person.userId !== job.question.userId) { await transition("ignorar"); return true; }
+        const channel = await openSlackDirectConversation(installation.botToken, person.userId);
+        prepared = { channel, text: notification.kind === "reminder"
+          ? "Há trabalho com prazo próximo ou vencido. Abra Hoje no Symbach para conferir suas tarefas e informar o andamento."
+          : "Você recebeu trabalho no Symbach. Abra Hoje para consultar suas tarefas, prazos e dependências." };
+      } else if (job.question.kind === "projeto") {
         if (projectContext?.disposition !== "enviar") throw new Error("Projeto sem contexto.");
         prepared = await prepareProjectContact(job, installation, projectContext);
       } else if (job.question.kind === "rotina" && context?.disposition === "enviar") {
@@ -96,7 +109,7 @@ export async function processSlackDelivery(id?: string) {
         return true;
       }
     }
-    const latest = project ? await projectDisposition(job, true) : await getRoutineContactDisposition(job, true);
+    const latest = notice ? await noticeDisposition(job, true) : project ? await projectDisposition(job, true) : await getRoutineContactDisposition(job, true);
     if (latest.disposition === "cancelar") { await transition("ignorar"); return true; }
     if (latest.disposition === "adiar") { await deferRoutineContact(job, latest.availableAt); return true; }
   }
@@ -107,7 +120,7 @@ export async function processSlackDelivery(id?: string) {
   if (await transition("enviar") === false) { await transition("ignorar"); return true; }
   let delivered;
   try {
-    delivered = await postSlackMessage(current.botToken, { channel, threadTs: job.question.kind === "rotina" || job.question.kind === "projeto" ? undefined : job.question.threadTs, clientMsgId: job.id, text: reply.text, blocks: reply.blocks });
+    delivered = await postSlackMessage(current.botToken, { channel, threadTs: "threadTs" in job.question ? job.question.threadTs : undefined, clientMsgId: job.id, text: reply.text, blocks: reply.blocks });
     if (delivered.channel !== channel || !/^\d+\.\d+$/.test(delivered.ts)) throw new SlackDeliveryError("envio_sem_confirmacao", false, true);
   } catch (error) {
     const failure = error instanceof SlackDeliveryError ? error : new SlackDeliveryError("envio_sem_confirmacao", false, true);

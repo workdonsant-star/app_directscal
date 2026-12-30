@@ -7,3 +7,5 @@ Após o processamento registre project_worker_seen com delivery, inclusive com p
 O consumidor processa ordens diretas de levas na DM por meio de `prepareSlackOrder` após os fluxos estruturados. O resultado da entrega é independente da criação das tarefas. Preserve o ID do job e o estado incerto.
 
 Os avisos proativos de Projetos passam por `project_next_window` na checagem do contexto e antes da reserva. Mantenha respostas e confirmações de entrada fora dessa restrição.
+
+`aviso` é saída privada. Consulte o contexto antes do preparo e na reserva. Uma confirmação perdida permanece incerta até prova positiva, sem reenviar.

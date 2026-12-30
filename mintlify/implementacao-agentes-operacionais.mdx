@@ -689,3 +689,31 @@ A migração `20261230040500_project_preferences` mantém configurações privad
 `POST /api/internal/slack-deliveries` continua sem parâmetros ou corpo, com Bearer técnico de pelo menos 32 caracteres. Responde 200 com `{"processed":true}` ao tratar um job, inclusive ao adiá-lo, ou `{"processed":false}` sem trabalho. Segredo ausente ou inválido retorna 401 e falha do consumidor retorna 503. Antes de preparar e ao reservar, `project_contact_context` verifica disponibilidade e elegibilidade. Um adiamento não reserva cota. Na retomada a versão, o vínculo e as permissões são verificados novamente. Respostas diretas e confirmações não passam pela janela de contato proativo.
 
 Na DIR-39 passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 293 testes de 37 suítes direcionadas, os cinco testes de distribuição e isolamento da demo, `npm run test:sprint -- --release`, `node supabase/tests/regression.mjs --native --routines` e `npm run test:sprint -- --built --aurora --headless` com e sem `--access-fallback`. O ensaio em 375 e 1440 px cobriu os temas claro e escuro, inclusive a abertura do recibo e da tabela de Hoje por toque. Em banco descartável com Slack simulado, uma revisão foi confirmada às 23h de sexta e a retomada às 10h de segunda descartou uma cobrança obsoleta. A política original permaneceu intacta.
+
+## Avisos transacionais (DIR-41)
+
+Implementação local. A migração `20261230051000_project_notifications` instala gatilhos nos eventos das tarefas e dos comentários, nos vínculos e nas transferências. `project_notices` guarda as referências por empresa, evento, destinatário e canal. A mudança e seus destinos confirmam ou revertem juntos. O estado de leitura é exclusivo do sino. A tabela não copia o comentário. Uma referência sem acesso não concede permissão sobre outra esteira.
+
+O identificador da reserva reúne as tarefas de várias levas do mesmo pedido. Uma entrega do grupo no Slack compartilha um único job. `project_notice_delivery` exige a pessoa atual, papéis válidos, conta vinculada, instalação ativa, escopos e setor coberto. `project_notice_transport` separa agendamento, silêncio, falha, incerteza, cancelamento e confirmação com recibo. Antes do despacho, a reserva consome a cota compartilhada com Rotinas. O adiamento preserva a tentativa. A última transição revalida o destino. Cinco tentativas no máximo, inclusive recuperação manual do aviso.
+
+### POST /api/internal/routine-contacts
+
+Sem parâmetros ou corpo. Exige Bearer do consumidor interno com pelo menos 32 caracteres. Além das rotinas, lembretes e projetos, agenda até 25 linhas de avisos por ciclo e confere no máximo um envio incerto. O exemplo de resposta 200 é fictício.
+
+```json
+{"checked":1,"ensured":0,"failed":0,"reminders":{"checked":0,"ensured":0,"failed":0},"projects":0,"notices":1,"reconciled":false}
+```
+
+`notices` conta novos jobs. `reconciled` indica um recibo recuperado. Até cinco inspeções separadas por pelo menos 15 minutos conferem a instalação, o usuário, a DM e as 20 mensagens recentes. É preciso um único registro do bot com o mesmo `client_msg_id` e timestamp válido. Ausência, duplicidade ou divergência preservam a incerteza. A inspeção não publica mensagem.
+
+### POST /api/internal/slack-deliveries
+
+Mesmo Bearer e sem parâmetros ou corpo. Processa um job, incluindo o novo tipo interno `aviso`. Retorna 200 com `{"processed":true}` ao processar, adiar ou encerrar e `{"processed":false}` se não houver trabalho. Nenhum desses valores comprova recebimento. Ambas as operações internas retornam 401 para credencial ausente ou inválida e 503 em indisponibilidade. Contratos em `src/lib/contracts/slack-delivery.ts` e validação de contagem e recibo em `src/lib/integrations/project-notices.ts`.
+
+### Supervisão e efeitos nas escritas
+
+`GET /api/admin/companies/[id]/slack-deliveries` mantém o cursor opcional, a página de até 100 metadados e classifica avisos como `source: "projeto"`. Exemplo de recorte fictício `{"source":"projeto","status":"concluido","deliveredTs":"100.01"}`. O POST no mesmo caminho exige JSON com `id` UUID e `expectedUpdatedAt` ISO e devolve 200 com uma mensagem de reentrada apenas em falha confirmada e dentro do limite. Exemplo fictício `{"id":"20000000-0000-4000-8000-000000000001","expectedUpdatedAt":"2027-01-05T15:00:00Z"}`. Ambos exigem sessão de superadmin global, ID da empresa no caminho e não expõem a conversa. Erros 400 por entrada inválida, 401 sem sessão, 403 sem alçada, 404 por identificador indisponível, 409 no POST por estado, limite ou revisão e 500 em falha interna. Contratos em `slack-delivery-page.ts` e no handler.
+
+As gravações autenticadas de [tarefas, comentários e Hoje](/api-operacoes) mantêm parâmetros, respostas, códigos e permissões. O novo efeito é interno e atômico, inclusive nas alterações feitas pelo Gestor. Nenhuma chamada ao Slack acontece na transação.
+
+Validação local com `npm run lint`, `npx tsc --noEmit`, `npm run build`, 300 testes em 39 suítes, `npm run test:sprint -- --release`, `node supabase/tests/regression.mjs --native --routines` e `npm run test:sprint -- --built --aurora --headless`, também com `--access-fallback`. Foram 143 migrações, 28 testes SQL e sete casos concorrentes. Três pedidos com seis tarefas cada geraram um grupo por pedido, destinatário e canal. O transporte foi simulado.

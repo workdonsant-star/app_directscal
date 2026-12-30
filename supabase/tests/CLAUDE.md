@@ -187,3 +187,5 @@ A prontidão exige `project_today` e `project_today_visits`. O ensaio Aurora ver
 A consulta de versões distingue a instalação anterior de `project_contact_context` como sem janela pessoal. O ensaio de atualização verifica a tabela privada, as funções e o corpo final.
 
 A prontidão da DIR-40 verifica `project_team` e `project_team_events`. O lote da candidata passa a 25 migrações.
+
+`project-notices.sql` testa reversão, destino pessoal, silêncio, confirmação recuperada, limite de tentativas, menção e resposta, prazo, dependência, aprovação e perda de acesso. O relógio simulado altera somente a janela e é revertido na transação.

@@ -1,3 +1,4 @@
+import { reconcileProjectNotice, scheduleProjectNotices } from "@/lib/integrations/project-notices";
 import { scheduleProjects } from "@/lib/integrations/project-contacts";
 import { recordProjectWorker } from "@/lib/data/project-readiness";
 import { timingSafeEqual } from "node:crypto";
@@ -13,8 +14,10 @@ export async function POST(request: Request) {
     const contacts = await scheduleRoutineContacts();
     const reminders = await scheduleRoutineReminders();
     const projects = await scheduleProjects();
+    const notices = await scheduleProjectNotices();
+    const reconciled = await reconcileProjectNotice();
     await recordProjectWorker("schedule");
-    return Response.json({ ...contacts, reminders, projects }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ ...contacts, reminders, projects, notices, reconciled }, { headers: { "Cache-Control": "no-store" } });
   }
   catch { return Response.json({ message: "Agendamento indisponível. As rotinas existentes foram preservadas." }, { status: 503 }); }
 }

@@ -73,3 +73,5 @@ Meet exige checkAccess antes de cada operação Google. syncMeet usa meet_sync_g
 project_reply retorna paused só na sondagem da thread desativada. Retorne false para impedir encaminhamento a outro agente. Se a transição enviar recusar com PT403, ignore a entrega antes da postagem. Preserve incerto para tentativas já iniciadas.
 
 `project-orders.ts` recebe DM de levas fora de thread na fila existente, após fluxos estruturados. O job e o lease autenticam o remetente e vinculam o UUID do pedido. Confirme a pessoa e invoque `continueConversation`. A resposta segue o transporte durável com proteção contra reenvio incerto.
+
+`project-notices.ts` agrupa e concilia avisos na fila de entrega. Compare organização, instalação, usuário ativo, DM, bot, client_msg_id e timestamp. Um histórico parcial nunca autoriza reenvio. `slack-delivery.ts` reserva a cota do aviso após revalidar a pessoa.

@@ -12,3 +12,5 @@ A07: resposta inclui reminders com checked/ensured/failed. Segundo lote justo li
 Após as três varreduras bem-sucedidas registre project_worker_seen com schedule, inclusive sem contatos. O registro é auxiliar e não autoriza reexecução do lote.
 
 Com project_conversations, o registro do sinal schedule também remove até mil interações vencidas do Gestor por execução. A limpeza não altera a resposta nem a fila.
+
+Na DIR-41, `notices` conta novos jobs de aviso e `reconciled` indica confirmação recuperada em uma DM. Execute agendamento e conciliação antes de registrar o sinal de saúde.

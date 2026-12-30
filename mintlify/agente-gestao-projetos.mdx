@@ -199,3 +199,22 @@ No sino **Notificações**, cada pessoa pode ativar **Não perturbe**, inclusive
 Os contatos proativos do Gestor de projetos aguardam a interseção do expediente, do horário pessoal disponível e da política de contato da DirectScal. O fim do intervalo é exclusivo. Se você entregar uma tarefa às 23h de sexta, o Gestor pode registrar sua confirmação naquele momento. Na segunda, ele confere a versão da tarefa antes de enviar uma cobrança que ficou em espera. A entrega pode ter eliminado a necessidade desse aviso.
 
 Na preparação de **Agentes → Gestor de projetos**, o dono escolhe entre **Resumo diário** com horário e **Atualizações curtas**. A prévia usa dados fictícios. A escolha fica salva. A entrega automática dos informes e a interrupção do silêncio por decisões críticas dependem das etapas de notificações e decisões.
+
+## Avisos da operação
+
+Na candidata local do piloto (DIR-41), o registro de cada mudança também guarda a intenção de avisar. Um pedido de levas reúne as peças do mesmo destinatário por canal. A própria ação não gera aviso para quem a realizou.
+
+| Mudança | Quem recebe |
+| --- | --- |
+| Atribuição ou substituição | O novo responsável recebe um aviso no sino e uma mensagem privada se o contato for permitido. |
+| Mudança de prazo | O responsável e a liderança da esteira recebem aviso no sino. |
+| Prazo próximo ou vencido | Hoje e um lembrete privado, a partir de 24 horas antes do prazo, sujeito a janela e cota. |
+| Menção por nome inequívoco e resposta | O participante mencionado ou autor do comentário original recebe um aviso no sino. Respostas do tópico ficam juntas. |
+| Bloqueio e liberação | A dependência gera um pedido para o responsável por liberá-la. A resolução avisa quem aguardava. |
+| Revisão | A liderança da esteira recebe a solicitação e o aviso. Na ausência de líder elegível, o pedido vai aos donos elegíveis. |
+| Aprovação explícita, ajuste e passagem | O responsável de origem acompanha o resultado. A nova atribuição segue para o próximo executor. |
+| Risco de prazo da dependência | A liderança do trabalho afetado acompanha o risco e sua recuperação. |
+
+A operação separa os destinos de Hoje, sino, Sua vez e Slack. Ler e decidir são ações independentes. A apresentação no sino é tratada na DIR-43 e a decisão pessoal na DIR-44. A notificação de revisão não concede aprovação.
+
+O agendador respeita Não perturbe, expediente, setores autorizados e cotas. Troca de executor, relato de progresso, entrega, adiamento de prazo ou pausa invalidam os lembretes anteriores quando aplicável. Uma mensagem com envio incerto fica retida. O sistema confere a conversa privada e só registra a entrega quando encontra o recibo correspondente. Sem essa prova, não repete o envio.

@@ -339,3 +339,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 `project-preferences.ts` usa dias ISO e horários HH:mm. Expediente exige início anterior ao fim. Silêncio admite virada de dia e null. Informes curtos não recebem horário.
 
 `project-team.ts` valida tarefas únicas, revisão da tarefa e da esteira, UUID do pedido e evidência HTTPS em `deliver`. A consulta não expõe outros responsáveis.
+
+`slack-delivery.ts` distingue o job interno `aviso`, o contexto de envio e a referência da inspeção. Não aceite aviso como pergunta de entrada.

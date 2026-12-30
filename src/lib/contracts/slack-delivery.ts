@@ -15,9 +15,18 @@ export const slackDirectConversationSchema = z.object({
 });
 export const slackReplySchema = z.object({ text: z.string().min(1).max(40000), blocks: z.array(z.unknown()).optional(), channel: directChannel.optional() }).strict();
 export type SlackReply = z.infer<typeof slackReplySchema>;
+export const inspection = z.strictObject({
+  id: z.uuid(), team: reference, org: z.uuid(), user: reference, channel: directChannel, updatedAt: z.iso.datetime({ offset: true }),
+});
+export const noticeContext = z.discriminatedUnion("disposition", [
+  z.strictObject({ disposition: z.literal("cancelar") }),
+  z.strictObject({ disposition: z.literal("adiar"), availableAt: z.iso.datetime({ offset: true }) }),
+  z.strictObject({ disposition: z.literal("enviar"), kind: z.enum(["assigned","reassigned","reminder"]) }),
+]);
 export const slackDeliveryJobSchema = z.object({
   id: z.uuid(), event_id: reference, organization_id: z.uuid(), team_id: reference,
-  question: z.union([slackQuestionSchema, routineContactContextSchema, routineContactContextSchema.extend({ kind: z.literal("projeto") })]), lease_id: z.uuid(), attempts: z.number().int().min(1).max(5),
+  question: z.union([slackQuestionSchema, routineContactContextSchema, routineContactContextSchema.extend({ kind: z.literal("projeto") }),
+    routineContactContextSchema.extend({ kind: z.literal("aviso") })]), lease_id: z.uuid(), attempts: z.number().int().min(1).max(5),
   reply: slackReplySchema.nullable(),
 });
 export type SlackDeliveryJob = z.infer<typeof slackDeliveryJobSchema>;

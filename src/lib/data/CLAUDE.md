@@ -379,3 +379,5 @@ O POST de intenções só interpreta. Em `continueConversation`, a ordem prepara
 `readProjectToday` filtra por liderança e limita visitas, diferenças e providências ao recorte autorizado. `acknowledgeToday` é uma operação independente da consulta.
 
 `project-today.ts` chama `project_team` para o trabalho do time em contexto autenticado e valida leitura e recibo separadamente. Não use o recorte de ofertas para inferir a fila da pessoa.
+
+`slack-delivery-operations` classifica o job privado `aviso` como projeto e preserva apenas os metadados da conversa.
