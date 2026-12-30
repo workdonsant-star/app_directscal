@@ -215,7 +215,7 @@ Na candidata local do piloto (DIR-41), o registro de cada mudança também guard
 | Aprovação explícita, ajuste e passagem | O responsável de origem acompanha o resultado. A nova atribuição segue para o próximo executor. |
 | Risco de prazo da dependência | A liderança do trabalho afetado acompanha o risco e sua recuperação. |
 
-A operação separa os destinos de Hoje, sino, Sua vez e Slack. Ler e decidir são ações independentes. A apresentação no sino é tratada na DIR-43 e a decisão pessoal na DIR-44. A notificação de revisão não concede aprovação.
+A operação separa os destinos de Hoje, sino, Sua vez e Slack. Ler e decidir são ações independentes. A candidata local apresenta as notificações no sino e as mudanças de prioridade em Sua vez. A notificação de revisão não concede aprovação.
 
 O agendador respeita Não perturbe, expediente, setores autorizados e cotas. Troca de executor, relato de progresso, entrega, adiamento de prazo ou pausa invalidam os lembretes anteriores quando aplicável. Uma mensagem com envio incerto fica retida. O sistema confere a conversa privada e só registra a entrega quando encontra o recibo correspondente. Sem essa prova, não repete o envio.
 
@@ -239,3 +239,15 @@ A semana vai de segunda a domingo. O mês acompanha o calendário da empresa. Se
 - **Com retrabalho** conta as tarefas concluídas após ajuste no mesmo período.
 
 Abra **Tarefas do período** para conferir as fontes. O relatório indica quando faltam registros para comparar ou avaliar os prazos. A amostra só inclui tarefas acessíveis e pode diminuir se a esteira perder acesso ou a tarefa for arquivada. A entrega pelo Slack foi testada apenas em mensagem privada simulada.
+
+## Decisões em Sua vez
+
+Na candidata local do piloto, abra **Hoje → Minhas tarefas → Pedir prioridade** em uma tarefa sua. Escolha a prioridade e registre o motivo. A primeira ação disponível é uma mudança de prioridade em uma única tarefa. Os fluxos de revisão de entrega e negociação entre tarefas ficam nas etapas seguintes do Beta.
+
+O pedido segue para uma liderança da esteira diferente do executor. Sem liderança elegível, segue para um dono com acesso. A pessoa responsável tem 24 horas corridas para avaliar. Em **Sua vez**, ela vê o motivo, a prioridade atual e a proposta, a etapa, o prazo, o link da tarefa e o impacto. O filtro de Hoje não limita a fila.
+
+- **Aprovar** muda a prioridade da versão exibida. Mantém o prazo e as outras entregas.
+- **Recusar** mantém a prioridade atual e avisa quem pediu.
+- **Pedir ajuste** mantém a prioridade e informa o que precisa ser revisto. O executor pode enviar outro pedido.
+
+A justificativa da resposta fica visível na tarefa. O sino informa o resultado. Abra **Pedidos enviados e histórico** para conferir a autoria e a data. Uma resposta em outro dispositivo retira o pedido da fila aberta. Se a tarefa ou a configuração da esteira mudar, ou se o pedido vencer, é preciso reavaliar e enviar um novo pedido. A pessoa sem acesso à esteira deixa de ver a decisão.

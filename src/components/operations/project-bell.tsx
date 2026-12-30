@@ -19,6 +19,7 @@ const labels = {
   assigned: "Nova atribuição", reassigned: "Agora é com você", deadline: "Prazo alterado",
   mention: "Menção em comentário", reply: "Resposta ao seu comentário", blocked: "Bloqueio",
   released: "Dependência liberada", review: "Revisão solicitada", adjust: "Ajuste solicitado",
+  decision: "Mudança de prioridade solicitada", outcome: "Resposta ao pedido de prioridade",
   approved: "Entrega aprovada", handoff: "Repasse de tarefa", risk: "Prazo em risco", recovered: "Risco resolvido",
 };
 

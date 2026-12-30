@@ -201,3 +201,5 @@ A RPC privada `project_team` exige empresa, ator e JSON. Eventos do time ficam r
 `project_bell` recebe empresa e pessoa do contexto e uma entrada JSON validada. O RPC revalida leitura e participação para montar os grupos e registrar a leitura.
 
 `schedule_project_reports()` devolve uma contagem. `project_reports` devolve o recorte autorizado da pessoa. Ambas são privadas.
+
+`project_decisions` recebe escopo do servidor e JSON validado. A leitura retorna a fila e o histórico. O comando devolve apenas id e estado.

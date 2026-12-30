@@ -494,3 +494,5 @@ Após Aurora em modo headless confira os agrupamentos por pessoa, pedido e canal
 `checkBell` no Aurora verifica teclado na navegação recolhida, celular, leitura em outra aba e outra sessão, rascunho com foco, comentário de origem, lentidão, erro, troca de escopo e revogação restaurada ao final.
 
 `checkReports` usa o Aurora com duas empresas. Só o preparo local retrodata os eventos das tarefas fictícias. A apuração roda sob service_role, duas vezes. Confira perfil, seletor, link cruzado, erro e origens no teclado e no toque.
+
+`checkDecisions` usa a oferta da leva 12 por id no Aurora. Verifique Sua vez em dois dispositivos com filtro de Hoje ativo, proposta, acesso negado, recusa, ajuste, aprovação, comentário e histórico.

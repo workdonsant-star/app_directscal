@@ -750,3 +750,31 @@ Respostas de erro incluem 400 para parâmetro inválido, 401 sem sessão, 403 po
 `POST /api/internal/routine-contacts` usa o Bearer privado do worker, sem parâmetros ou corpo necessários. A resposta 200 inclui `reports`, número de apurações novas neste ciclo, até 50 por chamada. O [exemplo da fila](/implementacao-agentes-operacionais#post-apiinternalroutine-contacts) inclui duas. O servidor rejeita a credencial inválida com 401 e falha de agendamento com 503. Uma nova execução retoma combinações faltantes dos últimos períodos encerrados. A entrega é no perfil. A simulação de DM usa um transporte interceptado e recusa canal de grupo.
 
 Validação local com `npm run lint`, `npx tsc --noEmit`, `npm run build` e 305 testes de 41 suítes. `npm run test:sprint -- --release` passou com 28 migrações. `node supabase/tests/regression.mjs --native --routines` confirmou 145 migrações, 29 testes SQL e sete cenários concorrentes. `npm run test:sprint -- --built --aurora --headless` com e sem `--access-fallback` confirmou as duas empresas, links pessoais, modo claro e escuro, teclado e toque em 1440 e 375 px.
+
+## Decisões de prioridade (DIR-44)
+
+Implementação local em `20261230064500_project_decisions.sql`. A tabela privada guarda responsável, autor do pedido, ação, versões, evidência, prazo e desfecho. A função `project_heads` dá preferência à liderança da esteira e recorre ao dono. Em caso de empate, a aplicação escolhe o primeiro UUID em ordem crescente. Exclui o executor. O vencimento inicial adotado para a proposta é de 24 horas corridas.
+
+### GET /api/operations/agents/decisions
+
+Sem parâmetros. Exige sessão definitiva de cliente ou admin, painel e leitura habilitados, vínculo ativo e `X-Agent-Scope`. Retorna 200 com `canWrite` e `entries`. Exemplo vazio `{"canWrite":true,"entries":[]}`. Inclui todas as pendências da pessoa e até 40 entradas de pedidos enviados e histórico, com acesso atual à esteira. Os estados são `open`, `changed`, `expired` e `answered`. Cada entrada indica quem pediu, quem decide, motivo, versão, prazo, etapa, impacto, prioridades e eventual desfecho. Ler não marca avisos nem decide.
+
+### POST /api/operations/agents/decisions
+
+Mesma sessão e escopo, com escrita habilitada e corpo JSON. O executor da tarefa aberta propõe a mudança. O destinatário responde com `approve`, `decline` ou `adjust`. Cada envio lógico usa um UUID mantido na repetição. Exemplos fictícios de proposta e resposta, respectivamente.
+
+```json
+{"action":"propose","requestId":"10000000-0000-4000-8000-000000000001","itemId":"10000000-0000-4000-8000-000000000002","version":2,"boardVersion":4,"priority":"Alta","reason":"A gravação foi antecipada."}
+```
+
+```json
+{"action":"respond","id":"10000000-0000-4000-8000-000000000003","requestId":"10000000-0000-4000-8000-000000000004","version":2,"revision":1,"answer":"decline","reason":"Preservar a ordem combinada."}
+```
+
+O retorno 200 identifica o pedido e o estado, por exemplo `{"id":"10000000-0000-4000-8000-000000000003","state":"answered"}`. Uma aprovação incrementa a versão da tarefa com o novo valor e grava o evento de trabalho. Todos os desfechos deixam comentário e aviso ao executor. Em oferta ativa acessível à liderança, o comentário também integra o histórico de decisões da oferta. A repetição idêntica devolve o recibo sem repetir efeitos.
+
+Contratos `personalDecisions`, `decisionChange` e `decisionReceipt` em `src/lib/contracts/project-decisions.ts`. Respostas privadas sem cache. Erros 400 para entrada ou parâmetros inválidos, 401 sem sessão, 403 por falta de acesso, 409 por escopo, versão, vencimento, conflito ou falta de responsável elegível, 415 sem JSON no POST e 503 por indisponibilidade.
+
+O serviço de servidor `recordDecision` aceita o canal painel ou um job de DM com lease, instalação e identidade vigentes. O consumidor e a conferência do tópico de origem são parte da DIR-48. Nenhuma mensagem externa foi enviada nesta etapa. A demonstração permanece isolada.
+
+Passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 315 testes de 43 suítes, incluindo os sete testes originais das decisões da demonstração, e seis de isolamento da demo. O ensaio `npm run test:sprint -- --release` aplicou o lote de 29 migrações. `node supabase/tests/regression.mjs --native --routines` confirmou 146 migrações, 30 testes SQL e oito cenários concorrentes, incluindo uma aprovação concorrente com recusa. `npm run test:sprint -- --built --aurora --headless` com e sem `--access-fallback` verificou duas sessões, oferta fora do filtro, recusa no celular, ajuste, aprovação, histórico e falha de consulta em 375 e 1440 px nos temas escuro e claro.

@@ -8,7 +8,7 @@ export const bellFeed = z.strictObject({
   groups: z.array(z.strictObject({
     groupId: id, id, createdAt: z.iso.datetime({ offset: true }), unread: z.boolean(),
     kind: z.enum(["assigned", "reassigned", "deadline", "mention", "reply", "blocked",
-      "released", "review", "adjust", "approved", "handoff", "risk", "recovered"]),
+      "released", "review", "adjust", "approved", "handoff", "risk", "recovered", "decision", "outcome"]),
     sources: z.array(z.strictObject({ id, pipelineId: id, title: z.string(), commentId: id.nullable() })).min(1),
   })).max(20),
 });

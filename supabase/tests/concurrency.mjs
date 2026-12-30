@@ -110,4 +110,18 @@ export async function checkConcurrency(db, baseline) {
   await db.race(reserveBatches(randomUUID()), reserveBatches(randomUUID()));
   assert.equal(ranges(), "1/1,2/3,3/5,4/7,5/9,6/11");
   console.log("✓ Reservas simultâneas da mesma oferta preservam repetição e faixas contínuas por pedido");
+
+  const [requestTask] = JSON.parse(server(write(owner, { ...task, pipelineId: copy, offerId, priority: "Normal" })));
+  const decisions = (actor, input) => `select app_private.project_decisions('${org}','${actor}','${JSON.stringify({ channel: "panel", ...input })}')`;
+  const proposal = JSON.parse(server(decisions(member, { action: "propose", itemId: requestTask.id, version: 1,
+    boardVersion: 1, priority: "Alta", requestId: randomUUID(), reason: "A narração depende desta tarefa." })));
+  const respond = answer => decisions(owner, { action: "respond", id: proposal.id, revision: 1, version: 1, answer,
+    requestId: randomUUID(), reason: "Conferi a fila." });
+  const approval = respond("approve");
+  await db.race(approval, respond("decline"), "PT409");
+  assert.equal(JSON.parse(server(approval)).state, "answered");
+  assert.equal(server(`select priority,version from app_private.work_items where id='${requestTask.id}'`), "Alta|2");
+  assert.equal(server(`select count(*) from app_private.work_comments where item_id='${requestTask.id}' and author_id='${owner}'`), "1");
+  assert.equal(server(`select count(*) from app_private.project_notices where item_id='${requestTask.id}' and kind='outcome'`), "1");
+  console.log("✓ Uma decisão concorrente altera somente a prioridade exibida e deixa um comentário e um aviso");
 }

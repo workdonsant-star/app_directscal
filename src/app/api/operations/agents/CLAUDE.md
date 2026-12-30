@@ -22,3 +22,5 @@ conversations lista, lê, retoma e apaga assuntos do próprio usuário. A contin
 `notifications` lista e marca a leitura do sino pessoal. A visibilidade segue a participação atual na esteira. Não derive decisões a partir de leituras.
 
 `reports` expõe somente os períodos e fontes da própria conta. O link pessoal não concede acesso a outra pessoa.
+
+`decisions` recebe propostas de prioridade do executor e respostas do destinatário, sem aceitar filtros de Hoje, ator ou canal do cliente.

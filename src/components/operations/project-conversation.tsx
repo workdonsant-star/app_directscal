@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { TaskSearch } from "@/components/operations/project-team";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { PersonalQueue } from "@/components/operations/project-decisions";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Check, House, Inbox, Search, Layers, MessageSquareText, RotateCw, X } from "lucide-react";
 
@@ -107,13 +107,7 @@ export function WorkPanels({ scope, children }: { scope: string | null; children
     {children}
     {scope && available && searching && <TaskSearch scope={scope} close={() => search(false)} />}
     {scope && available && active === "decisions" &&
-      <Dialog open onOpenChange={value => { if (!value) show(null); }}>
-        <DialogContent>
-          <DialogTitle>Sua vez</DialogTitle>
-          <DialogDescription>A fila de decisões pessoais ainda não está disponível nesta versão.</DialogDescription>
-          <Button variant="secondary" onClick={() => show(null)}>Fechar</Button>
-        </DialogContent>
-      </Dialog>}
+      <PersonalQueue scope={scope} close={() => show(null)} />}
   </Panels.Provider>;
 }
 

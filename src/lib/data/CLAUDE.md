@@ -383,3 +383,5 @@ O POST de intenções só interpreta. Em `continueConversation`, a ordem prepara
 `slack-delivery-operations` classifica o job privado `aviso` como projeto e preserva apenas os metadados da conversa.
 
 `project-reports.ts` separa o agendador de apurações do leitor pessoal. Não aceite um usuário em parâmetro HTTP. Valide o id selecionado e a resposta antes de devolver as fontes.
+
+`readDecisions` e `recordDecision` compartilham a RPC `project_decisions`. O painel fixa sua origem. O consumidor Slack precisa fornecer o id do job como requestId e o lease da DM verificada. A entrada de texto e a associação ao tópico pertencem à DIR-48.

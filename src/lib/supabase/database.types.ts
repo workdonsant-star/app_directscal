@@ -395,6 +395,7 @@ export type Database = {
       project_intent: { Args: { p_org: string; p_actor: string; p_request: string; p_input: Json }; Returns: Json }
       project_guidance: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       project_conversation: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      project_decisions: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       project_reports: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       project_bell: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       schedule_project_notices: { Args: Record<PropertyKey, never>; Returns: number }

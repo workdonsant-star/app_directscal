@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
+import { PriorityRequest } from "@/components/operations/project-decisions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -171,7 +172,7 @@ export function TeamToday({ scope, initial }: { scope: string; initial: TeamWork
   const { data, status, reload } = useTasks(scope, initial);
   const [filter, change] = useState<TeamFilter>("Todas");
   const [searching, search] = useState(false);
-  const [update, edit] = useState<{ task: TeamTask; action: Action }>();
+  const [update, edit] = useState<{ task: TeamTask; action: Action | "priority" }>();
   const [message, notify] = useState("");
   useEffect(() => {
     const state = window.history.state?.teamReturn;
@@ -222,12 +223,17 @@ export function TeamToday({ scope, initial }: { scope: string; initial: TeamWork
             {(Object.keys(actions) as Action[]).map(action =>
               <Button key={action} size="sm" variant={action === "deliver" ? "secondary" : "ghost"} className="max-sm:h-10 max-sm:px-2"
                 onClick={() => { notify(""); edit({ task, action }); }}>{actions[action]}</Button>)}
+            <Button size="sm" variant="ghost" className="max-sm:h-10 max-sm:px-2"
+              onClick={() => { notify(""); edit({ task, action: "priority" }); }}>Pedir prioridade</Button>
           </div>}
         </li>)}</ol>
       {searching && <TaskSearch scope={scope} close={() => search(false)} />}
       {update && !writable && <p role="alert">A tarefa ou o acesso mudou. Confira a lista antes de continuar.</p>}
-      {writable && update && <UpdateTask scope={scope} {...update} close={() => edit(undefined)}
-        finish={text => { edit(undefined); notify(text); reload(); }} />}
+      {writable && update && (update.action === "priority" ?
+        <PriorityRequest scope={scope} task={update.task} close={() => edit(undefined)}
+          finish={text => { edit(undefined); notify(text); reload(); }} /> :
+        <UpdateTask scope={scope} task={update.task} action={update.action} close={() => edit(undefined)}
+        finish={text => { edit(undefined); notify(text); reload(); }} />)}
     </section>
   );
 }

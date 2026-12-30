@@ -148,3 +148,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 `20261230054500_project_bell` lê `project_notices` do destinatário autenticado. A atualização do grupo termina no par de data e UUID exibido. A execução fica com service_role. O cursor de 20 grupos preserva a contagem global.
 
 `20261230061500_project_reports` registra uma apuração por empresa, pessoa, frequência e início. O intervalo é fechado à esquerda e aberto à direita no fuso da empresa. Preserve o prazo na conclusão e revalide as fontes na leitura.
+
+`20261230064500_project_decisions` persiste propostas com uma liderança ou dono responsável. A RPC bloqueia a tarefa e a decisão, revalida as versões, confirma uma resposta, registra comentário e emite o aviso na mesma transação. A vigência é de 24 horas corridas. `project_decision_state` separa pendência de histórico.

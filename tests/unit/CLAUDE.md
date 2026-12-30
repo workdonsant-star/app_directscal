@@ -465,3 +465,5 @@ A distribuição da demo inclui os controles visuais de conversa e exclui o pain
 `project-bell.test.ts` verifica contratos de paginação e leitura, links locais e rejeição de campos de decisão, dados internos e origens sem tarefa.
 
 `project-reports.test.ts` confere a amostra, prazos com fuso, ajustes, ausência de conclusão, períodos e o texto em mensagem privada simulada. Transporte inteiramente interceptado, inclusive na recusa do canal coletivo.
+
+`project-personal-decisions.test.ts` verifica contratos, escopo, recusa de origem forjada e entrada do servidor para painel e Slack.

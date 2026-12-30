@@ -1028,6 +1028,92 @@ async function checkBatches(owner, member, outsider, team, batch, failLastPiece)
   console.log("Levas em posição estável, rollback da última peça, retomada, repetição e duas reservas concorrentes conferidas.");
 }
 
+async function checkDecisions(owner, member, lead, mobile, outside, team, evidence) {
+  const api = "/api/operations/agents/decisions";
+  const headers = async page => ({ "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] });
+  const call = async (page, data, status = 200) => {
+    const response = data ? await page.request.post(api, { headers: await headers(page), data }) :
+      await page.request.get(api, { headers: await headers(page) });
+    assert.equal(response.status(), status, await response.text());
+    return response.json();
+  };
+  const current = await workspace(owner);
+  const board = unique(current.pipelines, "Copywriting");
+  const title = "Definir a abertura da campanha";
+  const input = { action: "create", pipelineId: board.id, stageId: board.stages[0].id, kind: "task", taskType: "operational",
+    title, offerId: unique(current.rows, "Aurora · Leva 12").offerId, assigneeId: team[4].id, priority: "Normal" };
+  const [task] = await write(owner, items, [input]);
+  const button = (page, name) => page.getByRole("button", { name, exact: true });
+  const queue = page => page.getByRole("dialog", { name: "Sua vez" });
+  const proposal = page => queue(page).getByRole("region", { name: "Aguardando você" }).getByRole("article", { name: title });
+  await member.goto("/inicio");
+  const row = member.getByRole("region", { name: "Suas prioridades" }).getByRole("listitem").filter({ hasText: title });
+  await button(row, "Pedir prioridade").press("Enter");
+  const form = member.getByRole("dialog", { name: "Pedir mudança de prioridade" });
+  await form.getByRole("combobox").click();
+  await member.getByRole("option", { name: "Alta", exact: true }).click();
+  await form.getByRole("textbox").fill("A gravação depende do texto de abertura.");
+  await button(form, "Enviar pedido").press("Enter");
+  await expect(member.getByRole("status").filter({ hasText: "Pedido enviado" })).toBeVisible();
+  const pending = (await call(lead)).entries.find(e => e.itemId === task.id);
+  assert.ok(pending.mine && pending.state === "open");
+  const answer = { action: "respond", id: pending.id, revision: pending.revision, version: pending.version,
+    requestId: randomUUID(), answer: "decline", reason: "Manter a fila." };
+  await call(outside, answer, 403);
+  await call(owner, answer, 403);
+  await call(lead, { ...answer, channel: "slack" }, 400);
+  await lead.goto("/inicio");
+  await lead.getByRole("combobox", { name: "Filtrar por oferta" }).click();
+  await lead.getByRole("option", { name: "Portfólio 1 · PF0" }).click();
+  await lead.route("**" + api, route => route.fulfill({ status: 503 }), { times: 1 });
+  await button(lead, "Sua vez").press("Enter");
+  await expect(queue(lead).getByRole("alert")).toContainText("Não foi possível consultar");
+  await button(queue(lead), "Tentar novamente").click();
+  await expect(proposal(lead)).toContainText("Normal → Alta");
+  await queue(lead).screenshot({ path: join(evidence, "decisao.png"), animations: "disabled" });
+  await mobile.goto("/inicio");
+  await button(mobile, "Abrir navegação").tap();
+  await button(mobile, "Sua vez").tap();
+  await expect(proposal(mobile)).toContainText("A gravação depende");
+  assert.ok(await queue(mobile).evaluate(el => el.scrollWidth <= el.clientWidth));
+  await button(proposal(mobile), "Recusar").tap();
+  await proposal(mobile).getByRole("textbox").fill("Preservar a ordem combinada com o estúdio.");
+  await queue(mobile).screenshot({ path: join(evidence, "decisao-movel.png"), animations: "disabled" });
+  await button(proposal(mobile), "Recusar").tap();
+  await expect(proposal(mobile)).toHaveCount(0);
+  await expect(queue(mobile)).toContainText("Resposta registrada");
+  await expect(proposal(lead)).toHaveCount(0, { timeout: 12500 });
+  await queue(lead).locator("summary").press("Enter");
+  await expect(queue(lead)).toContainText("Recusada por " + team[1].name);
+  await call(lead, answer, 409);
+  const readTask = async () => unique((await workspace(member)).rows, title);
+  assert.equal((await readTask()).priority, "Normal");
+  assert.equal((await call(member)).entries[0].outcome.answer, "decline");
+  const notices = await member.request.get("/api/operations/agents/notifications", { headers: await headers(member) });
+  assert.equal((await notices.json()).groups[0].kind, "outcome");
+  for (const option of ["adjust", "approve"]) {
+    const { id } = await call(member, { action: "propose", itemId: task.id, version: task.version, boardVersion: board.version,
+      requestId: randomUUID(), priority: "Alta", reason: "O estúdio antecipou a gravação." });
+    const reply = { ...answer, id, answer: option, requestId: randomUUID(), reason: option === "adjust"
+      ? "Informe o horário confirmado." : "A gravação foi confirmada para amanhã." };
+    if (option === "adjust") await call(lead, reply);
+    else {
+      await queue(lead).getByRole("region", { name: "Aguardando você" }).waitFor();
+      await lead.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await button(proposal(lead), "Aprovar").press("Enter");
+      await proposal(lead).getByRole("textbox").fill(reply.reason);
+      await button(proposal(lead), "Aprovar").press("Enter");
+      await expect(proposal(lead)).toHaveCount(0);
+    }
+    assert.equal((await readTask()).priority, option === "adjust" ? "Normal" : "Alta");
+  }
+  await expect(queue(lead)).toContainText("Nenhuma decisão pendente.");
+  await expect(queue(lead)).toContainText("Aprovada por " + team[1].name);
+  await expect(queue(lead)).toContainText("Ajuste solicitado por " + team[1].name);
+  assert.equal((await readTask()).version, task.version + 1);
+  console.log("Sua vez preservou autoria, fila independente do filtro e decisão única em duas sessões, com recusa, ajuste e aprovação.");
+}
+
 async function checkReports(owners, readers, teams, generate, evidence) {
   const api = "/api/operations/agents/reports";
   const staff = [];
@@ -1281,6 +1367,15 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
         await readers[0].screenshot({ path: join(evidence, "erro-relatorio.png"), fullPage: true });
         await readers[1].screenshot({ path: join(evidence, "erro-relatorio-movel.png"), fullPage: true });
         console.log("Conferir relatórios em", evidence);
+        throw error;
+      });
+      const decider = await open(teams[0][1], "light");
+      const decisionPhone = await open(teams[0][1], "dark", true);
+      await checkDecisions(owners[0], readers[0], decider, decisionPhone, owners[1], teams[0], evidence).catch(async error => {
+        for (const [i, page] of [decider, decisionPhone, readers[0]].entries()) {
+          await page.screenshot({ path: join(evidence, "erro-decisao-" + i + ".png") });
+        }
+        console.log("Conferir decisões em", evidence);
         throw error;
       });
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");

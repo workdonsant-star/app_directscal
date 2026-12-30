@@ -175,3 +175,5 @@ Na conversa, diferencie criação parcial, criação concluída e pedido de dado
 `TeamToday` filtra só as tarefas próprias. `TaskSearch` lê todo o conjunto autorizado. Conserve o filtro e a rolagem do main no histórico por escopo. `workspace` verifica o identificador na esteira antes do filtro e recusa tarefas arquivadas. Ao repetir uma atualização após resposta perdida, preserve o UUID até mudar o texto.
 
 O sino sincroniza ao abrir, voltar, agir e a cada 15 segundos com a aba visível. `symbach:project-changed` sinaliza alterações sem transportar dados. A leitura entre abas envia só um sinal por escopo. Mantenha `ProjectPreference` montado nas recargas. `Panel` foca o artigo do comentário no Sheet quando há `tarefa` e `comentario` na URL. O fechamento limpa ambos.
+
+`PriorityRequest` em Minhas tarefas envia uma proposta. `PersonalQueue` em Sua vez é independente de Hoje e mantém o rascunho por id e revisão. A fila revalida no foco, na retomada e a cada oito segundos aberta. O histórico identifica o desfecho e aponta para o comentário. As decisões da demo continuam locais.

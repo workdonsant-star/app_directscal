@@ -345,3 +345,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 `project-bell.ts` restringe o cursor, o id para leitura e os grupos recebidos. Não aceite ação decisória, destinatário nem URL externa.
 
 `personalReportQuery` aceita só o id opcional. `personalReports` rejeita períodos duplicados, seleção inexistente e repetição de tarefas por recorte. A tarefa pode aparecer uma vez em cada período comparado.
+
+`project-decisions.ts` separa proposta, resposta e recibo. A resposta identifica solicitação, revisão e versão da tarefa. O canal e a credencial do worker ficam fora do corpo HTTP. `project-bell` também aceita pedido de decisão e desfecho.
