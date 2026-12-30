@@ -16,3 +16,5 @@ guidance recebe instruções explícitas de um dono ou líder no escopo da estei
 conversations lista, lê, retoma e apaga assuntos do próprio usuário. A continuidade sem assunto definido exige exatamente uma conversa visível. Nunca reutilize o histórico da demo.
 
 `distribution` oferece comparação e atribuição autorizadas por esteira. Proteja tanto o GET quanto o POST com escopo da sessão.
+
+`preferences` exige escopo do painel com leitura. Silêncio é pessoal. Expediente e preferência de informes são configurados pelo dono.

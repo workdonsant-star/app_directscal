@@ -45,6 +45,10 @@ async function request(scope: string, input?: ConversationRequest | string, sign
 
 class AccessChanged extends Error {}
 
+export function useProjectScope() {
+  return useContext(Panels)?.scope;
+}
+
 export function WorkPanels({ scope, children }: { scope: string | null; children: ReactNode }) {
   const [active, setActive] = useState<Panel>(null);
   const [serial, bump] = useState(0);

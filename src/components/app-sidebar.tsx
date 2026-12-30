@@ -236,11 +236,12 @@ export function AppSidebar({
       {/* O logo, as ferramentas e os títulos das capas compartilham o centro de 40px. */}
       <SidebarHeader className={cn("h-14 shrink-0 flex-row items-center px-5 py-0", headerTools && "md:h-20")}>
         <SymbachLogo compact={compact} />
-        {headerTools && !isMobile && !compact && <div className="ml-auto -mr-2 flex items-center">{headerTools}</div>}
-        <Button variant="ghost" size="icon" aria-label="Fechar menu" onClick={closeMobileSidebar} className="ml-auto hover:bg-sidebar-accent hover:text-sidebar-accent-foreground md:hidden">
+        {headerTools && !compact && (!isMobile || (!demoMode && !isAdmin)) && <div className="ml-auto -mr-2 flex items-center">{headerTools}</div>}
+        <Button variant="ghost" size="icon" aria-label="Fechar menu" onClick={closeMobileSidebar} className={cn("hover:bg-sidebar-accent hover:text-sidebar-accent-foreground md:hidden", (demoMode || isAdmin || !headerTools) && "ml-auto")}>
           <PanelLeftClose aria-hidden="true" />
         </Button>
       </SidebarHeader>
+      {headerTools && compact && !demoMode && !isAdmin && <div className="flex justify-center pb-2">{headerTools}</div>}
       {isAdmin ? (
         <SidebarContent className="px-3">
           <nav aria-label="Navegação principal">

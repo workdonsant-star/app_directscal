@@ -641,3 +641,51 @@ Nos recibos de `GET /api/operations/agents/conversations` por `threadId` ou `req
 Os demais parâmetros, permissões, efeitos e respostas seguem a DIR-35. A referência usa o ID da decisão e a versão da mãe na criação. Não autoriza correção ou suporte. A explicação consulta sob demanda a distribuição com o ID da decisão. O serviço valida a sessão e filtra as alternativas pelo acesso atual.
 
 Passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 289 testes direcionados em 37 suítes, `npm run test:sprint -- --release`, `node supabase/tests/regression.mjs --native` e `npm run test:sprint -- --built --aurora --headless` com e sem `--access-fallback`. O ensaio local verificou os seis links em nova sessão e os dois temas com classificador simulado.
+
+## Expediente, silêncio e informes · DIR-39
+
+A candidata local usa `projectPreferenceChange` e `projectPreferences` de `src/lib/contracts/project-preferences.ts`. GET e PATCH exigem sessão Auth.js definitiva, piloto com painel e leitura, `X-Agent-Scope` da sessão e ausência de parâmetros. O sucesso usa cache privado desabilitado e devolve o escopo. O fuso é o da última política DSC, com Brasília como referência da interface se ainda não houver uma política.
+
+### GET /api/operations/agents/preferences
+
+Sem corpo. Retorna 200 com expediente da empresa, silêncio pessoal e, para o dono, sua preferência de informes. Exemplo fictício de pessoa sem preferências gravadas
+
+```json
+{"owner":false,"timeZone":"America/Manaus","preferences":{}}
+```
+
+### PATCH /api/operations/agents/preferences
+
+Envie uma alteração por vez em JSON. Use versão zero para o primeiro registro e, depois, a versão atual dessa preferência. Cada exemplo a seguir é um corpo independente.
+
+```json
+{"action":"workday","version":0,"settings":{"days":[1,2,3,4,5],"start":"09:00","end":"18:00"}}
+```
+
+Somente o dono define o expediente. Dias únicos de 1 a 7, de segunda a domingo. Início e fim no mesmo dia. Horários com precisão de minuto em formato de 24 horas.
+
+```json
+{"action":"quiet","version":0,"settings":{"start":"20:00","end":"10:00"}}
+```
+
+Qualquer participante do piloto altera o próprio silêncio. Horários distintos, inclusive atravessando a meia-noite. `settings: null` desativa.
+
+```json
+{"action":"briefing","version":0,"settings":{"format":"daily","at":"17:00"}}
+```
+
+Somente o dono pode escolher o formato ou mudar para `{"format":"short"}`. O PATCH retorna 200 com a mesma estrutura do GET e versão incrementada. Exemplo após salvar apenas o silêncio
+
+```json
+{"owner":false,"timeZone":"America/Manaus","preferences":{"quiet":{"version":1,"settings":{"start":"20:00","end":"10:00"}}}}
+```
+
+Falhas têm mensagem. Ambas as operações podem retornar 400 por entrada inválida, 401 sem sessão, 403 sem permissão, 409 por divergência de sessão e 503 por indisponibilidade. O PATCH também usa 409 para revisão desatualizada e 415 sem JSON. Não altera cotas, política de contato ou agenda de rotinas.
+
+### Adiamento no consumidor de Projetos
+
+A migração `20261230040500_project_preferences` mantém configurações privadas por empresa, tipo e destinatário. A RPC `project_next_window` calcula a primeira janela comum em até sete dias. Sem interseção, o consumidor volta a consultar em um dia. Sem autorização na política, a elegibilidade continua bloqueando o envio. Séries vencidas e datas excluídas conservam suas regras.
+
+`POST /api/internal/slack-deliveries` continua sem parâmetros ou corpo, com Bearer técnico de pelo menos 32 caracteres. Responde 200 com `{"processed":true}` ao tratar um job, inclusive ao adiá-lo, ou `{"processed":false}` sem trabalho. Segredo ausente ou inválido retorna 401 e falha do consumidor retorna 503. Antes de preparar e ao reservar, `project_contact_context` verifica disponibilidade e elegibilidade. Um adiamento não reserva cota. Na retomada a versão, o vínculo e as permissões são verificados novamente. Respostas diretas e confirmações não passam pela janela de contato proativo.
+
+Na DIR-39 passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 293 testes de 37 suítes direcionadas, os cinco testes de distribuição e isolamento da demo, `npm run test:sprint -- --release`, `node supabase/tests/regression.mjs --native --routines` e `npm run test:sprint -- --built --aurora --headless` com e sem `--access-fallback`. O ensaio em 375 e 1440 px cobriu os temas claro e escuro, inclusive a abertura do recibo e da tabela de Hoje por toque. Em banco descartável com Slack simulado, uma revisão foi confirmada às 23h de sexta e a retomada às 10h de segunda descartou uma cobrança obsoleta. A política original permaneceu intacta.

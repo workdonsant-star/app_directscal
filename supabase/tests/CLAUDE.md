@@ -183,3 +183,5 @@ A prontidão inclui `project_orders` e `project_order`. A verificação de execu
 Em `routine-journey.mjs`, aguarde o carregamento e valide as tabelas, regiões e ações de teclado na própria tela. Consultas de acesso da barra lateral podem continuar em segundo plano.
 
 A prontidão exige `project_today` e `project_today_visits`. O ensaio Aurora verifica duas sessões, uma visita oculta e a gravação fora de ordem.
+
+A consulta de versões distingue a instalação anterior de `project_contact_context` como sem janela pessoal. O ensaio de atualização verifica a tabela privada, as funções e o corpo final.

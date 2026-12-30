@@ -484,3 +484,5 @@ Aurora sem janela reconhece uma ordem direta de levas no classificador fictício
 Em Aurora, reabrir o plano mantém as versões das tarefas e o histórico vazio. A ordem parte da conversa e uma segunda sessão abre as duas levas e as quatro peças pelos links. O ensaio confere a explicação pelo teclado e a ausência de reporte fictício.
 
 Aurora restaura a leva arquivada na prova de orientações antes de testar Hoje com vinte ofertas, combinado privado, origem e duas sessões. A aba oculta não deve enviar a visita. O teste de capacidade em `work-pipelines.spec.ts` entra explicitamente em Operação.
+
+Aurora testa a prévia dos informes, resposta 503, nova consulta, validação, teclado e toque. Em 375 px, verifique horários, sino, nome da oferta em Hoje e recibos. O ensaio não envia informes.

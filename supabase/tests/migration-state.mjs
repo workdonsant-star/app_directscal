@@ -24,6 +24,15 @@ const catalog = "20261225220000_ai_catalog";
 const accent = "20261228005500_project_reply_accent";
 const pilot = "20261229221000_project_pilot";
 const review = "20261229230500_project_review_link";
+const preferences = "20261230040500_project_preferences";
+const contactContext = "project_contact_context(uuid,uuid,boolean)";
+function withWindow(definition) {
+  const source = migration(preferences);
+  const anchor = source.split("$old$")[1];
+  const replacement = source.split("$new$")[1];
+  assert.equal(definition.split(anchor).length, 2);
+  return definition.replace(anchor, replacement);
+}
 export function withReviewGuard(definition) {
   const changes = [...migration(review).matchAll(/\(\$old\$([\s\S]*?)\$old\$,\s+\$new\$([\s\S]*?)\$new\$\)/g)];
   assert.equal(changes.length, 2);
@@ -78,8 +87,8 @@ const values = routines.map(([file, signature, previous]) => {
   const prior = previous ? "'" + digest(previous) + "'" : "null";
   const guard = guards.get(signature);
   const guarded = withPilotGuard(signature, candidate);
-  const final = file === accent ? withReviewGuard(guarded) : guarded;
-  const version = file === accent ? review : guard ? pilot : file;
+  const final = file === accent ? withReviewGuard(guarded) : signature === contactContext ? withWindow(guarded) : guarded;
+  const version = file === accent ? review : signature === contactContext ? preferences : guard ? pilot : file;
   return `('${version.slice(0, 14)}', '${signature}', ${prior}, '${digest(candidate)}', '${digest(guarded)}', '${digest(final)}')`;
 });
 
@@ -94,6 +103,7 @@ select version, name, case
   when actual is null then 'ausente'
   when actual = prior then 'anterior'
   when actual = candidate then 'candidata'
+  when actual = guarded and name = '${contactContext}' then 'sem janela pessoal'
   when actual = guarded then 'sem validação de link'
   when actual = base then 'sem controle do piloto'
   else 'divergente'
@@ -107,6 +117,7 @@ export async function verifyMigrationState(database, through = "") {
   for (const [file, name, previous] of routines) {
     const expected = file.slice(0, 14) > through ? previous ? "anterior" : "ausente"
       : guards.has(name) && through < pilot.slice(0,14) ? "sem controle do piloto"
+      : name === contactContext && through < preferences.slice(0,14) ? "sem janela pessoal"
       : file === accent && through < review.slice(0,14) ? "sem validação de link" : "candidata";
     assert.equal(results.get(name), expected, name + " · etapa " + (through || "inicial"));
   }

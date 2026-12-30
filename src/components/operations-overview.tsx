@@ -85,7 +85,9 @@ export function OperationsOverview({
             {today && <TabsTrigger value="today">Combinados</TabsTrigger>}
             <TabsTrigger value="operation">Operação</TabsTrigger>
             {people && <TabsTrigger value="people">Pessoas</TabsTrigger>}
-            <TabsTrigger value="management">Rotinas e ativos de gestão</TabsTrigger>
+            <TabsTrigger value="management">
+              {today ? <span>Rotinas e ativos<span className="max-sm:sr-only"> de gestão</span></span> : "Rotinas e ativos de gestão"}
+            </TabsTrigger>
           </TabsList>
           {today && <TabsContent value="today" className="min-w-0">{today.panel}</TabsContent>}
           <TabsContent value="operation" className="min-w-0">{children}</TabsContent>

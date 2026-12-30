@@ -455,3 +455,5 @@ A distribuição da demo inclui os controles visuais de conversa e exclui o pain
 `project-work.test.ts` também cobre plano por ID de oferta, homônimas, tarefas concluídas, lacunas, dependências circulares e previsão agregada.
 
 `project-work.test.ts` cobre Hoje por oferta, contagens sem duplicação, comparação de prazos em dois fusos e rejeição de visitas inválidas.
+
+`project-contacts.test.ts` usa dois fusos e relógio controlado para verificar a separação das preferências, o fim exclusivo, a entrega durante o silêncio e o descarte de cobrança após mudança de versão.

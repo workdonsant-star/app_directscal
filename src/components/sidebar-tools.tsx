@@ -2,12 +2,13 @@
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { Bell } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { menuSurfaceClass } from "@/components/ui/menu-surface";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-export function SidebarTools() {
+export function SidebarTools({ children }: { children?: ReactNode }) {
   return (
     <Popover>
       <PopoverPrimitive.Trigger aria-label="Notificações" title="Notificações" className={cn(
@@ -16,9 +17,10 @@ export function SidebarTools() {
       )}>
         <Bell aria-hidden="true" />
       </PopoverPrimitive.Trigger>
-      <PopoverContent side="bottom" align="start" className={cn(menuSurfaceClass, "w-64 p-3")}>
+      <PopoverContent side="bottom" align="start" className={cn(menuSurfaceClass, "max-h-[80svh] w-64 overflow-y-auto p-3")}>
         <p className="mb-1.5 px-1 text-xs font-medium">Notificações</p>
         <p className="px-1 text-sm text-muted-foreground">Sem notificações.</p>
+        {children}
       </PopoverContent>
     </Popover>
   );

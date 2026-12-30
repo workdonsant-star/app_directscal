@@ -13,3 +13,5 @@ CompanyAgentSettings passa o escopo autenticado aos contatos. Ao perder acesso a
 O painel de Projetos mostra a empresa e a instalação Slack do snapshot da sessão. ProjectPreparation reutiliza PipelineEditor com o escopo do catálogo. Exiba a equipe apenas com painel e leitura ativos e papel cliente vigente.
 
 ProjectReadinessPanel aparece com painel e leitura liberados. O dono abre a consulta por demanda e pode verificar uma pessoa vinculada no Slack apenas quando a integração está liberada.
+
+A preparação do Gestor oferece prévia e salva a preferência de informes do dono em `agents/preferences`. Não anuncie envio ou crie agenda ao salvar.

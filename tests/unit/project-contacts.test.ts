@@ -12,6 +12,7 @@ import { installProjectTest } from "./project-database";
 import { GET, POST, PATCH } from "@/app/api/operations/project-contacts/route";
 import * as executions from "@/app/api/operations/agents/executions/route";
 import * as guidance from "@/app/api/operations/agents/guidance/route";
+import * as preferences from "@/app/api/operations/agents/preferences/route";
 import { assignmentGuidance, projectLanguage } from "@/lib/data/project-guidance";
 import { squadScope } from "@/lib/data/work-pipelines";
 import { pilotCapabilities } from "@/lib/contracts/agent-operations";
@@ -86,6 +87,7 @@ beforeAll(async () => {
     await db.exec(readFileSync("supabase/migrations/" + migration + ".sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/20261230005500_project_guidance.sql","utf8"));
   await db.exec(readFileSync("supabase/migrations/20261230012000_project_conversations.sql","utf8"));
+  await db.exec(readFileSync("supabase/migrations/20261230040500_project_preferences.sql","utf8"));
   const operator = crypto.randomUUID();
   await db.query("insert into next_auth.users(id) values($1)",[operator]);
   await db.query("insert into public.organization_members(organization_id,user_id,role) values($1,$2,'superadmin')",[org,operator]);
@@ -135,6 +137,100 @@ async function isolatedSeries(run: (setup:Awaited<ReturnType<typeof setupSeries>
     ts=initialTs;
   }
 }
+
+function preference(input?: object, expected = scope) {
+  const request = new Request("http://localhost/api/operations/agents/preferences", {
+    method: input ? "PATCH" : "GET", headers: { "X-Agent-Scope": expected, "Content-Type": "application/json" },
+    body: input && JSON.stringify(input),
+  });
+  return input ? preferences.PATCH(request) : preferences.GET(request);
+}
+const weekday = { action: "workday", version: 0, settings: { start: "09:00", end: "18:00", days: [1,2,3,4,5] } };
+const silence = { action: "quiet", version: 0, settings: { start: "20:00", end: "10:00" } };
+const fridayNight = "2030-01-05T02:00:00Z";
+async function nextWindow(organization: string, instant: string) {
+  return (await db.query<{ at: Date | null }>("select app_private.project_next_window($1,$2,$3) at", [organization, member, instant]))
+    .rows[0].at?.toISOString();
+}
+
+it("isola preferências por pessoa e empresa sem alterar política ou cota e respeita dois fusos", async () => {
+  await isolatedSeries(async () => {
+    const policy = async () => (await db.query("select * from app_private.routine_contact_policies where organization_id=$1", [org])).rows;
+    const before = await policy();
+    expect((await preference(weekday, "outra")).status).toBe(409);
+    for (const settings of [{ ...weekday.settings, days: [] }, { ...weekday.settings, days: [1,1] },
+      { ...weekday.settings, end: "08:30" }, { ...weekday.settings, timeZone: "America/Manaus" }])
+      expect((await preference({ ...weekday, settings })).status).toBe(400);
+    expect((await preference(weekday)).status).toBe(200);
+    expect((await preference(weekday)).status).toBe(409);
+    expect((await preference({ action: "briefing", version: 0, settings: { format: "daily", at: "16:30" } })).status).toBe(200);
+    login(member);
+    expect((await preference(weekday)).status).toBe(403);
+    expect((await preference({ action: "briefing", version: 0, settings: { format: "short" } })).status).toBe(403);
+    expect((await preference(silence)).status).toBe(200);
+    const saved = await (await preference()).json();
+    expect(saved.preferences).toEqual({ quiet: { version: 1, settings: silence.settings }, workday: { version: 1, settings: weekday.settings } });
+    expect(await nextWindow(org, fridayNight)).toBe("2030-01-07T13:00:00.000Z");
+    expect(await nextWindow(org, "2030-01-07T13:00:00Z")).toBe("2030-01-07T13:00:00.000Z");
+    expect(await nextWindow(org, "2030-01-07T21:00:00Z")).toBe("2030-01-08T13:00:00.000Z");
+    const other = crypto.randomUUID();
+    await db.exec("reset role");
+    await db.query("insert into public.organizations(id,name) values($1,'Outra empresa')", [other]);
+    await db.query(`insert into app_private.routine_contact_policies select gen_random_uuid(),$1,revision,enabled,sector_ids,
+      weekdays,start_hour,end_hour,'America/Manaus',max_company_per_day,max_person_per_day,reason,created_by,created_at,enabled_at,write_payload
+      from app_private.routine_contact_policies where organization_id=$2`, [other, org]);
+    await db.exec("set role service_role");
+    expect(await nextWindow(other, fridayNight)).toBe("2030-01-07T10:00:00.000Z");
+    expect((await preference({ ...silence, version: 1, settings: { start: "12:00", end: "13:30" } })).status).toBe(200);
+    expect(await nextWindow(org, "2030-01-07T15:15:00Z")).toBe("2030-01-07T16:30:00.000Z");
+    expect((await preference({ ...silence, version: 2, settings: null })).status).toBe(200);
+    expect(await nextWindow(org, fridayNight)).toBe("2030-01-07T12:00:00.000Z");
+    login(owner);
+    const mine = await (await preference()).json();
+    expect(mine.preferences.quiet).toBeUndefined();
+    expect(mine.preferences.briefing.settings.at).toBe("16:30");
+    expect(await policy()).toEqual(before);
+  });
+});
+
+it("processa REVISÃO às 23h de sexta, adia avisos até segunda às 10h e elimina cobrança obsoleta", async () => {
+  await isolatedSeries(async () => {
+    await projectClock("2030-01-04T13:00:00Z");
+    expect((await preference(weekday)).status).toBe(200);
+    login(member);
+    expect((await preference(silence)).status).toBe(200);
+    login(owner);
+    for (const [i, id] of fixture.ids.entries()) {
+      expect((await write({ action: "schedule", itemId: id, version: 1, boardVersion: 1,
+        scheduledAt: i ? fridayNight : "2030-01-04T13:00:00Z", target: fixture.stages[1].id,
+        escalate: false, question: "Como está a edição?" })).status).toBe(200);
+    }
+    const job = async (n: number) => (await db.query<{ id: string }>(
+      "select job_id as id from app_private.project_contacts where item_id=$1", [fixture.ids[n]])).rows[0].id;
+    expect(await scheduleProjects()).toBe(1);
+    await processSlackDelivery(await job(0));
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+    const threadTs = ts + ".0";
+    await projectClock(fridayNight);
+    expect(await scheduleProjects()).toBe(2);
+    for (const i of [1,2]) await processSlackDelivery(await job(i));
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+    for (const text of ["REVISÃO https://example.invalid/entrega", "CONFIRMO"]) {
+      const id = await enqueueSlackDelivery(crypto.randomUUID(), { kind: "direct", teamId: "T1", userId: "U1",
+        channel: "D1", ts: ++ts + ".0", threadTs, text });
+      await processSlackDelivery(id as string);
+    }
+    expect(mocks.post).toHaveBeenCalledTimes(3);
+    expect((await db.query("select stage_id from app_private.work_items where id=$1", [fixture.ids[0]])).rows)
+      .toEqual([{ stage_id: fixture.stages[1].id }]);
+    await db.query("update app_private.work_items set version=version+1, stage_id=$2 where id=$1", [fixture.ids[1],fixture.stages[1].id]);
+    await projectClock("2030-01-07T13:00:00Z");
+    await db.exec("reset role; update app_private.slack_delivery_jobs set available_at=now() where status='recebido'; set role service_role");
+    for (const i of [1,2]) await processSlackDelivery(await job(i));
+    expect(mocks.post).toHaveBeenCalledTimes(4);
+    expect(mocks.post.mock.calls.at(-1)?.[1].text).toContain("VSL 3");
+  });
+});
 
 it("limpa conversas vencidas ao registrar o agendador e restringe a exclusão ao autor", async () => {
   await isolatedSeries(async () => {

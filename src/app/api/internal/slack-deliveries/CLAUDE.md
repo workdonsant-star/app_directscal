@@ -5,3 +5,5 @@ POST processa no máximo uma entrega vencida. Exige Bearer SLACK_DELIVERY_WORKER
 Após o processamento registre project_worker_seen com delivery, inclusive com processed false. O sinal não é recibo de entrega nem motivo para repetir a mensagem.
 
 O consumidor processa ordens diretas de levas na DM por meio de `prepareSlackOrder` após os fluxos estruturados. O resultado da entrega é independente da criação das tarefas. Preserve o ID do job e o estado incerto.
+
+Os avisos proativos de Projetos passam por `project_next_window` na checagem do contexto e antes da reserva. Mantenha respostas e confirmações de entrada fora dessa restrição.

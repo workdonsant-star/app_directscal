@@ -191,3 +191,5 @@ project_conversation usa o ator da sessão, valida o assunto e mantém project_t
 `project_order` recebe ator nulo somente para resolver a identidade a partir do job e do lease. Operações de escrita e leitura sempre recebem ator derivado pelo servidor.
 
 `project_today` recebe contexto do servidor e JSON com `read` ou `seen`. Preserve o isolamento de visitas por empresa e pessoa.
+
+`project_preferences` recebe empresa e ator da sessão. O cálculo de `project_next_window` permanece interno ao banco e não substitui a política DSC.

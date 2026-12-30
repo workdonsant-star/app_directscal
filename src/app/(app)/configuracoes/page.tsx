@@ -8,6 +8,7 @@ import { MetaSettings } from "./meta-settings";
 import { MeetSettings } from "./meet-settings";
 import { AppPage } from "@/components/app-page";
 import { AppPageHeader } from "@/components/app-page-header";
+import { ProjectPreference } from "@/components/operations/project-preferences";
 import { CompanySettings } from "@/components/settings/company-settings";
 import { OrganizationStructureSettings } from "@/components/settings/organization-structure-settings";
 import { SlackIntegrationSettings } from "@/components/settings/slack-integration-settings";
@@ -65,6 +66,7 @@ export default async function SettingsPage({
           <>
             <AppPageHeader title="Empresa" description="Consulte os dados cadastrais e atualize as informações comerciais." />
             <CompanySettings key={companyScope} companyScope={companyScope} profile={profile} />
+            <ProjectPreference mode="workday" />
           </>
         ) : null}
         {section === "integracoes" ? <IntegrationSettings key={companyScope} organizationId={profile.organizationId} /> : null}

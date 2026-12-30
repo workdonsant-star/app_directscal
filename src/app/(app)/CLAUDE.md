@@ -31,3 +31,5 @@ O fallback mantém a faixa lateral, a marca e o espaço do cabeçalho sem acresc
 Memória autenticada e Configurações → Google Meet são exclusivas de cliente com vínculo de dono e sessão definitiva. A demo permanece separada.
 
 O layout entrega o escopo de `getWorkContext` a `WorkPanels`, com chave por empresa e usuário. Quando não há contexto de trabalho, mantenha o shell sem a conversa. O painel persiste entre páginas do grupo.
+
+O layout passa ao sino a preferência pessoal de silêncio, montada somente no escopo autenticado do piloto. A demo mantém seu próprio conteúdo.

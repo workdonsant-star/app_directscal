@@ -335,3 +335,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 `projectPortfolioSources` identifica a oferta em cada tarefa autorizada. `projectPortfolio` separa a leitura por oferta. O destino futuro `orderReportTarget` é uma referência de decisão e versão, sem valor de protocolo.
 
 `project-today.ts` separa leitura autorizada, campos alterados e confirmação das versões vistas. `todayVisit` recusa IDs duplicados e campos de autoria.
+
+`project-preferences.ts` usa dias ISO e horários HH:mm. Expediente exige início anterior ao fim. Silêncio admite virada de dia e null. Informes curtos não recebem horário.

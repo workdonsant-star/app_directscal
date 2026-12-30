@@ -296,3 +296,5 @@ AgentSettings recebe a preparação de equipe pela página autenticada de Agente
 `AppSidebar.workspaceAction` recebe o atalho da conversa acima do perfil. `AppShell.panel` recebe a lateral no mesmo nível da página. `conversation-controls.tsx` compartilha filtros, envio por Enter e quebra de linha sem importar dados, serviços ou contexto da demo.
 
 `OperationsOverview` só antepõe Combinados e usa o título Hoje quando `/inicio` fornece `today`. As abas e a fonte da demo são independentes.
+
+No app, `SidebarTools` aceita conteúdo pessoal autenticado. Preserve o acesso ao sino no menu móvel e recolhido. A demo não recebe o formulário de silêncio.

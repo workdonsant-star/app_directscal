@@ -605,7 +605,71 @@ async function checkOrders(owner, member, team, batch, setClassifier, failLastPi
   console.log("Pedido claro, hipótese, pergunta, retomada, recibo e correspondência com tarefa, histórico, Lista e Kanban conferidos.");
 }
 
-async function checkToday(owner, member, leader, outside, hidden, second, evidence) {
+async function checkPreferences(owner, mobile, member, evidence) {
+  const endpoint = "/api/operations/agents/preferences";
+  const setup = owner.getByRole("region", { name: "Informes do Gestor" });
+  await expect(setup).toContainText("Prévia com dados fictícios");
+  await setup.getByRole("combobox").click();
+  await owner.getByRole("option", { name: "Atualizações curtas" }).click();
+  await expect(setup).toContainText("A narração chegou");
+  await setup.getByRole("button", { name: "Salvar preferência" }).press("Enter");
+  await expect(setup).toContainText("Preferência salva");
+  await owner.reload();
+  await expect(setup.getByRole("combobox")).toHaveText("Atualizações curtas");
+  await setup.screenshot({ path: join(evidence, "informes.png"), animations: "disabled" });
+  const company = "/configuracoes?secao=empresa";
+  const work = owner.getByRole("region", { name: "Expediente", exact: true });
+  const pattern = "**" + endpoint;
+  await owner.route(pattern, route => route.fulfill({ status: 503, json: {} }), { times: 1 });
+  await owner.goto(company);
+  await expect(work.getByRole("alert")).toContainText("Não foi possível carregar");
+  await work.getByRole("button", { name: "Tentar novamente" }).click();
+  await work.getByLabel("Início").fill("18:30");
+  await work.getByRole("button", { name: "Salvar expediente" }).click();
+  await expect(work.getByRole("alert")).toContainText("fim posterior");
+  await work.getByLabel("Início").fill("09:30");
+  await work.getByRole("button", { name: "Sábado", exact: true }).press("Space");
+  await work.getByRole("button", { name: "Salvar expediente" }).press("Enter");
+  await expect(work).toContainText("Preferência salva");
+  await owner.reload();
+  await expect(work.getByLabel("Início")).toHaveValue("09:30");
+  await expect(work.getByRole("button", { name: "Sábado", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await work.screenshot({ path: join(evidence, "expediente.png"), animations: "disabled" });
+  await mobile.goto(company);
+  await expect(mobile.getByRole("region", { name: "Expediente", exact: true }).getByLabel("Fim")).toHaveValue("18:00");
+  await mobile.getByRole("region", { name: "Expediente", exact: true }).screenshot({ path: join(evidence, "expediente-movel.png") });
+  const nav = mobile.getByRole("button", { name: "Abrir navegação" });
+  const bell = mobile.getByRole("button", { name: "Notificações", exact: true });
+  const quiet = mobile.getByRole("region", { name: "Não perturbe" });
+  await nav.tap();
+  await bell.tap();
+  await quiet.getByRole("switch").tap();
+  await quiet.getByLabel("Fim").fill("10:00");
+  await quiet.getByRole("button", { name: "Salvar silêncio" }).tap();
+  await expect(quiet).toContainText("Preferência salva");
+  await mobile.reload();
+  await nav.tap();
+  await bell.tap();
+  await expect(quiet.getByLabel("Fim")).toHaveValue("10:00");
+  for (const input of await quiet.locator('input[type="time"]').all()) {
+    const box = await input.boundingBox();
+    assert.ok(box.width >= 130 && box.x >= 0 && box.x + box.width <= 375);
+  }
+  await mobile.screenshot({ path: join(evidence, "silencio-movel.png"), animations: "disabled" });
+  await member.goto("/inicio");
+  await member.getByRole("button", { name: "Notificações" }).click();
+  const personal = member.getByRole("region", { name: "Não perturbe" });
+  await expect(personal.getByRole("switch")).not.toBeChecked();
+  await personal.getByRole("switch").click();
+  await personal.getByLabel("Fim").fill("10:00");
+  await personal.getByRole("button", { name: "Salvar silêncio" }).click();
+  await expect(personal).toContainText("Preferência salva");
+  await member.screenshot({ path: join(evidence, "silencio.png"), animations: "disabled" });
+  await owner.goto(panel);
+  console.log("Expediente, prévia e silêncio individual em 375 e 1440 px, erro de consulta e recarga conferidos em", evidence);
+}
+
+async function checkToday(owner, member, leader, outside, hidden, second, evidence, mobile) {
   const api = "/api/operations/overview";
   const headers = async page => ({ "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] });
   async function read(page, status = 200) {
@@ -688,6 +752,20 @@ async function checkToday(owner, member, leader, outside, hidden, second, eviden
   await expect(second.getByRole("region", { name: "Desde sua última visita" })).not.toContainText(batch.title);
   await second.getByRole("tab", { name: "Operação", exact: true }).click();
   await second.getByRole("tab", { name: "Rotinas e ativos de gestão" }).click();
+  await mobile.goto("/inicio");
+  await table(mobile).getByRole("button", { name: "Aurora", exact: true }).tap();
+  const identity = await table(mobile).getByRole("button", { name: "Aurora", exact: true }).boundingBox();
+  assert.ok(identity.height < 40);
+  await expect(table(mobile)).toContainText("Planejada");
+  await mobile.screenshot({ path: join(evidence, "hoje-movel.png"), animations: "disabled" });
+  await mobile.getByRole("button", { name: "Abrir navegação" }).tap();
+  await mobile.getByRole("button", { name: "Gestor de projetos", exact: true }).tap();
+  const order = mobile.getByRole("region", { name: "Recibo do pedido" });
+  await order.getByRole("button", { name: "Por que tomei essa decisão?" }).first().tap();
+  await expect(order).toContainText("Decisão de");
+  await mobile.screenshot({ path: join(evidence, "recibo-movel.png"), animations: "disabled" });
+  await order.getByRole("link").first().tap();
+  await expect(mobile.getByRole("dialog", { name: "Gestor de projetos" })).toHaveCount(0);
   console.log("Hoje com 20 ofertas, combinado privado, origens, filtros e leitura por versão em duas sessões. Aba oculta preservou novidades.");
 }
 
@@ -750,9 +828,9 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
   const browser = await chromium.launch({ headless });
   try {
     const pages = [];
-    async function open(person, colorScheme) {
+    async function open(person, colorScheme, mobile = false) {
       const context = await browser.newContext({ baseURL, colorScheme, storageState: person.path,
-        serviceWorkers: "block", viewport: { width: 1440, height: 900 } });
+        serviceWorkers: "block", hasTouch: mobile, viewport: mobile ? { width: 375, height: 812 } : { width: 1440, height: 900 } });
       await context.route("**/*", route =>
         new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
       const page = await context.newPage();
@@ -769,6 +847,14 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
         console.log("Captura da preparação em", evidence);
         throw error;
       });
+      if (headless && i === 0) {
+        const phone = await open(teams[0][0], "dark", true);
+        await checkPreferences(owner, phone, await open(teams[0][3], "light"), evidence).catch(async error => {
+          for (const [i, test] of [owner, phone].entries()) await test.screenshot({ path: join(evidence, "erro-horario-" + i + ".png") });
+          console.log("Conferir preferências em", evidence);
+          throw error;
+        });
+      }
       const first = await prepare(owner, teams[i], company);
       const second = await prepare(owner, teams[i], company);
       assert.deepEqual(second.versions, first.versions);
@@ -891,7 +977,7 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
           throw error;
         });
       await checkToday(owners[0], member, await open(teams[0][1], "light"), owners[1],
-        await open(teams[0][0], "light"), await open(teams[0][0], "dark"), evidence).catch(async error => {
+        await open(teams[0][0], "light"), await open(teams[0][0], "dark"), evidence, await open(teams[0][0], "dark", true)).catch(async error => {
           await owners[0].screenshot({ path: join(evidence, "falha-hoje.png") });
           throw error;
         });

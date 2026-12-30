@@ -45,7 +45,7 @@ function OfferRow({ row, format }: { row: TodaySummary["rows"][number]; format: 
   return (
     <Fragment>
       <TableRow aria-expanded={open}>
-        <TableCell className="max-w-72 whitespace-normal">
+        <TableCell className="max-w-72 min-w-36 whitespace-normal">
           <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => expand(!open)}
             className={cn(focus, "flex cursor-pointer items-center gap-2 text-left font-medium [overflow-wrap:anywhere]")}>
             <ChevronRight aria-hidden className={cn("size-4 shrink-0", open && "rotate-90")} />{source.title}
@@ -65,7 +65,7 @@ function OfferRow({ row, format }: { row: TodaySummary["rows"][number]; format: 
       </TableRow>
       {open && <TableRow id={id}>
         <TableCell colSpan={5} className="whitespace-normal">
-          <div className="grid gap-5 py-2 pl-6 md:grid-cols-[1fr_2fr]">
+          <div className="grid gap-5 py-2 pl-6 max-md:w-[calc(100vw-6rem)] md:grid-cols-[1fr_2fr]">
             <div className="space-y-2">
               <h3 className="font-semibold">Combinados de {source.title}</h3>
               {!agreements.length && <p className="text-muted-foreground">Nenhum combinado vinculado visível.</p>}
