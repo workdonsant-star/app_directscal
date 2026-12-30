@@ -2,6 +2,7 @@ import "server-only";
 import { workdayDisposition, workdayMessage } from "./project-workday";
 import { noticeDisposition } from "./project-notices";
 import { projectDisposition, prepareProjectContact, prepareProjectReply } from "./project-contacts";
+import { prepareMediation } from "./project-mediation";
 import { prepareProjectAbsence } from "./project-absence";
 import { prepareProcessAnswer } from "./project-process";
 import { prepareProjectProgress } from "./project-progress";
@@ -63,10 +64,12 @@ export async function processSlackDelivery(id?: string) {
     if (context.disposition === "adiar") { await deferRoutineContact(job, context.availableAt); return true; }
   }
   let reply = job.reply;
-  if (!reply) {
+  if (!reply || job.question.kind === "mediacao") {
     try {
       let prepared;
-      if (job.question.kind === "expediente") {
+      if (job.question.kind === "mediacao") {
+        prepared = await prepareMediation(job, installation);
+      } else if (job.question.kind === "expediente") {
         if (daily?.disposition !== "enviar") throw new Error("Expediente sem contexto.");
         const person = await getSlackWorkspaceUser(installation.botToken, job.question.userId);
         if (!person || person.userId !== job.question.userId) { await transition("ignorar"); return true; }
@@ -97,7 +100,7 @@ export async function processSlackDelivery(id?: string) {
         prepared = await prepareRoutineReply(job, installation);
       } else {
         if (job.question.kind === "rotina") throw new Error("Contato sem contexto.");
-        prepared = await prepareProjectAbsence(job, installation)
+        prepared = await prepareMediation(job, installation) ?? await prepareProjectAbsence(job, installation)
           ?? await prepareProjectReply(job, installation) ?? await prepareManualActionPointReply(job, installation)
           ?? await prepareRoutineReply(job, installation) ?? await prepareProcessAnswer(job, installation)
           ?? await prepareProjectProgress(job, installation)

@@ -213,3 +213,5 @@ DIR-52 · `project-deadlines.sql` cobre simulação, extensão com folga, confli
 DIR-53 · `project-process.sql` confere escopo, vínculo e destino, outra empresa, rascunho, consulta geral, repetição e arquivamento entre preparo e envio. O ensaio de liberação verifica a RPC e as duas tabelas.
 
 DIR-54 · `project-absences.sql` exercita período repetido, prazo com folga, aprovação de prazo, recusa, alçada do líder, mudança de candidato, mudança de versão e efeito único na troca.
+
+DIR-55 · `project-mediations.sql` cobre acordo, votos divergentes, duas horas úteis, reentrega, canal ausente e revogado, falta de alçada, andamento independente e revogação de diretor.

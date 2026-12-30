@@ -35,8 +35,8 @@ const aurora = process.argv.includes("--aurora");
 const deliverySecret = randomUUID();
 const alertSecret = randomUUID();
 const slackSigningSecret = randomUUID();
-const localMessages = [];
-let checkSpontaneousProgress, sendAbsence;
+const localMessages = [], groupMessages = [];
+let checkSpontaneousProgress, sendAbsence, exchangeOrders;
 let progressThread;
 const review = aurora || process.argv.includes("--review");
 if (review && process.argv.slice(2).some(flag => !["--review", "--aurora", "--built", "--headless", "--access-fallback"].includes(flag)))
@@ -195,6 +195,7 @@ async function seed() {
     grant select on public.management_asset_scopes to service_role;`);
   await db.exec(sql("20261230111500_project_process"));
   await db.exec(sql("20261230115000_project_absences"));
+  await db.exec(sql("20261230122500_project_mediations"));
   await db.query("select app_private.project_pilot($1,$2,$3)",[org,users[2].id,
     JSON.stringify({mode:"admin",revision:0,flags:["panel","read","write","contact","integration"]})]);
   if (accountCheck) {
@@ -348,6 +349,8 @@ async function seed() {
         JSON.stringify({mode:"admin",revision:0,flags:["panel","read"]})]);
       await db.query("insert into app_private.slack_identity_links values($1,$2,'T1','UAURORA')", [org,teams[0][0].id]);
       await db.query("insert into app_private.slack_identity_links values($1,$2,'T1','UVIDEO')", [org,teams[0][6].id]);
+      await db.query("insert into app_private.slack_identity_links values($1,$2,'T1','ULCOPY'),($1,$3,'T1','ULVIDEO')",
+        [org,teams[0][1].id,teams[0][2].id]);
       await db.query("insert into app_private.organization_sector_slack_leaders select organization_id,id,'T1','USLACKONLY' from public.organization_sectors where organization_id=$1",[org]);
     } else await db.query("insert into app_private.client_onboarding_completions(organization_id) values ($1),($2)",[org,secondOrg]);
     if (!accessFallback) await db.exec(sql("20261102230000_user_access_snapshot"));
@@ -367,17 +370,21 @@ const tables = new Map(Object.entries({ acquisition_campaigns: "public.acquisiti
   organizations: "public.organizations", organization_members: "public.organization_members" }));
 const operations = new Set(["get_routine_contact_policy","save_routine_contact_policy","admin_ai_catalog","change_agent_connection","assign_organization_specialist","get_organization_operations","agent_profiles","save_admin_delivery_revision","get_admin_delivery_draft","submit_anonymous_likert_response","initiative_projects","save_management_asset_category","delete_management_asset_category","management_asset_category_document_count","save_asset_navigation_preferences","read_work_cover","read_editing_workspace","configure_work_pipeline","save_work_naming","work_files","work_collaboration",
   "read_work_items","write_editing_items","process_workspace","method_catalog","editorial_generation","management_digest","digest_release","memory_search",
-  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_absence","project_process","project_deadlines","project_workday","project_copy_review","project_slack_progress","project_slack_channel","project_decision_alert","project_delegation","project_decisions","project_reports","project_bell","project_team","project_preferences","project_today","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
+  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_mediation","project_absence","project_process","project_deadlines","project_workday","project_copy_review","project_slack_progress","project_slack_channel","project_decision_alert","project_delegation","project_decisions","project_reports","project_bell","project_team","project_preferences","project_today","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
 
 // A fronteira simulada é o transporte PostgREST. As funções SQL executam no PostgreSQL descartável.
 async function respond(req) {
   const url = new URL(req.url,"http://localhost");
   if (aurora && req.headers.authorization === "Bearer fixture") {
-    if (url.pathname === "/slack/users.info") return { ok: true, user: { id: url.searchParams.get("user")==="UVIDEO" ? "UVIDEO" : "UAURORA", real_name: "Pessoa fictícia" } };
+    if (url.pathname === "/slack/users.info") return { ok: true, user: { id: ["UVIDEO","ULCOPY","ULVIDEO"].includes(url.searchParams.get("user")) ? url.searchParams.get("user") : "UAURORA", real_name: "Pessoa fictícia" } };
     if (url.pathname === "/slack/chat.postMessage") {
       let raw = "";
       for await (const part of req) raw += part;
       const message = JSON.parse(raw);
+      if (message.channel==="CLEAD") {
+        groupMessages.push(message);
+        return { ok:true, channel:"CLEAD", ts:groupMessages.length===1?"4200.000001":"4201.000001" };
+      }
       if (progressThread && message.channel === "CCOPY" && message.thread_ts === progressThread) {
         localMessages.push(message);
         return { ok: true, channel: message.channel, ts: (Date.now()/1000).toFixed(6) };
@@ -899,6 +906,44 @@ async function runBrowserSuite() {
       if (localMessages.length!==2 || shared.channel!=="CCOPY" || !shared.text.includes("Leva 23") ||
         /Vídeo|Narração|Eva Voz|Cris Copy|https:/.test(shared.text)) throw new Error("Consulta de canal fora do escopo");
       console.log("Webhook assinado, consulta na thread de Copywriting, canal recusado e pedido Slack recuperado sem duplicação.");
+      exchangeOrders = async (video, final) => {
+        if (final) {
+          if (!await worker() || groupMessages.length!==2 || groupMessages[1].thread_ts!=="4200.000001" ||
+            !groupMessages[1].text.includes("opção A") || /privad|Aurora|Atlas/i.test(groupMessages[1].text))
+            throw new Error("Resultado fora do tópico ou com justificativa");
+          return;
+        }
+        for (const id of [pipeline,video])
+          await db.query("select app_private.project_slack_channel($1,$2,$3)",[org,teams[0][0].id,
+            JSON.stringify({ ...grant, channel:"CLEAD", pipeline:id, leadership:true })]);
+        const post = async (key,user,text,vote=false,time=(Date.now()/1000).toFixed(6)) => {
+          await mention(key,vote?"CLEAD":"D"+user,{ type:"message",channel_type:vote?"group":"im",user,text,ts:time,
+            ...(vote && { thread_ts:"4200.000001" }) });
+          for (let n=0;n<100;n++) {
+            const row=(await db.query("select status,reply from app_private.slack_delivery_jobs where event_id=$1",[key])).rows[0];
+            if (row?.status==="concluido" && !row.reply) return;
+            await sleep(50);
+          }
+          throw new Error("Instrução sem processamento em " + key);
+        };
+        const slot=" em 20/03/2031 às 09:00 na ilha de edição";
+        await post("priority-copy","ULCOPY","Priorize Aurora interna"+slot);
+        const stamp=(Date.now()/1000).toFixed(6);
+        for (const key of ["priority-video","priority-video","priority-retry"])
+          await post(key,"ULVIDEO","Priorize Atlas interna"+slot,false,stamp);
+        if (!await worker() || groupMessages.length!==1 || groupMessages[0].thread_ts ||
+          !groupMessages[0].text.includes("<@ULCOPY> e <@ULVIDEO>") || /Aurora|Atlas|interna/.test(groupMessages[0].text))
+          throw new Error("Tópico de liderança ausente, repetido ou fora de escopo");
+        await post("priority-outsider","UAURORA","Impasse",true);
+        await post("priority-a","ULCOPY","A",true);
+        if ((await db.query("select id from app_private.project_decisions where action='mediation'")).rows.length)
+          throw new Error("Decisão fora de hora");
+        await post("priority-b","ULVIDEO","B",true);
+        const notices = await db.query(`select count(*)::int as total from app_private.project_notices n
+          join app_private.project_decisions d on n.item_id=d.item_id and n.organization_id=d.organization_id
+          where d.action='mediation' and n.kind='decision' and n.channel='slack' and n.cancelled_at is null`);
+        if (notices.rows[0].total!==1) throw new Error("Deve haver um aviso de impasse");
+      };
       sendAbsence = async video => {
         await db.query("select app_private.project_slack_channel($1,$2,$3)",
           [org,teams[0][0].id,JSON.stringify({ ...grant, channel:"CVIDEO", pipeline:video, progress:true })]);
@@ -1007,7 +1052,7 @@ async function runBrowserSuite() {
       });
       const generate = async () => (await db.query("select app_private.schedule_project_reports() as reports")).rows[0].reports;
       if ((await generate()) < 4 || await generate()) throw new Error("Apuração ausente ou repetida");
-    }, video => sendAbsence(video));
+    }, video => sendAbsence(video), (video, final) => exchangeOrders(video, final));
     if (process.argv.includes("--headless")) {
       const grouped = await db.query(`select n.channel,n.group_key,count(*)::int as total
         from app_private.project_notices n join app_private.work_items i on i.organization_id=n.organization_id and i.id=n.item_id
@@ -1020,7 +1065,9 @@ async function runBrowserSuite() {
     }
     const messages = await db.query(`select 1 from app_private.project_contacts
       union all select 1 from app_private.slack_delivery_jobs where event_id not in ('order-fixture','blocked-channel','copy-query','archived-query','progress1','progress2','progress3','progress4','progress5',
-        'combined','replayed','process-only','process-archived','abs-group','abs-dm')
+        'combined','replayed','process-only','process-archived','abs-group','abs-dm','priority-copy','priority-video','priority-retry','priority-outsider','priority-a','priority-b')
+        and event_id not in (select 'mediacao/'||id||'/abertura' from app_private.project_mediations
+          union all select 'mediacao/'||id||'/desfecho' from app_private.project_mediations)
         or (event_id in ('archived-query','blocked-channel','replayed') and (reply is not null or delivered_ts is not null)) limit 1`);
     if (messages.rows.length) throw new Error("O ensaio não pode gerar contatos ou mensagens adicionais.");
     const completion = await db.query("select 1 from app_private.client_onboarding_completions");

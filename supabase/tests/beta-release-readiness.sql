@@ -8,6 +8,7 @@ with routines(name) as (
          ('project_intent(uuid,uuid,uuid,jsonb)'),
          ('project_guidance(uuid,uuid,jsonb)'),
          ('project_conversation(uuid,uuid,jsonb)'),
+         ('project_mediation(uuid,uuid,jsonb)'),
          ('project_absence(uuid,uuid,jsonb)'),
          ('project_process(uuid,uuid,jsonb)'),
          ('project_deadlines(uuid,uuid,jsonb)'),
@@ -92,7 +93,9 @@ with routines(name) as (
          ('app_private.project_process_sources'),
          ('app_private.project_process_answers'),
          ('app_private.project_absences'),
-         ('app_private.project_absence_impacts')
+         ('app_private.project_absence_impacts'),
+         ('app_private.project_mediations'),
+         ('app_private.project_mediation_inputs')
 ), dependencies(name,columns_needed,privileges) as (
   values
     ('app_private.meet_connections','organization_id user_id connected_at ai_notes failed last_success','SELECT UPDATE'),

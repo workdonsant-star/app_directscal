@@ -11,3 +11,5 @@ A ação `copy` exige versão do material, arquivo e acesso ao quadro. O diretor
 DIR-52 · A ação `deadline` traz datas, previsão e efeitos filtrados pela leitura atual. O POST continua recebendo `respond` e não aceita alçada, prazo ou impacto fornecidos pela liderança.
 
 DIR-54 · `substitute` é uma segunda decisão. O respondente não envia uma pessoa nova. Use o recibo específico da indicação, com versão e revisão, e preserve a recusa por mudança de contexto.
+
+DIR-55 · Na mediação, `choice` A ou B apenas para aprovação no painel. Sem escolha explícita vale a sugestão examinada. O recibo vincula a opção à resposta.

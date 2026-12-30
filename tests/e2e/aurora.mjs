@@ -1070,8 +1070,11 @@ async function checkCopyReview(owner, member, lead, phone, outside, team, eviden
   const row = member.getByRole("region", { name: "Suas prioridades" }).getByRole("listitem").filter({ hasText: title });
   const form = member.getByRole("dialog", { name: "Enviar para revisão" });
   const decisions = page => page.getByRole("dialog", { name: "Sua vez" });
-  await lead.goto("/inicio");
-  const personal = lead.locator("summary").filter({ hasText: "Minhas tarefas" });
+  await Promise.all([
+    lead.waitForResponse(response => response.url().endsWith("/api/operations/agents/notifications") && response.ok()),
+    lead.goto("/inicio"),
+  ]);
+  const personal = lead.locator("summary:visible").filter({ hasText: "Minhas tarefas" });
   await personal.focus();
   await expect(personal).toBeFocused();
   await personal.press("Enter");
@@ -1145,7 +1148,10 @@ async function checkDeadlines(owner, member, phone, outside, team, evidence) {
   assert.equal(denied.status(), 403);
   const button = (root, name) => root.getByRole("button", { name, exact: true });
   const read = async () => unique((await workspace(owner)).rows, title);
-  await member.goto("/inicio");
+  await Promise.all([
+    member.waitForResponse(response => response.url().endsWith("/api/operations/overview?team=1") && response.ok()),
+    member.goto("/inicio"),
+  ]);
   const row = member.getByRole("region", { name: "Suas prioridades" }).getByRole("listitem").filter({ hasText: title });
   const dialog = member.getByRole("dialog", { name: "Negociar prazo" });
   for (const [day, label] of [["04", "Confirmar novo prazo"], ["07", "Pedir decisão"]]) {
@@ -1191,6 +1197,49 @@ async function checkDeadlines(owner, member, phone, outside, team, evidence) {
   assert.equal((await read()).deadline, "2031-02-04");
   assert.equal(unique((await workspace(owner)).rows, "Atlas · Chamada final").deadline, "2031-02-06");
   console.log("Simulação, prazo com folga, disputa entre Aurora e Atlas e recusa em Sua vez preservaram as versões corretas.");
+}
+
+async function checkMediation(owner, phone, team, exchange, evidence) {
+  const current = await workspace(owner);
+  const copy = unique(current.pipelines, "Copywriting");
+  const video = unique(current.pipelines, "Vídeo");
+  for (const [board, title, assigneeId, deadline] of [[copy, "Aurora interna", team[4].id, "2031-03-23"],
+    [video, "Atlas interna", team[6].id, "2031-03-21"]]) {
+    await write(owner, items, [{ action: "create", pipelineId: board.id, stageId: board.stages[0].id, kind: "task",
+      taskType: "operational", title, assigneeId, deadline, priority: "Normal", offerId: null }]);
+  }
+  await exchange(video.id, false);
+  const before = await workspace(owner);
+  assert.equal(unique(before.rows, "Aurora interna").priority, "Normal");
+  const button = (page, name) => page.getByRole("button", { name, exact: true });
+  for (const page of [owner, phone]) {
+    await page.goto("/inicio");
+    if (page===phone) await button(page, "Abrir navegação").tap();
+    await button(page, "Sua vez").click();
+    const queue = page.getByRole("dialog", { name: "Sua vez" });
+    const current = queue.getByRole("article").filter({ hasText: "Disputa de prioridade" });
+    await expect(current).toContainText("Sugestão do Gestor · B");
+    await expect(current).toContainText("Atlas interna");
+    await expect(current).toContainText("Aurora interna");
+    if (page===phone) await button(current, "Aprovar").tap();
+    else await button(current, "Aprovar").press("Enter");
+    await expect(current.getByLabel("Opção B")).toBeChecked();
+    assert.ok(await queue.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await queue.screenshot({ path: join(evidence,page===phone?"mediacao-movel.png":"mediacao.png"), animations:"disabled" });
+    if (page===owner) {
+      await page.keyboard.press("Escape");
+      continue;
+    }
+    await current.getByLabel("Opção A").tap();
+    await current.getByRole("textbox").fill("Motivo privado para antecipar a primeira entrega.");
+    await button(current, "Aprovar").tap();
+    await expect(queue).toContainText("Resposta registrada");
+  }
+  await exchange(video.id, true);
+  const after = await workspace(owner);
+  assert.equal(unique(after.rows, "Aurora interna").priority, "Urgente");
+  assert.equal(unique(after.rows, "Atlas interna").priority, "Normal");
+  console.log("Mediação com dois líderes, voto indevido, repetição, impasse, escolha do dono e desfecho no tópico conferidos.");
 }
 
 async function checkAbsence(owner, head, phone, team, sendAbsence, evidence) {
@@ -1470,7 +1519,7 @@ async function checkReports(owners, readers, teams, generate, evidence) {
   console.log("Relatórios semanais e mensais dos dois vínculos, origens, falha e links entre empresas e contas conferidos.");
 }
 
-export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence) {
+export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence, exchangeOrders) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
   try {
@@ -1682,6 +1731,7 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
       });
       await checkAbsence(owners[0], await open(teams[0][2], "light"), await open(teams[0][2], "dark", true),
         teams[0], sendAbsence, evidence);
+      await checkMediation(owners[0], await open(teams[0][0], "dark", true), teams[0], exchangeOrders, evidence);
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
       return;

@@ -393,3 +393,5 @@ O `slackOrderSender` lê a mensagem da fila, a interseção com o canal e a revi
 DIR-51 · `slack-delivery-operations.ts` classifica `expediente` como contato de Projetos na supervisão sem revelar conteúdo.
 
 DIR-52 · `project-deadlines.ts` valida comando e resultado da RPC. Não confunda previsão do executor, prazo gravado e mediana em `project-work.ts`.
+
+DIR-55 · A lista administrativa de entregas reconhece `mediacao` como projeto. As decisões de prioridade usam a mesma RPC com escolha opcional em `respond`.

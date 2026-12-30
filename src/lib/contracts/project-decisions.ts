@@ -12,7 +12,7 @@ const state = z.enum(["open", "changed", "expired", "answered"]);
 
 export const decisionChange = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("propose"), itemId: id, version, boardVersion: version, requestId: id, priority, reason }),
-  z.strictObject({ action: z.literal("respond"), id, revision: version, version, requestId: id, answer, reason }),
+  z.strictObject({ action: z.literal("respond"), id, revision: version, version, requestId: id, answer, reason, choice: z.enum(["A", "B"]).optional() }),
 ]);
 export const decisionReceipt = z.strictObject({ id, state });
 const common = {
@@ -25,7 +25,12 @@ const common = {
   }).nullable(),
 };
 const evidence = z.strictObject({ stage: z.string(), deadline: z.iso.date().nullable() });
+const option = z.string().regex(/^[0-9a-f]{8}$/);
 const entry = z.discriminatedUnion("action", [
+  z.strictObject({ ...common, action: z.literal("mediation"), original: z.null(), proposed: z.enum(["A", "B"]),
+    evidence: evidence.extend({ first: option, second: option, firstDue: z.iso.date().nullable(), secondDue: z.iso.date().nullable(),
+      firstTitle: z.string().nullable(), secondTitle: z.string().nullable(), secondLeader: z.string(),
+      winner: z.enum(["A", "B", "keep"]).nullable() }) }),
   z.strictObject({ ...common, action: z.literal("substitute"), original: z.null(), proposed: z.string().trim().min(1),
     evidence: evidence.extend({ deadline: z.iso.date(), matching: z.int().positive(), open: z.int().nonnegative(), dueFirst: z.int().nonnegative() })
       .refine(row => row.dueFirst <= row.open) }),

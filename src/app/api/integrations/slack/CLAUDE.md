@@ -30,3 +30,5 @@ Em Projetos, `event_id` identifica o job de uma DM ou menção. O handler respon
 DIR-53 · Eventos de mensagem com pergunta explícita de execução podem abrir uma conversa de processo no canal autorizado. A entrega assíncrona separa avanço e pergunta e exige a versão liberada ao autor e ao destino.
 
 DIR-54 · O adaptador normaliza avisos de ausência antes de enfileirar. Descarte o motivo e não responda em grupo. Evento direto ou de grupo autorizado identifica a mesma pessoa vinculada.
+
+DIR-55 · O worker reconhece ordens de prioridade e votos A, B ou Impasse no tópico confirmado do grupo de liderança. Não reproduza uma mensagem privada no canal.

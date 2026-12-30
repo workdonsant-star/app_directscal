@@ -221,3 +221,5 @@ DIR-52 · A RPC privada `project_deadlines` recebe escopo da sessão e comando Z
 DIR-53 · `project_process` exige o dono para administrar as versões. A reserva do worker usa `p_actor` nulo e resolve o autor pelo vínculo do Slack.
 
 DIR-54 · `project_absence` recebe ator nulo. O autor é a identidade vinculada pelo trabalho reservado, nunca um campo livre do pedido.
+
+DIR-55 · `project_mediation` usa ator nulo. As lideranças e a conversa são recuperadas da reserva assinada.

@@ -98,6 +98,7 @@ export function PriorityRequest({ scope, task, close, finish }: {
 
 function Respond({ scope, entry, finish }: { scope: string; entry: PersonalDecision; finish: (message: string) => void }) {
   const [answer, choose] = useState<Answer>();
+  const [choice, select] = useState<"A" | "B">(entry.action === "mediation" ? entry.proposed : "A");
   const [reason, setReason] = useState("");
   const [error, warn] = useState("");
   const [busy, wait] = useState(false);
@@ -109,7 +110,8 @@ function Respond({ scope, entry, finish }: { scope: string; entry: PersonalDecis
     warn("");
     try {
       await save(scope, { action: "respond", id: entry.id, version: entry.version, revision: entry.revision,
-        answer, reason, requestId: requestId.current });
+        answer, reason, requestId: requestId.current,
+        ...(entry.action === "mediation" && answer === "approve" && { choice }) });
       finish(entry.canOpen ? "Resposta registrada. Consulte o histórico abaixo." : "Resposta registrada em nome do titular.");
     } catch (cause) {
       wait(false);
@@ -124,12 +126,24 @@ function Respond({ scope, entry, finish }: { scope: string; entry: PersonalDecis
     </Button>)}
   </div>;
   return <form className="mt-3 grid gap-2" onSubmit={event => { event.preventDefault(); void send(); }}>
+    {entry.action === "mediation" && answer === "approve" && <fieldset className="flex flex-wrap gap-x-4">
+      <legend className="font-medium">Qual entrega deve vir primeiro?</legend>
+      {(["A", "B"] as const).map(option => <label key={option} className="flex min-h-10 items-center gap-2">
+        <input type="radio" name="priorityChoice" value={option} disabled={busy} checked={choice === option}
+          className="size-4 accent-primary focus-visible:ring-2 focus-visible:ring-ring"
+          onChange={() => { requestId.current = ""; select(option); }} />
+        Opção {option}
+      </label>)}
+    </fieldset>}
     <label className="grid gap-1.5">{entry.action === "copy" && answer !== "approve"
       ? "Motivo e critério pendente" : answer === "adjust" ? "O que precisa de ajuste?" : "Motivo da decisão"}
       <textarea autoFocus required minLength={3} maxLength={800} className={inputStyle} disabled={busy} value={reason}
         onChange={event => { requestId.current = ""; setReason(event.target.value); }} />
     </label>
-    <p className="text-xs text-muted-foreground">A justificativa ficará na tarefa. {entry.action === "copy"
+    <p className="text-xs text-muted-foreground">{entry.action === "mediation"
+      ? "O grupo verá apenas o resultado. A justificativa fica em Sua vez." : "A justificativa ficará na tarefa."} {entry.action === "mediation"
+      ? answer === "approve" ? "A opção " + choice + " terá prioridade." : "A prioridade atual será mantida."
+      : entry.action === "copy"
       ? answer === "approve" ? "A aprovação vale apenas para este arquivo." : "A peça voltará ao autor para uma nova entrega."
       : entry.action === "substitute" ? answer === "approve"
         ? "Apenas " + entry.proposed + " poderá assumir esta versão da tarefa." : "O responsável atual será mantido."
@@ -196,6 +210,7 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
       <DecisionEntry author={entry.requester} createdAt={entry.createdAt} className="bg-card wrap-anywhere"
         avatar={<span aria-hidden className="w-6 text-center font-semibold">{entry.requester.slice(0, 1)}</span>}>
         <h3 className="mt-1 font-semibold">{entry.action === "copy" ? "Revisar copy · versão " + entry.evidence.round
+          : entry.action === "mediation" ? "Disputa de prioridade"
           : entry.action === "substitute" ? "Substituir " + entry.requester + " por " + entry.proposed
           : entry.action === "deadline" ? "Prazo " + entry.original.split("-").reverse().join("/") + " → " + entry.proposed.split("-").reverse().join("/")
           : "Prioridade " + (entry.original ?? "não definida") + " → " + entry.proposed}</h3>
@@ -205,6 +220,16 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
           Baixar {entry.evidence.filename}
         </a>}
         <p className="mt-2">{entry.reason}</p>
+        {entry.action === "mediation" && <div className="mt-2 space-y-1 text-sm tabular-nums">
+          {(["A", "B"] as const).map(option => {
+            const deadline = option === "A" ? entry.evidence.firstDue : entry.evidence.secondDue;
+            const subject = option === "A" ? entry.evidence.firstTitle || entry.evidence.first : entry.evidence.secondTitle || entry.evidence.second;
+            return <p key={option}>{option} · {option === "A" ? entry.requester : entry.evidence.secondLeader} · {subject} · {deadline
+              ? "prazo " + deadline.split("-").reverse().join("/") : "sem prazo"}</p>;
+          })}
+          <p className="font-medium">{!entry.evidence.winner ? "Sugestão do Gestor · " + entry.proposed
+            : entry.evidence.winner === "keep" ? "Ordem mantida" : "Prioridade definida · " + entry.evidence.winner}</p>
+        </div>}
         {entry.action === "substitute" && <dl className="mt-2 grid gap-1 text-sm tabular-nums">
           <div><dt className="inline font-medium">Entregas semelhantes</dt> <dd className="inline">{entry.evidence.matching}</dd></div>
           <div><dt className="inline font-medium">Disponibilidade</dt> <dd className="inline">Sem conflito em {entry.evidence.deadline.split("-").reverse().join("/")}</dd></div>

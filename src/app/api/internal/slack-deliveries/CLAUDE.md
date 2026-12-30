@@ -23,3 +23,5 @@ DIR-51 · `expediente` é proativo e privado. Reconfira a DM e prepare o texto d
 DIR-53 · A resposta de processo passa por `guard_project_process` ao iniciar o envio. Uma publicação retirada, vínculo revogado ou permissão obsoleta cancela a tentativa. O HTTP conserva o contrato.
 
 DIR-54 · `prepareProjectAbsence` consome o aviso com o vínculo da reserva antes dos demais fluxos. Nenhum motivo pessoal vai para o histórico ou as decisões.
+
+DIR-55 · `mediacao` usa exclusivamente o canal e a thread gravados pela RPC. Confira os dois vínculos antes de postar, inclusive nas retomadas.

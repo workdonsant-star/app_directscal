@@ -27,7 +27,11 @@ export const noticeContext = z.union([
 ]);
 export const slackDeliveryJobSchema = z.object({
   id: z.uuid(), event_id: reference, organization_id: z.uuid(), team_id: reference,
-  question: z.union([slackQuestionSchema, routineContactContextSchema, routineContactContextSchema.extend({ kind: z.literal("projeto") }),
+  question: z.union([slackQuestionSchema, z.strictObject({
+    kind: z.literal("mediacao"), teamId: reference, channel: z.string().regex(/^[CG][A-Z0-9]+$/),
+    userId: z.string().regex(/^[A-Z0-9]+$/), secondUser: z.string().regex(/^[A-Z0-9]+$/),
+    cycleId: z.uuid(), ts: z.literal("0.0"), threadTs: z.string().regex(/^\d+\.\d+$/).optional(),
+  }), routineContactContextSchema, routineContactContextSchema.extend({ kind: z.literal("projeto") }),
     routineContactContextSchema.extend({ kind: z.literal("aviso") }),
     routineContactContextSchema.extend({ kind: z.literal("expediente") })]), lease_id: z.uuid(), attempts: z.number().int().min(1).max(5),
   reply: slackReplySchema.nullable(),

@@ -168,3 +168,5 @@ DIR-52 · `20261230104000_project_deadlines` compara impactos sob os bloqueios d
 DIR-53 · `20261230111500_project_process` limita a versão publicada por destino e esteira. A reserva da resposta é independente do recebimento do avanço. Confira novamente as fontes antes do envio, inclusive na consulta geral.
 
 DIR-54 · `20261230115000_project_absences` cruza o período único com vencimentos. Reutiliza a negociação de prazo. Recusar pode propor uma substituição. Só o head pode confirmar a pessoa da proposta vigente.
+
+DIR-55 · `20261230122500_project_mediations` identifica choque de horário e recurso. Preserve o grupo comum autorizado, as versões, os dois votos e a revalidação da delegação no impasse.

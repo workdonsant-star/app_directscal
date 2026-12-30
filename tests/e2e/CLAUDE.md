@@ -514,3 +514,5 @@ DIR-52 · O percurso `--aurora --headless` envia duas previsões pela conta do e
 DIR-53 · `--aurora --headless` assina eventos de mensagem mista, repetição, pergunta separada e retirada da publicação. A versão liberada é exclusiva da empresa A. Confira também `--assistant` e `--release`.
 
 DIR-54 · `--aurora --headless` entrega a mesma ausência assinada por grupo e DM. Confere a fila sem motivo e abre Sua vez do líder de Vídeo em desktop e celular. Recuse o prazo e confira o nome e a fila antes de aprovar a troca.
+
+DIR-55 · `--aurora --headless` simula dois pedidos assinados para uma ilha de edição, reentrega, terceiro sem voto, impasse, uma decisão e resultado no mesmo tópico. A operação de transporte do grupo usa lista própria.

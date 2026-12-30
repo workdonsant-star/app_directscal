@@ -485,3 +485,5 @@ DIR-52 · `project-deadlines.test.ts` valida versões, escopo, datas, resposta d
 DIR-53 · `project-process`, `asset-question-context` e `slack-events-api` cobrem pergunta mista, citação, ausência de orientação, perda de acesso, contexto e filtro de versões.
 
 DIR-54 · `project-absence` e `slack-format` cobrem primeira pessoa, datas no fuso, descarte do motivo na entrada e no histórico, vínculo e evidências da indicação.
+
+DIR-55 · `project-mediation` verifica ordem, recurso e voto, menção, ausência de canal, perda de vínculo e formato do resultado.

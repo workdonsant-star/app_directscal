@@ -962,3 +962,34 @@ A troca exige alçada de líder da esteira. A proposta expira em 24 horas e não
 - `POST /api/operations/agents/distribution` mantém sessão, permissões, parâmetros e códigos da DIR-32. O plano também considera indisponíveis os participantes com ausência declarada sobreposta ao período até o vencimento. Por exemplo, um candidato pode retornar `available: false` e `eligible: false`, sem divulgar o motivo.
 
 Na cópia local, passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 353 testes em 51 suítes direcionadas e seis testes da demo. `npm run test:sprint -- --release` conferiu o lote de 38 migrações. `node supabase/tests/regression.mjs --native --routines` passou com 155 migrações, 39 testes SQL e nove verificações concorrentes. `npm run test:sprint -- --built --aurora --headless` verificou eventos assinados, ausência duplicada, prazo mantido após recusa e aprovação pelo líder de Vídeo com teclado e toque, em 1440 e 375 px, temas claro e escuro. Slack e sessões simulados.
+
+## Mediação no grupo de liderança · DIR-55
+
+A migração local `20261230122500_project_mediations` estende a autorização privada `project_slack_channel` com `leadership`, desligada por padrão. O dono precisa indicar um único grupo por empresa, workspace e esteira. Use a mesma sala nas duas esteiras e envie também os valores desejados de `orders` e `progress`. Exemplo interno fictício
+
+```json
+{"action":"allow","team":"TTEST","channel":"CLEAD","pipeline":"20000000-0000-4000-8000-000000000002","leadership":true,"orders":false,"progress":false}
+```
+
+A RPC privada `project_mediation` usa empresa, trabalho e reserva vigente. As ações `order`, `vote` e `render` separam instrução, manifestação e entrega. `project_mediation_inputs` consolida a mensagem por empresa, workspace, canal e instante. `project_mediations` mantém uma disputa aberta por empresa, workspace, horário e recurso. Guarda versões, vínculos, concessões, votos, autoria, escolha e referências das entregas. O trabalhador revalida acesso e instalação no envio. Uma conversa sem entrega confirmada não aceita votos.
+
+### POST /api/integrations/slack/events
+
+Mesmo envelope assinado da DIR-53, sem parâmetros de URL. Exemplo de evento interno ao envelope
+
+```json
+{"type":"message","channel_type":"im","channel":"DTEST","user":"ULCOPY","ts":"1925123400.001","text":"Priorize Aurora interna em 20/03/2031 às 09:00 na ilha de edição"}
+```
+
+A entrada exige uma liderança vinculada à esteira, piloto com leitura, escrita, painel, contato e integração. Resolve tarefa única por título, código, UUID ou os primeiros oito caracteres do UUID. Reconhece ordens explícitas em português. Os recursos nomeados são ilha de edição, estúdio e revisão. Sem recurso, compara o executor. Sem horário explícito, usa início agendado ou vencimento com hora. O horário deve ser futuro em Brasília. A prioridade permanece igual até a decisão. A primeira ordem reserva a posição para comparação. A segunda precisa vir de outro líder, com tarefa diferente no mesmo horário e recurso.
+
+Votos usam a conversa entregue, com `thread_ts`, por exemplo `{"type":"message","channel_type":"group","channel":"CLEAD","user":"ULCOPY","ts":"1925123402.001","thread_ts":"1925123401.001","text":"Prefiro a opção B"}`. Somente os dois líderes votam. O 200 com `{"ok":true}` confirma a recepção ou descarte. Permanecem 400 por evento inválido, 401 por assinatura e 503 por indisponibilidade da fila. Contratos em `project-mediation.ts` e `slack-delivery.ts`.
+
+### Entregas e decisões
+
+- `POST /api/internal/slack-deliveries` conserva o Bearer do worker, sem corpo ou parâmetros. `mediacao` usa uma entrega de abertura e outra de resultado na mesma thread. O envio expõe somente menções válidas, referências, horário, alternativas e resultado. Mantém 200 com `{"processed":true}` ou `false`, 401 e 503. A consulta de entregas da operação agrupa o novo tipo em Projetos, sem texto da conversa.
+- `POST /api/internal/routine-contacts` conserva a autenticação interna e a resposta da DIR-51. A execução de expediente examina até 50 tópicos sem consenso após 120 minutos úteis da confirmação. A divergência de votos ou um pedido de impasse encaminha a decisão imediatamente. A revisão também gera o aviso privado pela fila de decisões.
+- `GET /api/operations/agents/decisions` mantém a sessão de empresa e o filtro de participação. A decisão `mediation` tem `original: null`, `proposed` A ou B, referências, vencimentos, títulos conforme acesso, segunda liderança e `winner` nulo, A, B ou `keep`. As regras de delegação e revisão da DIR-45 valem na resposta. A escolha padrão usa o prazo mais próximo e, em empate, a primeira instrução.
+- `POST /api/operations/agents/decisions` mantém sessão e `X-Agent-Scope`. `decisionChange` aceita `choice` A ou B somente na aprovação pelo painel. Exemplo fictício `{"action":"respond","answer":"approve","choice":"B","id":"20000000-0000-4000-8000-000000000001","revision":1,"version":1,"requestId":"20000000-0000-4000-8000-000000000003","reason":"O prazo de B vence antes."}`. O 200 traz o identificador e `state: "answered"`. A aprovação sem escolha, inclusive na DM do aviso, adota a sugestão. A recusa ou ajuste mantém a prioridade. Uma escolha inválida recebe 400, falta de autoridade 403 e mudança de versão ou decisão 409. As demais respostas seguem a DIR-44. A tarefa recebe o resultado sem a justificativa privada.
+
+Na candidata local passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 357 testes em 52 suítes direcionadas e seis testes da demo. `npm run test:sprint -- --release` verificou o lote de 39 migrações. `node supabase/tests/regression.mjs --native --routines` passou com 156 migrações, 40 testes SQL e nove verificações concorrentes. `npm run test:sprint -- --built --aurora --headless` verificou o tópico com eventos assinados de duas lideranças, reentrega, voto sem alçada, decisão em 1440 e 375 px, temas claro e escuro, teclado, toque e resultado na conversa original. O transporte do Slack é simulado.
