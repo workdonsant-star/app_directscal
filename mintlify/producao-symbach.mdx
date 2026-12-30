@@ -3,7 +3,7 @@ title: "Preparação para produção"
 description: "Implementação atual, dependências e testes de liberação por capacidade do Symbach."
 ---
 
-**Revisão de 28 de dezembro de 2026.** Cruzamento do código local com a [visão de Produto](/evolucao-symbach). O esquema de operações foi verificado no OMDx. O aplicativo foi executado localmente. Os passos futuros abaixo são recomendações de engenharia. Os links de API descrevem as operações existentes.
+**Situação em 30/12/2026.** O [teste manual em produção](/producao-symbach#teste-manual-em-producao) começou com a liberação de uma empresa. Os levantamentos anteriores mantêm a data de cada evidência. Consulte também a [visão de Produto](/evolucao-symbach).
 
 ## Esteiras compartilhadas no servidor
 
@@ -655,3 +655,24 @@ O teste abre um banco descartável e usa somente serviços locais. O roteiro da 
 A conferência compara as respostas do navegador em `percurso.jsonl` com o PostgreSQL e o transporte simulado. Recusa uma edição sem conclusão, modelo ou canal divergente, confirmação ausente, DM duplicada ou entrega fora da conversa privada. Essas seis falhas são exercitadas em cópias em memória. O teste termina com erro se deixar passar uma delas.
 
 O diretório temporário da execução recebe `recibos.json` com permissão 0600 somente após as conferências. O relatório contém o build, o modo de leitura, as simulações e os primeiros 16 caracteres hexadecimais do SHA-256 de cada identificador de trabalho. Preserve o percurso bruto em ambiente privado. O relógio do celular é simulado. O arquivo registra que o aceite humano e a autorização de publicação continuam pendentes. Não houve alteração em APIs HTTP, contratos Zod ou banco compartilhado.
+
+## Teste manual em produção
+
+**DIR-71 e DIR-72 · 30/12/2026.** O dono autorizou o teste manual na própria empresa, com painel, leitura, escrita e Gemini. A liberação ficou restrita a essa empresa. A avaliação do ciclo completo com participação humana e retorno no expediente seguinte permanece pendente.
+
+### Versão e conferência
+
+A Vercel promoveu a aplicação às 10h17 de Brasília no projeto `app-directscal`. O pacote contém os arquivos de execução da revisão local `a8cf253`, com código da aplicação em `4253e93`. A CLI publicou a partir de uma pasta limpa, sem os arquivos de ambiente do checkout e sem enviar a branch ao GitHub. A implantação anterior usava `12da188`. Ao preparar a próxima publicação, confira a base do Git para preservar as mudanças da versão em uso.
+
+- A compilação com Node 24 foi concluída antes da troca do domínio. Depois da promoção, a inspeção confirmou a mesma implantação em `app.directscal.com`.
+- No Chromium sem sessão, `/inicio` abriu `/entrar`. O botão Google iniciou autorização com PKCE S256 e retorno para `/api/auth/callback/google` no próprio domínio. O teste parou antes da identificação. Conversas, esteiras, contatos e qualidade responderam 401 sem sessão.
+- A demo respondeu 200 sem chamadas às APIs de operações ou integrações durante a abertura. A referência visual da demo continua reservada para outra etapa.
+- A produção usa o OMDx. A publicação manteve as 150 versões do banco. A função `project_work` leu a oferta e as cinco tarefas já existentes. Nenhuma tarefa foi criada ou editada na conferência.
+
+### Limites e retorno
+
+A concessão por empresa inclui `panel`, `read`, `write` e `integration`. O interpretador exige a última permissão inclusive no painel. A permissão `contact` ficou de fora. A leitura posterior confirmou uma única empresa habilitada, zero contatos de projeto e quatro entregas anteriores preservadas na fila. Não iniciar consumidores globais para testar a empresa.
+
+O catálogo da DirectScal usa `gemini-3.5-flash-lite` como classificador e preserva as outras atribuições. A chave continua protegida na Vercel. Somente a primeira resposta autenticada pode confirmar o modelo efetivo em produção. A configuração não cria uma chave no banco nem envia pedidos ao provedor.
+
+Em caso de falha, pause o Gestor da empresa em Agentes, preserve as tarefas e verifique o pedido e o recibo antes de repetir uma ação. Se houver regressão da aplicação, a operação pode restaurar a implantação anterior pela Vercel após conferir a compatibilidade. Mantenha os dados posteriores do OMDx. A revisão anterior não oferece as novas telas de operações. Após o retorno, confira domínio, entrada, permissões e filas. A publicação usou as APIs e contratos Zod existentes na candidata, sem alteração adicional de contrato HTTP.
