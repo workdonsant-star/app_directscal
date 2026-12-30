@@ -268,7 +268,7 @@ Preservar os limites da [entrega dos agentes](/entrega-agentes). Não incluir co
 
 ## Impacto em engenharia e API
 
-Este mapa é uma proposta. Nenhuma rota, migração, configuração ou permissão foi alterada. As operações vigentes estão em [API de operações](/api-operacoes) e [agentes operacionais](/implementacao-agentes-operacionais). Na implementação, criar ou estender os contratos Zod de pedido, evidência, ação, decisão, notificação, preferência de informes, ausência, delegação, explicação, orientação versionada, reporte e revisão pelo suporte. A rotina diária também exige contratos de expediente, silêncio, progresso espontâneo, resumo pessoal e encaminhamento de sobrecarga. Registrar as operações HTTP efetivamente implementadas, testes e permissões no mesmo ciclo.
+O inventário inicial registra o ponto de partida em 29/12. A candidata local implementa as operações em [API de operações](/api-operacoes) e [agentes operacionais](/implementacao-agentes-operacionais). Entre a base isolada da DIR-19 e a DIR-67 foram alterados 29 arquivos de contratos TypeScript, 25 arquivos de rotas HTTP e incluídas 37 migrações, além do lote inicial de dez. A quantidade de arquivos locais não indica quantas migrações faltam no destino. A [qualificação da candidata](/producao-symbach#qualificacao-local-do-gestor-de-projetos) separa as evidências locais das verificações de homologação.
 
 ## Matriz de experiência · DIR-66
 
@@ -286,7 +286,9 @@ A conversa reproduziu um defeito ao perder a rede. O botão de repetição selec
 
 Na cópia isolada, passaram `npm run build`, `npm run lint`, `npx tsc --noEmit`, 386 testes direcionados em 59 suítes, seis testes unitários da demo e seis casos Playwright de `demo-founder-today.spec.ts` e `turn-decisions.spec.ts`. Execute `npm run test:sprint -- --built --aurora --headless` e repita com `--access-fallback`. Os dois percursos passaram. O segundo inclui a verificação adicional dos nomes da fase e da execução e mede os rótulos de prazo e contagem. Confira as capturas e `acessibilidade.jsonl` na pasta temporária informada pelo ensaio. Sem mudança de API, autorização ou contrato Zod.
 
-## Repetição local por canal · DIR-67
+## Repetição local por canal
+
+**DIR-67 · ensaio automatizado.**
 
 Use a cópia limpa da candidata, sem arquivos de ambiente, com Node, Chromium do Playwright e PostgreSQL 17 com vector e unaccent. Deixe `initdb`, `pg_ctl` e `psql` no PATH. Execute como usuário comum.
 

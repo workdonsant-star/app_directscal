@@ -193,6 +193,27 @@ A agenda e o worker exigem leitura, escrita, contato e integração. A função 
 
 No ensaio de 29/12 passaram 80 testes em sete suítes, a troca de conta e três cenários Chromium do painel, inclusive pausa e retomada. O PostgreSQL descartável verificou as onze migrações do lote, os corpos por etapa e a conversa com transporte simulado com e sem snapshot de acesso. A [regra do produto](/agente-gestao-projetos#liberacao-e-pausa-por-empresa) exige homologação antes de qualquer contato real.
 
+### Revisão de uma lacuna do agente
+
+`POST /api/admin/companies/[id]/agent-operations` mantém a operação de atendimento preexistente. A sessão definitiva precisa ser de superadmin. O parâmetro de rota é `company_` seguido do UUID da empresa. O ator vem da sessão. A entrada JSON segue `agentGapInputSchema` em `src/lib/contracts/agent-operations.ts`. Exemplo fictício para abrir uma revisão.
+
+```json
+{
+  "id": "10000000-0000-4000-8000-000000000001",
+  "auditId": "10000000-0000-4000-8000-000000000002",
+  "expectedEventId": null,
+  "status": "aberta",
+  "assigneeUserId": null,
+  "reason": "Conferir a fonte da orientação de revisão.",
+  "evidenceUrl": null,
+  "dueAt": null
+}
+```
+
+Use o último evento em `expectedEventId` para uma mudança. Os estados `em_andamento` e `resolvida` exigem um operador responsável. A resolução exige evidência HTTPS. Um prazo informado deve estar no futuro, em até 365 dias. A RPC valida a lacuna vigente, registra a revisão e devolve 200 com `{"id":"10000000-0000-4000-8000-000000000001"}`. A repetição pelo mesmo ator com o mesmo ID e conteúdo preserva a revisão. A operação não altera a liberação do piloto.
+
+Erros retornam `message`. Os códigos são 400 para entrada inválida, 401 sem sessão, 403 sem alçada, 404 para empresa ou auditoria indisponível, 409 para revisão conflitante ou lacuna encerrada e 500 para falha inesperada. Conferência local em `tests/unit/agent-operations.test.ts`.
+
 ### Acompanhamento por tarefa
 
 A migração 20261223202000 reaproveita slack_delivery_jobs e amplia a FK de reservas diárias para os jobs da fila. A agenda, o preparo e o despacho verificam organização, pessoa vinculada, setor ativo, política, etapas e versões. O despacho usa a mesma trava e orçamento de rotinas. A resposta em DM exige lease, identidade, canal e thread do envio confirmado. project_reply usa comandos explícitos, exige confirmação posterior à entrega da proposta e bloqueia a tarefa. O comentário, evento, avanço opcional e recibo são atômicos. A identidade técnica do agente termina em 0008. Silêncio não registra execução. Instalação com users:read, im:write, im:history e chat:write. Aplicar o banco antes do worker. Sem cron ou Slack externo ativado nos testes.
@@ -783,7 +804,9 @@ Passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 315 testes de 43 s
 
 Implementação local em `20261230072000_project_delegation.sql`. Cada titular possui uma sequência de períodos inclusive no início e exclusiva no fim. A concessão exige um vínculo `admin` distinto na mesma organização, sem papel global. O cadastro não tem um papel técnico de diretor. A indicação explícita pelo titular define a responsabilidade. Remover e recriar o vínculo não restaura a delegação.
 
-### GET e POST /api/operations/agents/delegation
+### Delegação temporária
+
+`GET /api/operations/agents/delegation` consulta a concessão. `POST /api/operations/agents/delegation` concede ou revoga.
 
 Sessão de dono e `X-Agent-Scope` atual, sem parâmetros de URL. O GET requer leitura e painel. O POST usa JSON estrito, exige escrita para conceder e permite revogar pelo titular mesmo com a escrita pausada. Os contratos `delegationChange` e `projectDelegation` ficam em `src/lib/contracts/project-delegation.ts`.
 

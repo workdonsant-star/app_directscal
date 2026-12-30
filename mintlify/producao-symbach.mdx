@@ -513,3 +513,64 @@ Na homologação, use dados fictícios e confira os registros da aplicação, do
 ### Consultas locais de Resumos na demo
 
 Em `/demo/evolucao?secao=resumos`, Reader confere a revisão de acesso e a versão lida antes de chamar `answerReport`. A pergunta normalizada inteira identifica uma categoria ou código. A contagem e as citações usam os mesmos registros da versão. O aviso de entrega repetida acompanha período, fuso, criação, estado e revisão de acesso. A tentativa repetida é apenas informativa. Sem alteração de API, contrato persistido, fila ou integração.
+
+## Qualificação local do Gestor de Projetos
+
+**DIR-68 · 30/12/2026 · liberação externa pendente.** Codex executou a regressão na revisão local `2cadde992a967313c136b0c6835e5d3e4680baf4`, build `MLlg8_j3hJE7EmJct0jfI`. A revisão `1a2c610fe973d973a9ad6bf6be34aade61dcb909` acrescenta apenas as conferências e os guias dos testes. A comparação das duas árvores preservou aplicação, dependências e migrações. O ensaio usou duas empresas fictícias, contas distintas, Chromium, Node 24, PostgreSQL 17.12 e PostgREST 18 em loopback. O transporte de e-mail, o modelo, o Google, o Slack e os alertas externos foram simulados.
+
+### Reproduzir a candidata
+
+Use a [seleção de arquivos da DIR-19](/plano-beta-gestor-projetos#base-local-reproduzivel-do-gestor) com a revisão de testes acima. A seleção contém 1.800 arquivos. Para executar a suíte inteira, use um checkout esparso local com Git disponível. A distribuição da demo lê a revisão e o estado do checkout. Confira a lista antes de instalar. Não leve arquivos de ambiente, vínculos de projetos remotos ou saídas de testes para a cópia.
+
+```bash
+git rev-parse HEAD
+git status --porcelain
+git diff --exit-code 2cadde9 1a2c610 -- src auth.ts package.json package-lock.json supabase/migrations
+npm ci --offline --no-audit --no-fund
+npm run build
+npm run lint
+npx tsc --noEmit
+npm run test -- --maxWorkers=3
+npm run test:sprint -- --release
+npm run test:sprint -- --built --aurora --headless --native --access-fallback
+npm run test:sprint -- --built --assistant
+npm run test:sprint -- --built --core-operations '--grep=project-contacts\.spec\.ts'
+npm run test:sprint -- --built --pipelines '--grep=Visão geral acompanha|tarefas relacionadas preservam|acesso por esteira distingue|Agentes isolam'
+npm run test:sprint -- --built --account '--grep=Recuperação e resposta pública|Coleta e links públicos|Fila de entregas restringe|Monitoramento da empresa|Motores de IA compartilham|Especialistas só carrega|Limites de acompanhamento|Assistente preserva'
+```
+
+O modo offline exige o cache completo. Use as instruções de `supabase/tests/CLAUDE.md` para as extensões, binários e pastas descartáveis. Disponibilize `pg_basebackup`, `pg_dump`, `pg_restore`, `postgrest` e Chromium. Para documentos, defina `SYMBACH_STORAGE_DIR` com o Storage local compilado e `SYMBACH_STORAGE_NODE` com o Node 26 do serviço. Para o retorno, defina `SYMBACH_ROLLBACK_DIR` com outra cópia limpa de `12da1881a308bbfaecb64b6294c522ece748ef72` após instalar as dependências. O executor compila essa versão com a réplica local. O build avulso sem banco falhou em Especialistas porque a página anterior exige `SUPABASE_URL` durante a compilação.
+
+```bash
+for caso in journey account agents routines storage processes evolution rollback
+do
+  node supabase/tests/regression.mjs --native "--$caso" || exit 1
+done
+node supabase/tests/regression.mjs --native --rollback --access-fallback
+consulta=$(mktemp)
+node supabase/tests/migration-state.mjs > "$consulta"
+printf '%s\n' "$consulta"
+```
+
+### Evidência da revisão
+
+| Verificação | Resultado local |
+| --- | --- |
+| Instalação e compilação | 834 pacotes, 146 páginas estáticas, lint e tipos aprovados. Vitest passou em 1.182 testes de 181 suítes. |
+| Esquema e restauração | 47 migrações no lote incremental até `20261230162502`. Reversão antes do commit e aplicação ordenada. Na base nativa, 164 migrações sem agendas externas, comparação de 17 funções, cópia restaurada, 48 testes SQL e 12 verificações concorrentes. |
+| PostgreSQL e PostgREST | 24 casos Playwright nos percursos de empresas, conta, agentes, documentos, processos, evolução e dois retornos. Rotinas conferiu ainda a origem das respostas, silêncio, limites e reserva incerta com Slack simulado. |
+| Painel e demo | 13 casos de conta e administração, quatro de esteiras, cinco de contatos, um de consulta com histórico e avaliação e seis em `demo-founder-today.spec.ts` e `turn-decisions.spec.ts` com o build em loopback. Total de 53 execuções aprovadas somando a linha anterior. O [percurso Aurora](/plano-beta-gestor-projetos#repeticao-local-por-canal) passou também com leitura alternativa de sessão. |
+| Contratos e guias | 25 arquivos de rota alterados expõem 51 combinações de método e caminho, incluindo operações mantidas. Conferência das referências no Mintlify, 29 arquivos de contratos alterados e guia local presente nos 60 diretórios do diff da base até a DIR-67. A qualificação não modifica a API nem o Zod. |
+| Provedor real | `npm run eval:agent` pulou as duas verificações que exigem empresa de avaliação e provedor. A eficácia do modelo real continua pendente. |
+
+Quatro falhas iniciais exigiram mudanças no ensaio. A geometria do Assistente agora usa a área de conteúdo de cada shell. A confirmação da conta do Meet espera o redirecionamento e o aviso acessível. Em Relatórios, o teste aguarda o PDF ou o estado vazio, pois a navegação antecipa outras rotas. A capacidade da demo fica em Analytics. Os cenários passaram após a correção. Foram mantidas as verificações de direitos de acesso, dados, dimensões, bytes, remoção e isolamento.
+
+### Ordem e limites do retorno
+
+1. **Antes da janela**, identificar revisão, empresa, responsáveis, ambiente e autorizações independentes para publicar e enviar. Comparar o histórico efetivo de migrações e a saída de leitura de `supabase/tests/beta-release-readiness.sql` e da consulta gerada por `migration-state.mjs`. A consulta gerada cobre 17 corpos. Conferir separadamente as demais funções, unicidade, chaves por empresa, privilégios, RLS, buckets e índices. Investigar divergências antes de avançar.
+2. **Conter o escopo.** Pausar o Gestor e os agendadores da empresa, interromper o consumo e conciliar reservas em andamento ou incertas antes de retomar envios. O ensaio não instala agendas externas. Ele comprovou a ausência de agendamentos ativos na base descartável e a recusa de reserva da entrega após a interrupção. Conferir também as agendas da hospedagem e os demais consumidores no ambiente autorizado.
+3. **Restaurar uma cópia antes de alterar o destino.** Conferir contagens, recibos, empresas, arquivos privados e versões publicadas. Repetir o lote em ordem na cópia e verificar o acesso administrativo, as operações manuais, a recusa entre empresas e a demo isolada. Aplicar ao destino somente o conjunto pendente que recebeu aprovação explícita.
+4. **Se houver exposição, duplicação ou aprovação indevida**, manter o escopo interrompido, preservar as evidências e identificar efeitos já confirmados pelo provedor. A versão `12da188` só foi exercitada para leitura de campanha, configuração e acompanhamento em réplica. A gravação foi rejeitada no SQL com `25006` e no PostgREST com `0A000`. Ela não tem o Gestor atual. Não habilitar escrita antiga, promover a réplica ou restaurar por cima de gravações posteriores.
+5. **Retomar pela candidata compatível** e reconciliar versões. O teste preservou 17 visitas, formulário, configuração, reserva manual incerta, oferta Aurora, recibo da consulta, incidente e uma entrega parada com zero tentativas. A revisão obsoleta recebeu 409. A retomada manteve o piloto sem concessões. Revalidar as permissões, uma entrega autorizada e a empresa de controle antes de reabrir o escopo.
+
+Os resultados locais não atestam o destino. Faltam ambiente isolado, OAuth e modelo efetivos, consentimento dos destinatários de teste, comprovantes dos canais reais, aceite humano e decisão de liberação. A ausência de uma cópia restaurável ou de bloqueio de escrita em todas as conexões impede recomendar o retorno anterior.
