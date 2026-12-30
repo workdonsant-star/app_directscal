@@ -9,6 +9,8 @@ description: "Inventário verificado, ordem de implementação, dependências e 
 
 ## Evidência por ambiente
 
+O quadro registra o levantamento inicial de 29/12. O estado vigente do banco consta em [Uso do OMDx no piloto](/plano-beta-gestor-projetos#uso-do-omdx-no-piloto).
+
 | Ambiente | Evidência | Implicação |
 | --- | --- | --- |
 | Produção | A inspeção do domínio na Vercel e a listagem de produção coincidiram na publicação de 06/11/2026, revisão `12da188`. A árvore dessa revisão não contém `src/app/api/operations/` nem `src/app/(app)/agentes/`. | Publicar somente a conversa deixaria o fluxo sem os serviços locais de operação. Não houve teste autenticado no domínio. |
@@ -19,6 +21,12 @@ description: "Inventário verificado, ordem de implementação, dependências e 
 
 O lote local de referência contém dez migrações de `20261224210511` a `20261228005500`. Conferir equivalências, histórico, permissões, pré-requisitos e versão do aplicativo antes de qualquer aplicação. Há itens do Beta geral que não pertencem ao Gestor. Evitar reaplicar lotes já incorporados. Seguir o [ensaio e retorno](/producao-symbach#verificacao-de-versao-do-beta).
 
+### Uso do OMDx no piloto
+
+**DIR-65 · 30/12/2026.** O OMDx já configurado no Symbach recebeu as 47 migrações após backup privado, restauração e ensaio de compatibilidade. O [inventário técnico](/producao-symbach#conferencia-do-omdx-para-o-gestor) registra a preservação dos dados. Nenhuma empresa recebeu acesso ao Gestor. Não repetir o lote, executar reset, limpar filas ou carregar o cenário local de Aurora sobre o OMDx. Os próximos ensaios exigem contas e empresas de teste isoladas das atuais.
+
+**DIR-47 e DIR-69.** O aceite abrange painel, IA e Slack autorizado. A homologação do WhatsApp foi cancelada e deixou de bloquear a DIR-69. Manter o canal desativado, sem cadastrar número, configurar o provedor ou agendar o envio. A implementação anterior fica disponível para uma decisão futura.
+
 ### Acessos para homologação isolada
 
 **DIR-65 · verificação de 30/12/2026 pelo Codex local, com provisionamento pendente da Operação DirectScal.** A revisão local durante a consulta foi `0510cb3`. A busca no GitHub encontrou a branch principal, mas não localizou `codex/gestor-beta-dir19` nem uma branch com Beta no nome. A equipe acessível na Vercel listou somente o site. No Supabase, o projeto OMDx acessível não listou branches de teste. O inventário é limitado às contas conectadas. A consulta usou apenas metadados. A revisão não foi enviada à nuvem e não há aprovação de publicação automática.
@@ -27,7 +35,7 @@ O lote local de referência contém dez migrações de `20261224210511` a `20261
 
 | Verificação pendente | Evidência para liberar o ensaio |
 | --- | --- |
-| Revisão e ambiente | Registrar o responsável pela revisão, o SHA aprovado e o mesmo SHA no ambiente de teste. Verificar que app, banco, armazenamento, logs e agendas estão isolados da produção. Se o trabalho for delegado, confirmar leitura da revisão pelo Codex no time DIR antes da delegação. |
+| Revisão e ambiente | Registrar responsável e SHA aprovado. Conferir a revisão instalada, o isolamento das empresas, do armazenamento, dos logs e das agendas. No OMDx, usar apenas o escopo autorizado para cada ensaio. Se houver delegação, confirmar antes a leitura da revisão pelo Codex no time DIR. |
 | Acesso | Entrar com contas de teste das duas empresas Aurora, validar o retorno OAuth e negar acesso à outra organização. Conferir identidades de suporte e usuários separadamente. |
 | Integrações | Confirmar modelo real autorizado, credenciais mantidas em armazenamento privado, workspace de teste, destinatário fictício verificado e canais permitidos. Restringir os consumidores de fila à empresa do ensaio. |
 | Resultado | Registrar data, responsável, revisão, ambiente, cenário, recibo anonimizado, falha ou sucesso e decisão humana. Repetir a verificação após atualizar a candidata e antes de usar painel ou Slack reais. |
@@ -157,7 +165,7 @@ Cada linha descreve uma entrega verificável. A coluna **Depende** indica o que 
 | ID | Trabalho | Depende | Aceite |
 | --- | --- | --- | --- |
 | P1 | Levar Hoje e a busca ao painel. Derivar combinados, fase da oferta, progresso, prioridades, atraso e última visita. Preparar o plano diário e os relatórios individuais semanais e mensais. | B2, G2 | Filtros e contagens batem com os itens. Indicadores sem fonte ficam indisponíveis. Cada relatório chega apenas ao próprio colaborador. |
-| P2 | Configurar expediente, Não perturbe, exceção crítica do dono, informes, sino, não lidas, agrupamento e atualização entre dispositivos. Preparar o alerta exclusivo por WhatsApp ligado a P3. | G1, G5 | Um aviso por executor. Uma pergunta direta recebe resposta durante o silêncio. Avisos comuns aguardam a janela. Ler um aviso preserva a decisão pendente. |
+| P2 | Configurar expediente, Não perturbe, exceção crítica do dono, informes, sino, não lidas, agrupamento e atualização entre dispositivos. | G1, G5 | Um aviso por executor. Uma pergunta direta recebe resposta durante o silêncio. Avisos comuns aguardam a janela. Ler um aviso preserva a decisão pendente. |
 | P3 | Persistir Sua vez com destinatário elegível, prazo, justificativa, alternativas, versões, recusa e execução única. Delegar todas as decisões operacionais por período e integrar os alertas ao empresário. | G1, P2 | Duas respostas simultâneas têm um único efeito. Mudanças de autoridade atualizam pendências e alertas. Uma decisão vencida ou sobre trabalho alterado requer nova avaliação. |
 | P4 | Aceitar consulta, criação e resposta livre no Slack. Tratar progresso espontâneo, ausências e conflitos em canais autorizados. Encaminhar dúvidas ao Especialista de Processos. Preservar os tópicos de cada fluxo. | B4, G4, P2 | Registrar progresso claro sem confirmação. Se ambíguo, perguntar na thread. Uma dúvida recebe uma única resposta fundamentada. Preservar os comandos existentes. |
 | P5 | Abrir e encerrar o expediente, dispensar cobranças redundantes e distinguir disponibilidade, sobrecarga, ausência, bloqueio e silêncio. Negociar prazos, calcular impacto e mediar conflitos. | P1, P3, P4 | O head recebe uma sugestão de alocação para quem está disponível e indicadores no caso de sobrecarga. Impasse chega ao dono. Substituição exige aprovação específica. Resposta tardia atualiza a ocorrência original. |
@@ -177,10 +185,8 @@ Cada linha descreve uma entrega verificável. A coluna **Depende** indica o que 
 | P3 a P5 | Dois líderes dão ordens incompatíveis. Testar acordo, impasse e reentrega do mesmo evento. | Um tópico menciona os dois líderes. A mediação registra a solução ou encaminha uma única decisão ao dono. Preservar a fila até o acordo ou a decisão. Sem canal autorizado, sinalizar falha de configuração. |
 | P4, P5 | A mesma ausência chega no grupo e por mensagem direta. Incluir entregas comuns e prioritárias. | Uma indisponibilidade por pessoa e período. Não copiar o motivo privado. Recalcular a fila. Em alta prioridade, consultar o líder da esteira sobre prorrogação. |
 | P3, P5 | Head recusa a prorrogação e o agente indica outro editor da equipe. Tentar substituir sem aprovação e repetir com aprovação válida. | O responsável original permanece até o head aprovar a pessoa indicada. Vincular a aprovação à tarefa, versão e substituto. Troca de candidato ou conflito de versão requer nova avaliação. |
-| P2, P3 | Entregar no Slack às 21h uma decisão crítica exclusiva do dono. Conferir às 21h14 e às 21h15. Repetir o processamento. | Nenhum alerta antes dos 15 minutos corridos. Às 21h15, se as duas condições de urgência ainda valerem e não houver resposta, enviar um único alerta ao empresário. |
-| P2, P3 | Entregar uma decisão comum na sexta às 17h30, com expediente de segunda a sexta das 9h às 18h. Repetir com silêncio pessoal até as 11h de segunda. | Os 120 minutos úteis terminam às 10h30 de segunda. No segundo ensaio, aguardar até as 11h e revalidar antes de enviar. |
-| P2, P3 | Simular entrega incerta no Slack, leitura do aviso, resposta no Slack antes do disparo, resolução pelo painel e tentativa de aprovação pelo WhatsApp. | Iniciar a contagem só após confirmar a entrega. Ler mantém o alerta. Responder no Slack ou resolver no painel cancela o aviso pendente. Respostas pelo WhatsApp não alteram a decisão ou tarefa. |
-| P2, P3 | Iniciar uma delegação de 15 dias às 21h10 com alerta crítico ao dono previsto para as 21h15. Encaminhar ao diretor um impasse entre heads e outra decisão operacional. | O diretor recebe ambas as pendências sem seleção de categorias. O alerta ao dono perde o motivo. A delegação preserva os acessos administrativos prévios e não transfere a exceção de silêncio. |
+| P2, P3 | Simular entrega incerta no Slack, conferir o recibo e ler o aviso. Resolver pelo painel e repetir em outra decisão pelo Slack. | Uma pendência por decisão. Ler mantém a pendência. A resposta autorizada encerra a mesma decisão nos dois canais. |
+| P2, P3 | Iniciar uma delegação de 15 dias. Encaminhar ao diretor um impasse entre heads e outra decisão operacional. | O diretor recebe ambas as pendências sem seleção de categorias. A delegação preserva os acessos administrativos prévios e não transfere a exceção de silêncio. |
 | P3 | Resolver uma pendência, manter outra em aberto e testar expiração e revogação com a decisão aberta em duas sessões. | Devolver ao titular apenas a pendência em aberto. Revalidar a autoridade na escrita e rejeitar a resposta tardia do delegado. Conservar titular, delegado, período e autor efetivo na auditoria. |
 | G3, G5 | Abrir a explicação de uma atribuição após alterar a fila e restringir acesso a uma fonte. | Mostrar motivos e alternativas registrados na data, omitindo dados que o leitor não pode mais acessar. Nenhuma justificativa inventada a partir da fila atual. |
 | G1, G3, P7 | Dono ou líder autorizado altera uma orientação e faz um pedido em seguida. Repetir como membro, líder de outra esteira e suporte. | Aplicação imediata no escopo. Só os autores autorizados podem gravar. Inclusão, edição e retirada preservam o histórico. Repetir o mesmo evento não duplica a versão. |
@@ -190,11 +196,7 @@ Cada linha descreve uma entrega verificável. A coluna **Depende** indica o que 
 | G5, P7 | Abrir a mesma atribuição pela linha do tempo, conversa e tarefa. Filtrar por esteira, trocar de empresa e revogar um acesso. | Mesma identidade, estado e origem nas três telas. A consulta revalida acesso, inclusive nas contagens. Nenhuma mensagem privada, nota do suporte ou relatório pessoal na linha do tempo. |
 | P7, P8 | Interromper a IA por duas horas, registrar uma entrega manual e corrigir outra com protocolo. Retomar duas vezes. | Aviso discreto, esteiras utilizáveis e ações pendentes identificadas. Conservar as duas alterações. Cancelar cobranças e sugestões superadas. Nenhum efeito repetido. |
 
-**Dependência externa nova.** O canal de WhatsApp para o empresário requer integração própria. Prever vínculo de destinatário verificado, autorização de contato, comprovante de envio, estado de falha e cancelamento de aviso pendente. Usar a mesma referência de decisão em todos os canais. Não reutilizar automaticamente o intervalo de 24 horas aplicado aos relatos de tarefas. Uma simulação do envio não comprova a homologação do canal.
-
-**Agendamento dos alertas.** Aplicar os [prazos do Beta](/beta-gestor-projetos#decisao-pendente-do-empresario) a partir do primeiro recibo confirmado do Slack para a decisão e o destinatário. Uma repetição do mesmo evento preserva o início da contagem. Calcular o tempo útil no fuso da empresa. Ao atingir o prazo, revalidar resposta, situação, autoridade, urgência e permissão de envio. Reavaliar também no início, término ou revogação da [delegação](/beta-gestor-projetos#delegacao-temporaria).
-
-**Proposta de conteúdo a validar.** Usar um alerta curto com a entrega afetada, o limite para decidir e o link autenticado para Sua vez. Manter os detalhes da decisão nos canais autorizados.
+Os [intervalos de alerta por WhatsApp](/beta-gestor-projetos#decisao-pendente-do-empresario) permanecem documentados para referência futura. Não executar esses cenários neste piloto.
 
 ## Testes de um dia de trabalho
 

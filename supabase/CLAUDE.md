@@ -1,5 +1,11 @@
 # `supabase` — Migrations e configuração
 
+## OMDx e Gestor de Projetos · 30/12/2026
+
+O OMDx recebeu em uma transação os 47 arquivos de `20261224210511` até `20261230162502` da revisão `6d52ebd`. O histórico do app passou de 103 para 150 registros. Não repetir o lote. A cópia privada foi restaurada em PostgreSQL 17 com `en_US.UTF-8` para reproduzir a coluna de busca gerada. O ensaio verificou reversão e compatibilidade. A conferência após a aplicação preservou o conteúdo de todas as colunas anteriores e os arquivos do Storage. Ver `mintlify/producao-symbach.mdx`.
+
+O Gestor segue sem concessões. Preserve as filas existentes ao usar o OMDx. Não inicie consumidores globais para testar uma empresa. A agenda manual preexistente permaneceu ativa e a homologação exclui WhatsApp. O índice de e-mail normalizado e `get_user_access_snapshot` são migrações anteriores fora desse lote.
+
 `20261105145200_scheduled_manual_action_points.sql` adiciona dias, horário e data inicial aos Action Points recorrentes, preservando os antigos sem agenda, e uma chave única por ocorrência. Aplicada ao OMDx em 05/11/2026; as três colunas, a coluna do slot e o índice único foram verificados. O cron ainda exige segredo e deploy.
 `20261105145908_scheduled_manual_action_point_system_actor.sql` permite autoria nula somente quando há `scheduled_slot`, distinguindo disparo do sistema de teste manual. Aplicada ao OMDx em 05/11/2026.
 `20261105160008_supabase_manual_action_point_cron.sql` ativa pg_cron/pg_net e agenda chamada HMAC a cada cinco minutos. O segredo fica no Vault; a fila HTTP recebe somente uma assinatura temporária. A aplicação depende do deploy compatível e ainda não foi feita.

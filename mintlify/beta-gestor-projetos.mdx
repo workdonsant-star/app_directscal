@@ -5,6 +5,8 @@ description: "O que testar primeiro, como cada pessoa usa o Symbach e quando o a
 
 **Proposta de piloto interno em 29/12/2026.** O [mapa de engenharia](/plano-beta-gestor-projetos) distingue o que já foi construído, o que depende de homologação e o que falta desenvolver. A [entrega completa dos agentes](/entrega-agentes) continua como referência para as etapas seguintes.
 
+**Escopo de 30/12/2026.** O piloto usa o painel, a IA e o Slack autorizado. O WhatsApp fica desativado e fora dos testes e do aceite. O [banco atual do Symbach](/plano-beta-gestor-projetos#uso-do-omdx-no-piloto) recebeu a atualização do Gestor com os registros anteriores preservados. A atualização não habilita o agente nas empresas.
+
 ## A pergunta do piloto
 
 Depois de pedir um trabalho uma vez, a liderança consegue voltar mais tarde e saber **quem é responsável, o que andou, o que ameaça o prazo e o que precisa decidir**, sem abrir cada tarefa ou cobrar a equipe em paralelo?
@@ -198,7 +200,9 @@ O colaborador informa no grupo autorizado ou diretamente ao Gestor que vai falta
 
 ### Decisão pendente do empresário
 
-O Gestor chama o empresário primeiro pelo Slack. A contagem começa quando a entrega da mensagem é confirmada. Se o pedido continuar sem resposta, o Gestor confere se a decisão ainda precisa do empresário antes de alertá-lo pelo WhatsApp.
+No piloto, o empresário acompanha a pendência em **Sua vez** e pode responder pelo painel ou pelo Slack autorizado. Ler um aviso mantém a decisão em aberto. A equipe verifica se a resposta em um canal atualiza a mesma decisão no outro.
+
+**Referência para uma ativação futura do WhatsApp.** Os intervalos abaixo só se aplicam com o canal habilitado e ficam fora do roteiro atual. A contagem começa com o recibo do Slack e exige nova conferência de que a decisão ainda depende do empresário.
 
 | Decisão | Espera até o WhatsApp | Exemplo com expediente de segunda a sexta, das 9h às 18h |
 | --- | --- | --- |
@@ -241,7 +245,7 @@ Uma orientação explícita do dono ou líder autorizado segue o [fluxo de apren
 | Prazo definido pelo Gestor | Executor e demais pessoas afetadas, tarefa e sino | Ver antes, depois e justificativa. Se houver troca de prioridade, pedir a decisão antes da mudança. |
 | Ausência com entrega prioritária | Líder da esteira atual, Slack e Sua vez | Decidir sobre prorrogação. Se recusada, aprovar ou recusar separadamente a substituição proposta. |
 | Ordens incompatíveis | Ambas as lideranças mencionadas no grupo de liderança do Slack | Mediar no tópico. Se o impasse continuar, levar ao dono em Sua vez e avisar pelo Slack. |
-| Decisão do empresário sem resposta | Empresário, primeiro Slack e depois alerta no WhatsApp | Aplicar os [prazos de alerta](/beta-gestor-projetos#decisao-pendente-do-empresario) e verificar se o empresário ainda precisa decidir. |
+| Decisão do empresário sem resposta | Empresário, Sua vez e Slack autorizado | Conferir [quem ainda precisa decidir](/beta-gestor-projetos#decisao-pendente-do-empresario) e manter uma só pendência. |
 | Ação reportada | Suporte DSC na Central de Qualidade e agente envolvido | Confirmar o protocolo, liberar a correção autorizada e encaminhar para análise humana. |
 | Revisão solicitada | Revisor, Sua vez e aviso com acesso à evidência | Aprovar a versão ou pedir ajuste. Novo envio substitui a pendência anterior. |
 | Ajuste, aprovação ou passagem | Executor de origem e próximo responsável, conforme a ação | Devolução inclui motivo. Aprovação libera a transferência e inicia a atribuição seguinte uma vez. |
@@ -298,4 +302,4 @@ O ensaio usa duas empresas fictícias e contas separadas. A aprovação é acion
 
 A [qualificação local](/producao-symbach#qualificacao-local-do-gestor-de-projetos) passou com dados fictícios. A interrupção por empresa preservou a consulta registrada e manteve o envio pendente mesmo após voltar à versão candidata. O encerramento técnico de um incidente não concede novamente as permissões do Gestor.
 
-O próximo passo depende de homologação isolada. O dono e uma pessoa que não participou do desenvolvimento precisam confirmar a compreensão de prazo, responsável e ação seguinte. Registrar o tamanho da amostra, o tempo de acompanhamento da liderança e as cobranças manuais por entrega em ciclos comparáveis. Ainda não há medida de redução do esforço nem decisão de abertura do piloto.
+A etapa de banco foi concluída no OMDx. A homologação ainda depende de contas de teste, modelo real autorizado e Slack isolado. O dono e uma pessoa que não participou do desenvolvimento precisam confirmar a compreensão de prazo, responsável e ação seguinte. Registrar o tamanho da amostra, o tempo de acompanhamento da liderança e as cobranças manuais por entrega em ciclos comparáveis. Ainda não há medida de redução do esforço nem decisão de abertura do piloto.

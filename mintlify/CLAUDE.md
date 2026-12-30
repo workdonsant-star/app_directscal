@@ -37,3 +37,5 @@ Mantenha os menus de cópia e exclusão em esteiras, api-operacoes, arquitetura 
 Mantenha os limites de recorte em acesso-e-permissoes e arquitetura. A persistência local dos documentos da demonstração está em relatorios e arquitetura. Diferencie o IndexedDB do Storage usado no painel autenticado.
 
 O roteiro de reprodução do Gestor em `plano-beta-gestor-projetos.mdx` fixa o SHA da base testada. Registre validações posteriores com a revisão correspondente e mantenha os ensaios locais separados do aceite em homologação.
+
+No piloto do Gestor, mantenha o escopo de painel, IA e Slack alinhado em `beta-gestor-projetos.mdx` e `plano-beta-gestor-projetos.mdx`. WhatsApp fica fora da homologação. Em `producao-symbach.mdx`, distinga os testes em cópia restaurada, o lote aplicado ao OMDx e a ativação por empresa. Não publique dados, chaves ou caminhos do backup privado.

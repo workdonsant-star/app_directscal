@@ -514,6 +514,32 @@ Na homologação, use dados fictícios e confira os registros da aplicação, do
 
 Em `/demo/evolucao?secao=resumos`, Reader confere a revisão de acesso e a versão lida antes de chamar `answerReport`. A pergunta normalizada inteira identifica uma categoria ou código. A contagem e as citações usam os mesmos registros da versão. O aviso de entrega repetida acompanha período, fuso, criação, estado e revisão de acesso. A tentativa repetida é apenas informativa. Sem alteração de API, contrato persistido, fila ou integração.
 
+## Conferência do OMDx para o Gestor
+
+**DIR-65 · 30/12/2026 · atualização aplicada ao OMDx.** O banco atual recebeu as 47 migrações da revisão `6d52ebd` em uma transação autorizada. O histórico da aplicação passou de 103 para 150 versões, até `20261230162502`. As 17 funções conferidas correspondem à candidata. As 46 novas tabelas privadas têm RLS ativo. Não houve ampliação de acesso direto para `anon` ou `authenticated`. O Gestor permaneceu sem concessões por empresa.
+
+### Antes da atualização
+
+A configuração do servidor e o vínculo da CLI identificaram o mesmo destino. Seis requisições `HEAD` ao PostgREST com contagem exata retornaram 200. As contagens de empresas, vínculos, ativos, esteiras, itens e contatos de projeto coincidiram com as consultas SQL.
+
+| Verificação | Resultado |
+| --- | --- |
+| Histórico | 103 registros até `20261224210209`. A candidata tem 47 arquivos posteriores, de `20261224210511` a `20261230162502`. Comparar equivalências antes de aplicar qualquer lote. |
+| Corpos de funções | A consulta gerada por `node supabase/tests/migration-state.mjs` encontrou cinco versões anteriores e doze ausências nas 17 assinaturas. |
+| Estrutura | A versão atual de `supabase/tests/beta-release-readiness.sql` apontou 102 ausências em 135 verificações. As verificações incluem funções e tabelas e se sobrepõem à consulta anterior. A chave antiga de contatos continua presente. O índice de unicidade do e-mail normalizado está ausente. A consulta agrupada não encontrou duplicatas nessa leitura. |
+| Agendas | Uma agenda ativa de Action Points manuais. Nenhuma agenda de Projetos identificada no Cron consultado. O [escopo do piloto](/plano-beta-gestor-projetos#uso-do-omdx-no-piloto) exclui WhatsApp. Manter `WHATSAPP_ALERTS_ENABLED` desativado e o consumidor de alertas sem agendamento. |
+| Recuperação | A CLI não listou backups físicos e indicou recuperação pontual desativada. A operação autorizou uma cópia privada e condicionou a atualização à restauração e à verificação de compatibilidade. |
+
+### Restauração, transação e conferência
+
+1. **Cópia anterior à mudança.** O backup lógico criptografado inclui `public`, `app_private`, `next_auth` e `supabase_migrations`. O arquivo do Storage e seu inventário foram preservados separadamente. A chave fica em outro diretório privado. A cópia não inclui configurações globais, Vault ou serviços gerenciados.
+2. **Restauração sem rede.** PostgreSQL 17.12 restaurou o arquivo de uma base 17.6. Em localidade C, a única divergência foi `management_asset_chunks.content_tsv`, uma coluna gerada. A repetição em `en_US.UTF-8` reproduziu as 121 tabelas. A comparação em UTC usou contagens e assinaturas agregadas sobre as colunas originais. A extração e a comparação de bytes do objeto do Storage passaram sem republicação.
+3. **Compatibilidade.** O ensaio aplicou o lote, desfez a transação, verificou a base anterior e repetiu a aplicação. A fila da cópia continha quatro entregas antigas aptas a nova tentativa. O teste do monitor, escrito para uma fila vazia, encontrou uma delas. Na cópia local, uma sessão separada reteve essas linhas com `FOR UPDATE` para verificar a concorrência de `SKIP LOCKED` sem alterar seu conteúdo. Passaram 23 testes SQL transacionais de Projetos, Esteiras, Slack, Action Points e aquisição. Ficaram fora o teste de alertas e o cenário de Slack que verifica o cancelamento de alerta externo.
+4. **OMDx.** O lote de `20261224210511` a `20261230162502` foi aplicado após nova comparação com a cópia. Antes e depois do commit, as colunas antigas das 120 tabelas de aplicação e os 103 registros anteriores do histórico permaneceram iguais. A conferência separada das 47 entradas novas confirmou versões, nomes e SQL. Agendas e arquivo do Storage permaneceram iguais. O histórico interno do serviço de Storage registrou quatro versões próprias, de 80 a 83, durante a etapa de backup. Elas não fazem parte do lote do app.
+5. **Resultado.** Nove consultas `HEAD` do servidor retornaram 200. Duas pendências anteriores permanecem entre os 135 controles. A leitura de sessão usa a alternativa para ausência de `get_user_access_snapshot`. O índice de unicidade de e-mail normalizado também está fora do lote. Tratar ambos em revisão própria. Os testes de conexão do servidor não comprovam permissões de uma sessão de cliente.
+
+O banco foi atualizado sem publicação do aplicativo, carga de exemplos, alteração de agendas, disparo de mensagens ou reenvio da fila existente. As cópias locais abertas foram removidas após a verificação. Não iniciar um consumidor global para testar o piloto. Conciliar as entregas anteriores antes de habilitar consumo. A atualização não modifica as rotas HTTP ou os contratos Zod da revisão. A [homologação](/plano-beta-gestor-projetos#uso-do-omdx-no-piloto) continua separada da ativação.
+
 ## Qualificação local do Gestor de Projetos
 
 **DIR-68 · 30/12/2026 · liberação externa pendente.** Codex executou a regressão na revisão local `2cadde992a967313c136b0c6835e5d3e4680baf4`, build `MLlg8_j3hJE7EmJct0jfI`. A revisão `1a2c610fe973d973a9ad6bf6be34aade61dcb909` acrescenta apenas as conferências e os guias dos testes. A comparação das duas árvores preservou aplicação, dependências e migrações. O ensaio usou duas empresas fictícias, contas distintas, Chromium, Node 24, PostgreSQL 17.12 e PostgREST 18 em loopback. O transporte de e-mail, o modelo, o Google, o Slack e os alertas externos foram simulados.
