@@ -3,3 +3,5 @@
 POST processa no máximo uma entrega vencida. Exige Bearer SLACK_DELIVERY_WORKER_SECRET de pelo menos 32 caracteres, comparado em tempo constante; sem configuração recusa todo acesso. Não usa cookie/sessão, não aceita empresa/payload. Consumidor externo deve invocar periodicamente após implantação; esta entrega não configura cron em produção nem envia mensagens nos testes. Falhas e leases permanecem duráveis.
 
 Após o processamento registre project_worker_seen com delivery, inclusive com processed false. O sinal não é recibo de entrega nem motivo para repetir a mensagem.
+
+O consumidor processa ordens diretas de levas na DM por meio de `prepareSlackOrder` após os fluxos estruturados. O resultado da entrega é independente da criação das tarefas. Preserve o ID do job e o estado incerto.

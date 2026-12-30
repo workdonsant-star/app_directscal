@@ -32,6 +32,8 @@ const demoEvolution = process.argv.includes("--demo-evolution");
 const assistantCheck = process.argv.includes("--assistant");
 const accountCheck = assistantCheck || process.argv.includes("--account");
 const aurora = process.argv.includes("--aurora");
+const deliverySecret = randomUUID();
+const localMessages = [];
 const review = aurora || process.argv.includes("--review");
 if (review && process.argv.slice(2).some(flag => !["--review", "--aurora", "--built", "--headless", "--access-fallback"].includes(flag)))
   throw new Error("A revisão usa somente as sessões descartáveis da jornada.");
@@ -166,6 +168,7 @@ async function seed() {
   await db.exec(sql("20261230012000_project_conversations"));
   await db.exec(sql("20261230015000_project_distribution"));
   await db.exec(sql("20261230022500_project_batches"));
+  await db.exec(sql("20261230025000_project_orders"));
   await db.query("select app_private.project_pilot($1,$2,$3)",[org,users[2].id,
     JSON.stringify({mode:"admin",revision:0,flags:["panel","read","write","contact","integration"]})]);
   const grants = await db.query(`select
@@ -303,6 +306,7 @@ async function seed() {
     if (aurora) {
       await db.query("select app_private.project_pilot($1,$2,$3)",[secondOrg,users[2].id,
         JSON.stringify({mode:"admin",revision:0,flags:["panel","read"]})]);
+      await db.query("insert into app_private.slack_identity_links values($1,$2,'T1','UAURORA')", [org,teams[0][0].id]);
       await db.query("insert into app_private.organization_sector_slack_leaders select organization_id,id,'T1','USLACKONLY' from public.organization_sectors where organization_id=$1",[org]);
     } else await db.query("insert into app_private.client_onboarding_completions(organization_id) values ($1),($2)",[org,secondOrg]);
     if (!accessFallback) await db.exec(sql("20261102230000_user_access_snapshot"));
@@ -312,7 +316,7 @@ async function seed() {
     await installAssistant(db,sql,org,users[0].id);
   }
   if (aurora) await db.exec(`alter table app_private.work_items add constraint fail_last_piece
-    check (ad is distinct from 52 or current_setting('fixture.fail_piece',true) is distinct from 'on')`);
+    check (ad is null or ad::text is distinct from current_setting('fixture.fail_piece',true))`);
   await db.exec("set role service_role");
 }
 
@@ -322,19 +326,37 @@ const tables = new Map(Object.entries({ acquisition_campaigns: "public.acquisiti
   organizations: "public.organizations", organization_members: "public.organization_members" }));
 const operations = new Set(["get_routine_contact_policy","save_routine_contact_policy","admin_ai_catalog","change_agent_connection","assign_organization_specialist","get_organization_operations","agent_profiles","save_admin_delivery_revision","get_admin_delivery_draft","submit_anonymous_likert_response","initiative_projects","save_management_asset_category","delete_management_asset_category","management_asset_category_document_count","save_asset_navigation_preferences","read_work_cover","read_editing_workspace","configure_work_pipeline","save_work_naming","work_files","work_collaboration",
   "read_work_items","write_editing_items","process_workspace","method_catalog","editorial_generation","management_digest","digest_release","memory_search",
-  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
+  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
 
 // A fronteira simulada é o transporte PostgREST. As funções SQL executam no PostgreSQL descartável.
 async function respond(req) {
   const url = new URL(req.url,"http://localhost");
+  if (aurora && req.headers.authorization === "Bearer fixture") {
+    if (url.pathname === "/slack/users.info") return { ok: true, user: { id: "UAURORA", real_name: "Pessoa fictícia" } };
+    if (url.pathname === "/slack/chat.postMessage") {
+      let raw = "";
+      for await (const part of req) raw += part;
+      const message = JSON.parse(raw);
+      if (message.channel !== "DAURORA") throw new Error("Canal inesperado no simulador");
+      const receipt = await db.query("select app_private.project_order($1,$2,$3) as receipt",
+        [org,teams[0][0].id,JSON.stringify({ action: "read", requestId: message.client_msg_id })]);
+      const row = receipt.rows[0].receipt;
+      if (row?.communication !== "pending" || row.batches.some(batch => !batch.items))
+        throw new Error("O envio antecedeu a gravação");
+      localMessages.push(message);
+      return { ok: true, channel: message.channel, ts: "2000.000001" };
+    }
+  }
   if (url.pathname.startsWith("/registro/")) return { cnpj: "12345678000195", razao_social: "Empresa Fictícia" };
   if (aurora && url.pathname === "/mock-ai/v1/responses" && req.headers.authorization === "Bearer aurora-local") {
     let raw = "";
     for await (const part of req) raw += part;
     const body = JSON.parse(raw);
-    if (body.model !== "aurora-local" || body.store !== false ||
-      JSON.parse(body.input).message !== "Quando sai a leva 12 da Aurora?") throw new Error("Classificação inesperada");
-    const answer = JSON.stringify({ intent: "question", tool: "read_work", offer: "Aurora" });
+    const { message } = JSON.parse(body.input);
+    if (body.model !== "aurora-local" || body.store !== false || !message.includes("Aurora"))
+      throw new Error("Classificação inesperada");
+    const answer = JSON.stringify(message.startsWith("Quando") ? { intent: "question", tool: "read_work", offer: "Aurora" }
+      : { intent: "request", tool: "plan_batches", offer: "Aurora" });
     return { status: "completed", model: "aurora-local", output: [{ content: [{ type: "output_text",
       text: JSON.stringify({ status: "answered", answer, confidence: "alta", sources: [] }) }] }] };
   }
@@ -482,6 +504,8 @@ async function respond(req) {
     if (key==="response_sessions") return (await db.query("select * from public.response_sessions where diagnostic_id=any($1::uuid[]) and status='concluido'",[ids("diagnostic_id")])).rows;
     if (key==="likert_answers") return (await db.query("select * from public.likert_answers where response_session_id=any($1::uuid[])",[ids("response_session_id")])).rows;
   }
+  if (aurora && req.method === "GET" && key === "slack_installations" && url.searchParams.get("team_id")==="eq.T1")
+    return [{ team_id: "T1", organization_id: org, bot_token: "fixture", bot_user_id: "BOT" }];
   if (req.method === "GET" && key === "slack_installations")
     return url.searchParams.get("organization_id") === "eq." + org && pipelinesOnly
       ? [{ team_id: "TLOCAL", bot_token: "directory-test" }] : [];
@@ -610,7 +634,9 @@ async function respond(req) {
   }
   if (["read_work_items","read_editing_workspace"].includes(key) && (req.headers["x-symbach-work"]!=="2" || req.headers["x-symbach-dates"]!=="1" || req.headers["x-symbach-links"]!=="1" || req.headers["x-symbach-icons"]!=="1" || req.headers["x-symbach-briefs"]!=="1" || req.headers["x-symbach-appearance"]!=="1" || req.headers["x-symbach-group-visibility"]!=="1" || req.headers["x-symbach-ad-views"]!=="1" || req.headers["x-symbach-files"]!=="1" || req.headers["x-symbach-options"]!=="1" || req.headers["x-symbach-stages"]!=="1" || req.headers["x-symbach-order"]!=="1" || req.headers["x-symbach-groups"]!=="1"))
     throw new Error("Versão de leitura ausente");
-  if (!operations.has(key)) throw new Error("Operação não prevista");
+  if (aurora && key === "get_routine_reply_contexts") return [];
+  if (!operations.has(key) && !(aurora && ["claim_slack_delivery","transition_slack_delivery"].includes(key)))
+    throw new Error("Operação não prevista");
   const params = Object.entries(args);
   if (params.some(([name]) => !/^p_[a-z_]+$/.test(name))) throw new Error("Parâmetro inválido");
   const call = params.map(([name],i) => name + " => $" + (i+1)).join(",");
@@ -723,7 +749,7 @@ async function runBrowserSuite() {
   child = spawn(process.execPath,[...launch,"--hostname","127.0.0.1","--port",String(port)],
     { cwd: app, stdio: "inherit", env: { ...env, ...(!built ? { NEXT_FONT_GOOGLE_MOCKED_RESPONSES: join(root,"fonts.cjs") } : {}), AUTH_SECRET: secret,
       ...(process.argv.includes("--memory-local") ? { GROQ_API_KEY:"test-only" } : {}),
-      ...(aurora ? { OPENAI_API_KEY: "aurora-local" } : {}),
+      ...(aurora ? { OPENAI_API_KEY: "aurora-local", SLACK_DELIVERY_WORKER_SECRET: deliverySecret } : {}),
       ...(process.argv.includes("--meta-local") ? {PUBLIC_APP_URL:url,META_APP_ID:"123",META_APP_SECRET:"ficticio"} : {}),
       ...(assistantCheck ? {SUPABASE_JWT_SECRET:randomUUID()+randomUUID()} : {}),
       AUTH_URL: url, AUTH_TRUST_HOST: "true", SUPABASE_URL: apiUrl, SUPABASE_SERVICE_ROLE_KEY: credentials,
@@ -759,11 +785,29 @@ async function runBrowserSuite() {
       await catalog({ ...current, engines: enabled ? [engine] : [],
         assignments: { ...current.assignments, classifier: enabled ? engine.id : null } });
     }, enabled => {
-      return db.query("select set_config('fixture.fail_piece',$1,false)", [enabled ? "on" : "off"]);
+      return db.query("select set_config('fixture.fail_piece',$1,false)", [enabled === true ? "52" : String(enabled)]);
+    }, async (text, query) => {
+      const question = { kind: "direct", channel: "DAURORA", userId: "UAURORA", teamId: "T1", ts: "1000.000001", text };
+      const enqueue = async () => (await db.query("select app_private.enqueue_slack_delivery('order-fixture','T1',$1) as id",
+        [JSON.stringify(question)])).rows[0].id;
+      const worker = async () => {
+        const result = await fetch(url + "/api/internal/slack-deliveries", {
+          method: "POST", headers: { Authorization: "Bearer " + deliverySecret },
+        });
+        if (!result.ok) throw new Error("Consumidor indisponível " + result.status);
+        return (await result.json()).processed;
+      };
+      const id = await enqueue();
+      if (!await worker() || await enqueue() !== id || await worker() || localMessages.length !== 1 ||
+        localMessages[0].client_msg_id !== id || !localMessages[0].text.includes("Leva 23")) {
+        console.log("Estado da entrega fictícia", (await db.query("select status,error_code,attempts from app_private.slack_delivery_jobs where id=$1",[id])).rows);
+        throw new Error("Confira a entrega do pedido pelo Slack local");
+      }
+      return query(id);
     });
     const messages = await db.query(`select 1 from app_private.project_contacts
-      union all select 1 from app_private.slack_delivery_jobs limit 1`);
-    if (messages.rows.length) throw new Error("O ensaio não pode gerar contatos ou mensagens.");
+      union all select 1 from app_private.slack_delivery_jobs where event_id<>'order-fixture' limit 1`);
+    if (messages.rows.length) throw new Error("O ensaio não pode gerar contatos ou mensagens adicionais.");
     const completion = await db.query("select 1 from app_private.client_onboarding_completions");
     if (completion.rows.length) throw new Error("A entrada no painel não conclui o onboarding.");
     const accounts = await db.query("select count(*)::int as total from public.organization_members");

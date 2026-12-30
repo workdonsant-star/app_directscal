@@ -1,5 +1,7 @@
 import { agentSessionChanged } from "@/lib/contracts/local-agents";
 import { conversationRequest, threadQuery } from "@/lib/contracts/project-conversation";
+import { receiptQuery } from "@/lib/contracts/agent-operations";
+import { readOrderReceipt } from "@/lib/data/project-order";
 import { continueConversation, forgetConversation, listConversations, readConversation } from "@/lib/data/project-conversation";
 import { getWorkContext, squadScope, WorkError } from "@/lib/data/work-pipelines";
 
@@ -21,6 +23,13 @@ async function handle(request: Request) {
       return respond(reply, reply.status === "failed" ? 503 : reply.status === "pending" ? 202 : 200);
     }
     if (request.method === "GET" && !params.size) return respond(await listConversations(context));
+    if (request.method === "GET" && params.has("requestId")) {
+      const query = receiptQuery.safeParse(Object.fromEntries(params));
+      if (!query.success || params.size !== 1) throw new WorkError(400, "Indique um pedido.");
+      const receipt = await readOrderReceipt(context, query.data.requestId);
+      if (!receipt) throw new WorkError(403, "Recibo indisponível.");
+      return respond(receipt);
+    }
     const query = threadQuery.safeParse(Object.fromEntries(params));
     if (!query.success || params.size !== 1) throw new WorkError(400, "Indique uma conversa.");
     const { threadId } = query.data;

@@ -63,7 +63,7 @@ async function interpret(context: Context, message: string, catalog: CatalogSnap
   return {
     outcome: intentOutcome.parse({
       status: command.intent === "question" ? "answered" : command.intent === "simulate" ? "simulated" : "prepared",
-      reason: "ok", intent: command.intent, tool: proposal.data.tool, offerId: work.offer.id,
+      reason: "ok", intent: command.intent, tool: proposal.data.tool, offerId: work.offer.id, offerVersion: work.offer.version,
       batch: command.batch, plan: command.plan, runtime,
     }),
     work,

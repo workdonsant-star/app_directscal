@@ -482,6 +482,92 @@ async function conversation(page, data, expected = 200) {
   return response.json();
 }
 
+async function checkOrders(owner, member, team, batch, setClassifier, failLastPiece, evidence, checkDelivery) {
+  const { pipelineId, offerId } = batch;
+  const order = "Crie duas levas para Aurora, cada uma com um hook e dois bodies";
+  const ask = message => ({ action: "ask", requestId: randomUUID(), message });
+  const headers = { "X-Agent-Scope": (await owner.request.get(pipelines)).headers()["x-agent-scope"] };
+  const query = async requestId => {
+    const response = await owner.request.get("/api/operations/agents/conversations?requestId=" + requestId, { headers });
+    assert.equal(response.status(), 200, await response.text());
+    return response.json();
+  };
+  const rows = async () => (await workspace(owner)).rows.filter(row => row.offerId === offerId && row.batch > 18);
+  await setClassifier(true);
+  assert.equal((await conversation(owner, ask("E se fizéssemos duas levas?"))).status, "simulated");
+  assert.equal((await conversation(owner, ask(order))).status, "clarification");
+  const duplicate = (await workspace(owner)).rows.find(row => row.kind === "offer" && row.title === "Aurora" && row.id !== offerId);
+  await write(owner, items, [{ action: "archive", id: duplicate.id, pipelineId: duplicate.pipelineId, version: duplicate.version }], "patch");
+  assert.equal((await conversation(owner, ask("Crie duas levas para Aurora"))).status, "clarification");
+  assert.equal((await conversation(owner, ask("E se fizéssemos duas levas para Aurora com um hook e dois bodies?"))).status, "simulated");
+  assert.equal((await conversation(owner, ask(order))).status, "clarification");
+  await conversation(member, ask(order), 403);
+  assert.equal((await rows()).length, 0);
+  const rule = { action: "add", explicit: true, eventId: randomUUID(), ruleId: randomUUID(), pipelineId, offerId,
+    taskType: "creative_batch", batchId: null, value: { type: "prefer", personId: team[5].id, until: null } };
+  const changed = await owner.request.post("/api/operations/agents/guidance", { headers, data: rule });
+  assert.equal(changed.status(), 200, await changed.text());
+  const request = ask(order);
+  const result = await conversation(owner, request);
+  assert.equal(result.status, "completed", JSON.stringify({ message: result.message, status: result.status }));
+  assert.equal(result.receipt.channel, "panel");
+  assert.equal(result.receipt.communication, "not_requested");
+  assert.deepEqual(result.receipt.batches.map(row => row.batch), [19, 20]);
+  assert.equal((await rows()).length, 6);
+  assert.deepEqual((await conversation(owner, request)).receipt, result.receipt);
+  assert.deepEqual(await query(request.requestId), result.receipt);
+  assert.equal((await rows()).length, 6);
+  for (const row of result.receipt.batches) {
+    assert.equal(row.assignee, team[5].name);
+    assert.ok(row.explanation.includes(team[5].name));
+    assert.equal(row.pieces.length, 2);
+    for (const item of [row.parent, ...row.pieces]) {
+      const detail = await owner.request.get(items + "?pipelineId=" + pipelineId + "&id=" + item.id);
+      const [saved] = await detail.json();
+      assert.equal(saved.title, item.title);
+      assert.equal(saved.assigneeId, team[5].id);
+      assert.equal(saved.events.length, 1);
+      assert.equal(saved.events[0].snapshot.title, item.title);
+    }
+  }
+  const current = await conversation(owner, { method: "GET", threadId: result.threadId });
+  assert.deepEqual(current.receipt, result.receipt);
+  await owner.goto(result.receipt.batches[0].parent.href);
+  await owner.reload();
+  await expect(owner.getByRole("dialog").getByRole("button", { name: "Aurora · Leva 19. Editar título" })).toBeVisible();
+  await owner.goto("/operacoes/esteiras?esteira=" + pipelineId);
+  const format = owner.getByRole("combobox", { name: "Formato", exact: true });
+  await expect(owner.getByText("Aurora · Leva 19", { exact: true }).first()).toBeVisible();
+  await owner.getByRole("button", { name: "Configurações da visualização" }).click();
+  await owner.getByRole("button", { name: "Visualização avançada" }).click();
+  await format.click();
+  await owner.getByRole("option", { name: "Kanban", exact: true }).click();
+  await owner.getByRole("button", { name: "Aplicar", exact: true }).click();
+  const region = owner.getByRole("region", { name: "Kanban por etapa" });
+  await expect(region.getByText("Aurora · Leva 20", { exact: true }).first()).toBeVisible();
+  await owner.reload();
+  await expect(region.getByText("Aurora · Leva 19", { exact: true }).first()).toBeVisible();
+  await owner.screenshot({ path: join(evidence, "pedido-kanban.png"), animations: "disabled" });
+  const retry = ask(order);
+  await failLastPiece(68);
+  const interrupted = await conversation(owner, retry);
+  assert.equal(interrupted.status, "partial");
+  assert.equal(interrupted.receipt.next, 2);
+  assert.equal((await rows()).length, 9);
+  await failLastPiece(false);
+  const resumed = await conversation(owner, retry);
+  assert.equal(resumed.status, "completed");
+  assert.deepEqual(resumed.receipt.batches[0], interrupted.receipt.batches[0]);
+  assert.equal((await rows()).length, 12);
+  const slack = await checkDelivery(order, query);
+  assert.equal(slack.communication, "sent");
+  assert.equal(slack.channel, "slack");
+  assert.equal(slack.batches.length, 2);
+  assert.equal((await rows()).length, 18);
+  await setClassifier(false);
+  console.log("Pedido claro, hipótese, pergunta, retomada, recibo e correspondência com tarefa, histórico, Lista e Kanban conferidos.");
+}
+
 async function checkBatches(owner, member, outsider, team, batch, failLastPiece) {
   const { offerId, pipelineId } = batch;
   const board = (await workspace(owner)).pipelines.find(p => p.id === pipelineId);
@@ -536,7 +622,7 @@ async function checkBatches(owner, member, outsider, team, batch, failLastPiece)
   console.log("Levas em posição estável, rollback da última peça, retomada, repetição e duas reservas concorrentes conferidas.");
 }
 
-export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece) {
+export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
   try {
@@ -665,6 +751,11 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
       assert.deepEqual((await conversation(member)).topics, []);
       await checkDistribution(owners[0], member, owners[1], teams[0], unique(sample.rows, "Aurora · Leva 12").offerId);
       await checkBatches(owners[0], member, owners[1], teams[0], unique(sample.rows, "Aurora · Leva 12"), failLastPiece);
+      await checkOrders(owners[0], member, teams[0], unique(sample.rows, "Aurora · Leva 12"), setClassifier, failLastPiece, evidence, checkDelivery)
+        .catch(async error => {
+          await owners[0].screenshot({ path: join(evidence, "falha-pedido.png") });
+          throw error;
+        });
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
       return;

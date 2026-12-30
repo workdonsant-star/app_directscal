@@ -395,6 +395,7 @@ export type Database = {
       project_intent: { Args: { p_org: string; p_actor: string; p_request: string; p_input: Json }; Returns: Json }
       project_guidance: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       project_conversation: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
+      project_order: { Args: { p_org: string; p_actor: string | null; p_input: Json }; Returns: Json }
       project_batches: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       project_distribution: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }
       apply_project_assignment: { Args: { p_org: string; p_actor: string; p_input: Json }; Returns: Json }

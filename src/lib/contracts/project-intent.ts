@@ -30,7 +30,7 @@ export const intentOutcome = z.strictObject({
   reason: z.enum(["ok", "missing_details", "missing_offer", "ambiguous", "not_found", "invalid_output", "provider_unavailable"]),
   intent: z.enum(["question", "simulate", "request", "clarify"]).nullable(),
   tool: z.enum(["none", "read_work", "plan_batches"]), offerId: executionId.nullable(), batch: count.nullable(),
-  plan: batchPlan.nullable(), runtime: runtime.nullable(),
+  plan: batchPlan.nullable(), runtime: runtime.nullable(), offerVersion: z.int().positive().optional(),
 }).refine(row => {
   if (row.status === "failed" || row.status === "clarification")
     return row.tool === "none" && !row.plan && !row.offerId && row.reason !== "ok";

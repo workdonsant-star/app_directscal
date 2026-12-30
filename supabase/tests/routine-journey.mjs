@@ -481,7 +481,7 @@ async function checkCustomerRoutines({ baseURL, app, second, ops, worker, diag }
     const page = await open(app);
     const outside = await open(second);
     const navigate = async (target, url) => {
-      const response = await target.goto(url, { waitUntil: "networkidle" });
+      const response = await target.goto(url, { waitUntil: "load" });
       assert.equal(response.status(), 200);
       assert.equal(target.url(), baseURL + url);
       return response;

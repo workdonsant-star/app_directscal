@@ -177,3 +177,7 @@ A verificação de prontidão cobre project_conversation, expire_project_turns e
 A verificação de liberação inclui `project_distribution` e o isolamento de `project_distribution_events`. A concorrência de atribuição usa os bloqueios de Projetos e a versão da tarefa.
 
 `concurrency.mjs` usa duas conexões PostgreSQL para reservar levas na mesma oferta. Confira repetição do mesmo UUID e faixas contíguas para pedidos distintos. O ensaio de liberação inclui `project_batch_positions` e a RPC de séries.
+
+A prontidão inclui `project_orders` e `project_order`. A verificação de execução usa a mesma fila de Slack com destino descartável no ensaio Aurora.
+
+Em `routine-journey.mjs`, aguarde o carregamento e valide as tabelas, regiões e ações de teclado na própria tela. Consultas de acesso da barra lateral podem continuar em segundo plano.

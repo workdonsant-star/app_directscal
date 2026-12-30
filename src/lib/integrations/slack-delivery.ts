@@ -1,5 +1,6 @@
 import "server-only";
 import { projectDisposition, prepareProjectContact, prepareProjectReply } from "./project-contacts";
+import { prepareSlackOrder } from "./project-orders";
 import { slackReplySchema } from "@/lib/contracts/slack-delivery";
 import { claimSlackDelivery, transitionSlackDelivery } from "@/lib/integrations/slack-delivery-store";
 import { getSlackInstallation, getSlackWorkspaceUser, openSlackDirectConversation, postSlackMessage, SlackDeliveryError, type SlackInstallation } from "@/lib/integrations/slack";
@@ -67,7 +68,9 @@ export async function processSlackDelivery(id?: string) {
         prepared = await prepareRoutineReply(job, installation);
       } else {
         if (job.question.kind === "rotina") throw new Error("Contato sem contexto.");
-        prepared = await prepareProjectReply(job, installation) ?? await prepareManualActionPointReply(job, installation) ?? await prepareRoutineReply(job, installation) ?? await prepareSlackQuestion(job.question, installation);
+        prepared = await prepareProjectReply(job, installation) ?? await prepareManualActionPointReply(job, installation)
+          ?? await prepareRoutineReply(job, installation) ?? await prepareSlackOrder(job, installation)
+          ?? await prepareSlackQuestion(job.question, installation);
       }
       if (!prepared) { await transition("ignorar"); return true; }
       reply = slackReplySchema.parse(prepared);

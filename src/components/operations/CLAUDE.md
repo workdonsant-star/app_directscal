@@ -163,3 +163,5 @@ ProjectReadinessPanel apresenta condições da empresa e da pessoa por busca loc
 ProjectContacts conserva o X-Request-Id da tentativa para reenvio do mesmo comando e escopo. Um novo pedido recebe outro UUID. Mantenha a demonstração sem chamadas.
 
 `project-conversation.tsx` coordena a lateral com uma única seleção em WorkPanels. Use o histórico estruturado do serviço, rascunhos em memória por assunto, repetição por ID e links de tarefa autorizados. Com menos de 1280 px use Sheet e feche ao navegar. `symbach:project-pilot` pede nova conferência de acesso após salvar as permissões. A conversa desmonta quando a leitura é negada.
+
+Na conversa, diferencie criação parcial, criação concluída e pedido de dados. Retomar pedido conserva o UUID. A consulta inicial e a reabertura só leem o recibo.

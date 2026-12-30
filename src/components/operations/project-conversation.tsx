@@ -120,7 +120,9 @@ function History({ view, filter, questions, navigate }: {
               : <Layers className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />}
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-baseline justify-between gap-1">
-                <span className="font-semibold">{labels[turn.kind]}</span>
+                <span className="font-semibold">{view.receipt?.requestId === turn.requestId
+                  ? view.receipt.state === "partial" ? "Criação parcial" : "Levas criadas"
+                  : labels[turn.kind]}</span>
                 <time dateTime={turn.at} className="text-xs text-muted-foreground tabular-nums">{clock.format(new Date(turn.at))}</time>
               </div>
               {turn === last && filter !== "Ações" && (
@@ -131,6 +133,17 @@ function History({ view, filter, questions, navigate }: {
               )}
             </div>
           </div>
+          {view.receipt?.requestId === turn.requestId && filter !== "Conversas" && (
+            <div className="space-y-2 pl-6">
+              {view.receipt.batches.map(row => (
+                <div key={row.position}>
+                  <p className="font-medium">Leva {row.batch} · {row.assignee ?? "Responsável indisponível"}</p>
+                  <p className="text-muted-foreground">{row.explanation}</p>
+                </div>
+              ))}
+              {view.receipt.pending.map(item => <p key={item}>{item}</p>)}
+            </div>
+          )}
           {turn === last && filter !== "Conversas" && (
             <div className="space-y-2 pl-6">
               <p className="text-xs text-muted-foreground tabular-nums">Fontes consultadas em {clock.format(new Date(work.readAt))}</p>
@@ -261,12 +274,18 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
         setNotice({ state: reply.status === "failed" ? "Falha" : "Aguardando pessoa", text: reply.message });
         return;
       }
+      if (reply.status === "simulated" && !reply.threadId) {
+        setNotice({ state: "Aguardando pessoa", text: reply.message });
+        setDrafts(prev => ({ ...prev, [key]: { message } }));
+        return;
+      }
       const result = conversationView.strip().parse(payload);
       const turn = result.history.find(t => t.requestId === requestId);
       if (!turn) throw new Error();
       latest.current = result.threadId;
       setQuestions(prev => ({ ...prev, [requestId]: message }));
-      setDrafts(prev => ({ ...prev, [key]: { message: "" } }));
+      setDrafts(prev => ({ ...prev, [key]: { message: "" },
+        ...(reply.status === "partial" && { [result.threadId]: { message, requestId } }) }));
       const plan = reply.plan;
       const summary = plan ? " " + plan.batches + (plan.batches === 1 ? " leva, " : " levas, ") +
         plan.pieces + (plan.pieces === 1 ? " peça." : " peças.") : "";
@@ -276,7 +295,8 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
         batchId: null, at: turn.at, kind: turn.kind,
       }, ...previous.filter(t => t.threadId !== result.threadId)]);
       change("Tudo");
-      setNotice({ state: reply.status === "prepared" ? "Aguardando pessoa" : "Concluído", text: (reply.message ?? "") + summary });
+      setNotice({ state: reply.status === "partial" ? "Em andamento" :
+        reply.status === "prepared" ? "Aguardando pessoa" : "Concluído", text: (reply.message ?? "") + summary });
     } catch (error) {
       if (error instanceof AccessChanged) {
         setReady(undefined);
@@ -331,7 +351,8 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
               </p>
               {!busy && draft.message && (notice.state === "Falha" || notice.state === "Em andamento") && (
                 <Button type="button" variant="secondary" size="sm" onClick={send}>
-                  <RotateCw />{notice.state === "Falha" ? "Tentar novamente" : "Verificar resposta"}
+                  <RotateCw />{notice.state === "Falha" ? "Tentar novamente" :
+                    view?.receipt?.state === "partial" ? "Retomar pedido" : "Verificar resposta"}
                 </Button>
               )}
             </div>}

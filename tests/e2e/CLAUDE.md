@@ -478,3 +478,5 @@ No ensaio Aurora sem janela, verifique distribuição depois das orientações. 
 Aurora sem janela exercita o painel do Gestor em dois contextos e no celular, inclusive perda da resposta após commit via interceptação do navegador. Compare os dois corpos enviados e confira o detalhe da tarefa. `project-contacts.spec.ts` confere a retirada do atalho e da conversa ao pausar.
 
 Em Aurora, `fixture.fail_piece` só existe na base descartável. A restrição de teste interrompe a última peça do anúncio 52. Confira a ausência da segunda leva, a reserva contra criação manual, retomada e pedidos simultâneos pelo HTTP autenticado.
+
+Aurora sem janela reconhece uma ordem direta de levas no classificador fictício. Exercita simulação, falta de dados, Lista, Kanban, histórico e retomada. A única mensagem permitida é o job `order-fixture` na DM do transporte local, com recibo pendente antes de confirmar e enviado após a confirmação.

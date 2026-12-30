@@ -449,3 +449,5 @@ project-conversation verifica continuidade, contratos e diferenças autorizadas.
 A distribuição da demo inclui os controles visuais de conversa e exclui o painel e o serviço de conversas autenticadas. Execute `demo-distribution.test.ts` em um checkout Git.
 
 `project-batches.test.ts` cobre compatibilidade do brief individual, critérios, limites e isolamento da série por oferta e esteira. A confirmação transacional é exercitada em Aurora.
+
+`project-orders.test.ts` delimita a DM, protege o remetente e testa o encaminhamento ao serviço autenticado. O teste de transporte `slack-delivery` isola esse adaptador. O fluxo integrado usa o ensaio Aurora.

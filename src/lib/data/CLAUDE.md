@@ -371,3 +371,5 @@ project-conversation retoma por empresa, ator e assunto. Na continuidade, consul
 `project-distribution.ts` explica a seleção com os dados que a RPC ainda permite consultar. Não faça nova classificação no cliente e preserve o motivo original quando o participante sair.
 
 `writeProjectBatches` reserva o pedido e chama `writeWorkItems` por posição ainda aberta. Com reserva, `composeWork` usa a faixa do servidor e a escrita chama `project_batches`. Após interrupção, consulte as posições antes de apresentar o que falta.
+
+O POST de intenções só interpreta. Em `continueConversation`, a ordem preparada passa por `executeOrder`. Preserve o UUID ao retomar a criação e reconstrua `readOrderReceipt` com fatos da distribuição e fontes atualmente visíveis. O estado interno `prepared` identifica a intenção no histórico. A conclusão vem das posições gravadas.

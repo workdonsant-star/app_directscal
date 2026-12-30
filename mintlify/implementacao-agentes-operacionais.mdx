@@ -589,3 +589,35 @@ O layout autenticado deriva o escopo do vínculo e mantém `WorkPanels` identifi
 A leitura é refeita ao abrir ou trocar de assunto. Ao retomar o foco da janela ou salvar as permissões do piloto, o cliente confere novamente o acesso. A perda de autorização desmonta a conversa. A pergunta em texto e o rascunho ficam na memória da página. Resposta ausente ou pedido em andamento preservam o ID. Uma falha definitiva do classificador permite nova tentativa de interpretação. Uma consulta concluída inclui a hora das fontes e os links de tarefas atuais.
 
 Passaram build, lint, tipos, 144 testes em 16 suítes, os cinco testes de conversa e distribuição da demo e os ensaios locais `--built --aurora --headless` com e sem `--access-fallback`. O Chromium verificou foco, teclado, filtros, privacidade do rascunho, continuação em outra sessão, perda de resposta depois da gravação e navegação à tarefa. Houve conferência visual em 1440 px nos temas claro e escuro e em 375 px. O cenário `--built --core-operations --grep="piloto do Gestor"` verificou pausa e retomada sem recarregar o atalho.
+
+## Execução de ordens de levas · DIR-35
+
+A candidata local usa `project-order.ts`, `project-conversation.ts` e `project-intent.ts` em contratos e dados. A classificação de `POST /api/operations/agents/intents` continua sem escrita de tarefas. Uma ordem completa na conversa chama `executeOrder` e `writeProjectBatches`. A RPC `project_order` registra origem, ator, política e versões da oferta e da esteira. A confirmação de cada posição revalida política, versões e distribuição. O recibo só devolve links atuais e a explicação autorizada da época.
+
+### Conversas e leitura do recibo
+
+As três operações abaixo exigem sessão Auth.js definitiva e `X-Agent-Scope`. O pedido de criação exige painel, leitura, integração, escrita e dono ou liderança na oferta e na esteira. A leitura exige acesso atual do autor. Respostas privadas sem cache.
+
+- `POST /api/operations/agents/conversations` sem consulta recebe `conversationRequest` em JSON. Exemplo fictício de ordem válida, com `threadId` opcional e anexos ignorados para decidir a ordem
+
+```json
+{"action":"ask","requestId":"10000000-0000-4000-8000-000000000008","message":"Crie duas levas para Aurora, cada uma com um hook e dois bodies"}
+```
+
+O retorno 200 inclui `status`, `message` e `requestId`. Em `completed` e `partial`, inclui o trabalho atualizado, o histórico e `receipt`. Hipóteses retornam `simulated`. Falta de dados retorna `clarification`. Pedido pendente de classificação retorna 202. Repetir o mesmo corpo preserva a identidade da ordem e retoma posições ausentes.
+
+- `GET /api/operations/agents/conversations?requestId=10000000-0000-4000-8000-000000000008` sem corpo retorna 200 com `orderReceipt`. Inclui identificadores, versões, canal, horário, estado, situação da mensagem, próxima posição, pendências, levas, responsáveis, justificativas e links para mães e peças. Exemplo parcial de uma resposta de mensagem direta já gravada e ainda em fila
+
+```json
+{"state":"completed","channel":"slack","communication":"pending","next":null}
+```
+
+- `GET /api/operations/agents/conversations?threadId=10000000-0000-4000-8000-000000000009` sem corpo retorna 200 com a visão do assunto e o recibo da última ordem quando disponível. Uma consulta não repete a criação.
+
+Erros com mensagem incluem 400 por parâmetros ou dados inválidos, 401 sem sessão, 403 por perda de acesso, 409 por sessão, revisão ou repetição divergente, 415 no POST sem JSON e 503 por falha de interpretação ou serviço. Os estados da comunicação são `not_requested`, `pending`, `sent`, `failed` e `uncertain`. Só uma confirmação do transporte produz `sent`.
+
+### Mensagem direta no consumidor
+
+`POST /api/internal/slack-deliveries` continua sem corpo ou parâmetros, com Bearer técnico de pelo menos 32 caracteres. Exemplo de retorno 200 com `{"processed":true}` após uma tentativa. Retorna 401 por segredo ausente ou inválido e 503 em falha do consumidor. O processador reconhece a ordem na DM fora de thread após tratar vínculo, Projetos, acompanhamentos e Rotinas. Uma entrega exige instalação ativa, identidade vinculada, pessoa ativa, contexto válido de processamento e permissão de contato. O job fornece o UUID. A tentativa usa o mesmo serviço do painel e o envio confere outra vez o destinatário. As rotas de entrada do Slack não mudaram.
+
+Na DIR-35 passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 287 testes de 37 suítes em `npm run test`, `npm run test:sprint -- --release` com 21 migrações, Aurora em `--built --aurora --headless` com e sem `--access-fallback` e `node supabase/tests/regression.mjs --native --routines` com 138 migrações locais, 27 testes SQL e sete cenários concorrentes. O ensaio cobriu retomada após interrupção, leitura em Lista e Kanban e resposta única na DM simulada.

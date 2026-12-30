@@ -5,6 +5,7 @@ import {
 import type { ProjectWorkResult } from "@/lib/contracts/project-work";
 import { executeProjectIntent } from "@/lib/data/project-intent";
 import { readProjectWork } from "@/lib/data/project-work";
+import { executeOrder, readOrderReceipt } from "@/lib/data/project-order";
 import { checkWorkError, WorkError, type getWorkContext } from "@/lib/data/work-pipelines";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
@@ -61,7 +62,9 @@ export async function readConversation(context: Context, threadId: string) {
   const source = await currentTopic(context, threadId);
   if (!source) throw new WorkError(403, "Conversa indisponível.");
   const { history, previous } = conversationState.parse(await conversations(context, { action: "read", threadId }));
-  return { history, threadId, work: source.work, changes: changedSources(previous, versions(source.work)) };
+  const last = history.findLast(turn => turn.kind === "prepared");
+  const receipt = last ? await readOrderReceipt(context, last.requestId, source.work) : null;
+  return { history, threadId, work: source.work, receipt, changes: changedSources(previous, versions(source.work)) };
 }
 
 async function append(context: Context, requestId: string, work: Found, batchId: string | null,
@@ -77,7 +80,7 @@ export function isProjectFollowUp(message: string) {
   return /^(?:e agora|e o prazo|e a previsão|o que mudou|como está agora|e essa leva|qual o prazo agora|atualiz(?:e|ar))\s*[?.!]*$/iu.test(message.trim());
 }
 
-export async function continueConversation(context: Context, input: ConversationRequest) {
+export async function continueConversation(context: Context, input: ConversationRequest, leaseId?: string) {
   const { requestId } = input;
   if (input.action === "refresh" || (input.action === "ask" && isProjectFollowUp(input.message))) {
     const source = await currentTopic(context, input.threadId);
@@ -94,9 +97,19 @@ export async function continueConversation(context: Context, input: Conversation
     return { requestId, status: "answered" as const, work, message: "Consulta atualizada.",
       ...await append(context, requestId, work, batch?.id ?? null, "open") };
   }
+  if (/^e se (?:fizéssemos|criássemos|abríssemos) (?:uma|duas|três|quatro|cinco|[1-9]\d?) levas?\s*\??$/iu.test(input.message.trim())) {
+    await listConversations(context);
+    return { requestId, status: "simulated" as const,
+      message: "Simulação sem criação. Qual oferta e quantos hooks e bodies por leva devo considerar?" };
+  }
   const reply = await executeProjectIntent(context, { requestId, message: input.message, attachments: input.attachments });
   if (reply.status === "pending" || reply.status === "failed" || reply.status === "clarification" || reply.work?.status !== "found")
     return reply;
+  if (reply.status === "prepared") {
+    const order = await executeOrder(context, requestId, leaseId);
+    if (order.status === "clarification") return order;
+    return { ...order, ...await append(context, requestId, order.work, null, "prepared") };
+  }
   const batch = reply.batch ? reply.work.tasks.find(row => row.kind === "creative_batch" && row.batch === reply.batch) : null;
   if (reply.batch && !batch) throw new WorkError(403, "Leva indisponível.");
   return { ...reply, ...await append(context, requestId, reply.work, batch?.id ?? null, reply.status) };

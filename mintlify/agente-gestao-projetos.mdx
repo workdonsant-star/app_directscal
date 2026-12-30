@@ -141,9 +141,9 @@ A previsão usa a duração mediana de pelo menos três tarefas concluídas do m
 
 ## Interpretação de pedidos (DIR-28)
 
-Na candidata local, a API distingue consultas, hipóteses, ordens e dúvidas. A pergunta “Quando sai a leva 12 da Aurora?” consulta as fontes autorizadas. “E se fizéssemos duas levas para Aurora com um hook e dois bodies?” simula quatro peças. Uma ordem explícita com os mesmos dados prepara o plano para o dono ou para quem lidera a esteira da oferta. A criação e a distribuição ainda dependem das próximas etapas.
+Na candidata local, a API distingue consultas, hipóteses, ordens e dúvidas. A pergunta “Quando sai a leva 12 da Aurora?” consulta as fontes autorizadas. “E se fizéssemos duas levas para Aurora com um hook e dois bodies?” simula quatro peças. Uma ordem explícita com os mesmos dados prepara o plano para o dono ou para quem lidera a esteira da oferta. Na conversa, uma ordem com dados suficientes dispara a criação e a distribuição autorizadas.
 
-A mensagem direta é a única entrada do classificador. O servidor descarta instruções de anexos, calcula as quantidades e interpreta datas no horário de São Paulo. Quando os dados faltam ou divergem, pede esclarecimento. Uma indisponibilidade fica registrada. A interface de conversa e a homologação com provedor real estão pendentes.
+A mensagem direta é a única entrada do classificador. O servidor descarta instruções de anexos, calcula as quantidades e interpreta datas no horário de São Paulo. Quando os dados faltam ou divergem, pede esclarecimento. Uma indisponibilidade fica registrada. A interface de conversa está disponível na candidata local. A homologação com provedor real continua pendente.
 
 ## Quem recebe o trabalho
 
@@ -159,7 +159,7 @@ Na candidata local, abra **Gestor de projetos** acima do perfil. O atalho requer
 
 - **Tudo** reúne conversa e fontes. **Conversas** mostra as interações. **Ações** mostra operações e atalhos para o trabalho consultado. O seletor permite retomar uma oferta ou leva e iniciar outra conversa.
 - Use Enter para enviar, Shift + Enter para quebrar linha e Escape para fechar. O rascunho acompanha o assunto enquanto a sessão da página estiver aberta. Outra sessão recupera o assunto, os horários e as fontes autorizadas, sem os rascunhos e sem a transcrição privada.
-- O painel indica recebimento e andamento. Se faltarem dados, aparece **Aguardando pessoa**. Uma consulta concluída apresenta a situação atual e permite abrir a tarefa. Um pedido preparado continua pendente de execução. Se a resposta se perder, use **Tentar novamente** sem editar a mensagem. O Gestor reutiliza o identificador para conferir a operação.
+- O painel indica recebimento e andamento. Se faltarem dados, aparece **Aguardando pessoa**. Uma consulta concluída apresenta a situação atual e permite abrir a tarefa. O recibo distingue criação concluída de criação parcial. Se a resposta se perder, use **Tentar novamente** sem editar a mensagem. O Gestor reutiliza o identificador para conferir a operação.
 - A partir de 1280 px, abrir a fonte mantém a conversa ao lado da página. Abaixo dessa largura, o painel fecha ao navegar. A pausa do piloto pelo dono retira o painel e o atalho.
 
 A apresentação de dados, as confirmações e a retomada foram verificadas em empresas fictícias. A confirmação de uso pelo dono na homologação continua pendente.
@@ -171,3 +171,13 @@ Na candidata local, o serviço de trabalho aceita uma série de levas na mesma o
 Por exemplo, se a última leva da Aurora foi a 12 e o último anúncio foi o 48, duas levas com um hook e dois bodies recebem os números 13 e 14. A primeira contém os anúncios 49 e 50. A segunda contém os anúncios 51 e 52. As peças já aparecem atribuídas.
 
 Os números ficam reservados por pedido. A primeira leva continua disponível se houver erro na segunda. Repetir o mesmo pedido com o mesmo identificador retoma a partir da primeira posição pendente. Um novo identificador representa outra ordem, mesmo com conteúdo igual. Não reutilize o identificador para alterar um pedido.
+
+## Do pedido ao recibo
+
+Na conversa do painel ou em uma mensagem direta ao app do Slack, a ordem “Crie duas levas para Aurora, cada uma com um hook e dois bodies” autoriza a criação de quatro peças. Inclua o prazo quando houver uma data combinada. Se não houver, o recibo mostra essa pendência. A tarefa pede os textos revisados e o link da versão para conferência. A criação não exige aceite do executor.
+
+O pedido exige acesso de dono ou liderança à oferta e a uma única esteira Copywriting com etapa aberta. A pessoa escolhida precisa ter histórico comparável ou preferência válida. O Gestor pede esclarecimento quando faltam informações, quando encontra ofertas homônimas ou quando não há responsável elegível. Uma hipótese como “E se fizéssemos duas levas?” fica em simulação e pode pedir os dados para calcular a quantidade de peças.
+
+O recibo identifica as levas, as peças, quem ficou responsável, os motivos e as pendências. Uma criação parcial identifica a próxima posição. Use **Retomar pedido** na tentativa em aberto. A confirmação das tarefas e a entrega da mensagem são independentes. A reentrega do mesmo evento do Slack reutiliza o pedido. No painel, não há envio automático ao executor. No Slack, o retorno vai à conversa privada de origem.
+
+Estado local com IA e Slack simulados. Esta etapa cobre pedidos diretos de levas. Canais compartilhados e decisões em threads seguem no escopo da DIR-48. A homologação com serviços reais continua pendente.

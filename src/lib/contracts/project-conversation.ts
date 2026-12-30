@@ -2,6 +2,7 @@ import { z } from "zod";
 import { executionId as id } from "@/lib/contracts/agent-operations";
 import { batchPlan, intentRequest } from "@/lib/contracts/project-intent";
 import { projectWorkResult, resolvedProjectWork } from "@/lib/contracts/project-work";
+import { orderReceipt } from "@/lib/contracts/project-order";
 
 const timestamp = z.iso.datetime({ offset: true });
 const batch = z.int().positive().max(999999900);
@@ -30,12 +31,13 @@ export const conversationRemoved = z.strictObject({ removed: z.literal(true) });
 
 export const conversationView = conversationState.omit({ previous: true }).extend({
   work: resolvedProjectWork,
+  receipt: orderReceipt.nullish(),
   changes: z.array(z.strictObject({ id, fields: z.array(z.enum(["deadline", "assignee", "stage", "new", "version"])) })),
 });
 export type ConversationView = z.infer<typeof conversationView>;
 export type ConversationTopic = z.infer<typeof conversationCatalog>["topics"][number];
 export const conversationReply = z.object({
-  requestId: id, status: z.enum(["answered", "prepared", "simulated", "pending", "clarification", "failed"]),
+  requestId: id, status: z.enum(["answered", "prepared", "simulated", "pending", "clarification", "failed", "completed", "partial"]),
   message: z.string().optional(), plan: batchPlan.nullish(), threadId: id.optional(), batch: batch.nullish(),
   work: projectWorkResult.optional(),
 });
