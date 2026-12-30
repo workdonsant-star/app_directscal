@@ -520,3 +520,5 @@ DIR-55 · `--aurora --headless` simula dois pedidos assinados para uma ilha de e
 DIR-56 · Aurora encerra a fila de Marina, acompanha uma única sugestão, verifica atribuição exclusiva e declaração assinada repetida em grupo e DM. A leitura do líder mantém a fila e os demais perfis não recebem o resumo.
 
 DIR-57 · Aurora abre a versão 2 no desktop, devolve a peça, envia a versão 3 e conclui no celular com o mesmo vínculo. Confira acesso ao arquivo, Lista, Kanban, Hoje, conversa e ausência de teste de mídia.
+
+Aurora compara os identificadores no recibo e na tarefa. `checkActivity` confere paginação, análise por esteira, teclado, toque, retorno, falha de rede e revogação em outra sessão.

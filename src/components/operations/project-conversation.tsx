@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { TaskSearch } from "@/components/operations/project-team";
 import { PersonalQueue } from "@/components/operations/project-decisions";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Check, House, Inbox, Search, Layers, MessageSquareText, RotateCw, X } from "lucide-react";
+import { Activity, ArrowUpRight, Check, House, Inbox, Search, Layers, MessageSquareText, RotateCw, X } from "lucide-react";
 
 import { ConversationFilters, ConversationInput } from "@/components/conversation-controls";
 import { BatchReceipt, ProjectPlan } from "@/components/operations/project-plan";
@@ -114,7 +114,9 @@ export function WorkPanels({ scope, children }: { scope: string | null; children
 export function ProjectNavigation() {
   const panels = useContext(Panels);
   const { setOpenMobile } = useSidebar();
-  const today = usePathname() === "/inicio";
+  const path = usePathname();
+  const today = path === "/inicio";
+  const activity = path === "/atividade-dos-agentes";
   const home = panels ? "Hoje" : "Visão geral";
   return <>
     <SidebarMenuItem>
@@ -128,6 +130,12 @@ export function ProjectNavigation() {
         <SidebarMenuButton tooltip="Sua vez" aria-label="Sua vez" aria-haspopup="dialog"
           onClick={() => { setOpenMobile(false); panels.show("decisions"); }}>
           <Inbox aria-hidden /><span>Sua vez</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+      <SidebarMenuItem>
+        <SidebarMenuButton tooltip="Atividade dos agentes" aria-label="Atividade dos agentes" isActive={activity}
+          aria-current={activity ? "page" : undefined} render={<Link href="/atividade-dos-agentes" />} onClick={() => setOpenMobile(false)}>
+          <Activity aria-hidden /><span>Atividade dos agentes</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
       <SidebarMenuItem>

@@ -219,3 +219,5 @@ DIR-55 · `project-mediations.sql` cobre acordo, votos divergentes, duas horas �
 DIR-56 · `project-capacity.sql` confere motivo da seleção, dependência, líder sem acesso à origem, invalidação, repetição, síntese, indicadores e mensagem direta ambígua.
 
 DIR-57 · `project-handoff.sql` cobre a troca de editor, ausência de acesso cruzado, retorno, arquivo, conclusão, modos e falha na última peça da leva. `concurrency.mjs` repete a aprovação em conexões distintas e confere uma edição, uma cópia e um aviso por destinatário.
+
+`project-activity.sql` cobre recorte por liderança antes da contagem, paginação, virada do dia em Brasília, revogação e exclusão de conteúdo privado.

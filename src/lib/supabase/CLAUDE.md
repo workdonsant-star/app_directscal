@@ -227,3 +227,5 @@ DIR-55 · `project_mediation` usa ator nulo. As lideranças e a conversa são re
 DIR-56 · `project_capacity` com ator nulo identifica o autor pelo trabalho verificado. A operação do painel entra por `project_decisions` com ator da sessão.
 
 DIR-57 · A RPC `project_handoff` recebe identidade da sessão e comando versionado. A criação da edição é interna e restrita à aprovação atual.
+
+`project_activity` recebe organização, ator e consulta em JSON. A função auxiliar `visible_project_actions` permanece interna ao SQL.

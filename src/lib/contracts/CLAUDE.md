@@ -371,3 +371,5 @@ DIR-55 · `project-mediation.ts` restringe os recursos, a ordem explícita e o v
 DIR-56 · `project-capacity.ts` identifica declarações, valida fatos, amostra e período. `project-decisions.ts` separa confirmação de disponibilidade e leitura de sobrecarga. `slack-delivery.ts` aceita o aviso privado.
 
 DIR-57 · `project-team.ts` valida o anexo da edição, estado coerente, devolução e conclusão. `project-decisions.ts` distingue entrega de decisão e permite `retryEdit` sem escolher editor nem destino.
+
+`project-activity.ts` limita os filtros, a origem, os tipos e os resultados aceitos na lista. Nunca inclua textos de DMs ou fatos pessoais livres.

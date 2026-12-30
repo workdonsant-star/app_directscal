@@ -28,3 +28,5 @@ conversations lista, lê, retoma e apaga assuntos do próprio usuário. A contin
 `delegation` configura o período operacional do próprio titular. Preserve a separação entre autoria, titularidade, acesso de esteira e administração.
 
 `deadlines` permite ao executor simular ou enviar uma data. O servidor recalcula os efeitos e a alçada. A decisão posterior usa `decisions`.
+
+`activity` serve o histórico de ações visíveis, com X-Agent-Scope obrigatório e paginação após autorização. Preserve a projeção pública restrita.

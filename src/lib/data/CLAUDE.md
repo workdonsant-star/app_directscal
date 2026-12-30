@@ -397,3 +397,5 @@ DIR-52 · `project-deadlines.ts` valida comando e resultado da RPC. Não confund
 DIR-55 · A lista administrativa de entregas reconhece `mediacao` como projeto. As decisões de prioridade usam a mesma RPC com escolha opcional em `respond`.
 
 DIR-57 · `recordTeamUpdate` usa `project_handoff` nas ações da própria edição. Em `work-items.ts`, diferencie aprovação ausente de falha na liberação com editor e data.
+
+`readActivity` valida a projeção de `project_activity` e usa apenas a empresa e o ator da sessão.

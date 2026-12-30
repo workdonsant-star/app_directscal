@@ -557,6 +557,7 @@ async function checkOrders(owner, member, team, batch, setClassifier, failLastPi
   await expect(other).toContainText(result.receipt.batches[0].explanation);
   await reopened.getByRole("complementary", { name }).screenshot({ path: join(evidence, "recibo-escuro.png"), animations: "disabled" });
   for (const row of result.receipt.batches) {
+    await expect(other.locator('[data-action-id="' + row.decisionId + '"]')).toHaveAttribute("data-version", String(row.parent.version));
     assert.deepEqual(row.reportTarget, { actionId: row.decisionId, itemId: row.parent.id, version: row.parent.version });
     for (const item of [row.parent, ...row.pieces]) {
       const link = other.locator('a[href="' + item.href + '"]');
@@ -564,6 +565,11 @@ async function checkOrders(owner, member, team, batch, setClassifier, failLastPi
       await link.click();
       await expect(reopened).toHaveURL(new RegExp("tarefa=" + item.id));
       await expect(reopened.getByRole("dialog").getByRole("button", { name: item.title + ". Editar título", exact: true })).toBeVisible();
+      if (item === row.parent) {
+        await reopened.getByRole("dialog").getByRole("tab", { name: "Atividade" }).click();
+        await expect(reopened.getByRole("dialog").locator('[data-action-id="' + row.decisionId + '"]'))
+          .toHaveAttribute("data-version", String(row.parent.version));
+      }
       await reopened.goto(panel);
       await trigger(reopened).click();
     }
@@ -1257,6 +1263,62 @@ async function checkDeadlines(owner, member, phone, outside, team, evidence) {
   console.log("Simulação, prazo com folga, disputa entre Aurora e Atlas e recusa em Sua vez preservaram as versões corretas.");
 }
 
+async function checkActivity(owner, member, outside, team, evidence) {
+  const path = "/atividade-dos-agentes";
+  const api = "/api/operations/agents/activity";
+  const region = page => page.getByRole("region", { name: "Histórico dos agentes" });
+  const scope = (await owner.request.get(pipelines)).headers()["x-agent-scope"];
+  const headers = { "X-Agent-Scope": scope };
+  assert.equal((await outside.request.get(api, { headers })).status(), 409);
+  assert.equal((await owner.request.get(api + "?page=0", { headers })).status(), 400);
+  const data = await owner.request.get(api + "?q=Leva+19", { headers });
+  assert.equal(data.status(), 200);
+  const batch = (await data.json()).entries.find(entry => entry.kind === "batch");
+  assert.ok(batch);
+  const action = page => region(page).locator('[data-action-id="' + batch.actionId + '"]');
+  await owner.goto("/inicio");
+  await owner.getByRole("link", { name: "Atividade dos agentes", exact: true }).press("Enter");
+  await expect(region(owner).getByRole("button", { name: "Próxima" })).toBeVisible();
+  await region(owner).getByRole("button", { name: "Próxima" }).click();
+  await expect(region(owner)).toContainText("Página 2");
+  const search = region(owner).getByLabel("Tarefa", { exact: true });
+  await search.fill("nenhuma-da-empresa");
+  await search.press("Enter");
+  await expect(region(owner)).toContainText("Nenhum resultado para estes filtros");
+  await search.fill("Leva 19");
+  await search.press("Enter");
+  await expect(action(owner)).toHaveAttribute("data-version", String(batch.version));
+  await owner.screenshot({ path: join(evidence, "atividade-claro.png") });
+  const link = owner.locator("#source-" + batch.actionId);
+  await link.press("Enter");
+  await expect(owner).toHaveURL(new RegExp("tarefa=" + batch.itemId));
+  await expect(owner.getByRole("dialog").getByRole("tab", { name: "Atividade" })).toBeVisible();
+  await owner.goBack();
+  await expect(search).toHaveValue("Leva 19");
+  await expect(link).toBeFocused();
+  await member.route("**/agents/activity?*", route => route.fulfill({ status: 503, body: "{}" }), { times: 1 });
+  await member.goto(path);
+  await expect(region(member)).toContainText("Não foi possível carregar");
+  await region(member).getByRole("button", { name: "Tentar novamente" }).tap();
+  await region(member).getByRole("combobox", { name: "Esteira" }).tap();
+  await member.getByRole("option", { name: "Copywriting", exact: true }).tap();
+  await region(member).getByLabel("Tarefa", { exact: true }).fill("Leva 19");
+  await region(member).getByRole("button", { name: "Filtrar", exact: true }).tap();
+  await expect(action(member)).toBeVisible();
+  assert.ok(await member.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await member.screenshot({ path: join(evidence, "atividade-escuro.png") });
+  await action(member).tap();
+  await expect(member.getByRole("dialog", { name: "Reportar ação" })).toContainText(batch.actionId);
+  await member.keyboard.press("Escape");
+  await owner.goto(panel);
+  await configure(owner, team, [[4, "Sem acesso"]]);
+  await member.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(region(member)).toContainText("Acesso indisponível", { timeout: 12000 });
+  await expect(action(member)).toHaveCount(0);
+  await configure(owner, team, [[4, "Membro"]]);
+  console.log("Atividade por esteira, recibo único, filtros, foco, falha e retirada de acesso confirmados.");
+}
+
 async function checkCapacity(owner, head, phone, editor, outside, team, sendLoad, evidence) {
   const current = await workspace(owner);
   const board = unique(current.pipelines, "Vídeo");
@@ -1865,6 +1927,12 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
       await checkMediation(owners[0], await open(teams[0][0], "dark", true), teams[0], exchangeOrders, evidence);
       await checkCapacity(owners[0], await open(teams[0][2], "light"), await open(teams[0][2], "dark", true),
         editor, owners[1], teams[0], sendLoad, evidence);
+      await checkActivity(owners[0], handheld, owners[1], teams[0], evidence).catch(async error => {
+        await owners[0].screenshot({ path: join(evidence, "erro-atividade.png") });
+        await handheld.screenshot({ path: join(evidence, "erro-atividade-movel.png") });
+        console.log("Conferir atividade em", evidence);
+        throw error;
+      });
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
       return;

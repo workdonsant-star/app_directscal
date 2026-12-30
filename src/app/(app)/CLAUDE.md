@@ -37,3 +37,5 @@ O layout passa ao sino a preferência pessoal de silêncio, montada somente no e
 No piloto, o layout injeta `ProjectNavigation` apenas na área autenticada. Preserve o sino, os atalhos na barra recolhida e a disponibilidade da busca no celular. A fila de decisões da DIR-44 segue separada de Hoje.
 
 O layout autenticado usa `ProjectBell` para avisos do próprio vínculo, com `SidebarTools` estável enquanto verifica a disponibilidade do piloto. O escopo reinicia junto com `WorkPanels`.
+
+`/atividade-dos-agentes` usa o cabeçalho compartilhado, escopo autenticado e link na navegação do piloto. A lista é privada, revalidada e não faz parte da distribuição da demo.

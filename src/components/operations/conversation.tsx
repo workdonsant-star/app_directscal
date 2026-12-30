@@ -1,3 +1,5 @@
+import { AgentActivity } from "@/components/operations/project-activity";
+import { useProjectScope } from "@/components/operations/project-conversation";
 import { TaskSectionAction } from "@/components/task-fields";
 import dynamic from "next/dynamic";
 import { Popover as Primitive } from "@base-ui/react/popover";
@@ -305,6 +307,7 @@ function Thread({ data, people, actor, busy, archived, send, participants }: Pic
 }
 
 export function Conversation({ item, rows, canDecide, isLeader, data, people, actor, busy, archived, send, participants, shared, sendShared }: ConversationProps) {
+  const scope = useProjectScope();
   const events = [...data.activity, ...data.checkEvents, ...taskActivity(item, rows, people)].sort(
     (a, b) => Date.parse(b.recordedAt) - Date.parse(a.recordedAt),
   );
@@ -347,7 +350,8 @@ export function Conversation({ item, rows, canDecide, isLeader, data, people, ac
             isLeader={isLeader} offer={rows.find(row=>row.id===item.offerId)?.title} />}
         </TabsContent>
         <TabsContent value="activity" className={styles.thread}>
-          {!events.length && <p className="text-muted-foreground">Nenhuma atividade.</p>}
+          {scope && !archived && <AgentActivity key={scope + item.id} scope={scope} itemId={item.id} />}
+          {!events.length && !scope && <p className="text-muted-foreground">Nenhuma atividade.</p>}
           {events.map((event) => (
             <p className="py-1" key={event.id + event.version}>
               {"message" in event ? event.message : verbs[event.action] + ("title" in event ? " " + event.title : "")} · {nameOf(people, event.actorId)} ·{" "}

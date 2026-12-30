@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ReportAction } from "@/components/operations/project-report-action";
 import { selection } from "@/lib/contracts/project-distribution";
 import type { OrderReceipt } from "@/lib/contracts/project-order";
 import type { ProjectPortfolio } from "@/lib/contracts/project-work";
@@ -85,7 +86,7 @@ const delivery = {
   failed: "Falha no envio", uncertain: "Envio sem confirmação",
 };
 
-function Decision({ id, scope }: { id: string; scope: string }) {
+export function Decision({ id, scope }: { id: string; scope: string }) {
   const [record, set] = useState<z.infer<typeof explanation> | null>();
   useEffect(() => {
     const controller = new AbortController();
@@ -133,6 +134,7 @@ export function BatchReceipt({ receipt, scope, navigate }: Navigate & { receipt:
           </ul>
           <Button variant="link" size="sm" className="h-auto max-w-full p-0 py-1 text-xs whitespace-normal text-foreground underline" aria-expanded={open === row.decisionId}
             onClick={() => toggle(open === row.decisionId ? undefined : row.decisionId)}>Por que tomei essa decisão?</Button>
+          {row.reportTarget && row.parent && <ReportAction scope={scope} target={row.reportTarget} title={row.parent.title} />}
           {open === row.decisionId && <Decision id={row.decisionId} scope={scope} />}
         </div>
       ))}
