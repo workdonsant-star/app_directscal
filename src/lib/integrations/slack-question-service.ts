@@ -2,8 +2,9 @@ import "server-only";
 import { answerAssetQuestion } from "@/lib/agent/asset-question-service";
 import { countPreviousAsks } from "@/lib/agent/repeat-questions";
 import { getPublicAppUrl } from "@/lib/env";
-import type { SlackQuestion } from "@/lib/contracts/slack-delivery";
-import { addSlackReaction, fetchSlackConversation, getSlackBotUserId, type SlackInstallation } from "@/lib/integrations/slack";
+import { filterSlackVersions } from "@/lib/integrations/project-process";
+import type { SlackDeliveryJob, SlackQuestion } from "@/lib/contracts/slack-delivery";
+import { addSlackReaction, fetchSlackConversation, getSlackBotUserId, getSlackWorkspaceUser, type SlackInstallation } from "@/lib/integrations/slack";
 import { buildSlackAnswerMessage, buildSlackConversationHistory, cleanSlackMentionText, getSlackRepeatReaction } from "@/lib/integrations/slack-format";
 
 async function loadConversationHistory(
@@ -28,7 +29,7 @@ async function loadConversationHistory(
   });
 }
 
-export async function prepareSlackQuestion(question: SlackQuestion, installation: SlackInstallation) {
+export async function prepareSlackQuestion(question: SlackQuestion, installation: SlackInstallation, job: SlackDeliveryJob) {
   if (question.kind === "ambient") return null;
   const botUserId = await getSlackBotUserId(installation);
 
@@ -75,15 +76,26 @@ export async function prepareSlackQuestion(question: SlackQuestion, installation
       console.error("[slack] reaction failed");
     });
 
+  let protectReply = false;
+  let ignored = false;
   const answer = await answerAssetQuestion({
     organizationId: installation.organizationId,
     question: text,
     channel: "slack",
     externalUserId,
-    history: conversation.history,
+    history: conversation.history.filter((turn) => turn.role === "user"),
+    filterSlackVersions: async (versions) => {
+      const access = await filterSlackVersions(job, versions);
+      ignored = !access;
+      protectReply = access?.protected === true;
+      return new Set(access?.versions ?? []);
+    },
   });
   const message = buildSlackAnswerMessage(answer, getPublicAppUrl());
 
   await reacting;
-  return message;
+  if (ignored) return null;
+  if (!protectReply) return message;
+  if ((await getSlackWorkspaceUser(installation.botToken, question.userId))?.userId !== question.userId) return null;
+  return { ...message, process: true as const };
 }

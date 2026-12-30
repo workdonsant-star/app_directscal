@@ -85,3 +85,5 @@ Em `project-orders.ts`, comandos estruturados têm precedência e consultas de p
 `project-progress.ts` preserva os contatos estruturados, solicita a lista do servidor, confirma o usuário ativo no Slack e devolve somente as referências permitidas à RPC. O esclarecimento menciona o autor sem listar tarefas. Uma mensagem `ambient` jamais segue automaticamente para o agente de consulta geral.
 
 DIR-51 · `project-workday.ts` acessa a RPC privada, valida resumo e monta links seguros. O consumidor valida o vínculo, reconfirma a DM e persiste o texto da reserva atual antes de enviar.
+
+DIR-53 · `prepareProcessAnswer` roda após os fluxos estruturados, antes do progresso isolado. Uma pergunta gera no máximo uma resposta, com eventual esclarecimento. `slack-question-service.ts` também filtra fontes no Slack e exclui respostas anteriores do bot do contexto.

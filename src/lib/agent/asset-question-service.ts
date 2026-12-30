@@ -130,6 +130,7 @@ export async function answerAssetQuestion(input: {
   externalUserId?: string | null;
   // Turnos anteriores da mesma conversa (thread do Slack ou tela do app).
   history?: ConversationTurn[];
+  filterSlackVersions?: (versions: string[]) => Promise<ReadonlySet<string>>;
   // A avaliação offline não grava auditoria para não poluir o painel de lacunas.
   skipAudit?: boolean;
 }): Promise<AssetQuestionAnswer> {
@@ -145,13 +146,14 @@ export async function answerAssetQuestion(input: {
 
   try {
     const missingContext = needsQuestionContext(question, history);
-    const evidence = missingContext ? [] : selectEvidence(
-      await searchPublishedAssetChunks(
-        input.organizationId,
-        buildRetrievalQuery(question, history),
-      ),
+    const candidates = missingContext ? [] : await searchPublishedAssetChunks(
+      input.organizationId,
+      buildRetrievalQuery(question, history),
     );
-
+    const allowed = input.channel === "slack" && candidates.length
+      ? await input.filterSlackVersions?.([...new Set(candidates.map((row) => row.versionId))]) ?? new Set<string>()
+      : null;
+    const evidence = selectEvidence(allowed ? candidates.filter((row) => allowed.has(row.versionId)) : candidates);
     if (missingContext) {
       resolved = { status: "insufficient_evidence", answer: "Sobre qual processo ou atividade você quer saber? Informe o contexto para eu consultar a regra certa.", confidence: "insuficiente", citations: [], refusalReason: "Pergunta sem processo ou atividade definidos." };
     } else if (evidence.length === 0) {

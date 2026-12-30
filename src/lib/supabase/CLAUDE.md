@@ -217,3 +217,5 @@ A RPC privada `project_delegation` recebe o escopo da sessão e comandos read, g
 DIR-51 · `project_workday` usa empresa e ator apenas no histórico de superadmin. As demais ações usam serviço interno e o consumo exige o lease atual.
 
 DIR-52 · A RPC privada `project_deadlines` recebe escopo da sessão e comando Zod. Não permita acesso direto à tabela de propostas.
+
+DIR-53 · `project_process` exige o dono para administrar as versões. A reserva do worker usa `p_actor` nulo e resolve o autor pelo vínculo do Slack.

@@ -26,3 +26,5 @@ A06: interactions também recebe Confirmar registro/Cancelar de proposta. Assina
 Em Projetos, `event_id` identifica o job de uma DM ou menção. O handler responde após a gravação. O consumidor valida a conta e o tópico. Só aceita uma decisão na thread privada do aviso confirmado da mesma revisão. Os botões em interactions permanecem independentes.
 
 `getQuestionEvent` reconhece também declarações de andamento em `message` de canal ou grupo. O subtipo de edição, o marcador `edited`, bots e reações ficam de fora. A fila recusa a captura espontânea sem vínculo e sem permissão prévia de progresso na esteira.
+
+DIR-53 · Eventos de mensagem com pergunta explícita de execução podem abrir uma conversa de processo no canal autorizado. A entrega assíncrona separa avanço e pergunta e exige a versão liberada ao autor e ao destino.

@@ -54,3 +54,5 @@ Avaliações exigem uma identidade por vez, user_id no app ou external_user_id n
 Falhas de busca vetorial, avaliação de repetição e geração de resposta usam mensagens fixas no console. Não encaminhe erros do provedor, perguntas ou trechos.
 
 O Gestor usa prompt próprio e o retorno opcional onModel dos adaptadores para conferir o identificador informado pelo provedor. project-command interpreta quantidades e datas no servidor. Uma hipótese só pode simular. Preserve o contrato e as fontes do Assistente.
+
+DIR-53 · `answerAssetQuestion` restringe no Slack as versões candidatas antes de `selectEvidence`. Sem `filterSlackVersions`, esse canal fica sem evidências. O painel mantém a seleção anterior.

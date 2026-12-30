@@ -20,3 +20,18 @@ describe("pergunta sem processo não inventa aprovador", () => {
   expect(needsQuestionContext("Qual é o prazo?", [{role: "user", text: "Como fazer o fechamento financeiro mensal?"}])).toBe(false);
  });
 });
+
+it("descarta trechos restritos antes de gerar a resposta no Slack", async () => {
+  const version = crypto.randomUUID();
+  const rpc = vi.fn().mockResolvedValue({ data: [{ version_id: version, asset_type: "sop",
+    content: "Manual interno", published_at: "2026-12-29T18:00:00Z", text_rank: 1 }] });
+  vi.mocked(createSupabaseAdminClient).mockReturnValue({ rpc } as unknown as ReturnType<typeof createSupabaseAdminClient>);
+  const filterSlackVersions = vi.fn().mockResolvedValue(new Set<string>());
+  const input = { organizationId: "fixture", question: "Preciso exportar a prévia", channel: "slack" as const, skipAudit: true };
+  const answer = await answerAssetQuestion({ ...input, filterSlackVersions });
+  expect(filterSlackVersions).toHaveBeenCalledWith([version]);
+  expect(answer.status).toBe("insufficient_evidence");
+  expect(answer.answer).not.toContain("Manual interno");
+  expect((await answerAssetQuestion(input)).citations).toEqual([]);
+  expect(generateGroundedAnswer).not.toHaveBeenCalled();
+});

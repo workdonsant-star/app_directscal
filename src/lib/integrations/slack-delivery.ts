@@ -2,6 +2,7 @@ import "server-only";
 import { workdayDisposition, workdayMessage } from "./project-workday";
 import { noticeDisposition } from "./project-notices";
 import { projectDisposition, prepareProjectContact, prepareProjectReply } from "./project-contacts";
+import { prepareProcessAnswer } from "./project-process";
 import { prepareProjectProgress } from "./project-progress";
 import { prepareSlackOrder } from "./project-orders";
 import { slackReplySchema } from "@/lib/contracts/slack-delivery";
@@ -96,9 +97,10 @@ export async function processSlackDelivery(id?: string) {
       } else {
         if (job.question.kind === "rotina") throw new Error("Contato sem contexto.");
         prepared = await prepareProjectReply(job, installation) ?? await prepareManualActionPointReply(job, installation)
-          ?? await prepareRoutineReply(job, installation) ?? await prepareProjectProgress(job, installation)
+          ?? await prepareRoutineReply(job, installation) ?? await prepareProcessAnswer(job, installation)
+          ?? await prepareProjectProgress(job, installation)
           ?? await prepareSlackOrder(job, installation)
-          ?? await prepareSlackQuestion(job.question, installation);
+          ?? await prepareSlackQuestion(job.question, installation, job);
       }
       if (!prepared) { await transition("ignorar"); return true; }
       reply = slackReplySchema.parse(prepared);
@@ -131,6 +133,11 @@ export async function processSlackDelivery(id?: string) {
       reply = slackReplySchema.parse({ channel: reply.channel, text: workdayMessage(latest.summary) });
       await transition("preparar", reply as Json);
     }
+  }
+  if (reply.process && job.reply &&
+    (await getSlackWorkspaceUser(installation.botToken, job.question.userId))?.userId !== job.question.userId) {
+    await transition("ignorar");
+    return true;
   }
   const channel = outbound ? reply.channel : job.question.channel;
   if (!channel || (outbound && !channel.startsWith("D"))) throw new Error("Conversa privada indisponível.");

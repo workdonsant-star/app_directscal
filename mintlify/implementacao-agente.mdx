@@ -57,3 +57,9 @@ Corpo inválido, inclusive identificador malformado ou propriedade extra, retorn
 ### Evidência local
 
 `npm run test:sprint -- --assistant` executa os handlers do Next.js com sessões sintéticas, adaptador REST local e PostgreSQL descartável. Confere busca textual, abertura da seção no navegador, recusa por falta de fonte, isolamento, concorrência e falha na atualização. O provedor externo e a entrega no Slack continuam pendentes de homologação.
+
+## Filtro de fontes no Slack · DIR-53
+
+O reconhecimento automático de procedimentos usa busca textual direta, sem provedor generativo. Na consulta geral pelo Slack, `filterSlackVersions` limita os oito candidatos da busca antes da seleção de evidência e da chamada ao modelo. O contexto conserva perguntas anteriores e exclui respostas antigas do bot como fonte de texto. Sem o filtro, a consulta pelo Slack fica sem evidência. Empresas sem registro de piloto conservam a consulta geral com versões vigentes de escopo comum. As rotas do Assistente, o histórico do painel e a avaliação não mudaram.
+
+Consulte as [operações do Slack](/implementacao-agentes-operacionais#especialista-de-processos-dir-53) para conferir os controles da fila e a concessão por versão.

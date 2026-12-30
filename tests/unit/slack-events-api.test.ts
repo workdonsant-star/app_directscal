@@ -35,6 +35,15 @@ describe("ingresso Slack durável", () => {
     vi.mocked(enqueueSlackDelivery).mockResolvedValue(null);
     expect((await POST(request())).status).toBe(200); expect(after).not.toHaveBeenCalled();
   });
+  it("encaminha dúvida de execução sem menção para a verificação do canal", async () => {
+    const event = { ...payload.event, channel: "CCOPY", channel_type: "channel", text: "Como exporto a prévia?" };
+    expect((await POST(request({ ...payload, event }))).status).toBe(200);
+    expect(enqueueSlackDelivery).toHaveBeenCalledWith("Ev1", expect.objectContaining({
+      kind: "ambient", channel: "CCOPY", text: event.text, threadTs: event.ts,
+    }));
+    await POST(request({ ...payload, event: { ...event, text: "Como está a Aurora?" } }));
+    expect(enqueueSlackDelivery).toHaveBeenCalledOnce();
+  });
   it("recusa payload inválido sem aceitar evento silenciosamente", async () => {
     expect((await POST(request(null))).status).toBe(400);
     expect((await POST(request({ ...payload, event: { ...payload.event, ts: "inválido" } }))).status).toBe(400);

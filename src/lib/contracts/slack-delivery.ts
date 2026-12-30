@@ -14,7 +14,7 @@ export const slackDirectConversationSchema = z.object({
   ok: z.literal(true),
   channel: z.object({ id: directChannel, is_im: z.literal(true), user: reference }),
 });
-export const slackReplySchema = z.object({ text: z.string().min(1).max(40000), blocks: z.array(z.unknown()).optional(), channel: directChannel.optional(), threadTs: z.string().regex(/^\d+\.\d+$/).optional() }).strict();
+export const slackReplySchema = z.object({ process: z.literal(true).optional(), text: z.string().min(1).max(40000), blocks: z.array(z.unknown()).optional(), channel: directChannel.optional(), threadTs: z.string().regex(/^\d+\.\d+$/).optional() }).strict();
 export type SlackReply = z.infer<typeof slackReplySchema>;
 export const inspection = z.strictObject({
   id: z.uuid(), team: reference, org: z.uuid(), user: reference, channel: directChannel, updatedAt: z.iso.datetime({ offset: true }),

@@ -481,3 +481,5 @@ A distribuição da demo inclui os controles visuais de conversa e exclui o pain
 DIR-51 · `project-notices.test.ts` valida conteúdo, adiamento e perda de motivo na reserva de expediente. `routine-contact-api.test.ts` cobre os contadores. A instalação fictícia usa desafio de identidade.
 
 DIR-52 · `project-deadlines.test.ts` valida versões, escopo, datas, resposta divergente, campos indevidos e evidência de prazo em Sua vez.
+
+DIR-53 · `project-process`, `asset-question-context` e `slack-events-api` cobrem pergunta mista, citação, ausência de orientação, perda de acesso, contexto e filtro de versões.

@@ -361,3 +361,5 @@ A entrega de copy em `project-team` separa `review` de `deliver` e valida o ende
 DIR-51 · `project-workday.ts` valida resumo privado, lacunas do fechamento, contadores e ocorrências sem texto livre. `expediente` só entra pela fila interna.
 
 DIR-52 · `project-deadlines.ts` separa simular e enviar. `deadlineBasis` também valida a evidência das decisões. `project-team.ts` e `project-bell.ts` projetam a última proposta e o aviso de dependência.
+
+DIR-53 · `project-process.ts` identifica a pergunta e valida a fonte citada ou a lista de versões autorizadas. `slack-delivery.ts` admite o marcador interno `process` na resposta preparada.

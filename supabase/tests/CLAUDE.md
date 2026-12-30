@@ -209,3 +209,5 @@ DIR-50 acrescenta `project-copy-review.sql` e concorrência real entre aprovaç�
 DIR-51 · `project-workday.sql` usa horários locais fixos e um subbloco reversível para verificar as 16h no agendador real. `migration-state.mjs` distingue as dispensas do Slack e de Hoje. `project-journey.mjs` testa a abertura na cópia sem TCP e restaura os relógios. O estado vazio de Rotinas é verificado somente na página visível durante a navegação.
 
 DIR-52 · `project-deadlines.sql` cobre simulação, extensão com folga, conflito Aurora e Atlas, recusa, aprovação obsoleta, repetição, desbloqueio e alçada comum sem exposição de contexto privado.
+
+DIR-53 · `project-process.sql` confere escopo, vínculo e destino, outra empresa, rascunho, consulta geral, repetição e arquivamento entre preparo e envio. O ensaio de liberação verifica a RPC e as duas tabelas.

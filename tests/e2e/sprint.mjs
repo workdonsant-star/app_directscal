@@ -190,6 +190,10 @@ async function seed() {
   await db.exec(sql("20261230094500_project_copy_review"));
   await db.exec(sql("20261230101500_project_workday"));
   await db.exec(sql("20261230104000_project_deadlines"));
+  await db.exec(`create table public.management_asset_scopes(
+    organization_id uuid,asset_id uuid,scope_type text,role text,person_id uuid,sector_id uuid);
+    grant select on public.management_asset_scopes to service_role;`);
+  await db.exec(sql("20261230111500_project_process"));
   await db.query("select app_private.project_pilot($1,$2,$3)",[org,users[2].id,
     JSON.stringify({mode:"admin",revision:0,flags:["panel","read","write","contact","integration"]})]);
   if (accountCheck) {
@@ -252,7 +256,8 @@ async function seed() {
     for (const [company,title] of samples) {
       const id = randomUUID();
       const version = randomUUID();
-      const content = company===org ? "Ler a proposta original." : "Consultar manual da equipe B.";
+      const content = aurora && title==="Conferir roteiro" ? "Exporte a prévia em MP4." :
+        company===org ? "Ler a proposta original." : "Consultar manual da equipe B.";
       await db.query("insert into public.management_assets(id,organization_id,type,title,category) values($1,$2,'sop',$3,'Comunicação')",[id,company,title]);
       await db.query(`insert into public.management_asset_versions(id,asset_id,organization_id,version_number,content_format,content,summary)
         values($1,$2,$3,'1','json',$4,'Revisar a entrega antes de enviar')`,[version,id,company,
@@ -360,7 +365,7 @@ const tables = new Map(Object.entries({ acquisition_campaigns: "public.acquisiti
   organizations: "public.organizations", organization_members: "public.organization_members" }));
 const operations = new Set(["get_routine_contact_policy","save_routine_contact_policy","admin_ai_catalog","change_agent_connection","assign_organization_specialist","get_organization_operations","agent_profiles","save_admin_delivery_revision","get_admin_delivery_draft","submit_anonymous_likert_response","initiative_projects","save_management_asset_category","delete_management_asset_category","management_asset_category_document_count","save_asset_navigation_preferences","read_work_cover","read_editing_workspace","configure_work_pipeline","save_work_naming","work_files","work_collaboration",
   "read_work_items","write_editing_items","process_workspace","method_catalog","editorial_generation","management_digest","digest_release","memory_search",
-  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_deadlines","project_workday","project_copy_review","project_slack_progress","project_slack_channel","project_decision_alert","project_delegation","project_decisions","project_reports","project_bell","project_team","project_preferences","project_today","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
+  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_process","project_deadlines","project_workday","project_copy_review","project_slack_progress","project_slack_channel","project_decision_alert","project_delegation","project_decisions","project_reports","project_bell","project_team","project_preferences","project_today","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
 
 // A fronteira simulada é o transporte PostgREST. As funções SQL executam no PostgreSQL descartável.
 async function respond(req) {
@@ -940,6 +945,34 @@ async function runBrowserSuite() {
           r.body!=="Andamento · "+[original,pending][i] || r.author_id!==actor || r.actor_id!==actor))
           throw new Error("Relato diferente do original ou tarefa alterada");
         console.log("Andamento espontâneo, edição ignorada, esclarecimento do próprio autor e comentários sem mudança de etapa conferidos.");
+        const [publication] = (await db.query(`select id,current_published_version_id as version from public.management_assets
+          where organization_id=$1 and title='Conferir roteiro'`,[org])).rows;
+        await db.query("select app_private.project_process($1,$2,$3)",
+          [org,actor,JSON.stringify({ ...grant, versionId:publication.version })]);
+        await sleep(15);
+        progressThread = now();
+        const advancement = "Terminei a primeira parte da VSL principal da Aurora.";
+        const question = "Como exporto a prévia?";
+        for (const event of ["combined","combined","replayed"])
+          await post(event,advancement+" "+question,{ts:progressThread});
+        const after = await progress();
+        const answer = localMessages.at(-1);
+        if (after.length!==3 || after.at(-1).body!=="Andamento · "+advancement || after.at(-1).version!==1 ||
+          localMessages.length!==4 || answer.thread_ts!==progressThread || !answer.text.includes("Exporte a prévia em MP4.") ||
+          !answer.text.includes("Versão 1") || !answer.text.includes("Conferir roteiro") || /Aurora|outra empresa/i.test(answer.text))
+          throw new Error("A resposta e o progresso precisam ser distintos e únicos na mesma conversa");
+        await post("process-only",question,{thread_ts:progressThread});
+        if (localMessages.length!==5 || !localMessages.at(-1).text.includes("Exporte a prévia em MP4.") || (await progress()).length!==3)
+          throw new Error("A pergunta isolada não pode registrar andamento");
+        await db.transaction(async tx => {
+          await tx.exec("set local role none");
+          await tx.query("update public.management_assets set status='arquivado',archived_at=clock_timestamp() where id=$1",[publication.id]);
+        });
+        await post("process-archived",question,{thread_ts:progressThread});
+        if (localMessages.length!==6 || !localMessages.at(-1).text.includes("Não encontrei orientação") ||
+          localMessages.at(-1).text.includes("MP4") || (await progress()).length!==3)
+          throw new Error("Orientação retirada reapareceu");
+        console.log("Uma resposta com trecho e versão na mesma thread, avanço único, pergunta isolada e retirada da publicação conferidos.");
       };
       return completed;
     }, async tasks => {
@@ -965,8 +998,9 @@ async function runBrowserSuite() {
       await checkSpontaneousProgress();
     }
     const messages = await db.query(`select 1 from app_private.project_contacts
-      union all select 1 from app_private.slack_delivery_jobs where event_id not in ('order-fixture','blocked-channel','copy-query','archived-query','progress1','progress2','progress3','progress4','progress5')
-        or (event_id in ('archived-query','blocked-channel') and (reply is not null or delivered_ts is not null)) limit 1`);
+      union all select 1 from app_private.slack_delivery_jobs where event_id not in ('order-fixture','blocked-channel','copy-query','archived-query','progress1','progress2','progress3','progress4','progress5',
+        'combined','replayed','process-only','process-archived')
+        or (event_id in ('archived-query','blocked-channel','replayed') and (reply is not null or delivered_ts is not null)) limit 1`);
     if (messages.rows.length) throw new Error("O ensaio não pode gerar contatos ou mensagens adicionais.");
     const completion = await db.query("select 1 from app_private.client_onboarding_completions");
     if (completion.rows.length) throw new Error("A entrada no painel não conclui o onboarding.");

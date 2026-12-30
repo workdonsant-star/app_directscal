@@ -918,3 +918,27 @@ Falhas retornam mensagem. Há 400 por entrada ou data inválida, 401 sem sessão
 Na candidata local passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 340 testes em 48 suítes direcionadas e seis testes da demo. `npm run test:sprint -- --release` verificou o lote de 36 migrações. `node supabase/tests/regression.mjs --native --routines` passou com 153 migrações, 37 testes SQL e nove cenários concorrentes. `npm run test:sprint -- --built --aurora --headless` conferiu o fluxo com teclado e toque em 1440 e 375 px, temas claro e escuro, erro temporário, simulação, extensão e recusa da troca.
 
 O mesmo percurso passou com `npm run test:sprint -- --built --aurora --headless --access-fallback`. O teste entre esteiras confirmou decisão pelo dono e ocultação do título privado para o executor e a liderança sem acesso.
+
+## Especialista de Processos · DIR-53
+
+Implementado na candidata local. A migração `20261230111500_project_process` cria duas tabelas privadas. `project_process_sources` guarda permissões explícitas. `project_process_answers` identifica o evento por empresa, workspace, conversa e instante da mensagem. Guarda vínculo, instalação, entrega e referências de fonte, sem duplicar o texto. O avanço segue o recibo independente da DIR-49.
+
+A RPC privada `project_process(p_org,p_actor,p_input)` recebe a empresa, o usuário autenticado pelo serviço e, por exemplo, `{"action":"allow","team":"TTEST","channel":"CTEST","pipeline":"20000000-0000-4000-8000-000000000002","versionId":"20000000-0000-4000-8000-000000000003"}`. Somente o dono pode conceder ou retirar com `revoke`. Para conversa privada use `direct`. Em canal, primeiro habilite `progress` pela DIR-49. A autorização precisa anteceder a mensagem. A administração é interna, sem rota HTTP nova.
+
+### POST /api/integrations/slack/events
+
+O webhook exige assinatura Slack sobre o corpo bruto e carimbo de tempo válido. Sem parâmetros de URL. Exemplo fictício
+
+```json
+{"type":"event_callback","team_id":"TTEST","event_id":"Ev100","event":{"type":"message","channel_type":"channel","user":"UCOPY","channel":"CTEST","ts":"1925123400.001","text":"Terminei a primeira parte da Aurora. Como exporto a prévia?"}}
+```
+
+Retorna 200 com `{"ok":true}` ao aceitar ou ignorar. A verificação de URL conserva `challenge`. Há 400 por corpo ou evento inválido, 401 por assinatura e 503 por falha de enfileiramento. Ignora edições, bots e repetições. Os comandos estruturados continuam com precedência. `project-process.ts` e `slack-delivery.ts` validam as entradas e a resposta com Zod.
+
+### POST /api/internal/slack-deliveries
+
+Sem parâmetros nem corpo, com Bearer do worker. Retorna 200 sem cache, por exemplo `{"processed":true}` quando consumiu um trabalho. Ausência de trabalho retorna `false`. Credencial inválida retorna 401 e indisponibilidade retorna 503. A mesma lógica roda após o aceite do evento.
+
+A ação privada `answer` confere a reserva vigente, instalação, identidade vinculada, piloto, acesso à esteira e destino. Pesquisa só a pergunta, cruza até 30 candidatos com publicação vigente, índice pronto, escopo e versão autorizada e exige os termos relevantes em seção ou conteúdo. Devolve uma citação ou comunica a lacuna. A ação `filter` limita a consulta geral antes da geração. No piloto, a fila verifica as fontes novamente no início do envio e cancela se houver perda de acesso. Tentativas retomadas também conferem o usuário no workspace. A mensagem de processo usa a conversa de origem inclusive em DM.
+
+Passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 349 testes em 50 suítes direcionadas, seis testes da demo, `npm run test:sprint -- --release` com 37 migrações e `node supabase/tests/regression.mjs --native --routines` com 154 migrações, 38 testes SQL e nove verificações concorrentes. `npm run test:sprint -- --built --assistant` conferiu o painel. O ensaio `--built --aurora --headless` usou eventos assinados e transporte simulado, inclusive repetição, pergunta isolada e retirada da orientação. Sem homologação externa.

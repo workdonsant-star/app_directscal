@@ -164,3 +164,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 DIR-51 · `20261230101500_project_workday` conserva o plano, o fechamento e a comparação, atualiza a próxima lista e reserva entregas privadas por pessoa e horário. A supervisão se ancora no contato confirmado. A dispensa por avanço do painel precede a fila e preserva a série.
 
 DIR-52 · `20261230104000_project_deadlines` compara impactos sob os bloqueios de decisão e esteira. Preserva proposta, versão e previsão. A resposta altera o prazo pela mesma transação de Sua vez. Projete fontes somente após revalidar a visibilidade.
+
+DIR-53 · `20261230111500_project_process` limita a versão publicada por destino e esteira. A reserva da resposta é independente do recebimento do avanço. Confira novamente as fontes antes do envio, inclusive na consulta geral.

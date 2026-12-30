@@ -19,3 +19,5 @@ O consumidor usa `prepareSlackOrder` após os fluxos estruturados. Uma resposta 
 `prepareProjectProgress` vem depois de conversas estruturadas e antes da consulta aos ativos. Só pede esclarecimento no tópico original. Na DM inicial sem tópico, `reply.threadTs` precisa ser o timestamp da própria mensagem. O registro claro conclui a reserva sem transmitir uma resposta.
 
 DIR-51 · `expediente` é proativo e privado. Reconfira a DM e prepare o texto da reserva atual. Não entregue se o recorte perdeu validade.
+
+DIR-53 · A resposta de processo passa por `guard_project_process` ao iniciar o envio. Uma publicação retirada, vínculo revogado ou permissão obsoleta cancela a tentativa. O HTTP conserva o contrato.
