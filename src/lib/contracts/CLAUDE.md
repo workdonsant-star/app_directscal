@@ -375,3 +375,5 @@ DIR-57 · `project-team.ts` valida o anexo da edição, estado coerente, devolu�
 `project-activity.ts` limita os filtros, a origem, os tipos e os resultados aceitos na lista. Nunca inclua textos de DMs ou fatos pessoais livres.
 
 `project-guidance.ts` restringe linguagem a concise, formal, rodada e lote. Não aceite instruções livres, motores ou ferramentas no contrato de linguagem.
+
+`project-quality.ts` restringe referência, motivo e recibo público. O vocabulário de DM é separado do classificador.

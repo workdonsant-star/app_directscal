@@ -524,3 +524,5 @@ DIR-57 · Aurora abre a versão 2 no desktop, devolve a peça, envia a versão 3
 Aurora compara os identificadores no recibo e na tarefa. `checkActivity` confere paginação, análise por esteira, teclado, toque, retorno, falha de rede e revogação em outra sessão.
 
 `checkCompanyGuidance` em Aurora verifica a mesma regra em duas sessões, a separação entre duas empresas e a recusa das alterações técnicas. Só no fim do cenário concede escrita à empresa B no banco descartável.
+
+Aurora perde a confirmação após o POST, repete com o mesmo UUID, registra outro caso e consulta os dois no celular. Repete DM assinada e consulta sem envio externo nem interpretação do relato.

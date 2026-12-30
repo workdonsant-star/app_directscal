@@ -34,3 +34,5 @@ DIR-54 · O adaptador normaliza avisos de ausência antes de enfileirar. Descart
 DIR-55 · O worker reconhece ordens de prioridade e votos A, B ou Impasse no tópico confirmado do grupo de liderança. Não reproduza uma mensagem privada no canal.
 
 DIR-56 · Ao reconhecer uma declaração de disponibilidade ou sobrecarga, retire a justificativa antes de persistir e preserve o canal e a identidade para autorização.
+
+Comandos de qualidade seguem a fila assinada em DM. Ignore tentativas em canal. O recebimento do evento não confirma o protocolo.

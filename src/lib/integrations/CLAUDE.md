@@ -95,3 +95,5 @@ DIR-55 · `prepareMediation` consome ordens e votos e monta as duas mensagens do
 DIR-56 · `capacitySignal` remove o texto particular da fila e do contexto do modelo. Encaminhe o trabalho pela reserva e confirme o usuário. Use somente aviso privado genérico para o destinatário.
 
 `project-orders.ts` permite abertura adaptada em consulta privada. Em canal, preserve o resumo filtrado sem mensagem adicional da sessão.
+
+`project-quality.ts` atende reportes e consultas por DM autenticada. Exclua o texto do histórico em `slack-format` e não passe um comando de qualidade a outro fluxo.

@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import type { AssetQuestionAnswer } from "@/lib/contracts";
+import { isQualityCommand } from "@/lib/contracts/project-quality";
 import { capacitySignal } from "@/lib/contracts/project-capacity";
 import { absenceNotice } from "@/lib/contracts/project-absence";
 
@@ -314,7 +315,7 @@ export function buildSlackConversationHistory(
     if (message.bot_id || (message.subtype && message.subtype !== "thread_broadcast")) continue;
 
     const text = cleanSlackMentionText(message.text);
-    if (text && capacitySignal(text) === null && absenceNotice(text, message.ts) === null) history.push({ role: "user", text });
+    if (text && !isQualityCommand(text) && capacitySignal(text) === null && absenceNotice(text, message.ts) === null) history.push({ role: "user", text });
   }
 
   return { botParticipated, history };

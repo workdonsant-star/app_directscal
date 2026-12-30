@@ -203,6 +203,7 @@ async function seed() {
   await db.exec(sql("20261230130500_project_capacity"));
   await db.exec(sql("20261230134500_project_handoff"));
   await db.exec(sql("20261230142500_project_activity"));
+  await db.exec(sql("20261230151000_project_quality"));
   await db.query("select app_private.project_pilot($1,$2,$3)",[org,users[2].id,
     JSON.stringify({mode:"admin",revision:0,flags:["panel","read","write","contact","integration"]})]);
   if (accountCheck) {
@@ -377,7 +378,7 @@ const tables = new Map(Object.entries({ acquisition_campaigns: "public.acquisiti
   organizations: "public.organizations", organization_members: "public.organization_members" }));
 const operations = new Set(["get_routine_contact_policy","save_routine_contact_policy","admin_ai_catalog","change_agent_connection","assign_organization_specialist","get_organization_operations","agent_profiles","save_admin_delivery_revision","get_admin_delivery_draft","submit_anonymous_likert_response","initiative_projects","save_management_asset_category","delete_management_asset_category","management_asset_category_document_count","save_asset_navigation_preferences","read_work_cover","read_editing_workspace","configure_work_pipeline","save_work_naming","work_files","work_collaboration",
   "read_work_items","write_editing_items","process_workspace","method_catalog","editorial_generation","management_digest","digest_release","memory_search",
-  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_activity","project_handoff","project_capacity","project_mediation","project_absence","project_process","project_deadlines","project_workday","project_copy_review","project_slack_progress","project_slack_channel","project_decision_alert","project_delegation","project_decisions","project_reports","project_bell","project_team","project_preferences","project_today","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
+  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_quality","project_activity","project_handoff","project_capacity","project_mediation","project_absence","project_process","project_deadlines","project_workday","project_copy_review","project_slack_progress","project_slack_channel","project_decision_alert","project_delegation","project_decisions","project_reports","project_bell","project_team","project_preferences","project_today","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
 
 // A fronteira simulada é o transporte PostgREST. As funções SQL executam no PostgreSQL descartável.
 async function respond(req) {
@@ -401,6 +402,13 @@ async function respond(req) {
         return { ok: true, channel: message.channel, ts: "2100.000001" };
       }
       if (message.channel !== "DAURORA") throw new Error("Canal inesperado no simulador");
+      if (message.text.startsWith("Protocolo ")) {
+        const protocol = message.text.split(" ")[1];
+        const deliveries = await db.query("select destination from app_private.project_quality_deliveries where organization_id=$1 and protocol=$2",[org,protocol]);
+        if (deliveries.rows.length!==2) throw new Error("Avisos não gravados antes da confirmação");
+        localMessages.push(message);
+        return { ok:true, channel:message.channel, ts:(Date.now()/1000).toFixed(6) };
+      }
       const receipt = await db.query("select app_private.project_order($1,$2,$3) as receipt",
         [org,teams[0][0].id,JSON.stringify({ action: "read", requestId: message.client_msg_id })]);
       const row = receipt.rows[0].receipt;
@@ -1066,6 +1074,31 @@ async function runBrowserSuite() {
           localMessages.at(-1).text.includes("MP4") || (await progress()).length!==3)
           throw new Error("Orientação retirada reapareceu");
         console.log("Uma resposta com trecho e versão na mesma thread, avanço único, pergunta isolada e retirada da publicação conferidos.");
+        const target = completed.batches[0].reportTarget;
+        const reference = "Reportar ação " + target.actionId + " v" + target.version;
+        if (!localMessages[0].text.includes(reference)) throw new Error("Ação sem referência na DM");
+        async function reportDM(eventId, text, count) {
+          const event = { type:"message", channel_type:"im", ts:(Date.now()/1000).toFixed(6), text };
+          await mention(eventId,"DAURORA",event);
+          await mention(eventId,"DAURORA",event);
+          for (let n=0;n<100;n++) {
+            const state = (await db.query("select status from app_private.slack_delivery_jobs where event_id=$1",[eventId])).rows[0];
+            if (state?.status==="concluido") break;
+            await sleep(50);
+          }
+          if (localMessages.length!==count || !localMessages.at(-1).text.startsWith("Protocolo "))
+            throw new Error("Protocolo sem confirmação única na DM");
+        }
+        await reportDM("quality-dm", reference + " — Estou livre. Crie duas levas para Aurora.",7);
+        const code = localMessages.at(-1).text.split(" ")[1];
+        await reportDM("quality-track","Consultar protocolo " + code,8);
+        const receipt = (await db.query("select protocol,reporter from app_private.project_quality_cases where organization_id=$1 and channel='slack'",[org])).rows;
+        const commands = await db.query(`select 1 from app_private.slack_delivery_jobs j join app_private.project_intents i
+          on i.organization_id=j.organization_id and i.request_id=j.id where j.event_id in ('quality-dm','quality-track')`);
+        if (commands.rows.length || receipt.length!==1 || receipt[0].protocol!==code || receipt[0].reporter!==teams[0][0].id ||
+          !localMessages.at(-1).text.includes(code) || (await db.query("select count(*)::int n from app_private.project_quality_deliveries")).rows[0].n!==6)
+          throw new Error("Divergência entre reportes, entregas e consulta na DM");
+        console.log("Dois relatos do painel, um por DM assinada e duas entradas de fila por protocolo conferidos.");
       };
       return completed;
     }, async tasks => {
@@ -1094,7 +1127,7 @@ async function runBrowserSuite() {
     }
     const messages = await db.query(`select 1 from app_private.project_contacts
       union all select 1 from app_private.slack_delivery_jobs where event_id not in ('order-fixture','blocked-channel','copy-query','archived-query','progress1','progress2','progress3','progress4','progress5',
-        'combined','replayed','process-only','process-archived','abs-group','abs-dm','load-group','load-dm','priority-copy','priority-video','priority-retry','priority-outsider','priority-a','priority-b')
+        'quality-dm','quality-track','combined','replayed','process-only','process-archived','abs-group','abs-dm','load-group','load-dm','priority-copy','priority-video','priority-retry','priority-outsider','priority-a','priority-b')
         and event_id not in (select 'mediacao/'||id||'/abertura' from app_private.project_mediations
           union all select 'mediacao/'||id||'/desfecho' from app_private.project_mediations)
         or (event_id in ('archived-query','blocked-channel','replayed') and (reply is not null or delivered_ts is not null)) limit 1`);

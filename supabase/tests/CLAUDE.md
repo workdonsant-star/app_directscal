@@ -221,3 +221,5 @@ DIR-56 · `project-capacity.sql` confere motivo da seleção, dependência, líd
 DIR-57 · `project-handoff.sql` cobre a troca de editor, ausência de acesso cruzado, retorno, arquivo, conclusão, modos e falha na última peça da leva. `concurrency.mjs` repete a aprovação em conexões distintas e confere uma edição, uma cópia e um aviso por destinatário.
 
 `project-activity.sql` cobre recorte por liderança antes da contagem, paginação, virada do dia em Brasília, revogação e exclusão de conteúdo privado.
+
+`project-quality.sql` cobre repetição, conflitos, autoria, revogação e duas entregas internas por protocolo. Não há integração externa.

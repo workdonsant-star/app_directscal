@@ -229,3 +229,5 @@ DIR-56 · `project_capacity` com ator nulo identifica o autor pelo trabalho veri
 DIR-57 · A RPC `project_handoff` recebe identidade da sessão e comando versionado. A criação da edição é interna e restrita à aprovação atual.
 
 `project_activity` recebe organização, ator e consulta em JSON. A função auxiliar `visible_project_actions` permanece interna ao SQL.
+
+`project_quality` registra protocolos e consulta apenas casos de autoria e acesso atuais. Os destinos compartilham a transação de criação.

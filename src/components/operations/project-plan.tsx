@@ -134,7 +134,7 @@ export function BatchReceipt({ receipt, scope, navigate }: Navigate & { receipt:
           </ul>
           <Button variant="link" size="sm" className="h-auto max-w-full p-0 py-1 text-xs whitespace-normal text-foreground underline" aria-expanded={open === row.decisionId}
             onClick={() => toggle(open === row.decisionId ? undefined : row.decisionId)}>Por que tomei essa decisão?</Button>
-          {row.reportTarget && row.parent && <ReportAction scope={scope} target={row.reportTarget} title={row.parent.title} />}
+          {row.reportTarget && row.parent && <ReportAction scope={scope} agent="projetos" at={receipt.recordedAt} target={row.reportTarget} title={row.parent.title} />}
           {open === row.decisionId && <Decision id={row.decisionId} scope={scope} />}
         </div>
       ))}

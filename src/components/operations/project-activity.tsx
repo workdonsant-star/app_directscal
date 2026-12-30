@@ -96,7 +96,7 @@ function EventRow({ scope, event, remember }: { scope: string; event: ActivityEv
         {event.details && <Decision id={event.actionId} scope={scope} />}
       </div>}
     </div>
-    <ReportAction scope={scope} title={event.title} target={event} />
+    <ReportAction scope={scope} agent={event.agent} at={event.at} title={event.title} target={event} />
   </li>;
 }
 

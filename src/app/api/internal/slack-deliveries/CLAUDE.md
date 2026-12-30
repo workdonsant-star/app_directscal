@@ -29,3 +29,5 @@ DIR-55 · `mediacao` usa exclusivamente o canal e a thread gravados pela RPC. Co
 DIR-56 · `prepareCapacity` verifica a identidade. A mensagem de origem fica sem resposta. `aviso` de tipo `capacity` leva só orientação genérica em DM.
 
 DIR-57 · Uma aprovação de copy em DM verificada usa a passagem transacional do painel. Preserve a distinção entre aprovação e recebimento efetivo da edição.
+
+`prepareQualityReport` precede interpretação de pedidos, processos e relatos. O job da DM identifica a operação. Reconfira acesso antes do envio.

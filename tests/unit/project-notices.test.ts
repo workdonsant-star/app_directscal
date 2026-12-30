@@ -18,6 +18,7 @@ vi.mock("@/lib/integrations/slack", () => ({
 }));
 vi.mock("@/lib/integrations/slack-delivery-store", () => ({ claimSlackDelivery: mocks.claim, transitionSlackDelivery: mocks.transition }));
 vi.mock("@/lib/integrations/routine-contacts", () => ({ deferRoutineContact: mocks.defer }));
+vi.mock("@/lib/integrations/project-quality", () => ({ prepareQualityReport: vi.fn() }));
 vi.mock("@/lib/integrations/project-orders", () => ({}));
 vi.mock("@/lib/integrations/slack-question-service", () => ({}));
 vi.mock("@/lib/integrations/routine-replies", () => ({}));

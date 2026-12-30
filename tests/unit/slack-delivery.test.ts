@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/integrations/project-quality", () => ({ prepareQualityReport: vi.fn() }));
 vi.mock("@/lib/integrations/project-orders", () => ({ prepareSlackOrder: vi.fn(async () => null) }));
 vi.mock("@/lib/integrations/slack-delivery-store", () => ({ claimSlackDelivery: vi.fn(), transitionSlackDelivery: vi.fn() }));
 vi.mock("@/lib/integrations/routine-contacts", () => ({ deferRoutineContact: vi.fn(), getRoutineContactDisposition: vi.fn(), prepareRoutineContact: vi.fn() }));

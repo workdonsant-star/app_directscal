@@ -7,6 +7,8 @@ import { prepareCapacity } from "./project-capacity";
 import { prepareProjectAbsence } from "./project-absence";
 import { prepareProcessAnswer } from "./project-process";
 import { prepareProjectProgress } from "./project-progress";
+import { isQualityCommand } from "@/lib/contracts/project-quality";
+import { prepareQualityReport } from "@/lib/integrations/project-quality";
 import { prepareSlackOrder } from "./project-orders";
 import { slackReplySchema } from "@/lib/contracts/slack-delivery";
 import { claimSlackDelivery, transitionSlackDelivery } from "@/lib/integrations/slack-delivery-store";
@@ -93,6 +95,8 @@ export async function processSlackDelivery(id?: string) {
         prepared = await prepareProjectContact(job, installation, projectContext);
       } else if (job.question.kind === "rotina" && context?.disposition === "enviar") {
         prepared = await prepareRoutineContact(job, installation, context);
+      } else if ("text" in job.question && isQualityCommand(job.question.text)) {
+        prepared = await prepareQualityReport(job, installation);
       } else if (job.question.kind === "direct" && /^vincular\b/i.test(job.question.text.trim())) {
         const person = await getSlackWorkspaceUser(installation.botToken, job.question.userId);
         const confirmed = person && await completeSlackIdentity(job.id, job.lease_id);

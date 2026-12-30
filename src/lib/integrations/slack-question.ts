@@ -1,3 +1,4 @@
+import { isQualityCommand } from "@/lib/contracts/project-quality";
 import { capacitySignal } from "@/lib/contracts/project-capacity";
 import { absenceNotice } from "@/lib/contracts/project-absence";
 import { processQuestion } from "@/lib/contracts/project-process";
@@ -47,6 +48,11 @@ export function getQuestionEvent(payload: SlackEventPayload): SlackQuestion | nu
     const mention = event.type === "app_mention";
     const direct = event.channel_type === "im";
     const raw = mention ? event.text.replace(/^\s*<@[A-Z0-9]+>\s*/u, "") : event.text;
+    if (isQualityCommand(raw)) {
+      if (!direct || !event.channel.startsWith("D") || event.type !== "message" || raw.length > 2000) return null;
+      return slackQuestionSchema.parse({ kind: "direct", teamId: payload.team_id, userId: event.user, channel: event.channel,
+        ts: event.ts, threadTs: event.thread_ts, text: raw.trim() });
+    }
     const notice = capacitySignal(raw) ?? absenceNotice(raw, event.ts);
     if (notice !== null) {
       if (!notice || (!mention && !direct && !["channel", "group"].includes(event.channel_type ?? ""))) return null;

@@ -176,3 +176,5 @@ DIR-56 · `20261230130500_project_capacity` separa a fila privada da atividade d
 DIR-57 · `20261230134500_project_handoff` vincula aprovação, par, arquivo, prazo e editor. A criação técnica é restrita à janela transacional do par. Preserve escolha atual, agrupamento e histórico na devolução.
 
 `20261230142500_project_activity` projeta apenas ações consultáveis. Não use identificadores de pedido controlados pelo cliente como identificador global de evento. Preserve a versão do recibo independente das edições seguintes.
+
+`20261230151000_project_quality` grava protocolo e destinos support e agent. A versão identifica o evento original. O autor não recebe notas internas nem a fila de terceiros.

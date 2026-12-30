@@ -98,7 +98,9 @@ export async function prepareSlackOrder(job: SlackDeliveryJob, installation: Sla
       const url = batch.parent && new URL(batch.parent.href, getPublicAppUrl()).href;
       const title = url ? "<" + url + "|Leva " + batch.batch + ">" : "Leva " + batch.batch;
       const pieces = batch.pieces.length === 1 ? "1 peça" : batch.pieces.length + " peças";
-      return title + " · " + pieces + " · " + escapeSlackText(batch.assignee ?? "Ver no painel");
+      const ref = batch.reportTarget;
+      const report = ref ? "\nReportar ação " + ref.actionId + " v" + ref.version + " — seu motivo" : "";
+      return title + " · " + pieces + " · " + escapeSlackText(batch.assignee ?? "Ver no painel") + report;
     });
     return { text: [result.message, ...lines, ...result.receipt.pending].join("\n") };
   } catch (error) {

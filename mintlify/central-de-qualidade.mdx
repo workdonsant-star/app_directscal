@@ -21,12 +21,16 @@ O histórico identifica a sugestão, a aprovação ou recusa e a execução como
 
 Clientes e colaboradores podem reportar uma ação à qual tenham acesso. O agente e a equipe de suporte da DirectScal recebem o mesmo reporte. **Uma pessoa do suporte precisa analisar cada caso.** O agente pode reunir os fatos da ação, mas não pode encerrar o caso por conta própria.
 
-Fluxo proposto para o primeiro teste
+Fluxo implementado na candidata local do piloto
 
 1. Na tarefa, na conversa ou em [Atividade dos agentes](/beta-gestor-projetos#atividade-dos-agentes), usar o ícone **Reportar ação**. O formulário já identifica o agente, a tarefa, a ação e o horário.
 2. Descrever o problema. Por exemplo, “A pessoa indicada já está comprometida com outra edição no mesmo horário”.
 3. Após a gravação, receber um protocolo. A central recebe o caso e o agente recebe a referência para localizar a ação.
 4. Acompanhar a análise e consultar a resposta do suporte a partir do protocolo. A pessoa vê a devolutiva destinada a ela. As notas internas ficam restritas à DirectScal.
+
+No Slack, em mensagem direta ao app com vínculo ativo, use a referência da ação. Por exemplo, `Reportar ação 12345678-1111-4111-8111-123456789012 v1 — A referência da peça está incorreta`. O recibo de criação de levas inclui a referência. Para consultar, envie `Consultar protocolo` seguido do UUID recebido. O bot informa a situação e indica onde ler o retorno no painel. O atendimento não recebe comunicações externas neste ensaio.
+
+No painel, **Meus protocolos** mostra os últimos 50 relatos do autor sobre fontes que ele ainda pode abrir. O diálogo mantém o rascunho em falha de confirmação. Repita o envio com o mesmo texto. Para registrar outro problema, use **Novo reporte**. Cada protocolo gera duas entradas de fila internas, destinadas ao suporte e ao agente.
 
 O reporte pode ser feito sem propor uma correção. O relato é evidência para investigar o caso e fica separado das orientações gravadas na memória do agente.
 
@@ -80,4 +84,4 @@ A candidata local registra proposta e atribuição por identificadores distintos
 
 ## Recibos de levas no piloto local
 
-Em **Tudo** e **Ações**, a explicação da distribuição consulta a decisão original e as pessoas que continuam acessíveis. A conversa guarda a referência da ação, da tarefa e da versão afetada para a etapa P7. A DIR-36 não cria protocolo e o controle de reporte permanece indisponível.
+Em **Tudo** e **Ações**, a explicação da distribuição consulta a decisão original e as pessoas que continuam acessíveis. A conversa guarda a referência da ação, da tarefa e da versão afetada. A DIR-60 conecta essa referência ao formulário de reporte.
