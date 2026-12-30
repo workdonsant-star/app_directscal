@@ -1822,6 +1822,68 @@ async function checkReports(owners, readers, teams, generate, evidence) {
   console.log("Relatórios semanais e mensais dos dois vínculos, origens, falha e links entre empresas e contas conferidos.");
 }
 
+async function checkCorrection(page, phone, outside, admin, fixture, evidence) {
+  const { source, target, action, comment, pipeline } = fixture;
+  const path = "/api/operations/agents/quality";
+  const headers = { "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] };
+  const other = { "X-Agent-Scope": (await outside.request.get(pipelines)).headers()["x-agent-scope"] };
+  assert.equal((await outside.request.get(path + "?correction=" + action, { headers: other })).status(), 403);
+  const comments = "/api/operations/comments?itemId=";
+  const blocked = await page.request.delete(comments + source, { data: { id: comment, action: "delete", version: 1 } });
+  assert.equal(blocked.status(), 409);
+  const view = "/operacoes/esteiras?esteira=" + pipeline + "&tarefa=" + source;
+  await page.goto(view);
+  await page.getByRole("dialog").getByRole("tab", { name: "Atividade" }).press("Enter");
+  await page.locator('[data-action-id="' + action + '"]').press("Enter");
+  const review = page.getByRole("dialog", { name: "Reportar ação" });
+  const select = review.getByRole("combobox", { name: "Mover andamento para" });
+  await select.click();
+  await page.getByRole("option", { name: /VSL principal/ }).click();
+  await expect(review.getByLabel("Motivo do reporte")).toHaveValue(/VSL principal/);
+  await review.getByLabel("Motivo do reporte").fill("A entrega pertence à primeira abertura.");
+  await page.screenshot({ path: join(evidence, "correcao-claro.png"), animations: "disabled" });
+  let ticket, writes = 0, moves = 0;
+  await page.route("**" + path, async route => {
+    if (route.request().method() === "POST") {
+      writes++;
+      const response = await route.fetch();
+      [ticket] = (await response.json()).cases;
+      return route.fulfill({ response });
+    }
+    if (route.request().method() === "PATCH") {
+      assert.equal(route.request().postDataJSON().protocol, ticket.protocol);
+      moves++;
+      const result = await route.fetch();
+      assert.equal(result.status(), 200);
+      if (moves === 1) return route.abort("timedout");
+      return route.fulfill({ response: result });
+    }
+    return route.continue();
+  });
+  await review.getByRole("button", { name: "Reportar e corrigir" }).press("Enter");
+  await expect(review.getByRole("alert")).toContainText("Protocolo preservado");
+  await review.getByRole("button", { name: "Corrigir com este protocolo" }).press("Enter");
+  await expect(review.getByRole("status").filter({ hasText: "Vínculo corrigido" })).toContainText("VSL principal");
+  assert.deepEqual([writes,moves],[1,2]);
+  const check = await page.request.get(path + "?protocol=" + ticket.protocol, { headers });
+  const receipt = (await check.json()).cases[0];
+  assert.equal(receipt.correction.id, target);
+  assert.equal(receipt.state, "open");
+  await phone.goto("/atividade-dos-agentes");
+  await phone.locator('[data-action-id="' + action + '"]').tap();
+  const mobile = phone.getByRole("dialog", { name: "Reportar ação" });
+  await expect(mobile.getByRole("listitem")).toContainText("Vínculo corrigido para VSL principal");
+  await expect(mobile).toHaveCSS("opacity","1");
+  assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await phone.screenshot({ path: join(evidence, "correcao-escuro.png"), animations: "disabled" });
+  await admin.goto("/admin/qualidade");
+  await admin.getByRole("button", { name: new RegExp(ticket.protocol.slice(-8)) }).click();
+  const dialog = admin.getByRole("dialog", { name: "Atendimento do reporte" });
+  await expect(dialog).toContainText("Recebido");
+  await expect(dialog).toContainText("Para VSL principal");
+  console.log("Correção aberta na tarefa, confirmação perdida, retomada, vínculo no celular e suporte antes do encerramento conferidos.");
+}
+
 async function checkSupport(page, phone, author, outside, evidence) {
   const api = "/api/admin/quality";
   const panel = "/admin/qualidade";
@@ -1884,7 +1946,7 @@ async function checkSupport(page, phone, author, outside, evidence) {
   console.log("Suporte humano, atribuição, notas reservadas e resposta ao autor conferidos.");
 }
 
-export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence, exchangeOrders, sendLoad, enableOther, operator) {
+export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence, exchangeOrders, sendLoad, enableOther, operator, prepareProgress) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
   try {
@@ -2119,6 +2181,13 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
         await support.screenshot({ path: join(evidence, "erro-suporte.png") });
         await supportPhone.screenshot({ path: join(evidence, "erro-suporte-movel.png") });
         console.log("Conferir suporte em", evidence);
+        throw error;
+      });
+      const progress = await prepareProgress();
+      await checkCorrection(owners[0], ownerPhone, owners[1], support, progress, evidence).catch(async error => {
+        await owners[0].screenshot({ path: join(evidence, "erro-correcao.png") });
+        await ownerPhone.screenshot({ path: join(evidence, "erro-correcao-movel.png") });
+        console.log("Conferir correção em", evidence);
         throw error;
       });
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");

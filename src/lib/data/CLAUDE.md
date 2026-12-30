@@ -405,3 +405,5 @@ DIR-57 · `recordTeamUpdate` usa `project_handoff` nas ações da própria ediç
 `projectQuality` usa project_quality no servidor. Não retorne o motivo, evidências internas ou snapshot ao cliente. Uma solicitação repetida retorna o protocolo existente.
 
 `project-support.ts` exige superadmin autenticado, escopo próprio e RPC project_support. A consulta global é exclusiva da fila.
+
+`projectCorrection` revalida consentimento, autoria e destino no banco. Um protocolo não é autorização para alterar prioridade, responsável ou etapa.

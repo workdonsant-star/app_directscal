@@ -38,15 +38,17 @@ O reporte pode ser feito sem propor uma correção. O relato é evidência para 
 
 **O reporte é obrigatório para corrigir uma ação do agente.** A liberação ocorre assim que o sistema confirma o protocolo. A análise manual da DirectScal continua obrigatória e pode ocorrer depois da correção.
 
-Exemplo de fluxo proposto no painel e no Slack
+**Implementado na candidata local para andamentos vinculados pelo Gestor via Slack.** Quem enviou o relato pode corrigir uma vez a tarefa de destino. A origem e o destino precisam estar abertos e atribuídos à mesma pessoa, na mesma esteira, com o mesmo tipo, oferta, tarefa pai e leva. A correção transfere o registro de andamento. Anexos, aprovações, responsáveis e etapas seguem os fluxos próprios.
 
 1. O Gestor vinculou uma entrega à abertura 1 da Aurora. O colaborador informa que entregou a abertura 2.
-2. Mostrar o vínculo atual e o proposto. Oferecer **Reportar e corrigir** com o motivo e a ação original preenchidos para conferência.
-3. Antes do reporte, o agente mantém a decisão original. Se outro canal aplicar uma mudança sem reporte, o Gestor restabelece o vínculo que decidiu enquanto essa versão estiver vigente. Explicar como liberar a correção. Se a gravação do reporte falhar, preservar o rascunho e permitir nova tentativa.
+2. Na aba **Atividade** da tarefa, abra a bandeira do andamento. Em **Mover andamento para**, escolha a abertura 2 e confira o motivo sugerido. Escolha **Reportar e corrigir**. A opção **Só reportar** mantém o vínculo.
+3. O vínculo ativo fica protegido contra edição e exclusão pelo comentário. Se o envio falhar, o diálogo mantém o rascunho. Se já houver um protocolo, selecione **Usar este protocolo** para retomar.
 4. Com o protocolo registrado, conferir acesso às duas tarefas e aplicar o ajuste autorizado. Mostrar onde ficou a entrega. Se a correção falhar, permitir repetir o ajuste com o mesmo protocolo. O agente deve respeitar o novo vínculo nos próximos acompanhamentos.
 5. Conservar ação original, protocolo, autor, data, valores anterior e corrigido e efeitos nas duas tarefas. Quem acompanha o caso consegue ver que a entrega já foi corrigida mesmo com o reporte ainda em análise.
 
-O protocolo libera apenas a correção da ação e versão reportadas. Se outra decisão válida já mudou o trabalho, mostrar o estado atual antes de prosseguir. A equipe pode continuar registrando progresso e fazendo entregas normalmente. Reportar uma substituição não dispensa a aprovação do head para trocar o responsável.
+Na DM do Slack, envie `Consultar correção 10000000-1111-4111-8111-111111111111` com o identificador da ação. Confira o vínculo e as opções. Por exemplo, `Reportar e corrigir 10000000-1111-4111-8111-111111111111 v1 para 40000000-4444-4444-8444-444444444444 v2 — Entreguei a abertura 2`. Se já houver protocolo, envie `Corrigir protocolo 30000000-3333-4333-8333-333333333333 para 40000000-4444-4444-8444-444444444444 v2`.
+
+O protocolo só libera a correção da ação e versão reportadas. O sistema recusa versões desatualizadas e preserva alterações posteriores. A equipe pode continuar registrando progresso e fazendo entregas normalmente. A troca de responsável continua exigindo aprovação do head. Consulte o [contrato de correção](/implementacao-agentes-operacionais#correcao-de-vinculo-dir-62).
 
 ## Análise manual pela DirectScal
 

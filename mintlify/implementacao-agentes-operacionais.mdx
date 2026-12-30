@@ -1113,3 +1113,28 @@ Na candidata local, `/admin/qualidade` e `/api/admin/quality` exigem sessão Aut
 A transação trava o protocolo e encadeia eventos imutáveis em `project_quality_reviews`. Só o responsável que assumiu o caso pode prosseguir. Repetir um evento idêntico recupera a situação vigente. Apenas a devolutiva passa ao recibo público do autor. Os comprovantes em `project_quality_corrections` têm registro independente. Nenhuma operação do suporte grava correções ou orientações. Ambas as rotas de leitura e escrita devolvem 400 para entrada inválida, 401 sem sessão, 403 sem permissão ou com empresa divergente, 409 por troca de escopo e 503 para falha de serviço. Escrita também devolve 415 para corpo sem JSON e 409 para evento divergente, versão ultrapassada ou caso encerrado.
 
 Na candidata local passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 380 testes em 58 suítes direcionadas e seis testes da demo. `npm run test:sprint -- --release` verificou o lote de 44 migrações. `node supabase/tests/regression.mjs --native --routines` passou com 161 migrações, 45 testes SQL e onze verificações concorrentes. Em `npm run test:sprint -- --built --aurora --headless` conferimos teclado no desktop claro de 1.440 px e toque no celular escuro de 375 px. O teste cobre falha, fila vazia, 403 entre empresas, notas restritas, troca de dispositivo e devolutiva ao autor. A disputa de dois operadores foi validada no PostgreSQL, com um único responsável.
+
+## Correção de vínculo · DIR-62
+
+Implementada na candidata local, com os contratos `correctionFilter`, `moveProgress`, `correctionState` e `qualityReceipt` de `src/lib/contracts/project-quality.ts`. Na rota `/api/operations/agents/quality`, use sessão da empresa e `X-Agent-Scope`. Para corrigir, o autor do andamento deve ter leitura e escrita no piloto, acesso à esteira e responsabilidade sobre as duas tarefas abertas. A RPC `project_correction` revalida as permissões e os dados sem consultar um modelo.
+
+- `GET /api/operations/agents/quality?correction=10000000-1111-4111-8111-111111111111` exige apenas o UUID da ação. Retorna 200 com a tarefa de origem em source (id, title, version) e state. Em ready, targets lista os destinos elegíveis nas mesmas condições. Em changed, confira a origem atual. Em corrected, protocol e target identificam a correção confirmada. A prévia não registra reporte.
+- `POST /api/operations/agents/quality` mantém a entrada e o protocolo da DIR-60. A consulta e a escrita de reportes passam a incluir correction no recibo do autor. O valor é nulo ou contém id, title, version e at da transferência, conforme acesso vigente ao destino. A confirmação do POST precede o ajuste.
+- `PATCH /api/operations/agents/quality` sem parâmetros recebe JSON como o exemplo abaixo. Retorna 200 com state igual a corrected, source, protocol e target. Repetir o mesmo ajuste devolve o comprovante. O protocolo continua disponível quando a segunda transação falha.
+
+```json
+{
+  "actionId": "10000000-1111-4111-8111-111111111111",
+  "itemId": "20000000-2222-4222-8222-222222222222",
+  "version": 1,
+  "protocol": "30000000-3333-4333-8333-333333333333",
+  "targetId": "40000000-4444-4444-8444-444444444444",
+  "targetVersion": 2
+}
+```
+
+Respostas comuns de erro incluem 400 para entrada inválida, 401 sem sessão, 403 sem acesso ou sem vínculo ao protocolo, 409 para troca de escopo, versões divergentes ou destino já corrigido, 415 para escrita fora de JSON e 503 por indisponibilidade. A gravação serializa pelo evento e trava as duas tarefas em ordem. Registra um único recibo em `project_quality_corrections`, preserva a ação original na atividade, transfere o andamento via `project_team`, retira o comentário anterior da apuração e grava a indicação de destino na origem. A tarefa corrigida passa a participar do acompanhamento. Uma dispensa futura da origem deixa de valer. Não há reenvio retroativo.
+
+`POST /api/integrations/slack/events` usa o mesmo envelope assinado, agora com as mensagens diretas de [correção do vínculo](/central-de-qualidade#corrigir-um-registro-do-agente). Confirma recebimento com 200 e mantém 400, 401 e 503 para entrada inválida, assinatura recusada e falha de fila. `POST /api/internal/slack-deliveries` mantém o segredo interno, entrada sem corpo e contagem de processamento. Valida identidade, reserva, instalação e autorização. A prévia lista até cinco destinos. Na mesma empresa, repetir a mensagem de correção para a mesma ação, versão, pessoa e motivo reaproveita o protocolo da DM. A retomada por número não abre outro caso. O texto não vai ao classificador.
+
+Na candidata local passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 382 testes em 58 suítes direcionadas e seis testes da demo. `npm run test:sprint -- --release` verificou o lote de 45 migrações. `node supabase/tests/regression.mjs --native --routines` passou com 162 migrações, 46 testes SQL e onze verificações concorrentes. `npm run test:sprint -- --built --aurora --headless` passou com simulação de DM assinada, retomada, confirmação perdida após PATCH, consulta no celular, recusa entre empresas e análise ainda aberta. Usamos teclado no desktop claro de 1.440 px e toque no celular escuro de 375 px.

@@ -205,3 +205,5 @@ DIR-57 · Hoje apresenta versão e download, devolução e conclusão para o edi
 `ReportAction` abre sem exigir a explicação. Preserve texto e UUID em falha de confirmação. `MyProtocols` e o histórico por ação exibem apenas a devolutiva pública.
 
 As explicações curtas em `lib/project-activity.ts` são compartilhadas com o atendimento. Não importe os dados privados do suporte no painel do cliente.
+
+Em `ReportAction`, andamento do Slack pode oferecer destinos. Confirme o protocolo antes do PATCH. Mantenha a referência para repetir e permita retomar por Meus protocolos nesta ação.

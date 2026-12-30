@@ -97,3 +97,5 @@ DIR-56 · `capacitySignal` remove o texto particular da fila e do contexto do mo
 `project-orders.ts` permite abertura adaptada em consulta privada. Em canal, preserve o resumo filtrado sem mensagem adicional da sessão.
 
 `project-quality.ts` atende reportes e consultas por DM autenticada. Exclua o texto do histórico em `slack-format` e não passe um comando de qualidade a outro fluxo.
+
+Em `project-quality.ts`, a DM pode consultar, reportar e corrigir ou retomar pelo número. Nunca confirme o destino antes do recibo de correção.

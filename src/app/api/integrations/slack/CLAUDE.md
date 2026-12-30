@@ -36,3 +36,5 @@ DIR-55 · O worker reconhece ordens de prioridade e votos A, B ou Impasse no tó
 DIR-56 · Ao reconhecer uma declaração de disponibilidade ou sobrecarga, retire a justificativa antes de persistir e preserve o canal e a identidade para autorização.
 
 Comandos de qualidade seguem a fila assinada em DM. Ignore tentativas em canal. O recebimento do evento não confirma o protocolo.
+
+Consultar correção, Reportar e corrigir e Corrigir protocolo são comandos de qualidade de DM. Não os envie ao classificador.

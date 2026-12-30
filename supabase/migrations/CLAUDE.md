@@ -180,3 +180,5 @@ DIR-57 · `20261230134500_project_handoff` vincula aprovação, par, arquivo, pr
 `20261230151000_project_quality` grava protocolo e destinos support e agent. A versão identifica o evento original. O autor não recebe notas internas nem a fila de terceiros.
 
 `20261230154500_project_support` encadeia claim, note e close por protocolo e registra recibos de correção separadamente. A fila não altera dados da tarefa.
+
+`20261230162500_project_correction` conserva a origem na atividade, impede editar ou apagar o vínculo por work_conversation e registra o destino no acompanhamento. Valide ação, protocolo, versões e escopo na mesma transação do ajuste.

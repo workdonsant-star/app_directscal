@@ -499,3 +499,5 @@ DIR-57 · `project-handoff.test.ts` valida evidência privada, consistência da 
 `project-quality.test.ts` valida contrato, limites de autoria, comandos em DM e exclusão do relato do histórico do agente.
 
 `project-support.test.ts` verifica filtros da fila, comando com autoria derivada e exigência de justificativa, evidência e resposta.
+
+`project-quality.test.ts` cobre os comandos de correção e retomada, a exclusão do histórico e as referências obrigatórias do PATCH.
