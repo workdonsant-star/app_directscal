@@ -171,3 +171,5 @@ Na conversa, diferencie criação parcial, criação concluída e pedido de dado
 `project-today.tsx` recebe o recorte autorizado da liderança. Registre a visita somente com a aba visível, por versão e com escopo. Releia ao recuperar visibilidade. O filtro de oferta usa ID. Preserve a navegação para Operação, Rotinas e as fontes.
 
 `ProjectPreference` usa o escopo do piloto, guarda as revisões separadas e permite recarregar após conflito. Use campos de horário que caibam no popover inclusive com relógio de 12 horas. Na tabela de Hoje, reserve largura para o nome da oferta em telas de 375 px e mantenha as demais colunas acessíveis por rolagem.
+
+`TeamToday` filtra só as tarefas próprias. `TaskSearch` lê todo o conjunto autorizado. Conserve o filtro e a rolagem do main no histórico por escopo. `workspace` verifica o identificador na esteira antes do filtro e recusa tarefas arquivadas. Ao repetir uma atualização após resposta perdida, preserve o UUID até mudar o texto.

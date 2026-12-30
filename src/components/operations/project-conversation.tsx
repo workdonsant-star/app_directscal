@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { TaskSearch } from "@/components/operations/project-team";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Check, Layers, MessageSquareText, RotateCw, X } from "lucide-react";
+import { ArrowUpRight, Check, House, Inbox, Search, Layers, MessageSquareText, RotateCw, X } from "lucide-react";
 
 import { ConversationFilters, ConversationInput } from "@/components/conversation-controls";
 import { BatchReceipt, ProjectPlan } from "@/components/operations/project-plan";
@@ -57,6 +60,23 @@ export function WorkPanels({ scope, children }: { scope: string | null; children
     if (next) bump(n => n + 1);
   }
   const [available, setAvailable] = useState(false);
+  const [searching, search] = useState(false);
+  useEffect(() => {
+    if (!available) return;
+    const open = () => search(true);
+    const key = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !event.defaultPrevented) {
+        event.preventDefault();
+        open();
+      }
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("symbach:task-search", open);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("symbach:task-search", open);
+    };
+  }, [available]);
   useEffect(() => {
     if (!scope) return;
     let controller: AbortController;
@@ -68,6 +88,7 @@ export function WorkPanels({ scope, children }: { scope: string | null; children
         if (!signal.aborted) setAvailable(conversationCatalog.safeParse(data).success);
       }).catch(error => {
         if (!signal.aborted && error instanceof AccessChanged) {
+          search(false);
           setAvailable(false);
           setActive(null);
         }
@@ -82,7 +103,50 @@ export function WorkPanels({ scope, children }: { scope: string | null; children
       window.removeEventListener("focus", check);
     };
   }, [scope]);
-  return <Panels.Provider value={scope && available ? { scope, active, serial, show } : null}>{children}</Panels.Provider>;
+  return <Panels.Provider value={scope && available ? { scope, active, serial, show } : null}>
+    {children}
+    {scope && available && searching && <TaskSearch scope={scope} close={() => search(false)} />}
+    {scope && available && active === "decisions" &&
+      <Dialog open onOpenChange={value => { if (!value) show(null); }}>
+        <DialogContent>
+          <DialogTitle>Sua vez</DialogTitle>
+          <DialogDescription>A fila de decisões pessoais ainda não está disponível nesta versão.</DialogDescription>
+          <Button variant="secondary" onClick={() => show(null)}>Fechar</Button>
+        </DialogContent>
+      </Dialog>}
+  </Panels.Provider>;
+}
+
+export function ProjectNavigation() {
+  const panels = useContext(Panels);
+  const { setOpenMobile } = useSidebar();
+  const today = usePathname() === "/inicio";
+  const home = panels ? "Hoje" : "Visão geral";
+  return <>
+    <SidebarMenuItem>
+      <SidebarMenuButton tooltip={home} aria-label={home} isActive={today} aria-current={today ? "page" : undefined}
+        render={<Link href="/inicio" />} onClick={() => setOpenMobile(false)}>
+        <House aria-hidden /><span>{home}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+    {panels && <>
+      <SidebarMenuItem>
+        <SidebarMenuButton tooltip="Sua vez" aria-label="Sua vez" aria-haspopup="dialog"
+          onClick={() => { setOpenMobile(false); panels.show("decisions"); }}>
+          <Inbox aria-hidden /><span>Sua vez</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+      <SidebarMenuItem>
+        <SidebarMenuButton tooltip="Buscar tarefa" aria-label="Buscar tarefa" aria-haspopup="dialog"
+          aria-keyshortcuts="Control+K Meta+K" onClick={() => {
+            setOpenMobile(false);
+            window.dispatchEvent(new Event("symbach:task-search"));
+          }}>
+          <Search aria-hidden /><span>Buscar tarefa</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </>}
+  </>;
 }
 
 export function ProjectConversationButton() {

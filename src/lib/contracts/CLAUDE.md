@@ -337,3 +337,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 `project-today.ts` separa leitura autorizada, campos alterados e confirmação das versões vistas. `todayVisit` recusa IDs duplicados e campos de autoria.
 
 `project-preferences.ts` usa dias ISO e horários HH:mm. Expediente exige início anterior ao fim. Silêncio admite virada de dia e null. Informes curtos não recebem horário.
+
+`project-team.ts` valida tarefas únicas, revisão da tarefa e da esteira, UUID do pedido e evidência HTTPS em `deliver`. A consulta não expõe outros responsáveis.

@@ -7,3 +7,5 @@ A página usa a mesma seleção de rotinas publicadas e registros de execução 
 Com o piloto ativo, painel e leitura, Hoje abre Combinados para dono ou liderança. Sem a leitura autorizada, a Visão geral abre Operação. A renderização nunca registra visita. WorkPerformance usa GET /api/operations/overview e permite ao dono gravar a capacidade via PUT. A aba de gestão mantém as fontes de rotinas e ativos.
 
 Em falha parcial, registre apenas qual leitura falhou, sem anexar o erro da rotina ou da consulta.
+
+Se `readProjectToday` recusar acesso, tente `readTeamWork`, com verificação própria de empresa, ator e piloto. A aba do colaborador é Minhas tarefas. Mantenha as outras abas e preserve Operação como padrão fora do piloto.

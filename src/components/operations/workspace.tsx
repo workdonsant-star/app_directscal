@@ -271,14 +271,15 @@ function Workspace({ localOrigin, scope, current, detail, alertId, taskId }: { t
     let active = true;
     loadData().then(async result => {
       if (!active) return;
-      if (taskId && current && !detail && !scope && result.pipelines.some(p => p.id === current)) {
+      if (taskId && !detail && !scope) {
         const target = result.rows.find(row => row.pipelineId === current && row.id === taskId && row.kind === "task");
-        if (target) {
+        if (target && !target.archived && result.pipelines.some(p => p.id === current)) {
           const opened = await readEditor(target, result);
           if (!active) return;
-          showEditor(opened);
+          if (opened.item.archived) setError("Esta tarefa foi arquivada.");
+          else showEditor(opened);
         } else {
-          setError("Tarefa indisponível nesta esteira.");
+          setError(target?.archived ? "Esta tarefa foi arquivada." : "Tarefa indisponível. Confira a empresa ativa e o acesso à esteira.");
         }
       }
       publish({ owner: result.owner, pipelines: result.pipelines, people: result.people });

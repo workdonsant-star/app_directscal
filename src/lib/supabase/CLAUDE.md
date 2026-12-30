@@ -193,3 +193,5 @@ project_conversation usa o ator da sessão, valida o assunto e mantém project_t
 `project_today` recebe contexto do servidor e JSON com `read` ou `seen`. Preserve o isolamento de visitas por empresa e pessoa.
 
 `project_preferences` recebe empresa e ator da sessão. O cálculo de `project_next_window` permanece interno ao banco e não substitui a política DSC.
+
+A RPC privada `project_team` exige empresa, ator e JSON. Eventos do time ficam restritos ao serviço.

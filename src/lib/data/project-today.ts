@@ -1,4 +1,5 @@
 import "server-only";
+import { teamWork, teamReceipt, type TeamUpdate } from "@/lib/contracts/project-team";
 import { projectToday, todayRecorded, todaySources, type TodayVisit } from "@/lib/contracts/project-today";
 import { resolveProjectPortfolio } from "@/lib/data/project-work";
 import { checkWorkError, type getWorkContext } from "@/lib/data/work-pipelines";
@@ -18,6 +19,20 @@ export async function readProjectToday(context: Context) {
   return projectToday.parse({ readAt, timeZone, offers: rows, actions: actions.filter(a => ids.has(a.id)),
     differences: Object.fromEntries(Object.entries(differences).filter(([id]) => ids.has(id))),
     seen: Object.fromEntries(Object.entries(seen).filter(([id]) => ids.has(id))) });
+}
+
+export async function readTeamWork(context: Context) {
+  const { data, error } = await createSupabaseAdminClient().schema("app_private")
+    .rpc("project_team", { ...context, p_input: { action: "read" } });
+  checkWorkError(error);
+  return teamWork.parse(data);
+}
+
+export async function recordTeamUpdate(context: Context, input: TeamUpdate) {
+  const { data, error } = await createSupabaseAdminClient().schema("app_private")
+    .rpc("project_team", { ...context, p_input: input });
+  checkWorkError(error);
+  return teamReceipt.parse(data);
 }
 
 export async function acknowledgeToday(context: Context, input: TodayVisit) {

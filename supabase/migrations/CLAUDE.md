@@ -140,3 +140,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 `20261230033500_project_today` mantém a maior versão vista por empresa, pessoa e registro em tabela privada. Compare apenas os campos visíveis, sem entregar o histórico bruto.
 
 `20261230040500_project_preferences` preserva o fuso e a política da DSC. Aplique `project_next_window` somente nos contatos proativos do Gestor e confira as versões antes da entrega.
+
+`20261230043500_project_team` acrescenta a leitura do time e eventos vinculados a comentários. Confira tarefa, empresa e versões sob bloqueio. Uma entrega pode mudar somente para revisão aberta e inequívoca.

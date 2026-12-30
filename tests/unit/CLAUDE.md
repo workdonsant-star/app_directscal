@@ -457,3 +457,5 @@ A distribuição da demo inclui os controles visuais de conversa e exclui o pain
 `project-work.test.ts` cobre Hoje por oferta, contagens sem duplicação, comparação de prazos em dois fusos e rejeição de visitas inválidas.
 
 `project-contacts.test.ts` usa dois fusos e relógio controlado para verificar a separação das preferências, o fim exclusivo, a entrega durante o silêncio e o descarte de cobrança após mudança de versão.
+
+`project-team.test.ts` cobre fuso, filtros sobrepostos, busca autorizada e contrato de evidência. A jornada Aurora verifica as permissões no banco.

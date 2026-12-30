@@ -94,6 +94,7 @@ export function AppSidebar({
   demoMode = false,
   hideDemoCosts = false,
   operationsNavigation,
+  homeNavigation,
   workspaceAction,
   headerTools = <SidebarTools />,
   acquisitionEnabled = false,
@@ -103,6 +104,7 @@ export function AppSidebar({
   demoMode?: boolean;
   hideDemoCosts?: boolean;
   operationsNavigation?: ReactNode;
+  homeNavigation?: ReactNode;
   workspaceAction?: ReactNode;
   // Ações à direita do logo no desktop expandido e controle na borda da sidebar.
   headerTools?: ReactNode;
@@ -269,7 +271,8 @@ export function AppSidebar({
         </SidebarNavigation>
       ) : (
         <SidebarNavigation>
-          <NavMain label="Trabalho" hideLabel items={work} onNavigate={closeMobileSidebar} />
+
+          <NavMain label="Trabalho" hideLabel beforeItems={homeNavigation} items={homeNavigation ? work.slice(1) : work} onNavigate={closeMobileSidebar} />
           {demoMode ? operationsNavigation : <PipelineNavigation key={user.id} owner={user.role === "cliente"} />}
           <NavMain label="Ativos de gestão" items={assetLinks} onNavigate={closeMobileSidebar} />
         </SidebarNavigation>

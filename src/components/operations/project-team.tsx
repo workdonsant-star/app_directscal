@@ -1,0 +1,232 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { Search, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+import { teamReceipt, teamUpdate, teamWork, type TeamTask, type TeamUpdate, type TeamWork } from "@/lib/contracts/project-team";
+import { findTasks, taskCode, taskLink, teamFilters, teamQueue, type TeamFilter } from "@/lib/project-team";
+import { cn } from "@/lib/utils";
+
+const endpoint = "/api/operations/overview?team=1";
+const options = teamFilters.map(value => ({ value, label: value }));
+const focus = "rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const actions = { progress: "Informar andamento", help: "Pedir ajuda", deliver: "Entregar" };
+type Action = keyof typeof actions;
+class Failure extends Error {}
+
+async function access(scope: string, signal?: AbortSignal, input?: TeamUpdate) {
+  const response = await fetch(endpoint, {
+    method: input ? "POST" : "GET", signal, cache: "no-store", body: input && JSON.stringify(input),
+    headers: { "X-Agent-Scope": scope, ...(input && { "Content-Type": "application/json" }) },
+  });
+  if (response.status === 401) throw new Failure("Sua sessão expirou. Entre novamente.");
+  if (response.status === 403) throw new Failure("Você perdeu o acesso. Confira a empresa e a esteira.");
+  if (response.status === 409) throw new Failure("A tarefa ou a empresa mudou. Recarregue antes de continuar.");
+  if (response.status === 400) throw new Failure("Confira o texto ou o link da entrega.");
+  if (!response.ok || response.headers.get("X-Agent-Scope") !== scope) throw new Error();
+  return response.json();
+}
+
+function useTasks(scope: string, initial?: TeamWork) {
+  const [data, setData] = useState(initial);
+  const [error, setError] = useState("");
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let pending: AbortController | undefined;
+    function refresh() {
+      pending?.abort();
+      if (document.hidden) return;
+      pending = new AbortController();
+      const { signal } = pending;
+      access(scope, signal).then(value => {
+        if (signal.aborted) return;
+        setData(teamWork.parse(value));
+        setError("");
+      }).catch(failure => {
+        if (signal.aborted) return;
+        setData(undefined);
+        setError(failure instanceof Failure ? failure.message : "Não foi possível consultar as tarefas.");
+      });
+    }
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("symbach:project-pilot", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      pending?.abort();
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("symbach:project-pilot", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [scope, attempt]);
+  function reload() { setError(""); retry(n => n + 1); }
+  const status = error ? <div role="alert" className="space-y-2 text-sm">
+    <p>{error}</p><Button size="sm" variant="secondary" onClick={reload}>Tentar novamente</Button>
+  </div> : <p role="status" className="text-sm">Consultando tarefas…</p>;
+  return { data, status, reload };
+}
+
+function remember(scope: string) {
+  const queue = document.getElementById("team-queue");
+  const main = queue?.closest("main");
+  if (!main || !queue) return;
+  window.history.replaceState({ ...window.history.state,
+    teamReturn: { scope, filter: queue.dataset.filter, top: main.scrollTop },
+  }, "");
+}
+
+export function TaskSearch({ scope, close }: { scope: string; close: () => void }) {
+  const [query, setQuery] = useState("");
+  const { data, status } = useTasks(scope);
+  const results = data && findTasks(data.tasks, query);
+  const field = useRef<HTMLInputElement>(null);
+  return (
+    <Dialog open onOpenChange={next => { if (!next) close(); }}>
+      <DialogContent initialFocus={field} className="max-h-[85svh] grid-rows-[auto_auto_minmax(0,1fr)]">
+        <div className="flex items-center justify-between">
+          <DialogTitle>Buscar tarefa</DialogTitle>
+          <Button size="icon" variant="ghost" onClick={close} aria-label="Fechar busca"><X /></Button>
+        </div>
+        <div className="space-y-2">
+          <DialogDescription>Consulte todas as esteiras disponíveis pelo nome ou código.</DialogDescription>
+          <Input ref={field} type="search" aria-label="Nome ou código" placeholder="Nome ou código"
+            value={query} onChange={e => setQuery(e.target.value)} maxLength={200} />
+        </div>
+        <div className="min-h-0 overflow-y-auto p-1 text-sm">
+          {!results ? status : results.length ? <ul>{results.map(task =>
+            <li key={task.id}>
+              <Link href={taskLink(task)} prefetch={false} onNavigate={() => { remember(scope); close(); }}
+                className={cn(focus, "block p-2 hover:bg-muted [overflow-wrap:anywhere]")}>
+                <span className="block font-semibold">{task.title}</span>
+                <span className="text-xs text-muted-foreground">{taskCode(task)} · {task.pipeline} · {task.stage}</span>
+              </Link>
+            </li>)}</ul> : query.trim() && <p role="status">Nenhuma tarefa encontrada.</p>}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function UpdateTask({ task, action, scope, close, finish }: {
+  task: TeamTask; action: Action; scope: string; close: () => void; finish: (value: string) => void;
+}) {
+  const [text, setText] = useState("");
+  const [busy, wait] = useState(false);
+  const [error, warn] = useState("");
+  const requestId = useRef("");
+  const delivery = action === "deliver";
+  async function send() {
+    if (busy) return;
+    if (!requestId.current) requestId.current = crypto.randomUUID();
+    const { id, version, boardVersion } = task;
+    const input = teamUpdate.safeParse({ action, text, requestId: requestId.current, id, version, boardVersion });
+    if (!input.success) return warn(delivery ? "Informe um link HTTPS sem credenciais." : "Descreva a atualização.");
+    wait(true);
+    warn("");
+    try {
+      const receipt = teamReceipt.parse(await access(scope, undefined, input.data));
+      finish(receipt.moved ? "Entrega registrada. A tarefa está em revisão." :
+        delivery ? "Entrega registrada para revisão. A etapa foi mantida." :
+        action === "help" ? "Pedido de ajuda registrado na tarefa." : "Andamento registrado na tarefa.");
+    } catch (failure) {
+      warn(failure instanceof Failure ? failure.message : "Não foi possível confirmar o registro. Tente novamente.");
+      wait(false);
+    }
+  }
+  const field = { required: true, maxLength: 1900, value: text, disabled: busy, onChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+    requestId.current = "";
+    setText(e.target.value);
+  } };
+  return (
+    <Dialog open onOpenChange={next => { if (!next && !busy) close(); }}>
+      <DialogContent>
+        <DialogTitle>{actions[action]}</DialogTitle>
+        <DialogDescription className="[overflow-wrap:anywhere]">{task.title} · {task.pipeline}</DialogDescription>
+        <form className="space-y-4 text-sm" onSubmit={e => { e.preventDefault(); void send(); }}>
+          <label className="grid gap-2">
+            {delivery ? "Link HTTPS da entrega" : action === "help" ? "De que ajuda você precisa?" : "O que avançou?"}
+            {delivery ? <Input type="url" {...field} /> : <textarea className="min-h-28 resize-y rounded-md border border-input p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring" {...field} />}
+          </label>
+          <p className="text-muted-foreground">{delivery
+            ? "O link ficará no comentário. Se houver uma única etapa de revisão aberta, a tarefa seguirá para ela. A aprovação é humana."
+            : "A equipe verá este comentário na tarefa. O prazo e a etapa serão mantidos."}</p>
+          {error && <p role="alert">{error}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="ghost" disabled={busy} onClick={close}>Cancelar</Button>
+            <Button type="submit" disabled={busy}>{busy ? "Registrando…" : "Confirmar registro"}</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function TeamToday({ scope, initial }: { scope: string; initial: TeamWork }) {
+  const { data, status, reload } = useTasks(scope, initial);
+  const [filter, change] = useState<TeamFilter>("Todas");
+  const [searching, search] = useState(false);
+  const [update, edit] = useState<{ task: TeamTask; action: Action }>();
+  const [message, notify] = useState("");
+  useEffect(() => {
+    const state = window.history.state?.teamReturn;
+    if (state?.scope !== scope || !teamFilters.includes(state.filter)) return;
+    let frame = requestAnimationFrame(() => {
+      change(state.filter);
+      frame = requestAnimationFrame(() => document.getElementById("team-queue")?.closest("main")?.scrollTo(0, state.top));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [scope]);
+  if (!data) return status;
+  const rows = teamQueue(data, filter);
+  const writable = update && data.canWrite && data.tasks.some(t => t.id === update.task.id && t.mine && !t.done &&
+    t.version === update.task.version && t.boardVersion === update.task.boardVersion);
+  return (
+    <section id="team-queue" data-filter={filter} aria-labelledby="team-title" className="min-w-0 space-y-5 tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="text-ui-title" id="team-title">Suas prioridades</h2>
+          <p className="text-sm text-muted-foreground">Atrasadas primeiro. Em seguida, a prioridade e o prazo mais próximo definem a ordem.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="ghost" onClick={() => search(true)}><Search />Buscar tarefa</Button>
+          <Select value={filter} items={options} onValueChange={value => { if (value) change(value); }}>
+            <SelectTrigger aria-label="Filtrar tarefas"><SelectValue /></SelectTrigger>
+            <SelectContent>{options.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+      </div>
+      {message && <p role="status" className="text-sm">{message}</p>}
+      {!rows.length && <p className="text-sm text-muted-foreground">{filter === "Todas"
+        ? "Você não tem tarefas abertas nas esteiras disponíveis." : "Nenhuma tarefa neste filtro."}</p>}
+      <ol className="space-y-3 text-sm">{rows.map(({ task, late }, index) =>
+        <li key={task.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-3 md:px-5">
+          <div className="flex min-w-0 flex-1 basis-72 items-baseline gap-3">
+            <span className="text-xs text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
+            <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+              <Link className={cn(focus, "font-semibold underline-offset-4 hover:underline")} prefetch={false}
+                href={taskLink(task)} onNavigate={() => remember(scope)}>{task.title}</Link>
+              <p className="text-muted-foreground">{task.pipeline} · {task.stage} · {taskCode(task)}</p>
+              <p>{task.priority ? "Prioridade " + task.priority.toLowerCase() : "Sem prioridade definida"} · {" "}
+                <span className={late ? "text-destructive" : undefined}>{late && "Atrasada desde "}
+                  {task.deadline ? task.deadline.split("-").reverse().join("/") : "Sem prazo"} {task.dueTime}</span>
+                {task.blocked && " · Bloqueada por dependência"}</p>
+            </div>
+          </div>
+          {data.canWrite && <div className="flex flex-wrap gap-1">
+            {(Object.keys(actions) as Action[]).map(action =>
+              <Button key={action} size="sm" variant={action === "deliver" ? "secondary" : "ghost"} className="max-sm:h-10 max-sm:px-2"
+                onClick={() => { notify(""); edit({ task, action }); }}>{actions[action]}</Button>)}
+          </div>}
+        </li>)}</ol>
+      {searching && <TaskSearch scope={scope} close={() => search(false)} />}
+      {update && !writable && <p role="alert">A tarefa ou o acesso mudou. Confira a lista antes de continuar.</p>}
+      {writable && update && <UpdateTask scope={scope} {...update} close={() => edit(undefined)}
+        finish={text => { edit(undefined); notify(text); reload(); }} />}
+    </section>
+  );
+}

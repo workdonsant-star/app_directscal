@@ -20,7 +20,7 @@ function EmptySummary({ title, children }: { title: string; children: ReactNode 
 export function OperationsOverview({
   board, usage, greeting, routinesHref, illustrative, children, people, today,
 }: {
-  today?: { date: string; panel: ReactNode };
+  today?: { date: string; label?: string; panel: ReactNode };
   people?: ReactNode;
   board: AdherenceBoard | null;
   usage: ProcessUsageAnalytics | null;
@@ -82,7 +82,7 @@ export function OperationsOverview({
       {children ? (
         <Tabs defaultValue={today ? "today" : "operation"} className="min-w-0 gap-6">
           <TabsList variant="selector" aria-label="Visão geral" className="max-w-full justify-start overflow-x-auto max-sm:gap-2">
-            {today && <TabsTrigger value="today">Combinados</TabsTrigger>}
+            {today && <TabsTrigger value="today">{today.label ?? "Combinados"}</TabsTrigger>}
             <TabsTrigger value="operation">Operação</TabsTrigger>
             {people && <TabsTrigger value="people">Pessoas</TabsTrigger>}
             <TabsTrigger value="management">

@@ -696,7 +696,7 @@ Abra **Visão geral** em `/inicio` para acompanhar o mês atual das esteiras às
 
 Selecione **Tráfego** ou **Produção** para ver até 14 dias de histórico por fase. Em **Pontos de atenção**, abra a esteira correspondente para revisar testes em análise, peças aguardando teste ou ajustes de copy. O painel mostra responsáveis e sugestões locais. O Slack continua como canal prioritário previsto para o agente de projetos. Esta tela não envia mensagens.
 
-Para conferir, mova um criativo de Em análise para Validado e volte à home. A fila deve diminuir, a taxa deve considerar a decisão e uma fila vazia deve desaparecer. A aba **Operação** abre por padrão fora de [Hoje da liderança](/esteiras#hoje-da-lideranca). Selecione **Rotinas e ativos de gestão** no topo para consultar a execução das rotinas, as consultas aos ativos e o acompanhamento por liderança. Ao voltar para **Operação**, confira que só os indicadores operacionais, os gráficos das esteiras e os pontos de atenção aparecem. Consulte a [implementação da visão geral](/arquitetura#visao-geral-da-operacao).
+Para conferir, mova um criativo de Em análise para Validado e volte à home. A fila deve diminuir, a taxa deve considerar a decisão e uma fila vazia deve desaparecer. A aba **Operação** abre por padrão fora do piloto de [Hoje da liderança](/esteiras#hoje-da-lideranca) e [Hoje do time](/esteiras#hoje-do-time). Selecione **Rotinas e ativos de gestão** no topo para consultar a execução das rotinas, as consultas aos ativos e o acompanhamento por liderança. Ao voltar para **Operação**, confira que só os indicadores operacionais, os gráficos das esteiras e os pontos de atenção aparecem. Consulte a [implementação da visão geral](/arquitetura#visao-geral-da-operacao).
 
 ### Capacidade de teste
 
@@ -732,10 +732,20 @@ Você pode alternar entre **Publicações** e **Performance** sem perder o exemp
 
 ## Hoje da liderança
 
-Na candidata local do piloto, **Visão geral** abre **Hoje** em `/inicio` para o dono e quem lidera alguma esteira. A empresa precisa ter o painel e a leitura do Gestor ativos. A aba **Combinados** abre primeiro. As abas **Operação** e **Rotinas e ativos de gestão** continuam disponíveis. Quem está fora desse acesso conserva a Visão geral habitual.
+Na candidata local do piloto, **Visão geral** abre **Hoje** em `/inicio` para o dono e quem lidera alguma esteira. A empresa precisa ter o painel e a leitura do Gestor ativos. A aba **Combinados** abre primeiro. As abas **Operação** e **Rotinas e ativos de gestão** continuam disponíveis. Os demais participantes do piloto entram em [Hoje do time](/esteiras#hoje-do-time). Quem está fora do piloto conserva a Visão geral habitual.
 
 Selecione uma oferta para atualizar a próxima entrega, indicadores, tabela, novidades e providências. Abra um indicador para conferir as fontes. Cada tarefa entra uma vez por indicador. Uma mesma tarefa pode estar atrasada e bloqueada. O cálculo usa o fuso da empresa e, na ausência de configuração, o horário de Brasília. Sem horário combinado, vale o fim do dia.
 
 A fase pertence à oferta. A execução conta as tarefas concluídas e o total visível, incluindo levas e peças como tarefas distintas. Expanda a oferta e depois uma etapa para conferir as tarefas. O estado do combinado vem do projeto compartilhado vinculado e só aparece para participantes. A falta de dados para prever a conclusão não altera o prazo.
 
 **Desde sua última visita** mostra registros novos e versões mais recentes, incluindo mudanças de prazo, pessoa e etapa. A primeira consulta serve de referência. Uma aba oculta não registra visita. **Providências do Gestor** mostra as levas que o Gestor criou e as atualizações confirmadas vinculadas às tarefas, sem o texto privado da conversa. Decisões continuam fora de Hoje.
+
+## Hoje do time
+
+Na candidata local, quem participa do piloto com painel e leitura, sem ser dono ou líder de esteira, entra em **Hoje → Minhas tarefas**. A fila reúne o trabalho aberto da própria pessoa, inclusive sem oferta. As atrasadas vêm primeiro. Em cada grupo, valem a prioridade e depois o prazo. Sem prioridade explícita, a posição equivale a Normal. Um dia sem horário termina às 23h59 no fuso da empresa.
+
+Escolha **Atrasadas**, **Próximas** (com prazo ainda não vencido), **Sem prazo** ou **Bloqueadas**. Uma dependência visível em aberto ou uma peça devolvida para correção pode bloquear uma tarefa. Ela aparece uma única vez na lista, mesmo com vários motivos.
+
+Use **Buscar tarefa** na página ou na navegação, ou pressione Ctrl+K ou ⌘K. A busca inclui as tarefas acessíveis por nome, código ou identificador, inclusive as concluídas. Ao abrir um resultado, a esteira usa o vínculo direto independentemente do filtro salvo. Voltar pelo navegador recupera o filtro e a posição de Minhas tarefas. Se a tarefa foi arquivada ou o acesso mudou, confira a empresa ativa e as permissões da esteira.
+
+Com escrita habilitada, confirme **Informar andamento** ou **Pedir ajuda** para publicar um comentário com sua autoria. **Entregar** exige o link HTTPS da evidência. A tarefa segue para revisão apenas quando há uma única etapa aberta chamada Revisão ou Em revisão. O registro não aprova nem conclui a tarefa. O atalho **Sua vez** já abre na barra recolhida e no celular. A fila pessoal de decisões depende da DIR-44.

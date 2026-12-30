@@ -44,11 +44,13 @@ export function NavMain({
   items,
   label = "Módulos",
   labelHref,
+  beforeItems,
   hideLabel = false,
   onNavigate,
 }: {
   label?: string | null;
   labelHref?: string;
+  beforeItems?: React.ReactNode;
   hideLabel?: boolean;
   onNavigate?: () => void;
   items: NavigationItem[];
@@ -63,6 +65,7 @@ export function NavMain({
         </SidebarGroupLabel>
       ) : null}
       <SidebarMenu className="gap-1">
+        {beforeItems}
         {items.map((item) => (
           <SidebarMenuItem key={item.title}>
             {item.children ? (

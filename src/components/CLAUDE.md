@@ -298,3 +298,5 @@ AgentSettings recebe a preparação de equipe pela página autenticada de Agente
 `OperationsOverview` só antepõe Combinados e usa o título Hoje quando `/inicio` fornece `today`. As abas e a fonte da demo são independentes.
 
 No app, `SidebarTools` aceita conteúdo pessoal autenticado. Preserve o acesso ao sino no menu móvel e recolhido. A demo não recebe o formulário de silêncio.
+
+`NavMain.beforeItems` recebe as entradas autenticadas de Hoje dentro do mesmo menu de trabalho. Preserve a navegação original sem esse conteúdo. A aba de Hoje aceita o rótulo Minhas tarefas no perfil de execução.

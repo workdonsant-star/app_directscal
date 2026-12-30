@@ -1,0 +1,28 @@
+import { z } from "zod";
+import { projectToday } from "@/lib/contracts/project-today";
+
+const id = z.uuid().toLowerCase();
+const version = z.int().positive().max(2147483647);
+const ref = { id, version, boardVersion: version };
+export const teamQuery = z.strictObject({ team: z.literal("1") });
+export const teamWork = z.strictObject({
+  readAt: z.iso.datetime({ offset: true }), timeZone: projectToday.shape.timeZone, canWrite: z.boolean(),
+  tasks: z.array(z.strictObject({
+    ...ref, title: z.string(), pipelineId: id, pipeline: z.string(), stage: z.string(),
+    done: z.boolean(), mine: z.boolean(), blocked: z.boolean(), code: z.string().nullable(),
+    priority: z.enum(["Urgente", "Alta", "Normal", "Baixa"]).nullable(),
+    batch: version.nullable(), ad: version.nullable(), hook: version.nullable(),
+    deadline: z.iso.date().nullable(), dueTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable(),
+  })).refine(tasks => new Set(tasks.map(t => t.id)).size === tasks.length),
+});
+const message = z.string().trim().min(1).max(1900);
+export const teamUpdate = z.discriminatedUnion("action", [
+  z.strictObject({ ...ref, requestId: id, action: z.enum(["progress", "help"]), text: message }),
+  z.strictObject({ ...ref, requestId: id, action: z.literal("deliver"),
+    text: message.regex(/^https:\/\/[^<>\s"\\|]+$/i).pipe(z.url({ protocol: /^https$/ }))
+      .refine(value => { const url = new URL(value); return !url.username && !url.password; }) }),
+]);
+export const teamReceipt = z.strictObject({ commentId: id, moved: z.boolean() });
+export type TeamWork = z.infer<typeof teamWork>;
+export type TeamTask = TeamWork["tasks"][number];
+export type TeamUpdate = z.infer<typeof teamUpdate>;

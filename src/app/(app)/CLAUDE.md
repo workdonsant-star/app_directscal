@@ -33,3 +33,5 @@ Memória autenticada e Configurações → Google Meet são exclusivas de client
 O layout entrega o escopo de `getWorkContext` a `WorkPanels`, com chave por empresa e usuário. Quando não há contexto de trabalho, mantenha o shell sem a conversa. O painel persiste entre páginas do grupo.
 
 O layout passa ao sino a preferência pessoal de silêncio, montada somente no escopo autenticado do piloto. A demo mantém seu próprio conteúdo.
+
+No piloto, o layout injeta `ProjectNavigation` apenas na área autenticada. Preserve o sino, os atalhos na barra recolhida e a disponibilidade da busca no celular. A fila de decisões da DIR-44 segue separada de Hoje.

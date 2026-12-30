@@ -657,6 +657,7 @@ async function checkPreferences(owner, mobile, member, evidence) {
   }
   await mobile.screenshot({ path: join(evidence, "silencio-movel.png"), animations: "disabled" });
   await member.goto("/inicio");
+  await expect(member.getByRole("region", { name: "Suas prioridades" }).getByText("Você não tem tarefas abertas nas esteiras disponíveis.")).toBeVisible();
   await member.getByRole("button", { name: "Notificações" }).click();
   const personal = member.getByRole("region", { name: "Não perturbe" });
   await expect(personal.getByRole("switch")).not.toBeChecked();
@@ -767,6 +768,117 @@ async function checkToday(owner, member, leader, outside, hidden, second, eviden
   await order.getByRole("link").first().tap();
   await expect(mobile.getByRole("dialog", { name: "Gestor de projetos" })).toHaveCount(0);
   console.log("Hoje com 20 ofertas, combinado privado, origens, filtros e leitura por versão em duas sessões. Aba oculta preservou novidades.");
+}
+
+async function checkTeam(owner, member, mobile, outside, team, evidence) {
+  const api = "/api/operations/overview?team=1";
+  const headers = { "X-Agent-Scope": (await member.request.get(pipelines)).headers()["x-agent-scope"] };
+  const call = async (data, status = 200) => {
+    const result = data ? await member.request.post(api, { headers, data }) : await member.request.get(api, { headers });
+    assert.equal(result.status(), status, await result.text());
+    return result.json();
+  };
+  assert.equal((await outside.request.get(api, { headers })).status(), 409);
+  const board = unique((await workspace(owner)).pipelines, "Copywriting");
+  const title = "Ajustar roteiro do vídeo";
+  const create = { action: "create", pipelineId: board.id, stageId: board.stages[0].id,
+    kind: "task", taskType: "operational", title, offerId: null, assigneeId: team[4].id, priority: "Urgente" };
+  const [saved] = await write(owner, items, [create]);
+  const before = await call();
+  const task = unique(before.tasks, title);
+  assert.ok(task?.mine && !task.done);
+  assert.equal(task.id, saved.id);
+  assert.ok(!before.tasks.some(t => t.pipeline === "Vídeo"));
+  const action = { action: "progress", id: task.id, version: task.version, boardVersion: task.boardVersion,
+    requestId: randomUUID(), text: "Estrutura revisada" };
+  await call({ ...action, id: before.tasks.find(t => !t.mine).id }, 409);
+  await call({ ...action, version: 77 }, 409);
+  await call({ ...action, action: "deliver", text: "http://example.org" }, 400);
+  const area = page => page.getByRole("region", { name: "Suas prioridades" });
+  const button = (page, name) => page.getByRole("button", { name, exact: true });
+  await member.goto("/inicio");
+  await expect(area(member).getByRole("link", { name: title })).toHaveCount(1);
+  await expect(area(member)).not.toContainText("Aurora · Revisão A");
+  await expect(member.getByRole("link", { name: "Hoje", exact: true })).toBeVisible();
+  await member.screenshot({ path: join(evidence, "time-claro.png"), animations: "disabled" });
+  const filter = member.getByRole("combobox", { name: "Filtrar tarefas" });
+  await filter.click();
+  await member.getByRole("option", { name: "Próximas", exact: true }).click();
+  await expect(area(member)).not.toContainText(title);
+  await member.getByRole("main").evaluate(el => { el.scrollTop = 320; });
+  const position = await member.getByRole("main").evaluate(el => el.scrollTop);
+  assert.ok(position > 0);
+  await member.keyboard.press("Control+k");
+  const search = member.getByRole("searchbox", { name: "Nome ou código" });
+  await expect(search).toBeFocused();
+  await search.fill(task.id.slice(0, 8));
+  await member.getByRole("dialog").getByRole("link", { name: new RegExp(title) }).press("Enter");
+  await expect(member.getByRole("dialog", { name: title, exact: true })).toBeVisible();
+  await member.goBack();
+  await expect(filter).toContainText("Próximas");
+  await expect.poll(() => member.getByRole("main").evaluate(el => el.scrollTop)).toBe(position);
+  await button(member, "Recolher navegação").press("Enter");
+  for (const name of ["Notificações", "Sua vez", "Gestor de projetos", "Buscar tarefa"]) await expect(button(member, name).first()).toBeVisible();
+  await button(member, "Sua vez").click();
+  await expect(member.getByRole("dialog", { name: "Sua vez" })).toBeVisible();
+  await member.keyboard.press("Escape");
+  await mobile.goto("/inicio");
+  const queue = area(mobile);
+  const row = queue.getByRole("listitem").filter({ hasText: title });
+  await expect(row).toBeVisible();
+  assert.ok(await mobile.getByRole("main").evaluate(el => el.scrollWidth <= el.clientWidth));
+  await mobile.screenshot({ path: join(evidence, "time-movel.png"), animations: "disabled" });
+  await button(mobile, "Abrir navegação").tap();
+  for (const name of ["Notificações", "Sua vez", "Gestor de projetos"]) await expect(button(mobile, name)).toBeVisible();
+  await button(mobile, "Sua vez").tap();
+  await button(mobile, "Fechar").tap();
+  await button(mobile, "Abrir navegação").tap();
+  await mobile.getByRole("dialog").getByRole("button", { name: "Buscar tarefa" }).tap();
+  await mobile.getByRole("searchbox").fill("roteiro do video");
+  await expect(mobile.getByRole("dialog")).toContainText(title);
+  await button(mobile, "Fechar busca").tap();
+  let lost = false;
+  await mobile.route("**/api/operations/overview?team=1", async route => {
+    if (lost || route.request().method() !== "POST") return route.continue();
+    lost = true;
+    assert.equal((await route.fetch()).status(), 200);
+    await route.abort();
+  });
+  for (const [label, text] of [["Informar andamento", action.text], ["Pedir ajuda", "Quem revisa o texto?"], ["Entregar", "https://example.org/arte"]]) {
+    await row.getByRole("button", { name: label }).tap();
+    const dialog = mobile.getByRole("dialog", { name: label, exact: true });
+    await dialog.getByRole("textbox").fill(text);
+    await button(mobile, "Confirmar registro").tap();
+    if (label === "Informar andamento") {
+      await expect(dialog).toContainText("Não foi possível confirmar");
+      await button(mobile, "Confirmar registro").tap();
+    }
+    await expect(dialog).toHaveCount(0);
+    await expect(queue.getByRole("status")).toContainText(/registrad/);
+  }
+  const updated = unique((await call()).tasks, title);
+  assert.match(updated.stage, /revisão/i);
+  assert.ok(!updated.done);
+  await call(action, 409);
+  const thread = await (await member.request.get("/api/operations/comments?itemId=" + task.id)).json();
+  assert.equal(thread.comments.length, 3);
+  assert.ok(thread.comments.every(c => c.authorId === team[4].id));
+  await write(owner, items, [{ action: "archive", pipelineId: board.id, id: saved.id, version: updated.version }], "patch");
+  assert.ok(!unique((await call()).tasks, title));
+  await member.goto("/operacoes/esteiras?esteira=" + board.id + "&tarefa=" + task.id);
+  await expect(member.getByRole("alert").filter({ hasText: "arquivada" })).toBeVisible();
+  await member.goto("/operacoes/esteiras?esteira=" + randomUUID() + "&tarefa=" + task.id);
+  await expect(member.getByText(/Confira a empresa ativa/)).toBeVisible();
+  await mobile.route("**/api/operations/overview?team=1", route => route.fulfill({ status: 403 }), { times: 1 });
+  await mobile.reload();
+  await expect(mobile.getByText(/Você perdeu o acesso/).first()).toBeVisible();
+  await button(mobile, "Tentar novamente").tap();
+  await expect(area(mobile)).toBeVisible();
+  await mobile.route("**/api/operations/overview?team=1", route => route.fulfill({ status: 401 }));
+  await mobile.reload();
+  await expect(mobile.getByText(/Sua sessão expirou/).first()).toBeVisible();
+  await expect(area(mobile)).toHaveCount(0);
+  console.log("Hoje do time, busca fora do filtro, retorno, toque, barra recolhida, repetição após perda de resposta e sessão expirada conferidos.");
 }
 
 async function checkBatches(owner, member, outsider, team, batch, failLastPiece) {
@@ -981,6 +1093,13 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
           await owners[0].screenshot({ path: join(evidence, "falha-hoje.png") });
           throw error;
         });
+      const phone = await open(teams[0][4], "dark", true);
+      await checkTeam(owners[0], member, phone, owners[1], teams[0], evidence).catch(async error => {
+        await member.screenshot({ path: join(evidence, "erro-time.png") });
+        await phone.screenshot({ path: join(evidence, "erro-time-movel.png") });
+        console.log("Conferir Hoje do time em", evidence);
+        throw error;
+      });
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
       return;

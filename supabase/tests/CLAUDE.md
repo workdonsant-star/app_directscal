@@ -185,3 +185,5 @@ Em `routine-journey.mjs`, aguarde o carregamento e valide as tabelas, regiões e
 A prontidão exige `project_today` e `project_today_visits`. O ensaio Aurora verifica duas sessões, uma visita oculta e a gravação fora de ordem.
 
 A consulta de versões distingue a instalação anterior de `project_contact_context` como sem janela pessoal. O ensaio de atualização verifica a tabela privada, as funções e o corpo final.
+
+A prontidão da DIR-40 verifica `project_team` e `project_team_events`. O lote da candidata passa a 25 migrações.

@@ -486,3 +486,5 @@ Em Aurora, reabrir o plano mantém as versões das tarefas e o histórico vazio.
 Aurora restaura a leva arquivada na prova de orientações antes de testar Hoje com vinte ofertas, combinado privado, origem e duas sessões. A aba oculta não deve enviar a visita. O teste de capacidade em `work-pipelines.spec.ts` entra explicitamente em Operação.
 
 Aurora testa a prévia dos informes, resposta 503, nova consulta, validação, teclado e toque. Em 375 px, verifique horários, sino, nome da oferta em Hoje e recibos. O ensaio não envia informes.
+
+`checkTeam` usa a conta de execução, comando por teclado, retorno a uma lista rolada e toque. A perda de resposta ocorre após a gravação. Confira o comentário único e o vínculo arquivado. Use o main acessível para excluir a página oculta do roteador.

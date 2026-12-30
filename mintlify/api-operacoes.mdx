@@ -889,3 +889,27 @@ Sem parâmetros. Recebe JSON `todayVisit` com 1 a 1.000 identificadores únicos 
 Grava somente a maior versão vista por pessoa, empresa e registro. O lote inteiro é recusado se um item estiver indisponível ou se a versão ainda não existir. Retorna 200 com `{"recorded":true}` em `todayRecorded`. A operação não confirma entregas nem altera as tarefas.
 
 Ambas retornam 400 para parâmetros ou dados inválidos, 401 sem sessão, 403 sem acesso, 409 por troca de contexto e 503 em falha de serviço. POST também retorna 415 sem JSON. A leitura por mês e o PUT de capacidade mantêm seus contratos.
+
+## Hoje do time (DIR-40)
+
+Implementado na candidata local. As duas operações exigem sessão Auth.js do cliente ou admin da empresa, painel, leitura e `X-Agent-Scope` da sessão atual. O escopo volta no sucesso. Ambas usam o único parâmetro `team=1` de `teamQuery` em `src/lib/contracts/project-team.ts` e não permitem cache.
+
+### GET /api/operations/overview?team=1
+
+Sem corpo. Responde 200 com `teamWork`. A busca recebe tarefas não arquivadas de esteiras permitidas, com identificadores, versões da tarefa e esteira, título, código, leva, peça, abertura, etapa, conclusão, prioridade, prazo, hora e marcadores de responsabilidade própria e bloqueio. Sem nomes de colegas ou conteúdo dos comentários. Exemplo fictício de fila vazia
+
+```json
+{"readAt":"2027-01-05T12:00:00Z","timeZone":"America/Sao_Paulo","canWrite":true,"tasks":[]}
+```
+
+### POST /api/operations/overview?team=1
+
+Exige escrita, responsabilidade pela tarefa aberta e JSON `teamUpdate`. Use `progress`, `help` ou `deliver`, UUID do pedido, UUID da tarefa, versões positivas e texto de 1 a 1.900 caracteres. A entrega exige HTTPS sem credenciais. Exemplo fictício
+
+```json
+{"action":"deliver","requestId":"20000000-0000-4000-8000-000000000001","id":"10000000-0000-4000-8000-000000000012","boardVersion":2,"version":3,"text":"https://example.org/revisao"}
+```
+
+Responde 200 com `teamReceipt`, por exemplo `{"commentId":"30000000-0000-4000-8000-000000000003","moved":true}`. Na mesma transação grava o comentário, a atividade, o vínculo do pedido e a eventual passagem para uma etapa de revisão aberta e inequívoca. Repetir o mesmo pedido com acesso vigente recupera o recibo. Não há aprovação automática.
+
+Ambas retornam 400 em entrada inválida, 401 sem sessão, 403 sem autorização, 409 se o escopo mudou e 503 em falha de serviço. POST também retorna 409 por versão, atribuição ou pedido divergente e 415 sem JSON.

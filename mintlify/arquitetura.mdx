@@ -600,3 +600,11 @@ A página autenticada consulta `project_today` no servidor. A migração `202612
 A tela compara a versão atual à maior versão vista e consulta o fuso da política de contato mais recente. Ao voltar à aba, refaz a leitura antes de registrar uma visita. Uma versão inferior não substitui uma superior. O servidor não consome novidades durante a renderização. Consulte a [API de Hoje](/api-operacoes#hoje-da-lideranca-dir-38).
 
 Na DIR-38 passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 291 testes em 37 suítes direcionadas, cinco testes de isolamento da demo, `npm run test:sprint -- --release`, `node supabase/tests/regression.mjs --native`, `npm run test:sprint -- --built --aurora --headless` com e sem `--access-fallback` e `npm run test:sprint -- --built --pipelines --grep='Visão geral acompanha'`. A validação local usou 20 ofertas, aba oculta, duas sessões e capturas nos dois temas.
+
+### Fila do time e busca
+
+Quando a consulta de liderança recusa acesso, `readTeamWork` verifica de forma independente painel, leitura e vínculo. A RPC `project_team` lê as tarefas das esteiras permitidas e calcula as dependências visíveis. O cliente aplica o filtro de prioridade somente à fila pessoal. A entrada do histórico conserva escopo, filtro e posição de rolagem. O destino carrega os dados atuais e confere esteira e arquivamento.
+
+`project_team_events` associa pedido, pessoa e empresa ao comentário original, sem outra cópia do relato. O banco revalida a escrita, bloqueia a tarefa, confere as versões e registra o efeito e a autoria juntos. Veja a [API de Hoje do time](/api-operacoes#hoje-do-time-dir-40).
+
+Validação local da DIR-40 com `npm run lint`, `npx tsc --noEmit`, `npm run build`, 296 testes direcionados de 38 suítes e seis de isolamento da demo. O lote de 25 migrações passou em `npm run test:sprint -- --release`. A regressão `node supabase/tests/regression.mjs --native` confirmou 142 migrações, 27 casos SQL e sete cenários concorrentes. A jornada `npm run test:sprint -- --built --aurora --headless` cobre teclado, toque, temas claro e escuro, perda de resposta após gravação, filtro, retorno, arquivo e sessão expirada. Também foi executada com `--access-fallback`.

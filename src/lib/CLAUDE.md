@@ -122,3 +122,5 @@ ad-performance.ts aceita também métricas opcionais do JSON de consulta local. 
 `project-plan.ts` ordena as tarefas abertas autorizadas por dependências, sinaliza ciclos e preserva previsões separadas do prazo. Sem estimativa para alguma etapa, não apresente uma data agregada.
 
 `project-today.ts` compõe os indicadores e fontes do mesmo recorte por ID. Separe fase, estado do combinado, contagem de tarefas e previsão. Atraso usa data e hora no fuso da empresa.
+
+`project-team.ts` separa ordenação e filtros pessoais da busca normalizada no conjunto autorizado. Use o relógio da resposta e o fuso da empresa.

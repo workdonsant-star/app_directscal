@@ -5,7 +5,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { SidebarTools } from "@/components/sidebar-tools";
 import { ProjectPreference } from "@/components/operations/project-preferences";
 import { AppShell } from "@/components/app-shell";
-import { ProjectConversation, ProjectConversationButton, WorkPanels } from "@/components/operations/project-conversation";
+import { ProjectConversation, ProjectConversationButton, ProjectNavigation, WorkPanels } from "@/components/operations/project-conversation";
 import { getWorkContext, squadScope } from "@/lib/data/work-pipelines";
 import { ProfileConfirmationProvider } from "@/components/profile/profile-confirmation";
 import { SymbachLogo } from "@/components/symbach-logo";
@@ -82,6 +82,7 @@ async function AuthenticatedAppLayout({
             enabledModuleIds={accessContext.enabledModuleIds}
             user={sidebarUser}
             headerTools={<SidebarTools>{agentScope && <ProjectPreference mode="quiet" />}</SidebarTools>}
+            homeNavigation={agentScope && <ProjectNavigation />}
             workspaceAction={agentScope && <ProjectConversationButton />}
           />
         )}>
