@@ -18,3 +18,5 @@ Na DIR-41, `notices` conta novos jobs de aviso e `reconciled` indica confirmaç�
 `reports` conta apurações fechadas pelo servidor. A operação usa o mesmo segredo do agendador, processa até 50 vínculos e frequências por chamada e não despacha relatórios pelo Slack.
 
 O agendamento de avisos reavalia as decisões por empresa antes de criar os jobs. O início e o fim de uma delegação alteram o destinatário e invalidam os avisos antigos.
+
+`schedule_projects` calcula o próximo horário antes de dispensar um contato respondido por progresso espontâneo. O contador `projects` inclui apenas os contatos enfileirados. Uma dispensa não é silêncio.

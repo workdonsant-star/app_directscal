@@ -1,3 +1,4 @@
+import { progressStatement } from "@/lib/contracts/project-slack-progress";
 import { slackQuestionSchema, type SlackQuestion } from "@/lib/contracts/slack-delivery";
 
 export type SlackEventPayload = {
@@ -8,6 +9,7 @@ export type SlackEventPayload = {
   event?: {
     type?: string;
     subtype?: string;
+    edited?: { user?: string; ts?: string };
     bot_id?: string;
     user?: string;
     text?: string;
@@ -29,12 +31,21 @@ export function getQuestionEvent(payload: SlackEventPayload): SlackQuestion | nu
     !payload.team_id ||
     !event ||
     event.subtype ||
+    event.edited ||
     event.bot_id ||
     !event.user ||
     !event.channel ||
     !event.ts
   ) {
     return null;
+  }
+
+  if (event.type === "message" && ["channel", "group"].includes(event.channel_type ?? "") &&
+    !event.thread_ts && typeof event.text === "string" && progressStatement(event.text)) {
+    return slackQuestionSchema.parse({
+      kind: "ambient", ts: event.ts, teamId: payload.team_id, userId: event.user,
+      channel: event.channel, threadTs: event.ts, text: event.text,
+    });
   }
 
   if (event.type === "app_mention") {

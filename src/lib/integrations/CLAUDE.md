@@ -81,3 +81,5 @@ O aviso `decision` usa a DM verificada e remete a Sua vez, sem divulgar título,
 `decision-alerts.ts` é exclusivo do servidor. A lista privada de vínculos do piloto depende de verificação externa e consentimento. Só a referência da decisão vai no parâmetro do modelo. Não registre dados pessoais ou tokens. Apenas HTTP 429 admite nova tentativa. Uma aceitação da API não prova leitura.
 
 Em `project-orders.ts`, comandos estruturados têm precedência e consultas de procedimentos seguem para os ativos. Uma menção inicial ao bot pode consultar ou pedir levas conforme a concessão do canal. Filtre antes de contar e não envie responsáveis, links, dependências ou previsões privadas ao canal. A resposta de decisão exige a thread da DM de origem, ação explícita e justificativa.
+
+`project-progress.ts` preserva os contatos estruturados, solicita a lista do servidor, confirma o usuário ativo no Slack e devolve somente as referências permitidas à RPC. O esclarecimento menciona o autor sem listar tarefas. Uma mensagem `ambient` jamais segue automaticamente para o agente de consulta geral.

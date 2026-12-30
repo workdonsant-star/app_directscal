@@ -286,3 +286,15 @@ Na mensagem privada do app, pergunte “Quando sai a leva 23 da Aurora?”. Em u
 Ao receber um aviso de **Sua vez**, confira a proposta no painel. Responda na thread do próprio aviso com “Aprovar — Prazo de lançamento confirmado”, “Recusar — Mantemos a fila atual” ou “Pedir ajuste — Rever a data da campanha”. Se outra pessoa já decidiu, a responsabilidade mudou ou a versão ficou desatualizada, confira novamente o painel. Uma mensagem solta ou enviada em canal compartilhado não aprova a proposta.
 
 Implementado na candidata local com workspace, classificador e transporte simulados. A concessão de canal é administrativa e ainda não tem tela própria.
+
+## Informar andamento pelo Slack
+
+Em um canal autorizado para progresso, escreva “Terminei a primeira parte da VSL da Aurora. Agora vou começar a segunda”. Você também pode usar a conversa privada do app. O Gestor procura uma tarefa aberta sob sua responsabilidade. Use o nome da oferta, o título, o código, a leva ou o número da peça para identificá-la.
+
+- Se a referência for única, a tarefa recebe um comentário em seu nome. O Gestor mantém o texto original, a origem e a hora. O registro não interrompe o canal.
+- Com duas possibilidades, o Gestor menciona você no tópico e pede o título ou código. Não lista as opções. Responda na mesma thread em até 24 horas. Só o autor pode esclarecer e as versões das opções precisam continuar válidas.
+- Uma reação, uma edição de mensagem ou uma reentrega do Slack não gera outro comentário. A atribuição, a revisão e a conclusão continuam separadas. Se o Gestor pediu um relato em um contato programado, a confirmação continua necessária e o cancelamento do relato mantém a atribuição.
+
+Uma atualização pode dispensar a próxima pergunta de andamento da mesma tarefa naquele dia em Brasília. Se o contato pede também um impedimento ou o próximo passo, informe esses pontos. A dispensa não cancela os outros horários. Um pedido de link ou de material para revisão continua pendente.
+
+Implementado na candidata local com Slack simulado. O reconhecimento usa expressões em primeira pessoa e referências explícitas. Mensagens sem referência suficiente podem ficar sem registro.

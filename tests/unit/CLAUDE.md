@@ -473,3 +473,5 @@ A distribuição da demo inclui os controles visuais de conversa e exclui o pain
 `decision-alerts.test.ts` intercepta o provedor. Exercita desligamento, segredo, corpo recusado, vinculação expirada, revogação, incerteza e correlação sem dados da tarefa.
 
 `project-orders.test.ts` verifica o filtro da menção, a preservação de perguntas sobre ativos, o formato da resposta compartilhada, a versão da decisão, os três verbos aceitos e a recusa de texto ambíguo.
+
+`project-progress.test.ts` cobre a leitura de declarações, rejeição de bots, edição e reação, distinção por oferta, título, código, peça e leva, restrição de identidade e pergunta sem exposição de opções.

@@ -13,3 +13,5 @@ Para o piloto, GET ?pilot=1 consulta a política e PATCH altera só restrições
 GET com readiness=1 e X-Agent-Scope exige dono, painel e leitura. O person opcional confere uma identidade do workspace ativo apenas com integração liberada. Use projectReadiness na saída e preserve o isolamento entre status, consulta externa e entrega.
 
 POST usa project_execution e devolve X-Request-Id. Valide o UUID informado, gere um quando ausente e preserve projectSettings no corpo. Um reenvio precisa recuperar o resultado sem criar nova agenda.
+
+A leitura de contatos pode mostrar `dispensado` para a ocorrência já respondida pelo Slack. O agendamento seguinte e a atribuição têm vida independente. As operações e o formato do contrato permanecem os mesmos.

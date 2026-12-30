@@ -3,7 +3,7 @@ import { alertReference } from "@/lib/contracts/decision-alerts";
 
 const reference = z.string().min(1).max(200);
 export const slackQuestionSchema = z.object({
-  kind: z.enum(["mention", "direct", "thread_reply"]), teamId: reference, userId: reference,
+  kind: z.enum(["mention", "direct", "thread_reply", "ambient"]), teamId: reference, userId: reference,
   channel: reference, ts: z.string().regex(/^\d+\.\d+$/), threadTs: z.string().regex(/^\d+\.\d+$/).optional(),
   text: z.string().max(12000),
 }).strict();
@@ -14,7 +14,7 @@ export const slackDirectConversationSchema = z.object({
   ok: z.literal(true),
   channel: z.object({ id: directChannel, is_im: z.literal(true), user: reference }),
 });
-export const slackReplySchema = z.object({ text: z.string().min(1).max(40000), blocks: z.array(z.unknown()).optional(), channel: directChannel.optional() }).strict();
+export const slackReplySchema = z.object({ text: z.string().min(1).max(40000), blocks: z.array(z.unknown()).optional(), channel: directChannel.optional(), threadTs: z.string().regex(/^\d+\.\d+$/).optional() }).strict();
 export type SlackReply = z.infer<typeof slackReplySchema>;
 export const inspection = z.strictObject({
   id: z.uuid(), team: reference, org: z.uuid(), user: reference, channel: directChannel, updatedAt: z.iso.datetime({ offset: true }),

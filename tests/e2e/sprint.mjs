@@ -36,6 +36,8 @@ const deliverySecret = randomUUID();
 const alertSecret = randomUUID();
 const slackSigningSecret = randomUUID();
 const localMessages = [];
+let checkSpontaneousProgress;
+let progressThread;
 const review = aurora || process.argv.includes("--review");
 if (review && process.argv.slice(2).some(flag => !["--review", "--aurora", "--built", "--headless", "--access-fallback"].includes(flag)))
   throw new Error("A revisão usa somente as sessões descartáveis da jornada.");
@@ -184,6 +186,7 @@ async function seed() {
   await db.exec(sql("20261230072000_project_delegation"));
   await db.exec(sql("20261230075500_project_decision_alerts"));
   await db.exec(sql("20261230083000_project_slack"));
+  await db.exec(sql("20261230091000_project_slack_progress"));
   await db.query("select app_private.project_pilot($1,$2,$3)",[org,users[2].id,
     JSON.stringify({mode:"admin",revision:0,flags:["panel","read","write","contact","integration"]})]);
   const grants = await db.query(`select
@@ -341,7 +344,7 @@ const tables = new Map(Object.entries({ acquisition_campaigns: "public.acquisiti
   organizations: "public.organizations", organization_members: "public.organization_members" }));
 const operations = new Set(["get_routine_contact_policy","save_routine_contact_policy","admin_ai_catalog","change_agent_connection","assign_organization_specialist","get_organization_operations","agent_profiles","save_admin_delivery_revision","get_admin_delivery_draft","submit_anonymous_likert_response","initiative_projects","save_management_asset_category","delete_management_asset_category","management_asset_category_document_count","save_asset_navigation_preferences","read_work_cover","read_editing_workspace","configure_work_pipeline","save_work_naming","work_files","work_collaboration",
   "read_work_items","write_editing_items","process_workspace","method_catalog","editorial_generation","management_digest","digest_release","memory_search",
-  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_slack_channel","project_decision_alert","project_delegation","project_decisions","project_reports","project_bell","project_team","project_preferences","project_today","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
+  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_slack_progress","project_slack_channel","project_decision_alert","project_delegation","project_decisions","project_reports","project_bell","project_team","project_preferences","project_today","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
 
 // A fronteira simulada é o transporte PostgREST. As funções SQL executam no PostgreSQL descartável.
 async function respond(req) {
@@ -352,6 +355,10 @@ async function respond(req) {
       let raw = "";
       for await (const part of req) raw += part;
       const message = JSON.parse(raw);
+      if (progressThread && message.channel === "CCOPY" && message.thread_ts === progressThread) {
+        localMessages.push(message);
+        return { ok: true, channel: message.channel, ts: (Date.now()/1000).toFixed(6) };
+      }
       if (message.channel === "CCOPY" && message.thread_ts === "1100.001") {
         localMessages.push(message);
         return { ok: true, channel: message.channel, ts: "2100.000001" };
@@ -869,6 +876,55 @@ async function runBrowserSuite() {
       if (localMessages.length!==2 || shared.channel!=="CCOPY" || !shared.text.includes("Leva 23") ||
         /Vídeo|Narração|Eva Voz|Cris Copy|https:/.test(shared.text)) throw new Error("Consulta de canal fora do escopo");
       console.log("Webhook assinado, consulta na thread de Copywriting, canal recusado e pedido Slack recuperado sem duplicação.");
+      checkSpontaneousProgress = async () => {
+        const actor = teams[0][0].id;
+        await db.query("select app_private.project_slack_channel($1,$2,$3)",
+          [org,actor,JSON.stringify({ ...grant, progress: true })]);
+        const { stage, offer } = (await db.query(`select p.stages->0->>'id' as stage, i.id as offer from app_private.work_pipelines p
+          join app_private.work_items i on i.organization_id=p.organization_id and i.pipeline_id=p.id
+          where p.organization_id=$1 and p.id=$2 and i.kind='offer' and not i.archived and i.title='Aurora'`,[org,pipeline])).rows[0];
+        const titles = ["VSL principal", "Segunda abertura"];
+        const create = titles.map(title=>({ action:"create",title,stageId:stage,offerId:offer,kind:"task",taskType:"operational",
+          pipelineId:pipeline,description:"",assigneeId:actor,priority:"Normal" }));
+        const data = (await db.query("select app_private.write_editing_items($1,$2,$3) as items",[org,actor,JSON.stringify(create)])).rows[0];
+        const ids = data.items.map(r=>r.id);
+        const now = () => (Date.now()/1000).toFixed(6);
+        const post = async (key, message, extra = {}) => {
+          await mention(key,"CCOPY",{ type:"message",channel_type:"channel",ts:now(),text:message,...extra });
+          for (let n=0;n<100;n++) {
+            const [job] = (await db.query("select status from app_private.slack_delivery_jobs where event_id=$1",[key])).rows;
+            if (job?.status==="concluido") return;
+            await sleep(50);
+          }
+          throw new Error("Processamento incompleto em " + key);
+        };
+        const progress = async () => (await db.query(`select i.title,i.version,c.body,c.author_id,e.actor_id from app_private.work_comments c
+          join app_private.project_slack_progress_events e on e.organization_id=c.organization_id and e.comment_id=c.id
+          join app_private.work_items i on i.organization_id=c.organization_id and i.id=c.item_id
+          where i.organization_id=$1 and i.id=any($2::uuid[]) order by e.reported_at`, [org,ids])).rows;
+        await sleep(10);
+        const original = "Terminei a primeira parte da VSL da Aurora. Agora vou começar a segunda";
+        const ts = now();
+        await post("progress1",original,{ts});
+        await post("progress1",original,{ts});
+        await post("progress2",original,{ts});
+        await mention("progress-edit","CCOPY",{ type:"message",channel_type:"channel",subtype:"message_changed",ts,text:"Terminei a segunda abertura" });
+        if (localMessages.length!==2 || (await progress()).length!==1) throw new Error("Relato duplicado ou resposta desnecessária");
+        progressThread = now();
+        const pending = "Finalizei a primeira parte da Aurora.";
+        await post("progress3",pending,{ts:progressThread});
+        const ask = localMessages.at(-1);
+        if (localMessages.length!==3 || ask.thread_ts!==progressThread || !ask.text.includes("<@UAURORA>") ||
+          /VSL|Aurora|abertura|https:/.test(ask.text)) throw new Error("Esclarecimento fora de contexto");
+        await post("progress4",titles[1],{thread_ts:progressThread,user:"UTHIRD"});
+        if ((await progress()).length!==1) throw new Error("Terceiro decidiu o relato");
+        await post("progress5",titles[1],{thread_ts:progressThread});
+        const rows = await progress();
+        if (rows.length!==2 || localMessages.length!==3 || rows.some((r,i)=>r.title!==titles[i] || r.version!==1 ||
+          r.body!=="Andamento · "+[original,pending][i] || r.author_id!==actor || r.actor_id!==actor))
+          throw new Error("Relato diferente do original ou tarefa alterada");
+        console.log("Andamento espontâneo, edição ignorada, esclarecimento do próprio autor e comentários sem mudança de etapa conferidos.");
+      };
       return completed;
     }, async tasks => {
       await db.transaction(async tx => {
@@ -890,9 +946,10 @@ async function runBrowserSuite() {
       if (grouped.rows.length!==6 || grouped.rows.some(group=>group.total!==6 || !group.group_key.startsWith("pedido/")))
         throw new Error("Agrupamento por pedido e canal divergente");
       console.log("Três pedidos, seis tarefas por pedido e apenas um grupo por destinatário e canal.");
+      await checkSpontaneousProgress();
     }
     const messages = await db.query(`select 1 from app_private.project_contacts
-      union all select 1 from app_private.slack_delivery_jobs where event_id not in ('order-fixture','blocked-channel','copy-query','archived-query')
+      union all select 1 from app_private.slack_delivery_jobs where event_id not in ('order-fixture','blocked-channel','copy-query','archived-query','progress1','progress2','progress3','progress4','progress5')
         or (event_id in ('archived-query','blocked-channel') and (reply is not null or delivered_ts is not null)) limit 1`);
     if (messages.rows.length) throw new Error("O ensaio não pode gerar contatos ou mensagens adicionais.");
     const completion = await db.query("select 1 from app_private.client_onboarding_completions");

@@ -209,3 +209,5 @@ A RPC privada `project_delegation` recebe o escopo da sessão e comandos read, g
 `project_decision_alert` reserva para a combinação de empresa, dono, associação e autorização vigente. Finalize pelo identificador da tentativa. O banco não recebe telefone nem resposta do WhatsApp.
 
 `project_slack_channel` é privativa do serviço e exige o dono autenticado como ator. `project_order` na ação `slack` devolve também `pipelines` e `decision`. Nunca aceite esses valores do cliente.
+
+`project_slack_progress` recebe organização, ator nulo na leitura ou resolvido pelo serviço na gravação e job com lease. A RPC valida novamente a atribuição e chama `project_team` com `progress`. `project_slack_channel` exige `progress=true` explícito para permitir leitura espontânea.

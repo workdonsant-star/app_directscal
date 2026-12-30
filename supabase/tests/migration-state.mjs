@@ -25,6 +25,14 @@ const accent = "20261228005500_project_reply_accent";
 const pilot = "20261229221000_project_pilot";
 const review = "20261229230500_project_review_link";
 const preferences = "20261230040500_project_preferences";
+const progress = "20261230091000_project_slack_progress";
+function withProgress(definition) {
+  const block = migration(progress).split("'app_private.schedule_projects()'::regprocedure")[1];
+  const anchor = block.split("$old$")[1];
+  const replacement = block.split("$new$")[1];
+  assert.equal(definition.split(anchor).length, 2);
+  return definition.replace(anchor, replacement);
+}
 const contactContext = "project_contact_context(uuid,uuid,boolean)";
 function withWindow(definition) {
   const source = migration(preferences);
@@ -87,8 +95,8 @@ const values = routines.map(([file, signature, previous]) => {
   const prior = previous ? "'" + digest(previous) + "'" : "null";
   const guard = guards.get(signature);
   const guarded = withPilotGuard(signature, candidate);
-  const final = file === accent ? withReviewGuard(guarded) : signature === contactContext ? withWindow(guarded) : guarded;
-  const version = file === accent ? review : signature === contactContext ? preferences : guard ? pilot : file;
+  const final = signature === "schedule_projects()" ? withProgress(guarded) : file === accent ? withReviewGuard(guarded) : signature === contactContext ? withWindow(guarded) : guarded;
+  const version = signature === "schedule_projects()" ? progress : file === accent ? review : signature === contactContext ? preferences : guard ? pilot : file;
   return `('${version.slice(0, 14)}', '${signature}', ${prior}, '${digest(candidate)}', '${digest(guarded)}', '${digest(final)}')`;
 });
 
@@ -103,6 +111,7 @@ select version, name, case
   when actual is null then 'ausente'
   when actual = prior then 'anterior'
   when actual = candidate then 'candidata'
+  when actual = guarded and name = 'schedule_projects()' then 'sem dispensa por progresso'
   when actual = guarded and name = '${contactContext}' then 'sem janela pessoal'
   when actual = guarded then 'sem validação de link'
   when actual = base then 'sem controle do piloto'
@@ -117,6 +126,7 @@ export async function verifyMigrationState(database, through = "") {
   for (const [file, name, previous] of routines) {
     const expected = file.slice(0, 14) > through ? previous ? "anterior" : "ausente"
       : guards.has(name) && through < pilot.slice(0,14) ? "sem controle do piloto"
+      : name === "schedule_projects()" && through < progress.slice(0,14) ? "sem dispensa por progresso"
       : name === contactContext && through < preferences.slice(0,14) ? "sem janela pessoal"
       : file === accent && through < review.slice(0,14) ? "sem validação de link" : "candidata";
     assert.equal(results.get(name), expected, name + " · etapa " + (through || "inicial"));

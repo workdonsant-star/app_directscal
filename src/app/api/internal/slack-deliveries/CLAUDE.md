@@ -15,3 +15,5 @@ O aviso de decisão aponta para Sua vez. Revalide a delegação e a revisão do 
 Somente uma confirmação positiva da DM de decisão do titular inicia a espera para o alerta. Preserve a referência curta do pedido ao preparar a DM.
 
 O consumidor usa `prepareSlackOrder` após os fluxos estruturados. Uma resposta de decisão é exclusiva da thread privada do aviso confirmado. Em menções, retenha só as esteiras autorizadas no canal e na identidade. Antes do envio, a transição SQL confere novamente as fontes e a autorização.
+
+`prepareProjectProgress` vem depois de conversas estruturadas e antes da consulta aos ativos. Só pede esclarecimento no tópico original. Na DM inicial sem tópico, `reply.threadTs` precisa ser o timestamp da própria mensagem. O registro claro conclui a reserva sem transmitir uma resposta.

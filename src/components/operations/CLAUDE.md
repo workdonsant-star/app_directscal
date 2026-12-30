@@ -181,3 +181,5 @@ O sino sincroniza ao abrir, voltar, agir e a cada 15 segundos com a aba visível
 `ProjectDelegation` configura início imediato ou agendado, fim obrigatório e revogação. A decisão mostra período e titular. Exiba o link e a orientação de histórico apenas com `canOpen`.
 
 Em Sua vez, mostre os 12 últimos caracteres do UUID da decisão para conferência com os avisos. A revisão e o UUID completo continuam obrigatórios para responder.
+
+Na agenda recorrente de `ProjectContacts`, o formulário autenticado explica a dispensa da ocorrência já respondida por um relato do Slack. `simulated` preserva o texto da demonstração, sem acesso ao consumidor.

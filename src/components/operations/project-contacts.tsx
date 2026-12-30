@@ -85,7 +85,7 @@ export function ProjectContacts({ routines, catalogRevision, simulate, context, 
       {access && !access.schedule ? <p>O agendamento está desativado nesta empresa.</p> : data.tasks.length ? <Choice label="Tarefa para acompanhar" value={selected} change={select} disabled={busy}
         items={[{ id: "", title: "Selecionar tarefa" }, ...data.tasks.map(t => ({ id: t.id, title: t.board + " · " + t.title + " · " + t.stage }))]} />
         : <p>Nenhuma tarefa com responsável disponível para agendamento.</p>}
-      {task && access?.schedule !== false && <ScheduleForm key={task.id+":"+catalogRevision} catalogRevision={catalogRevision} task={task} routines={routines} busy={busy} submit={load} />}
+      {task && access?.schedule !== false && <ScheduleForm simulated={Boolean(simulate)} key={task.id+":"+catalogRevision} catalogRevision={catalogRevision} task={task} routines={routines} busy={busy} submit={load} />}
       {revision!==catalogRevision && !!data.contacts.length && <p role="status">Rotinas alteradas. Consulte as tarefas novamente para atualizar os acompanhamentos.</p>}
       {data.contacts.map((c,index) => <div className="flex flex-wrap items-center gap-2 border-b pb-2" key={c.id}>
         <span>{c.title} · {contactTime(new Date(c.scheduledAt), !!c.scheduleId)} · {c.state}{c.routine && " · "+c.routine}</span>
@@ -98,7 +98,8 @@ export function ProjectContacts({ routines, catalogRevision, simulate, context, 
   </section>;
 }
 
-function ScheduleForm({ catalogRevision, task, routines, busy, submit }: {
+function ScheduleForm({ catalogRevision, task, routines, busy, submit, simulated }: {
+  simulated: boolean;
   catalogRevision:number;
   task: ProjectSettings["tasks"][number];
   routines: AgentRoutine[];
@@ -152,7 +153,8 @@ function ScheduleForm({ catalogRevision, task, routines, busy, submit }: {
     {recurring ? <>
       <p className="tabular-nums">{recurring.days.map(day=>["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"][day]).join(", ")} · {[...recurring.times].sort().join(", ")} · Brasília</p>
       <p>{prompt}</p>
-      <p className="text-muted-foreground">O agente pergunta em cada horário, mesmo sem resposta anterior. Editar ou desativar a rotina suspende a recorrência até nova autorização.</p>
+      <p className="text-muted-foreground">{simulated ? "O agente pergunta em cada horário, mesmo sem resposta anterior." :
+        "Se um relato no Slack já responder à pergunta, o agente pula aquele horário e mantém os próximos."} Editar ou desativar a rotina suspende a recorrência até nova autorização.</p>
       {exceptions.map((day,index)=><div className="flex items-end gap-2" key={index}>
         <label>Data sem contato<Input required type="date" disabled={busy} value={day}
           onChange={event=>setExceptions(exceptions.map((date,i)=>i===index?event.target.value:date))} /></label>

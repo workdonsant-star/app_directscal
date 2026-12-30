@@ -1,6 +1,7 @@
 import "server-only";
 import { noticeDisposition } from "./project-notices";
 import { projectDisposition, prepareProjectContact, prepareProjectReply } from "./project-contacts";
+import { prepareProjectProgress } from "./project-progress";
 import { prepareSlackOrder } from "./project-orders";
 import { slackReplySchema } from "@/lib/contracts/slack-delivery";
 import { claimSlackDelivery, transitionSlackDelivery } from "@/lib/integrations/slack-delivery-store";
@@ -84,7 +85,8 @@ export async function processSlackDelivery(id?: string) {
       } else {
         if (job.question.kind === "rotina") throw new Error("Contato sem contexto.");
         prepared = await prepareProjectReply(job, installation) ?? await prepareManualActionPointReply(job, installation)
-          ?? await prepareRoutineReply(job, installation) ?? await prepareSlackOrder(job, installation)
+          ?? await prepareRoutineReply(job, installation) ?? await prepareProjectProgress(job, installation)
+          ?? await prepareSlackOrder(job, installation)
           ?? await prepareSlackQuestion(job.question, installation);
       }
       if (!prepared) { await transition("ignorar"); return true; }
@@ -122,7 +124,8 @@ export async function processSlackDelivery(id?: string) {
   if (await transition("enviar") === false) { await transition("ignorar"); return true; }
   let delivered;
   try {
-    delivered = await postSlackMessage(current.botToken, { channel, threadTs: "threadTs" in job.question ? job.question.threadTs : undefined, clientMsgId: job.id, text: reply.text, blocks: reply.blocks });
+    delivered = await postSlackMessage(current.botToken, { channel, threadTs: ("threadTs" in job.question ? job.question.threadTs : undefined) ??
+      (reply.threadTs === job.question.ts ? reply.threadTs : undefined), clientMsgId: job.id, text: reply.text, blocks: reply.blocks });
     if (delivered.channel !== channel || !/^\d+\.\d+$/.test(delivered.ts)) throw new SlackDeliveryError("envio_sem_confirmacao", false, true);
   } catch (error) {
     const failure = error instanceof SlackDeliveryError ? error : new SlackDeliveryError("envio_sem_confirmacao", false, true);

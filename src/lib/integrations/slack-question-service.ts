@@ -29,6 +29,7 @@ async function loadConversationHistory(
 }
 
 export async function prepareSlackQuestion(question: SlackQuestion, installation: SlackInstallation) {
+  if (question.kind === "ambient") return null;
   const botUserId = await getSlackBotUserId(installation);
 
   // A menção dentro da thread também chega como app_mention; ela é tratada lá.

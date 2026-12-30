@@ -232,6 +232,15 @@ test("dono autoriza dois horários e suspende a recorrência da VSL", async ({pa
   await expect(repeat).not.toBeChecked();
   await repeat.check();
   await expect(page.getByText(/10:00, 16:00 · Brasília/)).toBeVisible();
+  const reminder = page.getByText(/o agente pula aquele horário/);
+  await expect(reminder).toBeVisible();
+  await page.setViewportSize({width:375,height:812});
+  await page.emulateMedia({colorScheme:"dark"});
+  await reminder.scrollIntoViewIfNeeded();
+  await expect(reminder).toBeInViewport();
+  await page.screenshot({path:info.outputPath("recorrencia-movel.png"),animations:"disabled"});
+  await page.setViewportSize({width:1440,height:1050});
+  await page.emulateMedia({colorScheme:"light"});
   const forecast = page.getByText(/Primeiro horário previsto/);
   await expect(forecast).toContainText(/07\/01\/2030.*16:00 \(Brasília\)/);
   await page.getByText("Excluir feriado ou outra data").click();
