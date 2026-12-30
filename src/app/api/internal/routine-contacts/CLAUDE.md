@@ -20,3 +20,5 @@ Na DIR-41, `notices` conta novos jobs de aviso e `reconciled` indica confirmaç�
 O agendamento de avisos reavalia as decisões por empresa antes de criar os jobs. O início e o fim de uma delegação alteram o destinatário e invalidam os avisos antigos.
 
 `schedule_projects` calcula o próximo horário antes de dispensar um contato respondido por progresso espontâneo. O contador `projects` inclui apenas os contatos enfileirados. Uma dispensa não é silêncio.
+
+DIR-51 · Junte `workday.queued` e `workday.silences` ao 200 após conciliar o expediente. Cada contador tem limite de 50 por chamada. Preserve a proteção Bearer e a retomada idempotente.

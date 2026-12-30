@@ -83,3 +83,5 @@ O aviso `decision` usa a DM verificada e remete a Sua vez, sem divulgar título,
 Em `project-orders.ts`, comandos estruturados têm precedência e consultas de procedimentos seguem para os ativos. Uma menção inicial ao bot pode consultar ou pedir levas conforme a concessão do canal. Filtre antes de contar e não envie responsáveis, links, dependências ou previsões privadas ao canal. A resposta de decisão exige a thread da DM de origem, ação explícita e justificativa.
 
 `project-progress.ts` preserva os contatos estruturados, solicita a lista do servidor, confirma o usuário ativo no Slack e devolve somente as referências permitidas à RPC. O esclarecimento menciona o autor sem listar tarefas. Uma mensagem `ambient` jamais segue automaticamente para o agente de consulta geral.
+
+DIR-51 · `project-workday.ts` acessa a RPC privada, valida resumo e monta links seguros. O consumidor valida o vínculo, reconfirma a DM e persiste o texto da reserva atual antes de enviar.

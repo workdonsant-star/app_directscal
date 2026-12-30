@@ -1,5 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { inspection, slackDeliveryJobSchema, type SlackDeliveryJob } from "@/lib/contracts/slack-delivery";
+import { projectDaySummary, projectSilences } from "@/lib/contracts/project-workday";
+import { scheduleProjectWorkday, workdayMessage } from "@/lib/integrations/project-workday";
 import { reconcileProjectNotice, scheduleProjectNotices } from "@/lib/integrations/project-notices";
 import { processSlackDelivery } from "@/lib/integrations/slack-delivery";
 
@@ -72,6 +74,56 @@ it("não infere entrega, ausência ou autorização para repetir a partir de his
   expect(await reconcileProjectNotice()).toBe(false);
   expect(mocks.history).toHaveBeenCalledTimes(4);
   expect(mocks.rpc.mock.calls.every(([, args]) => args.p_input.action === "inspect")).toBe(true);
+  expect(mocks.post).not.toHaveBeenCalled();
+});
+
+const dayJob = { ...job, question: { ...job.question, kind: "expediente" } };
+const summary = projectDaySummary.parse({
+  slot: "open", day: "2027-01-08", total: 1, done: 0,
+  items: [{ id: crypto.randomUUID(), pipelineId: crypto.randomUUID(), version: 1, title: "Roteiro | <@U1>",
+    deadline: "2027-01-08", dueTime: "11:00", priority: "Alta", dependency: "Áudio", commitment: "2027-01-09",
+    done: false, delivered: false, informed: false, gap: true }],
+});
+it("confere contagens do agendador, escopo privado, jornada e critério de fechamento", async () => {
+  const counts = { queued: 2, silences: 1 };
+  mocks.rpc.mockResolvedValueOnce({ data: counts }).mockResolvedValueOnce({ data: { ...counts, queued: 51 } });
+  expect(await scheduleProjectWorkday()).toEqual(counts);
+  await expect(scheduleProjectWorkday()).rejects.toThrow();
+  expect(slackDeliveryJobSchema.parse(dayJob)).toEqual(dayJob);
+  expect(slackDeliveryJobSchema.safeParse({ ...dayJob, question: { ...dayJob.question, channel: "CTEAM" } }).success).toBe(false);
+  expect(projectDaySummary.safeParse({ ...summary, slot: "close", items: [{ ...summary.items[0], gap: false }] }).success).toBe(false);
+  expect(projectSilences.safeParse([{ id, deliveredAt: pending.updatedAt, recordedAt: pending.updatedAt,
+    repliedAt: null, text: "Relato privado" }]).success).toBe(false);
+  const message = workdayMessage(summary);
+  expect(message).toContain("Alta · 08/01/2027 às 11:00 · Depende de Áudio · Compromisso em 09/01/2027");
+  expect(message).toContain("tarefa=" + summary.items[0].id);
+  expect(message).not.toContain("<@U1>");
+});
+
+it("revalida uma DM preparada e descarta a cobrança que perdeu o motivo antes de reservar", async () => {
+  const old = { ...dayJob, reply: { text: "Texto anterior", channel: "D1" } };
+  mocks.claim.mockResolvedValue(old);
+  const opening = { data: { disposition: "enviar", summary } };
+  mocks.rpc.mockResolvedValueOnce(opening).mockResolvedValueOnce({ data: { disposition: "cancelar" } });
+  await processSlackDelivery();
+  expect(mocks.post).not.toHaveBeenCalled();
+  expect(mocks.transition).toHaveBeenLastCalledWith(id, job.lease_id, "ignorar", undefined);
+  mocks.rpc.mockResolvedValue(opening);
+  await processSlackDelivery();
+  expect(mocks.post).toHaveBeenCalledExactlyOnceWith("fixture", expect.objectContaining({
+    channel: "D1", clientMsgId: id, text: workdayMessage(summary),
+  }));
+});
+
+it("mantém o silêncio pessoal e respeita o cancelamento por troca de sessão", async () => {
+  mocks.claim.mockResolvedValue(dayJob);
+  mocks.rpc.mockResolvedValueOnce({ data: { disposition: "adiar", availableAt: pending.updatedAt } });
+  await processSlackDelivery();
+  expect(mocks.defer).toHaveBeenCalledOnce();
+  expect(mocks.user).not.toHaveBeenCalled();
+  mocks.rpc.mockResolvedValue({ data: { disposition: "enviar", summary } });
+  mocks.transition.mockImplementation(async (_, __, op) => op !== "enviar");
+  await processSlackDelivery();
   expect(mocks.post).not.toHaveBeenCalled();
 });
 

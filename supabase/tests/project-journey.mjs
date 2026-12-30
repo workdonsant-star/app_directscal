@@ -233,6 +233,29 @@ export async function checkProjectContacts({ db, org, sector, owner, app, coowne
     }
     assert.equal(db.exec("select count(*) from app_private.manual_action_point_reports"), "0");
     console.log("✓ Quinto contato adiado, silêncio em supervisão e entrega incerta sem reenvio. Nenhum avanço sem confirmação");
+
+    const day = ["project_workday(uuid,uuid,jsonb)", "guard_project_day()"].map(signature =>
+      db.exec(`select pg_get_functiondef('app_private.${signature}'::regprocedure)`));
+    try {
+      for (const sql of day) db.exec(sql.replaceAll("clock_timestamp()", "timestamptz '2030-01-08T13:10:00Z'"));
+      await json(await app.patch(root + "agents/preferences", { headers, data: {
+        action: "workday", version: 0, settings: { days: [1,2,3,4,5], start: "09:00", end: "18:00" },
+      } }));
+      const open = async () => (await json(await worker.post("/api/internal/routine-contacts", auth))).workday;
+      assert.deepEqual(await open(), { queued: 1, silences: 0 });
+      assert.deepEqual(await open(), { queued: 0, silences: 0 });
+      db.exec(`update ${jobs} set available_at=now() where question->>'kind'='expediente'`);
+      const sent = slack.messages.length;
+      assert.equal(await run(), true);
+      assert.equal(await run(), false);
+      assert.equal(slack.messages.length, sent + 1);
+      assert.match(slack.messages.at(-1).text, /Seu plano de trabalho · 08\/01\/2030/);
+      assert.match(slack.messages.at(-1).text, /Além da cota/);
+      assert.equal(db.exec(`select reply->>'text' from ${jobs} where question->>'kind'='expediente'`), slack.messages.at(-1).text);
+      console.log("✓ Dois agendamentos geraram uma abertura privada com a mesma mensagem na fila e no Slack simulado");
+    } finally {
+      for (const sql of day) db.exec(sql);
+    }
   });
 }
 

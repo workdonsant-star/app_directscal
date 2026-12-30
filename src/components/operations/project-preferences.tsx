@@ -103,7 +103,7 @@ function Editor({ mode, scope, data, reload, update }: {
     <div className="space-y-3">
       <p className="text-muted-foreground">Fuso da empresa · {cities[data.timeZone]}</p>
       {mode === "workday" && <>
-        <p className="text-muted-foreground">{!workday && "Horário sugerido. "}A política de contato da DirectScal continua valendo.</p>
+        <p className="text-muted-foreground">{!workday && "Horário sugerido. "}O Gestor prepara um plano privado na abertura e confere pendências no fechamento. A política de contato da DirectScal continua valendo.</p>
         <div role="group" aria-label="Dias da semana" className="flex flex-wrap gap-1.5">
           {labels.map((day, i) => <Button key={day} disabled={pending} size="sm" type="button" aria-pressed={days.includes(i + 1)}
             variant={days.includes(i + 1) ? "secondary" : "ghost"}
@@ -131,7 +131,8 @@ function Editor({ mode, scope, data, reload, update }: {
       )}
       {personal && enabled && start > end && <p className="text-xs text-muted-foreground">Termina no dia seguinte.</p>}
       {mode === "briefing" && <>
-        <p className="text-muted-foreground">Escolha como prefere receber os informes. Salvar registra a preferência. O envio ainda não está ativo.</p>
+        <p className="text-muted-foreground">Os informes chegam por mensagem privada no Slack, conforme o expediente, o silêncio e os limites de contato.
+          {format === "short" && " O Gestor atualiza você na metade do expediente e, em jornadas com mais de duas horas, uma hora antes do fim."}</p>
         <div className="flex flex-wrap items-end gap-3">
           <Select value={format} items={formats} disabled={pending} onValueChange={value => {
             if (value === "daily" || value === "short") { choose(value); setStatus(""); }
@@ -146,7 +147,7 @@ function Editor({ mode, scope, data, reload, update }: {
         <div aria-live="polite" className="max-w-xl space-y-1 rounded-lg bg-muted/50 px-3 py-2">
           <p className="text-xs text-muted-foreground">Prévia com dados fictícios</p>
           <p>{format === "daily" ? `Hoje às ${at || "…"} · Aurora concluiu duas peças. A narração da próxima leva chega amanhã.`
-            : "Aurora · A narração chegou. A equipe pode iniciar a edição."}</p>
+            : "Aurora · A narração chegou. Restam três tarefas, com a edição em primeiro lugar."}</p>
         </div>
       </>}
       {status === "invalid" && <p role="alert">{mode === "workday" ? "Escolha pelo menos um dia e um fim posterior ao início."

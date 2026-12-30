@@ -1,4 +1,5 @@
 import "server-only";
+import { workdayDisposition, workdayMessage } from "./project-workday";
 import { noticeDisposition } from "./project-notices";
 import { projectDisposition, prepareProjectContact, prepareProjectReply } from "./project-contacts";
 import { prepareProjectProgress } from "./project-progress";
@@ -39,7 +40,11 @@ export async function processSlackDelivery(id?: string) {
   const routine = job.question.kind === "rotina";
   const project = job.question.kind === "projeto";
   const notice = job.question.kind === "aviso";
-  const outbound = routine || project || notice;
+  const workday = job.question.kind === "expediente";
+  const outbound = routine || project || notice || workday;
+  const daily = workday ? await workdayDisposition(job) : null;
+  if (daily?.disposition === "cancelar") { await transition("ignorar"); return true; }
+  if (daily?.disposition === "adiar") { await deferRoutineContact(job, daily.availableAt); return true; }
   const notification = notice ? await noticeDisposition(job) : null;
   if (notification?.disposition === "cancelar") { await transition("ignorar"); return true; }
   if (notification?.disposition === "adiar") { await deferRoutineContact(job, notification.availableAt); return true; }
@@ -59,7 +64,13 @@ export async function processSlackDelivery(id?: string) {
   if (!reply) {
     try {
       let prepared;
-      if (job.question.kind === "aviso") {
+      if (job.question.kind === "expediente") {
+        if (daily?.disposition !== "enviar") throw new Error("Expediente sem contexto.");
+        const person = await getSlackWorkspaceUser(installation.botToken, job.question.userId);
+        if (!person || person.userId !== job.question.userId) { await transition("ignorar"); return true; }
+        const channel = await openSlackDirectConversation(installation.botToken, person.userId);
+        prepared = { channel, text: workdayMessage(daily.summary) };
+      } else if (job.question.kind === "aviso") {
         if (notification?.disposition !== "enviar") throw new Error("Aviso sem contexto.");
         const person = await getSlackWorkspaceUser(installation.botToken, job.question.userId);
         if (!person || person.userId !== job.question.userId) { await transition("ignorar"); return true; }
@@ -97,11 +108,11 @@ export async function processSlackDelivery(id?: string) {
       return true;
     }
     // A persistência precisa terminar antes de qualquer tentativa de envio.
-    await transition("preparar", reply as Json);
+    if (!workday) await transition("preparar", reply as Json);
   }
   if (outbound) {
     const person = await getSlackWorkspaceUser(installation.botToken, job.question.userId);
-    if (!person) { await transition("ignorar"); return true; }
+    if (!person || person.userId !== job.question.userId) { await transition("ignorar"); return true; }
     if (job.reply) {
       // Uma resposta recuperada só pode seguir para a mesma DM que foi preparada.
       try {
@@ -113,9 +124,13 @@ export async function processSlackDelivery(id?: string) {
         return true;
       }
     }
-    const latest = notice ? await noticeDisposition(job, true) : project ? await projectDisposition(job, true) : await getRoutineContactDisposition(job, true);
+    const latest = workday ? await workdayDisposition(job, true) : notice ? await noticeDisposition(job, true) : project ? await projectDisposition(job, true) : await getRoutineContactDisposition(job, true);
     if (latest.disposition === "cancelar") { await transition("ignorar"); return true; }
     if (latest.disposition === "adiar") { await deferRoutineContact(job, latest.availableAt); return true; }
+    if ("summary" in latest) {
+      reply = slackReplySchema.parse({ channel: reply.channel, text: workdayMessage(latest.summary) });
+      await transition("preparar", reply as Json);
+    }
   }
   const channel = outbound ? reply.channel : job.question.channel;
   if (!channel || (outbound && !channel.startsWith("D"))) throw new Error("Conversa privada indisponível.");

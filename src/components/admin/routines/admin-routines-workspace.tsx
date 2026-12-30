@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { RoutineEventForm } from "./routine-event-form";
 import { RoutineContactPolicyForm } from "./routine-contact-policy-form";
 import { RoutineResultsPanel } from "./routine-results-panel";
+import type { ProjectSilence } from "@/lib/contracts/project-workday";
 import type { ResultBaseline } from "@/lib/contracts/routine-results";
 import { RoutineReviewPanel } from "./routine-review-panel";
 import type { RoutineReviewCycle } from "@/lib/data/routine-supervision";
@@ -28,7 +29,7 @@ const cadenceLabels: Record<string, string> = { diaria: "Diária, de segunda a s
 
 type Decision = { id: string; operation: "situacao"; rule: RoutineRevision; expectedEventId: string | null; action: "pausar" | "retomar" } | { id: string; operation: "transferir"; action: RoutineAction; expectedRules: { routineId: string; ruleId: string }[] };
 
-export function AdminRoutinesWorkspace({ initial, initialPolicy = null, initialReview = [], initialBaselines = [], checkedAt }: { initial: AdminRoutineWorkspace; initialPolicy?: RoutineContactPolicy | null; initialReview?: RoutineReviewCycle[]; initialBaselines?: ResultBaseline[]; checkedAt: string }) {
+export function AdminRoutinesWorkspace({ initial, initialPolicy = null, initialReview = [], initialBaselines = [], checkedAt, silences }: { silences?: ProjectSilence[] | null; initial: AdminRoutineWorkspace; initialPolicy?: RoutineContactPolicy | null; initialReview?: RoutineReviewCycle[]; initialBaselines?: ResultBaseline[]; checkedAt: string }) {
   const runtime = useAppRuntime();
   const [policy, setPolicy] = useState(initialPolicy);
   const [policyStale, setPolicyStale] = useState(false);
@@ -158,7 +159,16 @@ export function AdminRoutinesWorkspace({ initial, initialPolicy = null, initialR
         {!rows.length ? <TableRow><TableCell colSpan={6} className="text-muted-foreground">Nenhuma rotina corresponde à busca.</TableCell></TableRow> : null}
       </TableBody></Table>}
       <RoutineResultsPanel companyId={data.companyId} initial={initialBaselines} rules={rules} assets={data.assets} />
-    <RoutineReviewPanel companyId={data.companyId} initial={initialReview} checkedAt={checkedAt} />
+      <RoutineReviewPanel companyId={data.companyId} initial={initialReview} checkedAt={checkedAt} />
+      {silences === null ? <p role="alert" className="text-sm">Não foi possível consultar os contatos de Projetos. Recarregue a página.</p>
+        : silences && silences.length > 0 ? <section aria-label="Acompanhamento de Projetos" className="space-y-3">
+          <h2 className="text-ui-section">Contatos de Projetos sem resposta em 24 horas</h2>
+          <p className="text-sm text-muted-foreground">A ausência de resposta não comprova atraso. Horários de Brasília. Recarregue para consultar as últimas 100 ocorrências.</p>
+          <ul className="space-y-2 text-sm tabular-nums">{silences.map(entry => <li key={entry.id} className="rounded-lg bg-card p-4">
+            <p className="font-medium">Contato {entry.id.slice(-12)} · Entregue em {date(entry.deliveredAt)}</p>
+            <p>Registrado em {date(entry.recordedAt)} · {entry.repliedAt ? "Resposta recebida em " + date(entry.repliedAt) : "Aguardando resposta"}</p>
+          </li>)}</ul>
+        </section> : null}
     </AppPage>
     <Dialog open={Boolean(occurrence)} onOpenChange={open => { if (!open && !occurrencePending) setOccurrence(null); }}><DialogContent className="max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>Registrar ocorrência</DialogTitle><DialogDescription>{occurrence?.title}. A oportunidade e o contato serão conservados com esta versão do acordo.</DialogDescription></DialogHeader>{occurrence && policy && <RoutineEventForm key={occurrence.id} companyId={data.companyId} rule={occurrence} policy={policy} onPending={setOccurrencePending} onSaved={() => { setOccurrence(null); setNotice("Ocorrência registrada. O contato respeitará a configuração da empresa."); }} />}</DialogContent></Dialog>
     <Sheet open={policyOpen} onOpenChange={open => { if (!policyPending) setPolicyOpen(open); }}><SheetContent className="flex flex-col gap-0 data-[side=right]:w-full data-[side=right]:sm:w-[640px] data-[side=right]:sm:max-w-[min(640px,100vw)]"><SheetHeader className="shrink-0 px-6 py-6"><SheetTitle>Acompanhamento das rotinas</SheetTitle><SheetDescription>Configure público, horário e limites antes de autorizar contatos.</SheetDescription></SheetHeader>{policyOpen && <RoutineContactPolicyForm key={policy?.id ?? "new"} companyId={data.companyId} sectors={data.sectors} initial={policy} readPolicy={readPolicy} onPending={setPolicyPending} onStale={() => setPolicyStale(true)} onSaved={(next, confirmed) => {

@@ -3,7 +3,8 @@ import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { AdminRoutinesWorkspace } from "@/components/admin/routines/admin-routines-workspace";
 import { getCurrentAuthSession } from "@/lib/auth/session";
-import { getAdminRoutineWorkspace } from "@/lib/data/admin-adherence-data-source";
+import { readProjectSilences } from "@/lib/integrations/project-workday";
+import { getAdminRoutineWorkspace, routineOrganizationId } from "@/lib/data/admin-adherence-data-source";
 import { getRoutineContactPolicy } from "@/lib/data/routine-contact-data-source";
 import { AssetAdherenceError } from "@/lib/data/asset-adherence-data-source";
 import { getRoutineResultBaselines } from "@/lib/data/routine-results-data-source";
@@ -19,5 +20,6 @@ export default async function AdminRoutinesPage({ params }: { params: Promise<{ 
     if (error instanceof AssetAdherenceError && error.status === 404) notFound();
     throw error;
   });
-  return <AdminRoutinesWorkspace initial={workspace} initialPolicy={policy} initialReview={review} initialBaselines={baselines} checkedAt={new Date().toISOString()} />;
+  const silences = await readProjectSilences(routineOrganizationId(id), session.user.id).catch(() => null);
+  return <AdminRoutinesWorkspace silences={silences} initial={workspace} initialPolicy={policy} initialReview={review} initialBaselines={baselines} checkedAt={new Date().toISOString()} />;
 }

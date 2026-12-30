@@ -506,3 +506,5 @@ A opção `--aurora --headless` inclui um webhook assinado localmente, bot e ass
 Em `--aurora --headless`, o webhook assinado de progresso usa duas tarefas abertas. Confirme que o comentário tem o autor e a frase original, inclusive depois da resposta de terceiro e da escolha correta, sem duplicar a notificação. `project-contacts.spec.ts` confere a instrução de dispensa em 375 e 1440 px.
 
 No ensaio Aurora, `checkCopyReview` arrasta uma VSL da coluna Ajuste para Concluída, testa a atualização em lote da leva e a passagem direta, pede ajuste por toque, reenvia e aprova pelo teclado. A outra empresa não lê o arquivo.
+
+DIR-51 · `--account --grep="Rotinas preserva uma única"` cobre a referência com retorno tardio em 375 e 1440 px. `--release` preserva contatos anteriores com `progress_comment` nulo.

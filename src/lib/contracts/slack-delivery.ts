@@ -28,7 +28,8 @@ export const noticeContext = z.union([
 export const slackDeliveryJobSchema = z.object({
   id: z.uuid(), event_id: reference, organization_id: z.uuid(), team_id: reference,
   question: z.union([slackQuestionSchema, routineContactContextSchema, routineContactContextSchema.extend({ kind: z.literal("projeto") }),
-    routineContactContextSchema.extend({ kind: z.literal("aviso") })]), lease_id: z.uuid(), attempts: z.number().int().min(1).max(5),
+    routineContactContextSchema.extend({ kind: z.literal("aviso") }),
+    routineContactContextSchema.extend({ kind: z.literal("expediente") })]), lease_id: z.uuid(), attempts: z.number().int().min(1).max(5),
   reply: slackReplySchema.nullable(),
 });
 export type SlackDeliveryJob = z.infer<typeof slackDeliveryJobSchema>;

@@ -1,3 +1,4 @@
+import { scheduleProjectWorkday } from "@/lib/integrations/project-workday";
 import { reconcileProjectNotice, scheduleProjectNotices } from "@/lib/integrations/project-notices";
 import { schedulePersonalReports } from "@/lib/data/project-reports";
 import { scheduleProjects } from "@/lib/integrations/project-contacts";
@@ -18,8 +19,9 @@ export async function POST(request: Request) {
     const notices = await scheduleProjectNotices();
     const reconciled = await reconcileProjectNotice();
     const reports = await schedulePersonalReports();
+    const workday = await scheduleProjectWorkday();
     await recordProjectWorker("schedule");
-    return Response.json({ ...contacts, reminders, projects, notices, reconciled, reports }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ ...contacts, reminders, projects, notices, reconciled, reports, workday }, { headers: { "Cache-Control": "no-store" } });
   }
   catch { return Response.json({ message: "Agendamento indisponível. As rotinas existentes foram preservadas." }, { status: 503 }); }
 }

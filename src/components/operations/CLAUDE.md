@@ -185,3 +185,5 @@ Em Sua vez, mostre os 12 últimos caracteres do UUID da decisão para conferênc
 Na agenda recorrente de `ProjectContacts`, o formulário autenticado explica a dispensa da ocorrência já respondida por um relato do Slack. `simulated` preserva o texto da demonstração, sem acesso ao consumidor.
 
 Para copy protegida, `UpdateTask` recebe anexo ou link da mesma origem. Preserve o identificador do arquivo já enviado e o do pedido em nova tentativa. `LeaderToday` também dá acesso a Minhas tarefas. `PersonalQueue` mostra rodada, download e motivo da devolução no histórico.
+
+DIR-51 · A configuração de informes explica a metade da jornada e o segundo horário apenas em expedientes acima de duas horas. O cálculo usa o fuso da política no servidor.

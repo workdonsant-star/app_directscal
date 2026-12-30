@@ -160,3 +160,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 `20261230091000_project_slack_progress.sql` separa a permissão de progresso das ordens de levas. A mensagem por empresa, workspace, canal e timestamp é única. A referência original, o job de esclarecimento e o comentário permitem conferir autoria. A edição posterior não substitui o evento. Uma dispensa só alcança um horário da mesma tarefa e versão. O cálculo da série precede a dispensa.
 
 `20261230094500_project_copy_review` vincula revisão, versão, anexo e decisão. O envio serializa a passagem antes da alçada. Revalide `copy_approval` nas mudanças de etapa e nos dois modos de transferência. Preserve uma única cópia aprovada por passagem e os campos estruturados. A edição de uma versão em revisão invalida a autorização.
+
+DIR-51 · `20261230101500_project_workday` conserva o plano, o fechamento e a comparação, atualiza a próxima lista e reserva entregas privadas por pessoa e horário. A supervisão se ancora no contato confirmado. A dispensa por avanço do painel precede a fila e preserva a série.

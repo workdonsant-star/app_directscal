@@ -477,3 +477,5 @@ A distribuição da demo inclui os controles visuais de conversa e exclui o pain
 `project-progress.test.ts` cobre a leitura de declarações, rejeição de bots, edição e reação, distinção por oferta, título, código, peça e leva, restrição de identidade e pergunta sem exposição de opções.
 
 `project-copy-review.test.ts` cobre origem e tarefa do link de evidência, contratos de envio, rodada e separação entre copy e prioridade. A autorização e os conflitos concorrentes são exercitados no PostgreSQL descartável.
+
+DIR-51 · `project-notices.test.ts` valida conteúdo, adiamento e perda de motivo na reserva de expediente. `routine-contact-api.test.ts` cobre os contadores. A instalação fictícia usa desafio de identidade.

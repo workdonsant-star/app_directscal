@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/integrations/project-notices", () => ({
   scheduleProjectNotices: vi.fn(async () => 1), reconcileProjectNotice: vi.fn(async () => false),
 }));
+vi.mock("@/lib/integrations/project-workday", () => ({ scheduleProjectWorkday: vi.fn(async () => ({ queued: 1, silences: 2 })) }));
 vi.mock("@/lib/data/project-reports", () => ({ schedulePersonalReports: vi.fn(async () => 4) }));
 vi.mock("@/lib/integrations/project-contacts", () => ({ scheduleProjects: vi.fn(async () => 2) }));
 vi.mock("server-only", () => ({}));
@@ -54,7 +55,7 @@ describe("política e oportunidades de acompanhamento", () => {
     vi.mocked(scheduleRoutineContacts).mockResolvedValue({ checked: 0, ensured: 0, failed: 0 });
     vi.mocked(scheduleRoutineReminders).mockResolvedValue({ checked: 0, ensured: 0, failed: 0 });
     const response = await SCHEDULE(new Request("https://fixture.test", { method: "POST", headers: { authorization: `Bearer ${"x".repeat(32)}` }, body: JSON.stringify({ organizationId: "forjada" }) }));
-    expect(response.status).toBe(200); expect(await response.json()).toMatchObject({ projects: 2, notices: 1, reconciled: false, reports: 4 }); expect(scheduleRoutineContacts).toHaveBeenCalledWith();
+    expect(response.status).toBe(200); expect(await response.json()).toMatchObject({ projects: 2, notices: 1, reconciled: false, reports: 4, workday: { queued: 1, silences: 2 } }); expect(scheduleRoutineContacts).toHaveBeenCalledWith();
     expect(recordProjectWorker).toHaveBeenCalledExactlyOnceWith("schedule");
   });
 });

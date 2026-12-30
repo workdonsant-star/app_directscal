@@ -34,6 +34,14 @@ export function withMaterial(definition) {
   assert.equal(definition.split(anchor).length, 2);
   return definition.replace(anchor, replacement);
 }
+const workday = "20261230101500_project_workday";
+function withTeamProgress(definition) {
+  const block = migration(workday).split("'app_private.schedule_projects()'::regprocedure")[1];
+  const anchor = block.split("$before$")[1];
+  const replacement = block.split("$after$")[1];
+  assert.equal(definition.split(anchor).length, 2);
+  return definition.replace(anchor, replacement);
+}
 function withProgress(definition) {
   const block = migration(progress).split("'app_private.schedule_projects()'::regprocedure")[1];
   const anchor = block.split("$old$")[1];
@@ -104,8 +112,8 @@ const values = routines.map(([file, signature, previous]) => {
   const guard = guards.get(signature);
   const guarded = withPilotGuard(signature, candidate);
   const preceding = signature === "schedule_projects()" ? withProgress(guarded) : file === accent ? withReviewGuard(guarded) : signature === contactContext ? withWindow(guarded) : guarded;
-  const final = file === accent ? withMaterial(preceding) : preceding;
-  const version = signature === "schedule_projects()" ? progress : file === accent ? copyFile : signature === contactContext ? preferences : guard ? pilot : file;
+  const final = signature === "schedule_projects()" ? withTeamProgress(preceding) : file === accent ? withMaterial(preceding) : preceding;
+  const version = signature === "schedule_projects()" ? workday : file === accent ? copyFile : signature === contactContext ? preferences : guard ? pilot : file;
   return `('${version.slice(0, 14)}', '${signature}', ${prior}, '${digest(candidate)}', '${digest(guarded)}', '${digest(preceding)}', '${digest(final)}')`;
 });
 
@@ -120,6 +128,7 @@ select version, name, case
   when actual is null then 'ausente'
   when actual = prior then 'anterior'
   when actual = candidate then 'candidata'
+  when actual = reviewed and name = 'schedule_projects()' then 'sem dispensa pelo painel'
   when actual = reviewed then 'sem material de copy'
   when actual = guarded and name = 'schedule_projects()' then 'sem dispensa por progresso'
   when actual = guarded and name = '${contactContext}' then 'sem janela pessoal'
@@ -137,6 +146,7 @@ export async function verifyMigrationState(database, through = "") {
     const expected = file.slice(0, 14) > through ? previous ? "anterior" : "ausente"
       : guards.has(name) && through < pilot.slice(0,14) ? "sem controle do piloto"
       : name === "schedule_projects()" && through < progress.slice(0,14) ? "sem dispensa por progresso"
+      : name === "schedule_projects()" && through < workday.slice(0,14) ? "sem dispensa pelo painel"
       : name === contactContext && through < preferences.slice(0,14) ? "sem janela pessoal"
       : file === accent && through < review.slice(0,14) ? "sem validação de link"
       : file === accent && through < copyFile.slice(0,14) ? "sem material de copy" : "candidata";

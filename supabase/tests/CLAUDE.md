@@ -205,3 +205,5 @@ A prontidão da DIR-40 verifica `project_team` e `project_team_events`. O lote d
 `project-slack-progress.sql` cobre recusa anterior à autorização, duplicidade, comentário sem conclusão, dispensa com próximo horário preservado, ambiguidade, terceiro e esclarecimento pelo autor. `migration-state.mjs` reconhece a etapa de `schedule_projects()` anterior à dispensa e compara a definição final nas 17 funções.
 
 DIR-50 acrescenta `project-copy-review.sql` e concorrência real entre aprovação e ajuste. No lote de 34 migrações, confira `project_copy_reviews`, `project_copy_review` e a etapa de `project_reply` anterior à exigência do material.
+
+DIR-51 · `project-workday.sql` usa horários locais fixos e um subbloco reversível para verificar as 16h no agendador real. `migration-state.mjs` distingue as dispensas do Slack e de Hoje. `project-journey.mjs` testa a abertura na cópia sem TCP e restaura os relógios. O estado vazio de Rotinas é verificado somente na página visível durante a navegação.

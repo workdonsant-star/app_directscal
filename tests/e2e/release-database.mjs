@@ -37,6 +37,7 @@ const migrations = [
   "20261230083000_project_slack",
   "20261230091000_project_slack_progress",
   "20261230094500_project_copy_review",
+  "20261230101500_project_workday",
 ];
 
 export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {
@@ -88,7 +89,7 @@ export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {
   await db.exec("reset role");
   const state = () => read(`select
     (select jsonb_agg(to_jsonb(i) order by id) from app_private.work_items i) items,
-    (select jsonb_agg(to_jsonb(c) - 'schedule_id') from app_private.project_contacts c) contacts,
+    (select jsonb_agg(to_jsonb(c) - 'schedule_id' - 'progress_comment') from app_private.project_contacts c) contacts,
     (select jsonb_agg(to_jsonb(p) - 'revision') from app_private.agent_provider_connections p) providers,
     (select jsonb_agg(to_jsonb(a)) from public.acquisition_campaigns a) campaigns,
     (select jsonb_agg(to_jsonb(f) order by order_index) from public.acquisition_campaign_fields f) fields,
@@ -160,7 +161,8 @@ export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {
     assert.ok(["colunas e privilégios conferidos","assinatura e EXECUTE conferidos","RLS e SELECT do servidor conferidos","presente"].includes(result),name + " · " + result);
   }
   assert.deepEqual(await state(),before);
-  assert.deepEqual(await read("select schedule_id from app_private.project_contacts"),[{schedule_id:null}]);
+  assert.deepEqual(await read("select schedule_id,progress_comment from app_private.project_contacts"),
+    [{schedule_id:null,progress_comment:null}]);
   assert.deepEqual(await read("select count(*)::int total from app_private.project_contact_schedules"),[{total:0}]);
   console.log("✓ " + migrations.length + " commits em ordem, privilégios, RLS, dados preservados e contato sem recorrência");
 

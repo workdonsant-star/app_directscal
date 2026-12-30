@@ -15,3 +15,5 @@ C3/A04: cada consulta ao diretório descarta a lista anterior. Erro ou responsá
 Os formulários e painéis usam useAppRuntime para todas as requisições. Na demo, acordos, diretório, pausa/retomada, transferência e política são locais. Eventos/contatos sem simulação retornam erro explícito, sem chamar Slack ou os endpoints de produção. O tipo RoutineDirectoryUser vem do contrato puro routine-directory.ts, sem importar integração no pacote da apresentação.
 
 Na abertura da configuração, busque a política da empresa. Após POST, exija recibo e leitura coerentes. Se houver conflito ou confirmação incompleta, mantenha os campos e use Conferir configuração somente com GET. Não abra ocorrência com política desatualizada.
+
+DIR-51 · O histórico de contatos sem resposta diferencia indisponibilidade, lista vazia e até 100 referências com datas em Brasília. Preserve a privacidade das conversas e o mesmo registro após resposta.

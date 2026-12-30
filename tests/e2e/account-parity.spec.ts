@@ -1876,3 +1876,25 @@ test("Recorte grande em PNG preserva transparência e cabe no perfil", async ({ 
   await page.reload();
   await expect(image).toHaveJSProperty("naturalWidth", 416);
 });
+
+test("Rotinas preserva uma única ocorrência de Projetos após resposta tardia", async ({ browser, baseURL }, info) => {
+  const [a, b] = JSON.parse(process.env.DIRECTSCAL_E2E_COMPANIES ?? "[]") as string[];
+  for (const colorScheme of ["light", "dark"] as const) {
+    const admin = await browser.newPage({ baseURL, storageState: process.env.DIRECTSCAL_E2E_SUPERADMIN_STATE,
+      viewport: { width: colorScheme === "light" ? 1440 : 375, height: 900 }, colorScheme });
+    try {
+      const section = admin.getByRole("region", { name: "Acompanhamento de Projetos" });
+      await admin.goto("/admin/empresas/company_" + a + "/rotinas");
+      await expect(section.getByRole("listitem")).toHaveCount(1);
+      await expect(section).toContainText("Resposta recebida em");
+      await expect(section).not.toContainText("Qual o andamento?");
+      await section.screenshot({ path: info.outputPath("ocorrencia-" + colorScheme + ".png") });
+      await admin.goto("/admin/empresas/company_" + b + "/rotinas");
+      await expect(admin.getByRole("heading", { name: "Revisão e intervenção", exact: true })).toBeVisible();
+      await expect(section).toHaveCount(0);
+      await expect(admin.getByText("Não foi possível consultar os contatos", { exact: false })).toHaveCount(0);
+    } finally {
+      await admin.close();
+    }
+  }
+});

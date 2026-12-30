@@ -553,7 +553,7 @@ async function checkCustomerRoutines({ baseURL, app, second, ops, worker, diag }
     }
     for (const url of [path, "/action-points"]) {
       const response = await navigate(outside, url);
-      await expect(outside.getByText("Nenhuma rotina disponível para esta empresa.")).toBeVisible();
+      await expect(outside.getByText("Nenhuma rotina disponível para esta empresa.", { exact: true }).filter({ visible: true })).toBeVisible();
       assert.doesNotMatch(await response.text(), /Revisão de roteiro|Outra rotina|example[.]invalid\/ata|Ata conferida na simulação/);
     }
     console.log("✓ Rotina manual, acordo publicado, confirmação, evidência e PDF conferidos no painel e isolados da outra empresa");

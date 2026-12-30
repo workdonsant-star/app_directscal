@@ -11,7 +11,7 @@ export async function installProjectTest(db: PGlite, org: string, owner: string,
      create table public.organization_sector_memberships(person_id uuid,organization_id uuid,sector_id uuid);
      create table public.organization_sectors(id uuid,organization_id uuid,active boolean);
      create table app_private.organization_sector_slack_leaders(organization_id uuid,sector_id uuid,slack_team_id text,slack_user_id text);
-     create table app_private.slack_identity_links(organization_id uuid,user_id uuid,slack_team_id text,slack_user_id text);
+     create table app_private.slack_identity_links(organization_id uuid,user_id uuid,slack_team_id text,slack_user_id text,challenge_id uuid default gen_random_uuid());
      create table app_private.asset_adherence_cycles(id uuid primary key);
      grant select on public.organization_people,public.organization_sector_memberships,public.organization_sectors,
        app_private.organization_sector_slack_leaders,app_private.slack_installations,app_private.slack_event_receipts,app_private.slack_identity_links to service_role;`);

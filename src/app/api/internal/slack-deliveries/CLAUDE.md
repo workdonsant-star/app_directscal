@@ -17,3 +17,5 @@ Somente uma confirmação positiva da DM de decisão do titular inicia a espera 
 O consumidor usa `prepareSlackOrder` após os fluxos estruturados. Uma resposta de decisão é exclusiva da thread privada do aviso confirmado. Em menções, retenha só as esteiras autorizadas no canal e na identidade. Antes do envio, a transição SQL confere novamente as fontes e a autorização.
 
 `prepareProjectProgress` vem depois de conversas estruturadas e antes da consulta aos ativos. Só pede esclarecimento no tópico original. Na DM inicial sem tópico, `reply.threadTs` precisa ser o timestamp da própria mensagem. O registro claro conclui a reserva sem transmitir uma resposta.
+
+DIR-51 · `expediente` é proativo e privado. Reconfira a DM e prepare o texto da reserva atual. Não entregue se o recorte perdeu validade.

@@ -389,3 +389,5 @@ O POST de intenções só interpreta. Em `continueConversation`, a ordem prepara
 O `slackOrderSender` lê a mensagem da fila, a interseção com o canal e a revisão da decisão na DM original. `continueConversation` e `recordDecision` usam a identidade resolvida no servidor e o mesmo identificador do evento reservado.
 
 `recordTeamUpdate` envia `review` a `project_copy_review`. A tarefa, seu anexo, o revisor e a ação são verificados no banco. `writeWorkItems` traduz as recusas de material e revisão em 422.
+
+DIR-51 · `slack-delivery-operations.ts` classifica `expediente` como contato de Projetos na supervisão sem revelar conteúdo.

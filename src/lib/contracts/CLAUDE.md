@@ -357,3 +357,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 `slackQuestionSchema` inclui `ambient` para declarações em canal autorizado. `project-slack-progress.ts` separa a declaração em primeira pessoa de uma pergunta posterior e resolve as referências contra as tarefas elegíveis. `progressContext` valida as opções privadas e os estados da RPC.
 
 A entrega de copy em `project-team` separa `review` de `deliver` e valida o endereço privado da própria tarefa antes de extrair o UUID. `project-decisions` discrimina prioridade e arquivo de copy por ação. Preserve `round` do material separado de `version` da tarefa.
+
+DIR-51 · `project-workday.ts` valida resumo privado, lacunas do fechamento, contadores e ocorrências sem texto livre. `expediente` só entra pela fila interna.
