@@ -378,11 +378,20 @@ it("limita a origem à sessão, registra hipóteses sem trabalho e revalida a le
 const readiness = (suffix = "", expected = scope) => GET(new Request(url + "?readiness=1" + suffix, {
   headers: { "X-Agent-Scope": expected },
 }));
+const privateContactData = /botToken|fixture|U1|\bT1\b|teamId|slackUser/;
+
+it("distingue o horário ISO do identificador do workspace no recibo", () => {
+  expect(JSON.stringify({ lastContact: "2030-01-07T13:36:59.127+00:00" })).not.toMatch(privateContactData);
+  for (const name of ["T1", "Equipe (T1)", "U1", "fixture"]) {
+    expect(JSON.stringify({ name })).toMatch(privateContactData);
+  }
+});
+
 async function checkContact(live = false) {
   const response = await readiness(live ? "&person=" + member : "");
   expect(response.status).toBe(200);
   const raw = await response.json();
-  expect(JSON.stringify(raw)).not.toMatch(/botToken|fixture|U1|T1|teamId|slackUser/);
+  expect(JSON.stringify(raw)).not.toMatch(privateContactData);
   const state = projectReadiness.parse(raw);
   return { ...state, person: state.people.find(row => row.id === member)! };
 }
