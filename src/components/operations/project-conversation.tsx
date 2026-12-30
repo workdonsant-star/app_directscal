@@ -284,6 +284,7 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
   const [view, setView] = useState<ConversationView>();
   const [portfolio, setPortfolio] = useState<ProjectPortfolio>();
   const [loadError, setLoadError] = useState(false);
+  const retryButton = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState<Notice>();
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState<number>();
@@ -320,6 +321,9 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
       if (error instanceof AccessChanged) {
         setDrafts({});
         setQuestions({});
+        setNotice(undefined);
+        latest.current = undefined;
+        change("Tudo");
       }
       setLoadError(true);
     });
@@ -328,7 +332,8 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
 
   useEffect(() => {
     if (open && loaded) field.current?.focus();
-  }, [open, loaded, compact]);
+    else if (open && loadError) retryButton.current?.focus();
+  }, [open, loaded, compact, loadError]);
 
   if (!open) return null;
 
@@ -403,6 +408,9 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
         setTopics([]);
         setDrafts({});
         setQuestions({});
+        setNotice(undefined);
+        latest.current = undefined;
+        change("Tudo");
         setLoadError(true);
       } else {
         setNotice({ state: "Falha", text: "A resposta não chegou. Tente novamente com o mesmo pedido." });
@@ -427,7 +435,10 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
       {!loaded ? loadError ? (
         <div role="alert" className="space-y-3">
           <p>Não foi possível abrir a conversa. Confira o acesso e tente novamente.</p>
-          <Button variant="secondary" onClick={() => switchTo()}>Tentar novamente</Button>
+          <Button ref={retryButton} variant="secondary" onClick={() => {
+            setLoadError(false);
+            select(n => n + 1);
+          }}>Tentar novamente</Button>
         </div>
       ) : <p role="status">Consultando suas conversas…</p> : (
         <>

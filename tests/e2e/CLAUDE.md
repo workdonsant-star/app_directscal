@@ -534,3 +534,5 @@ Aurora transfere vínculos por DM e pela atividade da tarefa. Repete uma versão
 Aurora simula duas horas de falha da interpretação, verifica a pendência pessoal, entrega, revisão, correção e retirada do aviso após sucesso. Repete a retomada sem duplicar peças.
 
 Na suíte --account, Monitoramento da empresa testa falha, carregamento, estado vazio, versão obsoleta, bloqueio do dono e interrupção pelo superadmin em 1.440 px com teclado e 375 px com toque.
+
+`aurora-experience.mjs` verifica reconexão sem trocar de assunto, foco, estado expandido e nomes na árvore de acessibilidade. As amostras em acessibilidade.jsonl medem textos sobre fundos sólidos. Mantenha a conferência de fala e aparelho físico separada do Chromium.

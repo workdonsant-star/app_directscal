@@ -211,3 +211,5 @@ Em `ReportAction`, andamento do Slack pode oferecer destinos. Confirme o protoco
 `ProjectRecovery` usa o escopo da sessão mesmo quando o agente não está disponível. A consulta em primeiro plano distingue pausa, falha e pedidos pendentes. Preserve acesso às esteiras e permita retomar só posições faltantes em estado ready.
 
 `ProjectRecovery` distingue a interrupção administrativa da pausa voluntária. Preserve a operação manual com as mesmas permissões de esteira.
+
+Na conversa, repetir a leitura após falha de rede conserva a referência de assunto, o filtro e o rascunho em memória. A troca de autorização limpa o contexto. Devolva o foco ao campo após recuperar. Em Hoje, preserve o nome da oferta no nome acessível dos controles de fase e execução.

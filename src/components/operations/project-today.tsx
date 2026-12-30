@@ -49,16 +49,22 @@ function OfferRow({ row, format }: { row: TodaySummary["rows"][number]; format: 
       <TableRow aria-expanded={open}>
         <TableCell className="max-w-72 min-w-36 whitespace-normal">
           <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => expand(!open)}
-            className={cn(focus, "flex cursor-pointer items-center gap-2 text-left font-medium [overflow-wrap:anywhere]")}>
+            className={cn(focus, "flex min-h-8 cursor-pointer items-center gap-2 text-left font-medium [overflow-wrap:anywhere]")}>
             <ChevronRight aria-hidden className={cn("size-4 shrink-0", open && "rotate-90")} />{source.title}
           </button>
         </TableCell>
-        <TableCell><Link className={link} prefetch={false} href={source.href}>{source.phase ?? "Sem registro"}</Link></TableCell>
         <TableCell>
-          <button type="button" aria-expanded={open} onClick={() => expand(!open)} className={cn(link, "cursor-pointer text-left")}>
+          <Link className={cn(link, "inline-flex min-h-8 items-center")} prefetch={false} href={source.href}>
+            {source.phase ?? "Sem registro"}<span className="sr-only"> · Oferta {source.title}</span>
+          </Link>
+        </TableCell>
+        <TableCell>
+          <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => expand(!open)}
+            className={cn(link, "min-h-8 cursor-pointer text-left")}>
             {items.length ? completed + " de " + items.length + (items.length === 1 ? " tarefa" : " tarefas") : "Sem tarefas"}
             {row.late && <span className="block text-xs text-destructive">Em atraso</span>}
             {row.blocked && <span className="block text-xs">Com bloqueio</span>}
+            <span className="sr-only"> · Execução de {source.title}</span>
           </button>
         </TableCell>
         <TableCell>{date(source.deadline)}</TableCell>
@@ -159,9 +165,9 @@ function TodayPanel({ data, scope, selected, change }: {
       <section aria-label="Indicadores" className="space-y-3">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {metrics.map(({ title, entries }) => (
-            <button key={title} type="button" className={cn(focus, "cursor-pointer rounded-xl bg-card px-4 py-3 text-left hover:bg-muted")}
+            <button key={title} type="button" className={cn(focus, "group/metric cursor-pointer rounded-xl bg-card px-4 py-3 text-left hover:bg-muted")}
               aria-expanded={detail === title} onClick={() => select(detail === title ? undefined : title)}>
-              <span className="block text-sm text-muted-foreground">{title}</span>
+              <span className="block text-sm text-muted-foreground group-hover/metric:text-foreground">{title}</span>
               <span className="mt-1 block text-2xl font-semibold">{entries.length}</span>
             </button>
           ))}

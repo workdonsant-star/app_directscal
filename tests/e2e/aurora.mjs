@@ -4,6 +4,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, expect } from "@playwright/test";
+import { checkScreenSizes, resumeDraft, textSample } from "./aurora-experience.mjs";
 
 const pipelines = "/api/operations/pipelines";
 const items = "/api/operations/items";
@@ -424,6 +425,7 @@ async function checkPanel(owner, reopened, batch, evidence) {
   await expect(button(owner)).toBeFocused();
   await button(owner).press("Enter");
   await expect(field(owner)).toHaveValue("Rascunho\nprivado");
+  await resumeDraft(owner, evidence);
   await drawer(owner).screenshot({ path: join(evidence, "conversa-clara.png"), animations: "disabled" });
   await reopened.goto(panel);
   await button(reopened).click();
@@ -819,6 +821,7 @@ async function checkTeam(owner, member, mobile, outside, team, evidence) {
   const button = (page, name) => page.getByRole("button", { name, exact: true });
   await member.goto("/inicio");
   await expect(area(member).getByRole("link", { name: title })).toHaveCount(1);
+  await textSample(evidence, "colaborador", area(member), area(member).getByRole("link", { name: title }), title);
   await expect(area(member)).not.toContainText("Aurora · Revisão A");
   await expect(member.getByRole("link", { name: "Hoje", exact: true })).toBeVisible();
   await member.screenshot({ path: join(evidence, "time-claro.png"), animations: "disabled" });
@@ -1132,6 +1135,7 @@ async function checkCopyReview(owner, member, lead, phone, outside, team, eviden
     assert.equal((await outside.request.get(link)).status(), 403);
     assert.equal((await member.request.delete(link)).status(), 409);
     const choice = round === 1 ? "Pedir ajuste" : "Aprovar";
+    await textSample(evidence, "revisor", review, button(review, choice), choice);
     const select = () => round === 1 ? button(review, choice).tap() : button(review, choice).press("Enter");
     await select();
     const reason = round === 1 ? "Falta o texto da chamada final." : "Chamada conferida.";
@@ -1647,6 +1651,7 @@ async function checkDecisions(owner, member, lead, mobile, outside, team, eviden
   await button(mobile, "Abrir navegação").tap();
   await button(mobile, "Sua vez").tap();
   await expect(proposal(mobile)).toContainText("A gravação depende");
+  await textSample(evidence, "head", proposal(mobile), button(proposal(mobile), "Recusar"), "Recusar");
   assert.ok(await queue(mobile).evaluate(el => el.scrollWidth <= el.clientWidth));
   await button(proposal(mobile), "Recusar").tap();
   await proposal(mobile).getByRole("textbox").fill("Preservar a ordem combinada com o estúdio.");
@@ -1920,6 +1925,7 @@ async function checkSupport(page, phone, author, outside, evidence) {
   await filter.click();
   await page.getByRole("option", { name: "Recebido" }).click();
   await expect(queue(page)).toContainText("2 reportes");
+  await textSample(evidence, "suporte", queue(page), filter, "Situação");
   await page.screenshot({ path: join(evidence, "fila-claro.png"), animations: "disabled" });
   await ticket(page).press("Enter");
   const review = detail(page);
@@ -2127,6 +2133,7 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
           await owners[0].screenshot({ path: join(evidence, "falha-hoje.png") });
           throw error;
         });
+      await checkScreenSizes(owners[0], evidence);
       const phone = await open(teams[0][4], "dark", true);
       await checkTeam(owners[0], member, phone, owners[1], teams[0], evidence).catch(async error => {
         await member.screenshot({ path: join(evidence, "erro-time.png") });
@@ -2220,6 +2227,7 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
       assert.equal(restored.status,"answered");
       await manual.evaluate(() => window.dispatchEvent(new Event("focus")));
       await expect(health).toHaveCount(0);
+
       console.log("Após duas horas simuladas de falha, operação manual, revisão e correção permaneceram disponíveis. A consulta seguinte removeu o aviso.");
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
