@@ -11,6 +11,7 @@ const extensions = { vector, unaccent };
 const native = process.argv.includes("--native");
 const journey = process.argv.includes("--journey");
 const accounts = process.argv.includes("--account");
+const oauth = process.argv.includes("--oauth");
 const storage = process.argv.includes("--storage");
 const rollback = process.argv.includes("--rollback");
 const agents = process.argv.includes("--agents");
@@ -18,9 +19,9 @@ const processes = process.argv.includes("--processes");
 const routines = process.argv.includes("--routines");
 const evolution = process.argv.includes("--evolution");
 const fallback = process.argv.includes("--access-fallback");
-const scenarios = [journey, accounts, storage, rollback, agents, processes, routines, evolution].filter(Boolean).length;
+const scenarios = [journey, accounts, oauth, storage, rollback, agents, processes, routines, evolution].filter(Boolean).length;
 if (scenarios && !native) throw new Error("Use --native para os testes com PostgREST.");
-if (scenarios > 1) throw new Error("Execute --journey, --account, --rollback, --agents, --processes, --routines, --evolution e --storage separadamente.");
+if (scenarios > 1) throw new Error("Execute --journey, --account, --oauth, --rollback, --agents, --processes, --routines, --evolution e --storage separadamente.");
 if (fallback && !scenarios) throw new Error("Escolha um cenário para testar a leitura alternativa.");
 const db = native ? startPostgres() : new PGlite({ extensions });
 const files = dir => readdirSync(dir).filter(file => file.endsWith(".sql")).sort();
@@ -237,7 +238,7 @@ try {
         const { runRollback } = await import("./rollback-journey.mjs");
         await runRollback(db, restored, baseline, (database, dir, phase) =>
           runJourney(database, dir, baseline, { fallback, phase }));
-      } else await runJourney(restored, db.dir, baseline, { fallback, accounts, storage, agents, processes, routines, evolution });
+      } else await runJourney(restored, db.dir, baseline, { fallback, accounts, oauth, storage, agents, processes, routines, evolution });
     }
     if (fallback) await apply(restored, [access]);
     await verifyCatalog(restored);
@@ -265,7 +266,8 @@ try {
     if (!native) await restored.close();
   }
 
-  const tests = files("supabase/tests").filter(file => file !== "beta-release-readiness.sql");
+  // O ensaio de acesso termina na base restaurada, sem acionar os testes de canais.
+  const tests = oauth ? [] : files("supabase/tests").filter(file => file !== "beta-release-readiness.sql");
   for (const file of tests) {
     try {
       const sql = read("supabase/tests/" + file);
@@ -281,8 +283,8 @@ try {
       process.exitCode = 1;
     }
   }
-  if (!process.exitCode) console.log(tests.length, "testes SQL aprovados");
-  if (native && !process.exitCode) await checkConcurrency(db, baseline);
+  if (tests.length && !process.exitCode) console.log(tests.length, "testes SQL aprovados");
+  if (!oauth && native && !process.exitCode) await checkConcurrency(db, baseline);
 } finally {
   await db.close();
 }

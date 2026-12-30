@@ -599,4 +599,31 @@ Quatro falhas iniciais exigiram mudanças no ensaio. A geometria do Assistente a
 4. **Se houver exposição, duplicação ou aprovação indevida**, manter o escopo interrompido, preservar as evidências e identificar efeitos já confirmados pelo provedor. A versão `12da188` só foi exercitada para leitura de campanha, configuração e acompanhamento em réplica. A gravação foi rejeitada no SQL com `25006` e no PostgREST com `0A000`. Ela não tem o Gestor atual. Não habilitar escrita antiga, promover a réplica ou restaurar por cima de gravações posteriores.
 5. **Retomar pela candidata compatível** e reconciliar versões. O teste preservou 17 visitas, formulário, configuração, reserva manual incerta, oferta Aurora, recibo da consulta, incidente e uma entrega parada com zero tentativas. A revisão obsoleta recebeu 409. A retomada manteve o piloto sem concessões. Revalidar as permissões, uma entrega autorizada e a empresa de controle antes de reabrir o escopo.
 
-Os resultados locais não atestam o destino. Faltam ambiente isolado, OAuth e modelo efetivos, consentimento dos destinatários de teste, comprovantes dos canais reais, aceite humano e decisão de liberação. A ausência de uma cópia restaurável ou de bloqueio de escrita em todas as conexões impede recomendar o retorno anterior.
+Os resultados locais não atestam o destino. O [registro da Aurora](/plano-beta-gestor-projetos#evidencias-da-aurora) separa os ensaios pontuais com o modelo e a mensagem privada das verificações que ainda exigem o ambiente de homologação. A ausência de uma cópia restaurável ou de bloqueio de escrita em todas as conexões impede recomendar o retorno anterior.
+
+## Retorno OAuth em duas empresas
+
+**DIR-65 · 30/12/2026 · implementação local.** No primeiro vínculo de uma conta cadastrada com o Google, o Auth.js pode emitir `events.createUser`. Na revisão `871ffa6` isso criou, em uma cópia descartável, vínculos adicionais para duas pessoas de empresas distintas com o mesmo domínio de e-mail. A revisão corrigida restringe a criação por domínio à lista corporativa e preserva a identidade já resolvida antes de consultar ou alterar empresas pelo domínio. Campanhas e convites mantêm seus próprios fluxos. Não há migração ou modificação retroativa de cadastros.
+
+### GET /api/auth/callback/google
+
+| Aspecto | Comportamento |
+| --- | --- |
+| Finalidade e entrada | Concluir o login iniciado em `/api/auth/signin/google`. O provedor devolve o parâmetro `code` de uso único ou um erro de autorização. O Auth.js acompanha a tentativa por cookies temporários, incluindo o verificador PKCE. Sem corpo. |
+| Autenticação e permissões | O servidor troca o código e exige e-mail verificado e acesso elegível. Uma pessoa com vínculo vigente mantém a empresa e o papel registrados. A permissão corporativa de entrada inicial não redefine esse papel. |
+| Saída | No cenário de sucesso, HTTP 302 para o destino permitido, com cookie de sessão. Para e-mail não verificado ou conta sem acesso, HTTP 302 com `error=AccessDenied` e sem nova sessão. A resposta é um redirecionamento do Auth.js. |
+| Efeitos | O provedor pode ser associado à conta existente. O primeiro login não cria outro vínculo para essa conta. O cadastro inicial autorizado conserva o provisionamento corporativo. Os contratos `authUserSchema` e `authSessionSchema` de `src/lib/contracts/auth.ts` permanecem iguais. |
+| Exemplo fictício | Após iniciar a entrada com destino `/inicio`, o navegador recebe `GET /api/auth/callback/google?code=exemplo`. Para uma conta de Aurora já vinculada, a sessão continua em Aurora mesmo se uma pessoa do mesmo domínio pertencer a outra empresa. |
+
+### Reprodução isolada
+
+Em cópia sem arquivos de ambiente, compile a candidata com Node 24. Use PostgreSQL 17 com vector, unaccent e pgcrypto, PostgREST e Playwright. O cenário cria e restaura a própria base em socket Unix. Não recebe URL do banco existente. Os códigos, as contas e os provedores são fictícios.
+
+```bash
+node supabase/tests/regression.mjs --native --oauth
+node supabase/tests/regression.mjs --native --oauth --access-fallback
+```
+
+No build `AeP6-EC6ekWPE1YS8v6XU`, as duas execuções passaram. A primeira usou a consulta consolidada de sessão e a segunda reproduziu a leitura alternativa disponível no OMDx. As duas preservaram organizações, nomes e papéis. A sessão foi recusada em dois casos. Os handlers do Slack retornaram 307. A volta sem sessão ou com outra conta foi rejeitada antes da troca do código. A tentativa de associar o workspace de outra empresa não alterou a instalação. Ao final havia duas instalações fictícias, zero entregas na fila e zero agendas ativas.
+
+Esse modo termina após as verificações da cópia. Não executa a suíte geral de concorrência ou os testes de alertas. A verificação do retorno por um provedor real e o aceite da revisão para publicação continuam pendentes.

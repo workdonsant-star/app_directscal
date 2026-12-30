@@ -252,7 +252,8 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
   },
   events: {
     async createUser({ user }) {
-      if (!user.id) return;
+      // O Auth.js também emite este evento ao ligar o Google a uma conta existente.
+      if (!user.id || !user.email || !isCorporateEmailAllowed(user.email)) return;
       const acquisitionIntent = await getActiveAcquisitionOauthIntent();
       const leadershipInvitationIntent =
         await getActiveLeadershipInvitationOauthIntent();

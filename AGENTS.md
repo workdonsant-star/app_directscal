@@ -275,6 +275,7 @@ node supabase/tests/regression.mjs  # base vazia, restauração e testes SQL em 
 node supabase/tests/regression.mjs --native  # PostgreSQL local descartável, pg_dump, pg_restore e concorrência
 node supabase/tests/regression.mjs --native --journey  # após build limpo sem .env, com PostgREST e Chromium
 node supabase/tests/regression.mjs --native --account  # nas mesmas condições, cadastro e recuperação com caixa de e-mail local
+node supabase/tests/regression.mjs --native --oauth  # build limpo e PostgREST, retornos Google e Slack simulados em duas empresas
 node supabase/tests/regression.mjs --native --storage  # PDF e DOCX com Storage local compilado, ver supabase/tests/CLAUDE.md
 node supabase/tests/regression.mjs --native --agents  # Memória e Agentes com provedor Google fictício e banco restaurado
 node supabase/tests/regression.mjs --native --processes  # entrevista, diagnóstico, metodologia e revisão editorial em banco restaurado

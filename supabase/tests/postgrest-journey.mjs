@@ -82,7 +82,7 @@ async function listen(server) {
   return "http://127.0.0.1:" + server.address().port;
 }
 
-export async function runJourney(db, dir, baseline, { fallback, accounts, storage, phase, agents, processes, routines, evolution }) {
+export async function runJourney(db, dir, baseline, { fallback, accounts, oauth, storage, phase, agents, processes, routines, evolution }) {
   const cwd = phase?.legacy ?? ".";
   assert.ok(!readdirSync(cwd).some(file => /^\.env($|\.)/.test(file) && file !== ".env.example"),
     "Use uma compilação limpa, sem .env");
@@ -100,7 +100,9 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
     : agents
     ? await (await import("./agents-journey.mjs")).prepareAgents(db, baseline, issue)
     : null;
-  const provider = routines
+  const provider = oauth
+    ? (await import("./oauth-journey.mjs")).prepareOAuth(db, baseline)
+    : routines
     ? await (await import("./routine-journey.mjs")).prepareRoutines(db, baseline, issue)
     : workspace ?? account;
   const teams = provider || storage || phase ? [] : await prepareTeams(db, dir, baseline, secret, evolution);
@@ -182,7 +184,8 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
     const serverEnv = {
       AUTH_URL: url, AUTH_SECRET: secret, AUTH_TRUST_HOST: "true", SUPABASE_URL: api,
       SUPABASE_SERVICE_ROLE_KEY: service, SUPABASE_ANON_KEY: readerKey ?? "local", ...provider?.serverEnv,
-      ...((routines || evolution) && { SUPABASE_JWT_SECRET: key }),
+      ...((routines || evolution || oauth) && { SUPABASE_JWT_SECRET: key }),
+      ...(oauth && { PUBLIC_APP_URL: url.replace("127.0.0.1", "localhost") }),
       ...(phase && { FEATURE_ACQUISITION: "true" }),
     };
     const binary = "node_modules/next/dist/bin/next";
@@ -192,6 +195,7 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
     }
     console.log("Build", readFileSync(join(cwd, ".next/BUILD_ID"), "utf8").trim());
     const next = start(process.execPath, ["--require", realpathSync("tests/e2e/sprint-fetch.cjs"),
+      ...(oauth ? ["--require", realpathSync("supabase/tests/oauth-fetch.cjs")] : []),
       binary, "start", "--hostname", "127.0.0.1", "--port", new URL(url).port], serverEnv, cwd);
     for (let n=0; n<100; n++) {
       assert.equal(next.exitCode, null);
@@ -200,7 +204,7 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, storag
       if (n === 99) throw new Error("Aplicativo indisponível");
       await delay(150);
     }
-    if (routines) await provider.verify(url, calls);
+    if (routines || oauth) await provider.verify(url, calls);
     else if (phase?.run) await phase.run(url, issue, calls);
     else {
       const outputDir = mkdtempSync(join(tmpdir(), "symbach-native-"));

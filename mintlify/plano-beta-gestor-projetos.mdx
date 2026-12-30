@@ -44,7 +44,7 @@ Este registro não altera operações HTTP, configurações remotas ou permissõ
 
 #### Cópia de teste para o executor local
 
-**DIR-65 · 30/12/2026.** A revisão de aplicação `2cadde9` não foi encontrada pelo SHA no GitHub conectado. A Vercel listou apenas o site, o OMDx não tinha branch de teste e o único workspace Slack visível não estava identificado como ambiente autorizado. Não houve instalação, envio, alteração de permissões ou publicação.
+**DIR-65 · levantamento inicial em 30/12/2026.** A revisão de aplicação `2cadde9` não foi encontrada pelo SHA no GitHub conectado. A Vercel listou apenas o site e o OMDx não tinha branch de teste. O dono autorizou mais tarde uma única mensagem no workspace existente. Os resultados estão em [Evidências da Aurora](#evidencias-da-aurora).
 
 O arquivo privado `symbach-aurora-local.bundle` foi gerado para repetição local a partir de `fdf04fa`. É uma cópia de teste sem histórico anterior, sem arquivos de ambiente ou vínculos remotos. Ao clonar, a origem é o próprio arquivo. Verifique o SHA-256 `f92cd837967b4f90c05c546bd13ad2aaab1973f0f6cf07bbfca254cf99c85d68` e o commit único `f7a271274c10b1da92504f7f51c72ec997dbc02e`. Essa revisão é exclusiva do ensaio. A homologação precisa identificar a revisão completa aprovada separadamente.
 
@@ -71,7 +71,17 @@ npm run test:sprint -- --built --account '--grep=authenticated app redirects|Esp
 
 **Resultado local.** Após clonar o pacote, o Git verificou os objetos. A comparação com o diretório ensaiado encontrou apenas o guia atualizado de testes de navegador. Passaram instalação, build, lint, tipos, 1.182 testes unitários, 48 testes SQL e 12 disputas concorrentes. Aurora completou o percurso em duas empresas com transporte simulado. Os seis cenários de autorização, diretório e monitoramento passaram após estabilizar a verificação de foco de Especialistas. A perda de sessão também passou isoladamente.
 
-Este material permite repetir o ensaio em outra máquina autorizada. Nenhuma credencial está prevista no pacote. A confirmação de OAuth, do modelo e do destinatário de teste exige a homologação provisionada pela Operação. A preparação local não altera o produto, a API, os contratos Zod ou as permissões.
+Este pacote histórico serve para repetir o ensaio sem credenciais em outra máquina autorizada. Ele antecede a correção de acesso da DIR-65. Use a revisão corrigida para qualquer nova verificação de login.
+
+### Evidências da Aurora
+
+Em 30/12/2026, o Codex executou a revisão local `871ffa6`, build `oMPP13Zq4XMfbWfWOlXHW`, com empresas e filas fictícias. O GitHub conectado não localizou essa revisão. Não houve delegação na nuvem, publicação ou ativação automática.
+
+* **DIR-25.** O dono autorizou o workspace DirectScal e a própria conta como único destinatário. O bot do Symbach entregou uma DM às 08h14 de Brasília. O recibo foi conferido no histórico privado. A repetição do agendamento e do processamento não duplicou a entrega. Somente na cópia, a pausa cancelou um contato, a revogação impediu outra tentativa e a reconexão descartou uma tarefa desatualizada. O consumidor não leu a fila de produção. A instalação real permaneceu ativa.
+* **DIR-37.** O provedor confirmou `gemini-3.5-flash-lite`. A consulta de modelos e sete pedidos usaram oito chamadas. Seis pedidos retornaram sucesso e uma repetição retornou HTTP 503. Os [cenários do painel](/beta-gestor-projetos) passaram em duas execuções isoladas. A outra empresa recebeu 403 ao tentar ler ou alterar os dados. O dono recebeu as capturas para avaliação. Nenhuma chave foi gravada no OMDx.
+* **DIR-65.** A verificação do retorno Google encontrou vínculos adicionais na cópia. A [correção do provisionamento](/producao-symbach#retorno-oauth-em-duas-empresas) passou no novo build `AeP6-EC6ekWPE1YS8v6XU`. A regressão local da Aurora com integrações simuladas passou nos dois canais. Cada pedido produziu duas levas, quatro peças aprovadas e quatro edições. A equipe retomou em outro aparelho. A operação manual continuou disponível na falha de IA simulada e o aviso desapareceu após a próxima consulta.
+
+Ainda faltam o retorno com OAuth efetivo e a validação integrada da revisão corrigida no ambiente autorizado. O contato único não libera conversas adicionais. A DIR-69 exige os dois canais no mesmo ciclo, com ajuste humano e retomada no dia seguinte. A DIR-70 registra a avaliação acompanhada. O WhatsApp continua fora do escopo.
 
 ## Base local reproduzível do Gestor
 
