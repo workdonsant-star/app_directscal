@@ -19,6 +19,8 @@ A migração `20261224131900_work_schedule.sql` está aplicada no OMDx. A leitur
 
 A migração `20261224133043_work_task_links.sql` foi aplicada ao OMDx. A consulta confirmou o formato na lista e no detalhe sem gerar vínculos nos dados existentes. Em duas sessões de teste, confira o [vínculo entre tarefas](/esteiras#tarefas-relacionadas), a abertura do destino, a retirada de acesso, a preservação do rascunho e a desvinculação após arquivar o destino.
 
+A migração `20261230215731_work_task_decision_delete.sql` foi aplicada no Supabase conectado. A leitura confirmou a assinatura privada e o encaminhamento da confirmação. Exclusão e reversão foram verificadas apenas em banco descartável. O cliente precisa exibir o aviso e enviar `confirmDecisions` por tarefa.
+
 A migração `20261224134041_work_lifecycle.sql` foi aplicada no OMDx. A leitura confirmou os registros existentes e a ausência de DELETE direto nas tabelas para service_role. O cenário de [menus das tarefas e esteiras](/esteiras#menus-das-tarefas-e-esteiras) usa apenas dados descartáveis para testar exclusão, cancelamento, duplicação, proteção de decisões, isolamento de campos e preservação de peças entregues.
 
 ## Como repetir a validação dos 28 cartões

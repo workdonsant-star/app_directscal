@@ -398,7 +398,7 @@ A migração `20261224133043_work_task_links.sql` registra cada operação em wo
 
 A migração `20261224134041_work_lifecycle.sql` mantém as assinaturas de configure_work_pipeline e write_editing_items. Os comandos passam pela trava por organização, validação de papel e versão. work_lifecycle cria os itens em ordem de dependência e remapeia referências internas, IDs de campos e visualizações. Em uma mesma oferta, uma cópia não recebe os identificadores numéricos exclusivos da produção anterior. A cópia não dispara integrações.
 
-delete_work_tree é privada e usa SECURITY DEFINER com search_path vazio para evitar DELETE geral nas tabelas de produção. Só o serviço tem execução entre os papéis da API. A função revalida membership, participação, versão, tipo, contatos, decisões e dependências. Peças entregues de uma tarefa mãe passam a avulsas antes da exclusão, na mesma transação. Uma falha reverte a operação inteira. Consulte a [referência de operações](/api-operacoes).
+delete_work_tree é privada e usa SECURITY DEFINER com search_path vazio para evitar DELETE geral nas tabelas de produção. Só o serviço tem execução entre os papéis da API. A função revalida membership, participação, versão, tipo, contatos, decisões e dependências. Desde 20261230215731, write_editing_items repassa confirmDecisions por item à assinatura de seis parâmetros. Só o booleano verdadeiro libera a cascata de comentários com decisões nas tarefas removidas. A assinatura original e a exclusão de esteira preservam o bloqueio. Peças entregues de uma tarefa mãe passam a avulsas antes da exclusão, na mesma transação. Uma falha reverte a operação inteira. Consulte a [referência de operações](/api-operacoes).
 
 ## Ordem manual dos cartões autenticados
 

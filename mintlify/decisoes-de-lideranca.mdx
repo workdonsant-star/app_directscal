@@ -13,7 +13,7 @@ O dono configura os participantes. O dono e o líder da esteira de origem podem 
 
 Use **Decisão**, informe o texto e escolha **Registrar decisão**. Ao reabrir a oferta, confira autoria, data e origem, da decisão mais recente à mais antiga. Rebaixar o líder a membro preserva a leitura. Retirar o acesso à origem oculta as decisões daquela esteira para essa pessoa. O dono conserva o histórico.
 
-O registro protegido não admite edição ou exclusão comum. O vínculo permanece na oferta original. A exclusão de itens protegidos é bloqueada. Uma nova decisão é independente. A proposta de marcar uma anterior como substituída ainda exige aprovação. Consulte a [API de operações](/api-operacoes).
+O registro protegido não admite edição ou exclusão comum. O vínculo permanece na oferta original. No painel autenticado, a confirmação de exclusão de uma tarefa avisa que a operação também remove as decisões dessa tarefa e das subtarefas excluídas, inclusive do histórico da oferta. Arquivar preserva as decisões. Uma nova decisão é independente. A proposta de marcar uma anterior como substituída ainda exige aprovação. Consulte a [API de operações](/api-operacoes).
 
 ## Escopo proposto para evolução
 
@@ -64,7 +64,7 @@ A oferta é o registro consolidado. O texto da decisão é o mesmo da tarefa, se
 ## Casos de borda
 
 - **Tarefa trocada de oferta.** A decisão permanece na oferta em que foi registrada. A tarefa passa a indicar que a decisão pertence a outra oferta.
-- **Tarefa arquivada ou excluída.** A decisão continua na oferta. Se a tarefa for excluída, o link de origem é substituído pela indicação Tarefa excluída e o título da tarefa é preservado no registro.
+- **Tarefa arquivada.** A decisão continua na oferta. A exclusão definitiva segue a regra do painel autenticado descrita acima.
 - **Oferta excluída.** Ofertas com decisões registradas exigem confirmação explícita antes da exclusão, informando quantas decisões serão perdidas.
 
 ## Critérios de aceite

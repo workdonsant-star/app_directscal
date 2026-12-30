@@ -570,3 +570,5 @@ Em work-pipelines, o cenário de Personalizadas cria o campo diretamente pelo bo
 Em work-pipelines, use taskAction para as ações secundárias da tarefa e stageHistory para expandir o histórico em Atividade. Volte a Comentários para conferir respostas. Teste o primeiro anexo pelo seletor de arquivos do menu e confira a ausência de Anexos (0) e do botão Arquivar no corpo.
 
 sprint.mjs e release-database.mjs incluem 20261230211209_work_manual_review_stage depois da revisão opcional na instalação local completa. A mudança da etapa não exige Entregar. Preserve as verificações de conclusão de versão formal.
+
+O cenário menus duplicam verifica 409 sem confirmação de decisões e 200 no lote com confirmDecisions por tarefa. Use somente banco descartável.

@@ -257,3 +257,5 @@ DIR-68 · `rollback-journey.mjs` também compara oferta Aurora, recibo de consul
 project-copy-review.sql cobre aviso de revisão manual, conclusão sem anexo, transferência de leva sem aprovação, acesso às exceções das peças e manutenção do bloqueio de uma entrega formal pendente. Execute em banco descartável com a migração de revisão opcional.
 
 Em project-copy-review.sql, depois de uma devolução por ajustes, volte à revisão pela etapa sem enviar outro arquivo. Confira a persistência da etapa e a contagem inalterada de rodadas formais.
+
+work-task-decision-delete.sql verifica o rollback sem confirmação e a cascata sobre mãe, filha, decisões e respostas, preservando a conversa da oferta.

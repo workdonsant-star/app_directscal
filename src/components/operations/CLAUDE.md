@@ -239,3 +239,5 @@ Ao criar comentário ou resposta no piloto de Copywriting, use `postComment` sem
 Na tarefa salva, ItemEditor reúne Arquivar ou Restaurar, Anexar arquivo, Atualizar conversa e a preparação de Vídeo no menu ao lado de fechar. Workspace passa taskActions e a referência do input de Attachments. Sem arquivos, mostre só erros. Transfer omite o aviso de envio automático. Conversation monta o histórico de etapas ao expandir em Atividade. Preserve a gravação automática, os avisos acessíveis e os erros visíveis.
 
 Em controls.tsx, Panel com sidebar usa styles.sheet e styles.backdrop da demo. Preserve a animação de abertura, o desfoque, o movimento reduzido e o foco do comentário de origem ao concluir a entrada.
+
+TaskMenu e BulkEdit avisam sobre a perda de decisões da árvore antes de enviar confirmDecisions true por item. Cancelar não envia comandos.

@@ -387,3 +387,5 @@ DIR-57 · `project-team.ts` valida o anexo da edição, estado coerente, devolu�
 `slack-delivery-page.ts` define monitorQuery, monitorChange e monitorSnapshot. A interrupção administrativa aparece como interrupted no contrato de disponibilidade das esteiras.
 
 pipelineWorkspaceSchema aceita creativeOverrides opcional na leitura com itens. Cada UUID de peça aponta para uma lista de UUIDs de campo ou owner. Preserve a compatibilidade com o retorno anterior sem o mapa.
+
+workCommandsSchema aceita confirmDecisions opcional, exclusivamente true no comando delete de tarefa. A omissão preserva a proteção antiga.

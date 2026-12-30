@@ -190,3 +190,5 @@ DIR-57 · `20261230134500_project_handoff` vincula aprovação, par, arquivo, pr
 20261230170000_work_optional_review separa copy_submitted da elegibilidade do piloto. A revisão via etapa aciona project_item_notices. Preserve o anexo aprovado e o recebimento verificado das entregas explícitas. O mapa creativeOverrides é limitado às linhas visíveis de read_editing_workspace, negociado por x-symbach-inheritance. A migração é posterior ao lote aplicado até 20261230162502.
 
 20261230211209_work_manual_review_stage foi aplicada no banco conectado após 20261230162502. Remove apenas a condição copy_material de guard_copy_stage. A função conserva as regras locais de conclusão, os privilégios e o vínculo com o gatilho. A migração 20261230170000 permanece independente e não foi aplicada nesse banco nesta entrega.
+
+20261230215731 mantém a assinatura antiga de delete_work_tree protegida e passa confirmDecisions por comando na nova assinatura. Não remova a defesa de esteiras, contatos ou peças entregues.
