@@ -1399,7 +1399,7 @@ test("PDF administrativo persiste, restringe a empresa e permite retirada", asyn
       for await (const chunk of await received.createReadStream()) parts.push(chunk);
       expect(Buffer.concat(parts).equals(buffer)).toBe(true);
       const client = await (demo ? page.context() : owner).newPage();
-      await client.goto(demo ? "/demo/relatorios" : "/relatorios", { waitUntil: "networkidle" });
+      await client.goto(demo ? "/demo/relatorios" : "/relatorios", { waitUntil: "domcontentloaded" });
       const visible = client.getByRole("button", { name: "Baixar diagnóstico " + title });
       await expect(visible).toBeVisible();
       const remove = surface.getByRole("button", { name: "Excluir " + title });
@@ -1411,7 +1411,7 @@ test("PDF administrativo persiste, restringe a empresa e permite retirada", asyn
       await expect(empty).toBeVisible();
       await surface.reload({ waitUntil: "networkidle" });
       await expect(empty).toBeVisible();
-      await client.reload({ waitUntil: "networkidle" });
+      await client.reload({ waitUntil: "domcontentloaded" });
       await expect(client.getByText("Nenhum diagnóstico disponível")).toBeVisible();
       await expect(visible).toHaveCount(0);
       await client.close();
@@ -1841,7 +1841,20 @@ for (const colorScheme of ["light", "dark"] as const) {
         await surface.evaluate(() => document.fonts.ready.then(() => true));
         const history = surface.getByRole("button", { name: "Histórico de consultas" });
         const send = surface.getByRole("button", { name: "Enviar mensagem", exact: true });
-        geometry.push(await Promise.all([field.boundingBox(), send.boundingBox(), history.boundingBox()]));
+        // A demo tem margens próprias. Meça o formulário pelo centro e pelo rodapé
+        // da página, e o histórico pelo canto superior direito do mesmo conteúdo.
+        const bounds = await field.evaluate(element => {
+          const rect = element.closest("main")!.getBoundingClientRect();
+          return { center: rect.x + rect.width / 2, right: rect.right, top: rect.top, bottom: rect.bottom };
+        });
+        geometry.push(await Promise.all([field, send, history].map(async control => {
+          const box = await control.boundingBox();
+          if (!box) throw new Error("Controle do Assistente fora da página");
+          const { x, y, width, height } = box;
+          return control === history
+            ? { width, height, right: bounds.right - x - width, top: y - bounds.top }
+            : { width, height, x: x - bounds.center, bottom: bounds.bottom - y - height };
+        })));
         await surface.screenshot({ caret: "initial", path: info.outputPath((demo ? "demo-" : "painel-") + colorScheme + ".png") });
         await field.fill("Como funciona a comunicação?");
         await field.press("Enter");

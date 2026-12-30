@@ -17,6 +17,7 @@ export async function runRollback(cluster, db, baseline, launch) {
     baseline.find(row => row.content);
   const other = baseline.find(row => !row.content).organization_id;
   const admin = randomUUID();
+  const requestId = randomUUID();
   const email = "operacao@example.invalid";
   const actor = { sub: admin, id: admin, userId: admin, name: "Equipe", email, role: "superadmin",
     company: "Empresa fictícia", organizationId: org };
@@ -45,7 +46,15 @@ export async function runRollback(cluster, db, baseline, launch) {
     (select jsonb_agg(f order by order_index) from public.acquisition_campaign_fields f where campaign_id='test'),
     (select to_jsonb(p) from app_private.agent_provider_connections p where provider='anthropic'),
     (select to_jsonb(f) from app_private.manual_action_point_followups f),
-    (select count(*) from app_private.slack_delivery_jobs));`);
+    (select count(*) from app_private.slack_delivery_jobs where event_id <> 'rollback-hold'),
+    (select jsonb_build_object('job',to_jsonb(j),'receipt',e.receipt,'item',to_jsonb(i),
+       'policy',to_jsonb(p),'incident',to_jsonb(c))
+     from app_private.slack_delivery_jobs j
+     join app_private.project_executions e on e.organization_id=j.organization_id
+     join app_private.work_items i on i.organization_id=e.organization_id and i.id=e.item_id
+     join app_private.project_pilots p on p.organization_id=j.organization_id
+     join app_private.project_incidents c on c.organization_id=j.organization_id
+     where j.event_id='rollback-hold' and e.request_id='${requestId}'));`);
 
   let revision;
   function current(resume) {
@@ -86,7 +95,40 @@ export async function runRollback(cluster, db, baseline, launch) {
   }
 
   await launch(db, cluster.dir, { run: current(false) });
+  db.exec(`
+    insert into app_private.slack_installations(team_id,organization_id,bot_token,scope)
+      values('TROLLBACK','${org}','fixture','im:history,chat:write');
+    set role service_role;
+    do $$
+    declare
+      stage uuid:=gen_random_uuid(); board uuid; offer uuid; job uuid;
+    begin
+      perform app_private.project_pilot('${org}','${admin}','{"mode":"admin","revision":0,"flags":["panel","read"]}');
+      board:=app_private.write_work_pipeline('${org}','${owner}',jsonb_build_object(
+        'action','create','title','Copywriting','participants','{}'::jsonb,'stages',jsonb_build_array(
+          jsonb_build_object('id',stage,'title','Entrada'),
+          jsonb_build_object('id',gen_random_uuid(),'title','Fim','completed',true))));
+      offer:=(app_private.write_editing_items('${org}','${owner}',jsonb_build_array(jsonb_build_object(
+        'action','create','title','Aurora','description','','kind','offer','pipelineId',board,'stageId',stage)))->0->>'id')::uuid;
+      perform app_private.project_execution('${org}','${owner}','${requestId}',jsonb_build_object(
+        'action','inspect','itemId',offer,'pipelineId',board,'version',i.version,'boardVersion',p.version))
+        from app_private.work_items i join app_private.work_pipelines p on p.id=i.pipeline_id and p.organization_id=i.organization_id
+        where i.organization_id='${org}' and i.id=offer;
+      job:=app_private.enqueue_slack_delivery('rollback-hold','TROLLBACK','{"kind":"direct","teamId":"TROLLBACK","text":"Aurora"}');
+      perform app_private.project_monitor('${org}','${admin}','{"event":"duplicate","revision":0}');
+      assert app_private.claim_slack_delivery(job) is null;
+    end $$;
+  `);
   const before = snapshot(db);
+  const held = JSON.parse(before)[5];
+  assert.equal(held.item.title, "Aurora");
+  assert.equal(held.item.id, held.receipt.evidence.itemId);
+  assert.equal(held.receipt.actorId, owner);
+  assert.equal(held.incident.event, "duplicate");
+  assert.deepEqual(held.policy.granted, []);
+  assert.equal(held.job.status, "recebido");
+  assert.equal(held.job.attempts, 0);
+  assert.equal(db.exec("select count(*) from cron.job where active;"), "0");
   console.log("✓ Campanha revisada pela candidata, 17 visitas e entrega incerta");
   const replica = cluster.standby();
   try {
@@ -112,13 +154,20 @@ export async function runRollback(cluster, db, baseline, launch) {
   await launch(db, cluster.dir, { run: current(true) });
   db.exec(`set role service_role;
     do $$ begin
+      assert app_private.claim_slack_delivery('${held.job.id}') is null;
+      assert not app_private.project_allowed('${org}',array['read']);
+    end $$;
+    do $$ begin
       perform app_private.reserve_manual_followup(gen_random_uuid(),p.organization_id,'${admin}',p.id,
         p.updated_at,f.id,null,'Repetir?') from app_private.admin_company_action_points p
         join app_private.manual_action_point_followups f on f.action_point_id=p.id;
       raise exception 'Reserva repetida';
     exception when sqlstate 'PT409' then null;
     end $$;`);
-  const [, fields, provider, followup, jobs] = JSON.parse(snapshot(db));
+  const [, fields, provider, followup, jobs, resumed] = JSON.parse(snapshot(db));
+  assert.deepEqual(resumed, held);
+  assert.equal(db.exec("select count(*) from cron.job where active;"), "0");
+  console.log("✓ Aurora, recibo, incidente e job sem tentativa preservados na réplica e após a retomada");
   const [, previousFields, previousProvider, previousFollowup] = JSON.parse(before);
   assert.deepEqual(fields.map(f => f.label), previousFields.map(f => f.label));
   assert.deepEqual(provider, previousProvider);

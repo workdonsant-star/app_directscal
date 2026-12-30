@@ -127,7 +127,8 @@ export async function prepareAgents(db, baseline, issue) {
         assert.equal(response.status(), 303);
         assert.equal(db.exec("select count(*) from app_private.meet_connections;"), "2", "A tela anterior desconectou outra conta");
         assert.equal(new URL(response.headers().location).searchParams.get("meet"), "sessao");
-        await page.getByText(/A conta ou a empresa mudou/).waitFor({ timeout: 6000 });
+        await page.waitForURL(url => url.searchParams.get("meet") === "sessao", { timeout: 6000 });
+        await page.getByRole("status").filter({ hasText: /A conta ou a empresa mudou/ }).waitFor({ timeout: 6000 });
         await page.screenshot({ path: outputDir + "/meet-" + theme + ".png", animations: "disabled" });
         await page.context().close();
         db.exec(`delete from app_private.meet_connections where user_id='${user}';`);

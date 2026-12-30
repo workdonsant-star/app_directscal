@@ -231,3 +231,7 @@ DIR-57 · `project-handoff.sql` cobre a troca de editor, ausência de acesso cru
 `project-recovery.sql` cobre retomada, mudança de estado, indisponibilidade e isolamento da revogação do Slack entre empresas.
 
 `project-monitor.sql` cobre bloqueio de envio já preparado, tentativas totais, recibo, retenção de projeções e outra empresa. `concurrency.mjs` disputa a quarta vaga entre eventos diferentes. Encerre reservas fictícias após as asserções de cada conversa.
+
+DIR-68 · `rollback-journey.mjs` também compara oferta Aurora, recibo de consulta, política, incidente e uma entrega fictícia entre candidata, réplica e retomada. Verifique agenda local sem jobs ativos e tentativa de reserva recusada nas duas fases da candidata. Deve restar somente o job de prova em `recebido` sem tentativa, com a reserva manual incerta separada. O teste preserva a interrupção após a retomada. A agenda real do provedor fica fora do ambiente descartável.
+
+`agents-journey.mjs` espera o retorno da autorização no URL e busca o aviso acessível de sessão alterada, mantendo as duas conexões intactas. `evolution-journey.mjs` confere capacidade em `/demo?painel=analytics`, com toque e sem tráfego de API. O painel continua em `/inicio`. Para a qualificação e os limites da reversão, ver `mintlify/producao-symbach.mdx`.

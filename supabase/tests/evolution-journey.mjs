@@ -230,7 +230,7 @@ async function verifyAllocation(baseURL, storageState, outputDir) {
       remote.push(new URL(route.request().url()).pathname);
       return route.abort();
     });
-    await demo.goto("/demo");
+    await demo.goto("/demo?painel=analytics");
     const open = demo.getByRole("button", { name: "Capacidade de teste" });
     await open.tap();
     const dialog = demo.getByRole("dialog");
