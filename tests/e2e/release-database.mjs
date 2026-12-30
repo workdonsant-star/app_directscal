@@ -40,6 +40,7 @@ const migrations = [
   "20261230101500_project_workday",
   "20261230104000_project_deadlines",
   "20261230111500_project_process",
+  "20261230115000_project_absences",
 ];
 
 export async function checkRelease(db, sql, org, otherOrg, owner, admin, item) {

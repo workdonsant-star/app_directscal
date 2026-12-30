@@ -9,3 +9,5 @@ A liderança da esteira mantém 24 horas corridas. Para o titular dono, a valida
 A ação `copy` exige versão do material, arquivo e acesso ao quadro. O diretor sem acesso não assume a revisão. A decisão continua protegida pela revisão de alçada e versão da tarefa. O autor nunca decide a própria peça.
 
 DIR-52 · A ação `deadline` traz datas, previsão e efeitos filtrados pela leitura atual. O POST continua recebendo `respond` e não aceita alçada, prazo ou impacto fornecidos pela liderança.
+
+DIR-54 · `substitute` é uma segunda decisão. O respondente não envia uma pessoa nova. Use o recibo específico da indicação, com versão e revisão, e preserve a recusa por mudança de contexto.

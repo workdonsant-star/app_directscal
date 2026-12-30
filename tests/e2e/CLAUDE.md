@@ -512,3 +512,5 @@ DIR-51 · `--account --grep="Rotinas preserva uma única"` cobre a referência c
 DIR-52 · O percurso `--aurora --headless` envia duas previsões pela conta do executor e recusa a segunda como liderança no celular. Confira os dois prazos após a recusa.
 
 DIR-53 · `--aurora --headless` assina eventos de mensagem mista, repetição, pergunta separada e retirada da publicação. A versão liberada é exclusiva da empresa A. Confira também `--assistant` e `--release`.
+
+DIR-54 · `--aurora --headless` entrega a mesma ausência assinada por grupo e DM. Confere a fila sem motivo e abre Sua vez do líder de Vídeo em desktop e celular. Recuse o prazo e confira o nome e a fila antes de aprovar a troca.

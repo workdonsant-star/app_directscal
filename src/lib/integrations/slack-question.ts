@@ -1,3 +1,4 @@
+import { absenceNotice } from "@/lib/contracts/project-absence";
 import { processQuestion } from "@/lib/contracts/project-process";
 import { progressStatement } from "@/lib/contracts/project-slack-progress";
 import { slackQuestionSchema, type SlackQuestion } from "@/lib/contracts/slack-delivery";
@@ -39,6 +40,20 @@ export function getQuestionEvent(payload: SlackEventPayload): SlackQuestion | nu
     !event.ts
   ) {
     return null;
+  }
+
+  if (typeof event.text === "string" && (event.type === "message" || event.type === "app_mention")) {
+    const mention = event.type === "app_mention";
+    const direct = event.channel_type === "im";
+    const notice = absenceNotice(mention ? event.text.replace(/^\s*<@[A-Z0-9]+>\s*/u, "") : event.text, event.ts);
+    if (notice !== null) {
+      if (!notice || (!mention && !direct && !["channel", "group"].includes(event.channel_type ?? ""))) return null;
+      return slackQuestionSchema.parse({
+        teamId: payload.team_id, userId: event.user, channel: event.channel, ts: event.ts, text: notice,
+        kind: direct ? "direct" : mention ? "mention" : event.thread_ts ? "thread_reply" : "ambient",
+        threadTs: event.thread_ts ?? (direct ? undefined : event.ts),
+      });
+    }
   }
 
   if (event.type === "message" && ["channel", "group"].includes(event.channel_type ?? "") &&

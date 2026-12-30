@@ -2,6 +2,7 @@ import "server-only";
 import { workdayDisposition, workdayMessage } from "./project-workday";
 import { noticeDisposition } from "./project-notices";
 import { projectDisposition, prepareProjectContact, prepareProjectReply } from "./project-contacts";
+import { prepareProjectAbsence } from "./project-absence";
 import { prepareProcessAnswer } from "./project-process";
 import { prepareProjectProgress } from "./project-progress";
 import { prepareSlackOrder } from "./project-orders";
@@ -96,7 +97,8 @@ export async function processSlackDelivery(id?: string) {
         prepared = await prepareRoutineReply(job, installation);
       } else {
         if (job.question.kind === "rotina") throw new Error("Contato sem contexto.");
-        prepared = await prepareProjectReply(job, installation) ?? await prepareManualActionPointReply(job, installation)
+        prepared = await prepareProjectAbsence(job, installation)
+          ?? await prepareProjectReply(job, installation) ?? await prepareManualActionPointReply(job, installation)
           ?? await prepareRoutineReply(job, installation) ?? await prepareProcessAnswer(job, installation)
           ?? await prepareProjectProgress(job, installation)
           ?? await prepareSlackOrder(job, installation)

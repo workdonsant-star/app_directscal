@@ -87,3 +87,5 @@ Em `project-orders.ts`, comandos estruturados têm precedência e consultas de p
 DIR-51 · `project-workday.ts` acessa a RPC privada, valida resumo e monta links seguros. O consumidor valida o vínculo, reconfirma a DM e persiste o texto da reserva atual antes de enviar.
 
 DIR-53 · `prepareProcessAnswer` roda após os fluxos estruturados, antes do progresso isolado. Uma pergunta gera no máximo uma resposta, com eventual esclarecimento. `slack-question-service.ts` também filtra fontes no Slack e exclui respostas anteriores do bot do contexto.
+
+DIR-54 · `slack-question.ts` remove a justificativa antes da fila e `slack-format.ts` exclui avisos do histórico. `project-absence.ts` valida o usuário e passa só a reserva para a RPC, sem retorno público.

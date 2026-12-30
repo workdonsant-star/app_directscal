@@ -166,3 +166,5 @@ DIR-51 · `20261230101500_project_workday` conserva o plano, o fechamento e a co
 DIR-52 · `20261230104000_project_deadlines` compara impactos sob os bloqueios de decisão e esteira. Preserva proposta, versão e previsão. A resposta altera o prazo pela mesma transação de Sua vez. Projete fontes somente após revalidar a visibilidade.
 
 DIR-53 · `20261230111500_project_process` limita a versão publicada por destino e esteira. A reserva da resposta é independente do recebimento do avanço. Confira novamente as fontes antes do envio, inclusive na consulta geral.
+
+DIR-54 · `20261230115000_project_absences` cruza o período único com vencimentos. Reutiliza a negociação de prazo. Recusar pode propor uma substituição. Só o head pode confirmar a pessoa da proposta vigente.

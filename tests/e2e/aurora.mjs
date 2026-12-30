@@ -1071,7 +1071,10 @@ async function checkCopyReview(owner, member, lead, phone, outside, team, eviden
   const form = member.getByRole("dialog", { name: "Enviar para revisão" });
   const decisions = page => page.getByRole("dialog", { name: "Sua vez" });
   await lead.goto("/inicio");
-  await lead.locator("summary").filter({ hasText: "Minhas tarefas" }).press("Enter");
+  const personal = lead.locator("summary").filter({ hasText: "Minhas tarefas" });
+  await personal.focus();
+  await expect(personal).toBeFocused();
+  await personal.press("Enter");
   await expect(lead.getByRole("region", { name: "Suas prioridades" })).toBeVisible();
   const entry = page => decisions(page).getByRole("region", { name: "Aguardando você" }).getByRole("article", { name: title });
   for (const round of [1, 2]) {
@@ -1154,7 +1157,12 @@ async function checkDeadlines(owner, member, phone, outside, team, evidence) {
       await button(dialog, "Simular prazo").click();
       await expect(dialog.getByRole("alert")).toContainText("Tente novamente");
     }
-    await button(dialog, "Simular prazo").press("Enter");
+    const simulate = button(dialog, "Simular prazo");
+    await expect(dialog.getByLabel("Sua previsão de entrega")).toHaveValue("2031-02-" + day);
+    await expect(dialog.getByLabel("O que limita a entrega?")).toHaveValue("A gravação termina no dia anterior.");
+    await simulate.focus();
+    await expect(simulate).toBeFocused();
+    await simulate.press("Enter");
     await expect(dialog.getByRole("status")).toContainText("Simulação · nenhuma alteração salva");
     await expect(dialog).toContainText("Prazo original 03/02/2031");
     assert.equal((await read()).deadline, day === "04" ? "2031-02-03" : "2031-02-04");
@@ -1183,6 +1191,50 @@ async function checkDeadlines(owner, member, phone, outside, team, evidence) {
   assert.equal((await read()).deadline, "2031-02-04");
   assert.equal(unique((await workspace(owner)).rows, "Atlas · Chamada final").deadline, "2031-02-06");
   console.log("Simulação, prazo com folga, disputa entre Aurora e Atlas e recusa em Sua vez preservaram as versões corretas.");
+}
+
+async function checkAbsence(owner, head, phone, team, sendAbsence, evidence) {
+  const current = await workspace(owner);
+  const board = unique(current.pipelines, "Vídeo");
+  const title = "Aurora · Edição prioritária";
+  const base = { action: "create", pipelineId: board.id, stageId: board.stages[0].id, kind: "task", taskType: "operational",
+    offerId: unique(current.rows, "Aurora · Narração da leva 12").offerId };
+  const previous = { ...base, title: "Aurora · Prévia anterior", assigneeId: team[7].id };
+  const [saved] = await write(owner, items, [previous]);
+  await write(owner, items, [{ ...previous, action: "update", id: saved.id, version: saved.version,
+    stageId: board.stages.find(s => s.completed).id }], "patch");
+  await write(owner, items, [{ ...base, title, assigneeId: team[6].id, priority: "Alta", deadline: "2031-03-10" }]);
+  await sendAbsence(board.id);
+  const read = async () => unique((await workspace(owner)).rows, title);
+  const button = (area, name) => area.getByRole("button", { name, exact: true });
+  const queue = page => page.getByRole("dialog", { name: "Sua vez" });
+  const active = page => queue(page).getByRole("region", { name: "Aguardando você" }).getByRole("article", { name: title });
+  await head.goto("/inicio");
+  await button(head, "Sua vez").click();
+  await expect(active(head)).toContainText("Prazo 10/03/2031");
+  await button(active(head), "Recusar").press("Enter");
+  await active(head).getByRole("textbox").fill("A publicação segue no dia combinado.");
+  await button(active(head), "Recusar").press("Enter");
+  await expect(active(head)).toContainText("Substituir " + team[6].name + " por " + team[7].name);
+  await expect(active(head)).toContainText("Entregas semelhantes");
+  await expect(queue(head)).not.toContainText("particular");
+  await queue(head).screenshot({ path: join(evidence,"substituicao.png"), animations:"disabled" });
+  assert.equal((await read()).assigneeId, team[6].id);
+  await phone.goto("/inicio");
+  await button(phone, "Abrir navegação").tap();
+  await button(phone, "Sua vez").tap();
+  await expect(active(phone)).toContainText("Sem conflito em 10/03/2031");
+  assert.ok(await queue(phone).evaluate(el => el.scrollWidth <= el.clientWidth));
+  await queue(phone).screenshot({ path: join(evidence,"substituicao-movel.png"), animations:"disabled" });
+  await button(active(phone), "Aprovar").tap();
+  await active(phone).getByRole("textbox").fill("Confirmo a edição com a pessoa indicada.");
+  await button(active(phone), "Aprovar").tap();
+  await expect(queue(phone)).toContainText("Resposta registrada");
+  const after = await read();
+  assert.equal(after.assigneeId, team[7].id);
+  assert.equal(after.deadline, "2031-03-10");
+  assert.equal(after.version, 2);
+  console.log("Uma ausência em grupo e DM, duas decisões do Head de Edição e uma única troca aprovada.");
 }
 
 async function checkDecisions(owner, member, lead, mobile, outside, team, evidence) {
@@ -1418,7 +1470,7 @@ async function checkReports(owners, readers, teams, generate, evidence) {
   console.log("Relatórios semanais e mensais dos dois vínculos, origens, falha e links entre empresas e contas conferidos.");
 }
 
-export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports) {
+export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
   try {
@@ -1628,6 +1680,8 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
         console.log("Conferir prazos em", evidence);
         throw error;
       });
+      await checkAbsence(owners[0], await open(teams[0][2], "light"), await open(teams[0][2], "dark", true),
+        teams[0], sendAbsence, evidence);
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
       return;

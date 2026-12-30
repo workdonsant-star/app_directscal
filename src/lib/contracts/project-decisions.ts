@@ -26,6 +26,9 @@ const common = {
 };
 const evidence = z.strictObject({ stage: z.string(), deadline: z.iso.date().nullable() });
 const entry = z.discriminatedUnion("action", [
+  z.strictObject({ ...common, action: z.literal("substitute"), original: z.null(), proposed: z.string().trim().min(1),
+    evidence: evidence.extend({ deadline: z.iso.date(), matching: z.int().positive(), open: z.int().nonnegative(), dueFirst: z.int().nonnegative() })
+      .refine(row => row.dueFirst <= row.open) }),
   z.strictObject({ ...common, action: z.literal("deadline"), original: z.iso.date(), proposed: z.iso.date(),
     evidence: evidence.extend({ ...deadlineBasis, deadline: z.iso.date() }) }),
   z.strictObject({ ...common, action: z.literal("priority"), original: priority.nullable(), proposed: priority, evidence }),

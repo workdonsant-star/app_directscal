@@ -92,6 +92,7 @@ describe("slack conversation history", () => {
       [
         { ts: "100.1", user: "UPESSOA", text: "<@UBOT> Como gero papéis?" },
         { ts: "100.2", user: "UBOT", bot_id: "B1", text: "Faça a call com o líder.\n\nFonte: Papéis — Objetivo, versão 2" },
+        { ts: "100.25", user: "UPESSOA", text: "Vou faltar amanhã por um motivo particular." },
         { ts: "100.3", user: "UOUTRO", bot_id: "B9", text: "mensagem de outro bot" },
         { ts: "100.4", user: "UPESSOA", text: "Como deve ser a reunião?" },
         { ts: "100.5", user: "UPESSOA", text: "posterior" },

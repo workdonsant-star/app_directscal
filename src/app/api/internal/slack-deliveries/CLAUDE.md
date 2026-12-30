@@ -21,3 +21,5 @@ O consumidor usa `prepareSlackOrder` após os fluxos estruturados. Uma resposta 
 DIR-51 · `expediente` é proativo e privado. Reconfira a DM e prepare o texto da reserva atual. Não entregue se o recorte perdeu validade.
 
 DIR-53 · A resposta de processo passa por `guard_project_process` ao iniciar o envio. Uma publicação retirada, vínculo revogado ou permissão obsoleta cancela a tentativa. O HTTP conserva o contrato.
+
+DIR-54 · `prepareProjectAbsence` consome o aviso com o vínculo da reserva antes dos demais fluxos. Nenhum motivo pessoal vai para o histórico ou as decisões.

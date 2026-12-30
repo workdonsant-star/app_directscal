@@ -131,6 +131,8 @@ function Respond({ scope, entry, finish }: { scope: string; entry: PersonalDecis
     </label>
     <p className="text-xs text-muted-foreground">A justificativa ficará na tarefa. {entry.action === "copy"
       ? answer === "approve" ? "A aprovação vale apenas para este arquivo." : "A peça voltará ao autor para uma nova entrega."
+      : entry.action === "substitute" ? answer === "approve"
+        ? "Apenas " + entry.proposed + " poderá assumir esta versão da tarefa." : "O responsável atual será mantido."
       : entry.action === "deadline" ? answer === "approve"
         ? "Aprovar altera o prazo e recalcula a fila." : "O prazo e a fila ficam mantidos."
       : answer === "approve"
@@ -194,6 +196,7 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
       <DecisionEntry author={entry.requester} createdAt={entry.createdAt} className="bg-card wrap-anywhere"
         avatar={<span aria-hidden className="w-6 text-center font-semibold">{entry.requester.slice(0, 1)}</span>}>
         <h3 className="mt-1 font-semibold">{entry.action === "copy" ? "Revisar copy · versão " + entry.evidence.round
+          : entry.action === "substitute" ? "Substituir " + entry.requester + " por " + entry.proposed
           : entry.action === "deadline" ? "Prazo " + entry.original.split("-").reverse().join("/") + " → " + entry.proposed.split("-").reverse().join("/")
           : "Prioridade " + (entry.original ?? "não definida") + " → " + entry.proposed}</h3>
         {entry.action === "copy" && entry.canOpen && <a download
@@ -202,6 +205,12 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
           Baixar {entry.evidence.filename}
         </a>}
         <p className="mt-2">{entry.reason}</p>
+        {entry.action === "substitute" && <dl className="mt-2 grid gap-1 text-sm tabular-nums">
+          <div><dt className="inline font-medium">Entregas semelhantes</dt> <dd className="inline">{entry.evidence.matching}</dd></div>
+          <div><dt className="inline font-medium">Disponibilidade</dt> <dd className="inline">Sem conflito em {entry.evidence.deadline.split("-").reverse().join("/")}</dd></div>
+          <div><dt className="inline font-medium">Fila na esteira</dt> <dd className="inline">{entry.evidence.open} → {entry.evidence.open + 1} em aberto.
+            {" "}{entry.evidence.dueFirst} com vencimento anterior.</dd></div>
+        </dl>}
         {entry.action === "deadline" && <>
           <p className="mt-2 text-xs text-muted-foreground">Prazo original {entry.evidence.original.split("-").reverse().join("/")} · {entry.evidence.timeZone}</p>
           <DeadlineEffects effects={entry.evidence.effects} />

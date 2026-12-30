@@ -219,3 +219,5 @@ DIR-51 · `project_workday` usa empresa e ator apenas no histórico de superadmi
 DIR-52 · A RPC privada `project_deadlines` recebe escopo da sessão e comando Zod. Não permita acesso direto à tabela de propostas.
 
 DIR-53 · `project_process` exige o dono para administrar as versões. A reserva do worker usa `p_actor` nulo e resolve o autor pelo vínculo do Slack.
+
+DIR-54 · `project_absence` recebe ator nulo. O autor é a identidade vinculada pelo trabalho reservado, nunca um campo livre do pedido.

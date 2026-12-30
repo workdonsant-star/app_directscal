@@ -211,3 +211,5 @@ DIR-51 · `project-workday.sql` usa horários locais fixos e um subbloco revers�
 DIR-52 · `project-deadlines.sql` cobre simulação, extensão com folga, conflito Aurora e Atlas, recusa, aprovação obsoleta, repetição, desbloqueio e alçada comum sem exposição de contexto privado.
 
 DIR-53 · `project-process.sql` confere escopo, vínculo e destino, outra empresa, rascunho, consulta geral, repetição e arquivamento entre preparo e envio. O ensaio de liberação verifica a RPC e as duas tabelas.
+
+DIR-54 · `project-absences.sql` exercita período repetido, prazo com folga, aprovação de prazo, recusa, alçada do líder, mudança de candidato, mudança de versão e efeito único na troca.

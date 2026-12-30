@@ -189,3 +189,5 @@ Para copy protegida, `UpdateTask` recebe anexo ou link da mesma origem. Preserve
 DIR-51 · A configuração de informes explica a metade da jornada e o segundo horário apenas em expedientes acima de duas horas. O cálculo usa o fuso da política no servidor.
 
 DIR-52 · `DeadlineRequest` abre pelo Hoje do executor. Separe simulação, envio e retomada. `DeadlineEffects` é compartilhado com Sua vez. O sino diferencia prazo da tarefa e prazo da dependência.
+
+DIR-54 · `PersonalQueue` diferencia prazo e substituição. Apresente os dois nomes, as entregas semelhantes, o vencimento e a variação da fila antes da decisão. A recusa do prazo nunca confirma a troca.
