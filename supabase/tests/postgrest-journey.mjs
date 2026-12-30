@@ -76,13 +76,13 @@ async function prepareTeams(db, dir, baseline, secret, evolution) {
   return teams;
 }
 
-async function listen(server) {
-  server.listen(0, "127.0.0.1");
+async function listen(server, port = 0) {
+  server.listen(port, "127.0.0.1");
   await once(server, "listening");
   return "http://127.0.0.1:" + server.address().port;
 }
 
-export async function runJourney(db, dir, baseline, { fallback, accounts, oauth, storage, phase, agents, processes, routines, evolution }) {
+export async function runJourney(db, dir, baseline, { fallback, accounts, oauth, google, manual, storage, phase, agents, processes, routines, evolution }) {
   const cwd = phase?.legacy ?? ".";
   assert.ok(!readdirSync(cwd).some(file => /^\.env($|\.)/.test(file) && file !== ".env.example"),
     "Use uma compilação limpa, sem .env");
@@ -100,7 +100,9 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, oauth,
     : agents
     ? await (await import("./agents-journey.mjs")).prepareAgents(db, baseline, issue)
     : null;
-  const provider = oauth
+  const provider = google
+    ? await (await import("./google-manual.mjs")).prepareGoogle(db, dir, baseline, manual)
+    : oauth
     ? (await import("./oauth-journey.mjs")).prepareOAuth(db, baseline)
     : routines
     ? await (await import("./routine-journey.mjs")).prepareRoutines(db, baseline, issue)
@@ -133,6 +135,7 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, oauth,
         postgrestErrors.set(status, (postgrestErrors.get(status) ?? 0) + 1);
       }
       calls.add(path.split("?")[0] + " " + response.statusCode);
+      if (provider?.observe) provider.observe(req.method, path, response.statusCode);
       if (phase?.legacy && path.startsWith("/acquisition_campaigns?") && req.method === "POST") {
         let body = "";
         response.on("data", chunk => { body += chunk; });
@@ -153,7 +156,7 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, oauth,
   const env = { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: tmpdir(), NEXT_TELEMETRY_DISABLED: "1" };
   const children = [];
   function start(binary, args, extra, cwd) {
-    const processChild = spawn(binary, args, { cwd, stdio: "inherit", env: { ...env, ...extra }, timeout: 390000 });
+    const processChild = spawn(binary, args, { cwd, stdio: manual ? "ignore" : "inherit", env: { ...env, ...extra }, timeout: 390000 });
     children.push(processChild);
     return processChild;
   }
@@ -164,7 +167,7 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, oauth,
     }
     const api = await listen(proxy);
     const probe = createServer();
-    const url = await listen(probe);
+    const url = await listen(probe, manual ? 3000 : 0);
     probe.close();
     const rest = start("postgrest", [], {
       DYLD_LIBRARY_PATH: process.env.DYLD_LIBRARY_PATH,
@@ -194,8 +197,10 @@ export async function runJourney(db, dir, baseline, { fallback, accounts, oauth,
       assert.equal((await once(build, "exit"))[0], 0, "Falha ao compilar a versão de retorno");
     }
     console.log("Build", readFileSync(join(cwd, ".next/BUILD_ID"), "utf8").trim());
-    const next = start(process.execPath, ["--require", realpathSync("tests/e2e/sprint-fetch.cjs"),
-      ...(oauth ? ["--require", realpathSync("supabase/tests/oauth-fetch.cjs")] : []),
+    const next = start(process.execPath, [
+      ...(!manual ? ["--require", realpathSync("tests/e2e/sprint-fetch.cjs")] : []),
+      ...(oauth && !manual ? ["--require", realpathSync("supabase/tests/oauth-fetch.cjs")] : []),
+      ...(google ? ["--require", realpathSync("supabase/tests/google-only.cjs")] : []),
       binary, "start", "--hostname", "127.0.0.1", "--port", new URL(url).port], serverEnv, cwd);
     for (let n=0; n<100; n++) {
       assert.equal(next.exitCode, null);

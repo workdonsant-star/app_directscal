@@ -11,7 +11,10 @@ const extensions = { vector, unaccent };
 const native = process.argv.includes("--native");
 const journey = process.argv.includes("--journey");
 const accounts = process.argv.includes("--account");
-const oauth = process.argv.includes("--oauth");
+const manual = process.argv.includes("--google-manual");
+const rehearsal = process.argv.includes("--google-check");
+const google = manual || rehearsal;
+const oauth = google || process.argv.includes("--oauth");
 const storage = process.argv.includes("--storage");
 const rollback = process.argv.includes("--rollback");
 const agents = process.argv.includes("--agents");
@@ -19,6 +22,13 @@ const processes = process.argv.includes("--processes");
 const routines = process.argv.includes("--routines");
 const evolution = process.argv.includes("--evolution");
 const fallback = process.argv.includes("--access-fallback");
+if (google || process.argv.some(flag => flag.startsWith("--google"))) {
+  const flags = new Set(["--native", "--google-check", "--google-manual", "--access-fallback"]);
+  if (manual === rehearsal || !native || process.argv.slice(2).some(flag => !flags.has(flag))) {
+    throw new Error("Use --native com apenas um modo de login Google.");
+  }
+  if (manual) (await import("./google-manual.mjs")).validateManual();
+}
 const scenarios = [journey, accounts, oauth, storage, rollback, agents, processes, routines, evolution].filter(Boolean).length;
 if (scenarios && !native) throw new Error("Use --native para os testes com PostgREST.");
 if (scenarios > 1) throw new Error("Execute --journey, --account, --oauth, --rollback, --agents, --processes, --routines, --evolution e --storage separadamente.");
@@ -238,7 +248,7 @@ try {
         const { runRollback } = await import("./rollback-journey.mjs");
         await runRollback(db, restored, baseline, (database, dir, phase) =>
           runJourney(database, dir, baseline, { fallback, phase }));
-      } else await runJourney(restored, db.dir, baseline, { fallback, accounts, oauth, storage, agents, processes, routines, evolution });
+      } else await runJourney(restored, db.dir, baseline, { fallback, accounts, oauth, google, manual, storage, agents, processes, routines, evolution });
     }
     if (fallback) await apply(restored, [access]);
     await verifyCatalog(restored);

@@ -642,6 +642,19 @@ O percurso passou com leitura consolidada e alternativa. Não houve envio extern
 
 Em 30/12/2026, o build local `uTquxjsZBljznMMKctWGV` do pacote privado com a correção `4253e93` iniciou uma autorização com PKCE S256 e `prompt=none`. O Google reconheceu o retorno de desenvolvimento em `http://localhost:3000/api/auth/callback/google` e respondeu com HTTP 302 e `interaction_required`. O Auth.js redirecionou para a entrada e a consulta de sessão não retornou usuário. Essa verificação usou o identificador público do aplicativo e segredos efêmeros, sem conexão ao OMDx. Ela confirma o retorno anônimo local. A troca de código com contas de teste autorizadas e os endereços de outros ambientes continuam pendentes.
 
+### Conferência acompanhada do Google
+
+**DIR-65 · 30/12/2026.** O build local `uTquxjsZBljznMMKctWGV` passou no roteiro de dois logins simulados e na regressão `--oauth`, com leitura consolidada e alternativa. O Chromium entrou na configuração inicial de A, saiu, confirmou a ausência de sessão e repetiu com B. O PostgreSQL confirmou os dois vínculos originais sem guardar tokens do provedor. As empresas da cópia ficaram sem concessões do Gestor. As consultas de Hoje e Equipe retornaram 403. A verificação de acesso cruzado usou as sessões do ensaio `--oauth`.
+
+```bash
+node supabase/tests/regression.mjs --native --google-check
+node supabase/tests/regression.mjs --native --google-check --access-fallback
+```
+
+Para acompanhar as pessoas, use `--google-manual` no lugar de `--google-check`, em compilação limpa e com a porta 3000 livre. A operação injeta as duas identidades autorizadas e as credenciais do cliente OAuth no processo, conforme `supabase/tests/CLAUDE.md`. O login é feito pela pessoa em uma janela privada. Após abrir a configuração de A, use **Sair** e entre com B. Feche a janela ao terminar. Não conecte integrações. A espera termina em cinco minutos. A cópia usa PostgreSQL descartável em socket Unix e não recebe acesso ao OMDx.
+
+A inicialização e o encerramento do modo manual foram conferidos sem iniciar uma autorização externa. Os dois retornos Google com pessoas presentes seguem pendentes. O ensaio não altera as [permissões de produção](/acesso-e-permissoes), as operações HTTP nem os contratos Zod.
+
 ### Recibos da Aurora
 
 A DIR-69 usa a candidata compilada em cópia limpa, sem arquivos de ambiente, com PostgreSQL 17, Node 24 e Chromium do Playwright. Para reproduzir com leitura alternativa de sessão, execute o comando abaixo. Remova `--access-fallback` para usar a leitura consolidada.

@@ -175,21 +175,43 @@ export function prepareOAuth(db, baseline) {
     codes.delete(code);
   }
 
-  async function verify(url) {
+  async function openLogin(browser, url) {
     // NextURL normaliza o loopback no callback. Use o mesmo host desde o CSRF.
     origin = url.replace("127.0.0.1", "localhost");
+    const page = await browser.newPage({ baseURL: origin, serviceWorkers: "block" });
+    page.setDefaultTimeout(12000);
+    await page.route("**/*", route => new URL(route.request().url()).origin === origin
+      ? route.continue() : route.abort());
+    await page.goto("/entrar");
+    return page;
+  }
+
+  async function checkOnboarding(page, index) {
+    await browserLogin(page, index, "/onboarding");
+    await page.getByRole("heading", { name: "Prepare sua empresa para começar" }).waitFor();
+    await page.getByRole("button", { name: "Sair", exact: true }).click();
+    await checkLogout(page);
+  }
+
+  async function checkLogins(url) {
+    const browser = await chromium.launch();
+    try {
+      const page = await openLogin(browser, url);
+      for (const index of [0, 1]) await checkOnboarding(page, index);
+      checkIdentities();
+      assert.equal(unexpected, 0);
+      assert.equal(exchanges, 0);
+    } finally {
+      await browser.close();
+    }
+  }
+
+  async function verify(url) {
     const contexts = [];
     const browser = await chromium.launch();
     try {
-      const page = await browser.newPage({ baseURL: origin, serviceWorkers: "block" });
-      page.setDefaultTimeout(12000);
-      await page.route("**/*", route => new URL(route.request().url()).origin === origin
-        ? route.continue() : route.abort());
-      await page.goto("/entrar");
-      await browserLogin(page, 0, "/onboarding");
-      await page.getByRole("heading", { name: "Prepare sua empresa para começar" }).waitFor();
-      await page.getByRole("button", { name: "Sair", exact: true }).click();
-      await checkLogout(page);
+      const page = await openLogin(browser, url);
+      await checkOnboarding(page, 0);
       console.log("✓ Primeiro vínculo pelo botão do painel, configuração inicial e saída sem sessão");
 
       for (let i = 0; i < 3; i++) contexts.push(await request.newContext({ baseURL: origin }));
@@ -249,7 +271,7 @@ export function prepareOAuth(db, baseline) {
     }
   }
 
-  return { handle, verify, serverEnv: { AUTH_GOOGLE_ID: client, AUTH_GOOGLE_SECRET: secret,
+  return { handle, verify, checkLogins, serverEnv: { AUTH_GOOGLE_ID: client, AUTH_GOOGLE_SECRET: secret,
     // A primeira conta tem um papel diferente no cadastro corporativo. Só a segunda depende do vínculo.
     AUTH_ALLOWED_DOMAINS: "example.invalid", AUTH_ALLOWED_EMAILS: "cliente@example.invalid",
     AUTH_ADMIN_EMAILS: "cliente@example.invalid",
