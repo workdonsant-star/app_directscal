@@ -120,3 +120,5 @@ ad-performance.ts calcula indicadores de mídia em unidades monetárias e format
 ad-performance.ts aceita também métricas opcionais do JSON de consulta local. Ausência de receita continua diferente de zero.
 
 `project-plan.ts` ordena as tarefas abertas autorizadas por dependências, sinaliza ciclos e preserva previsões separadas do prazo. Sem estimativa para alguma etapa, não apresente uma data agregada.
+
+`project-today.ts` compõe os indicadores e fontes do mesmo recorte por ID. Separe fase, estado do combinado, contagem de tarefas e previsão. Atraso usa data e hora no fuso da empresa.

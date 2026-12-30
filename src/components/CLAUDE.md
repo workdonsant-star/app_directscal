@@ -294,3 +294,5 @@ O formulário de Projetos autenticado usa ProjectPilotSettings com o escopo do c
 AgentSettings recebe a preparação de equipe pela página autenticada de Agentes. Somente o dono com painel e leitura habilitados recebe os controles. Preserve a demonstração sem leituras autenticadas.
 
 `AppSidebar.workspaceAction` recebe o atalho da conversa acima do perfil. `AppShell.panel` recebe a lateral no mesmo nível da página. `conversation-controls.tsx` compartilha filtros, envio por Enter e quebra de linha sem importar dados, serviços ou contexto da demo.
+
+`OperationsOverview` só antepõe Combinados e usa o título Hoje quando `/inicio` fornece `today`. As abas e a fonte da demo são independentes.

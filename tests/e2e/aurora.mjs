@@ -605,6 +605,92 @@ async function checkOrders(owner, member, team, batch, setClassifier, failLastPi
   console.log("Pedido claro, hipótese, pergunta, retomada, recibo e correspondência com tarefa, histórico, Lista e Kanban conferidos.");
 }
 
+async function checkToday(owner, member, leader, outside, hidden, second, evidence) {
+  const api = "/api/operations/overview";
+  const headers = async page => ({ "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] });
+  async function read(page, status = 200) {
+    const response = await page.request.get(api + "?today=1", { headers: await headers(page) });
+    assert.equal(response.status(), status, await response.text());
+    return response.json();
+  }
+  const original = (await workspace(owner)).rows.find(t => t.title === "Aurora · Leva 12");
+  assert.ok(original.archived);
+  const archived = await read(owner);
+  assert.ok(!archived.offers.some(row => row.tasks.some(t => t.id === original.id)));
+  await write(owner, items, [{ action: "restore", pipelineId: original.pipelineId, id: original.id, version: original.version }], "patch");
+  const before = await read(owner);
+  const aurora = before.offers.find(row => row.offer.title === "Aurora");
+  assert.equal(aurora.commitments.length, 1);
+  assert.equal(before.actions.filter(row => row.kind === "created").length, 6);
+  assert.equal((await read(leader)).offers.find(row => row.offer.id === aurora.offer.id).commitments.length, 0);
+  await read(member, 403);
+  assert.ok(!(await read(outside)).offers.some(row => row.offer.id === aurora.offer.id));
+  assert.equal((await outside.request.get(api + "?today=1", { headers: await headers(owner) })).status(), 409);
+  const batch = (await workspace(owner)).rows.find(t => t.offerId === aurora.offer.id && t.title === "Aurora · Leva 12");
+  const { pipelineId, stageId } = batch;
+  await write(owner, items, Array.from({ length: 20 - before.offers.length }, (_, i) => ({
+    action: "create", kind: "offer", pipelineId, stageId, title: "Portfólio " + (i + 1), code: "PF" + i, productId: null,
+  })));
+  const table = page => page.getByRole("table", { name: "Ofertas e combinados" });
+  const visit = page => page.waitForResponse(r => r.url().endsWith(api) && r.request().method() === "POST");
+  const entered = visit(owner);
+  await owner.goto("/inicio");
+  await expect(owner.getByRole("heading", { name: "Hoje", exact: true })).toBeVisible();
+  const recorded = await entered;
+  assert.equal(recorded.status(), 200, await recorded.text());
+  await expect(table(owner).getByRole("row")).toHaveCount(21);
+  await expect(owner.getByRole("button", { name: "Ofertas 20" })).toBeVisible();
+  const select = async label => {
+    await owner.getByRole("combobox", { name: "Filtrar por oferta" }).click();
+    await owner.getByRole("option", { name: label, exact: true }).click();
+  };
+  await select("Portfólio 1 · PF0");
+  await expect(table(owner).getByRole("row")).toHaveCount(2);
+  await expect(owner.getByRole("button", { name: "Combinados 0" })).toBeVisible();
+  await expect(table(owner)).toContainText("Dados insuficientes");
+  await expect(owner.getByRole("region", { name: "Providências do Gestor" })).not.toContainText("Aurora");
+  await select("Aurora · AUR");
+  await expect(owner.getByRole("button", { name: "Combinados 1" })).toBeVisible();
+  await expect(owner.getByRole("button", { name: "Ofertas 1" })).toBeVisible();
+  await expect(owner.getByRole("region", { name: "Providências do Gestor" }).getByRole("link")).toHaveCount(6);
+  await table(owner).getByRole("button", { name: "Aurora", exact: true }).click();
+  await expect(table(owner)).toContainText("Planejada");
+  await table(owner).locator("summary").first().press("Enter");
+  await owner.screenshot({ path: join(evidence, "hoje-claro.png"), animations: "disabled" });
+  await owner.getByRole("button", { name: /Tarefas bloqueadas/ }).click();
+  const source = owner.getByRole("region", { name: "Indicadores" }).getByRole("link", { name: batch.title, exact: true });
+  await source.click();
+  await expect(owner).toHaveURL(new RegExp("tarefa=" + batch.id));
+  await expect(owner.getByRole("dialog", { name: batch.title, exact: true })).toBeVisible();
+  const previous = await read(owner);
+  assert.equal(previous.seen[batch.id], batch.version);
+  await write(owner, items, reschedule(batch, "2025-01-07"), "patch");
+  await hidden.addInitScript(() => Object.defineProperty(document, "visibilityState", { value: "hidden" }));
+  const posts = [];
+  hidden.on("request", r => { if (r.url().endsWith(api) && r.method() === "POST") posts.push(r); });
+  await hidden.goto("/inicio");
+  await expect(table(hidden)).toBeVisible();
+  await expect(hidden.getByRole("button", { name: "Gestor de projetos", exact: true })).toBeVisible();
+  assert.deepEqual(posts, []);
+  assert.equal((await read(second)).seen[batch.id], batch.version);
+  const secondVisit = visit(second);
+  await second.goto("/inicio");
+  await expect(second.getByRole("region", { name: "Desde sua última visita" })).toContainText(batch.title);
+  await expect(second.getByRole("region", { name: "Desde sua última visita" })).toContainText("Novo prazo em 07/01/2025");
+  await expect(table(second)).toContainText("Em atraso");
+  assert.equal((await secondVisit).status(), 200);
+  await second.screenshot({ path: join(evidence, "hoje-escuro.png"), animations: "disabled" });
+  const stale = await owner.request.post(api, { headers: await headers(owner),
+    data: { action: "seen", items: [{ id: batch.id, version: batch.version }] } });
+  assert.equal(stale.status(), 200);
+  assert.ok((await read(owner)).seen[batch.id] > batch.version);
+  await second.reload();
+  await expect(second.getByRole("region", { name: "Desde sua última visita" })).not.toContainText(batch.title);
+  await second.getByRole("tab", { name: "Operação", exact: true }).click();
+  await second.getByRole("tab", { name: "Rotinas e ativos de gestão" }).click();
+  console.log("Hoje com 20 ofertas, combinado privado, origens, filtros e leitura por versão em duas sessões. Aba oculta preservou novidades.");
+}
+
 async function checkBatches(owner, member, outsider, team, batch, failLastPiece) {
   const { offerId, pipelineId } = batch;
   const board = (await workspace(owner)).pipelines.find(p => p.id === pipelineId);
@@ -802,6 +888,11 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
       await checkOrders(owners[0], member, teams[0], unique(sample.rows, "Aurora · Leva 12"), setClassifier, failLastPiece, evidence, checkDelivery, await open(teams[0][0], "dark"))
         .catch(async error => {
           await owners[0].screenshot({ path: join(evidence, "falha-pedido.png") });
+          throw error;
+        });
+      await checkToday(owners[0], member, await open(teams[0][1], "light"), owners[1],
+        await open(teams[0][0], "light"), await open(teams[0][0], "dark"), evidence).catch(async error => {
+          await owners[0].screenshot({ path: join(evidence, "falha-hoje.png") });
           throw error;
         });
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");

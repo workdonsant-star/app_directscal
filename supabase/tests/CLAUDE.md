@@ -181,3 +181,5 @@ A verificação de liberação inclui `project_distribution` e o isolamento de `
 A prontidão inclui `project_orders` e `project_order`. A verificação de execução usa a mesma fila de Slack com destino descartável no ensaio Aurora.
 
 Em `routine-journey.mjs`, aguarde o carregamento e valide as tabelas, regiões e ações de teclado na própria tela. Consultas de acesso da barra lateral podem continuar em segundo plano.
+
+A prontidão exige `project_today` e `project_today_visits`. O ensaio Aurora verifica duas sessões, uma visita oculta e a gravação fora de ordem.

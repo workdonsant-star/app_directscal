@@ -375,3 +375,5 @@ project-conversation retoma por empresa, ator e assunto. Na continuidade, consul
 O POST de intenções só interpreta. Em `continueConversation`, a ordem preparada passa por `executeOrder`. Preserve o UUID ao retomar a criação e reconstrua `readOrderReceipt` com fatos da distribuição e fontes atualmente visíveis. O estado interno `prepared` identifica a intenção no histórico. A conclusão vem das posições gravadas.
 
 `readProjectPortfolio` obtém a visão completa em uma chamada de `project_work` e resolve cada oferta pelo identificador com as mesmas regras de fontes e previsão da consulta individual. O recibo referencia a versão gravada na posição da ordem.
+
+`readProjectToday` filtra por liderança e limita visitas, diferenças e providências ao recorte autorizado. `acknowledgeToday` é uma operação independente da consulta.

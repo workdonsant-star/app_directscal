@@ -167,3 +167,5 @@ ProjectContacts conserva o X-Request-Id da tentativa para reenvio do mesmo coman
 Na conversa, diferencie criação parcial, criação concluída e pedido de dados. Retomar pedido conserva o UUID. A consulta inicial e a reabertura só leem o recibo.
 
 `project-plan.tsx` apresenta o plano na primeira conversa e em Nova conversa. Nos recibos, leia as decisões sob demanda, com escopo atual. Mostre as peças do pedido e evite confundir seu total com o da oferta. Sem botão de reporte antes do protocolo da P7.
+
+`project-today.tsx` recebe o recorte autorizado da liderança. Registre a visita somente com a aba visível, por versão e com escopo. Releia ao recuperar visibilidade. O filtro de oferta usa ID. Preserve a navegação para Operação, Rotinas e as fontes.

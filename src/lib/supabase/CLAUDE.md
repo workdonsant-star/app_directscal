@@ -189,3 +189,5 @@ project_conversation usa o ator da sessão, valida o assunto e mantém project_t
 `project_batches` recebe ator, empresa e JSON para reserva, confirmação de uma posição ou releitura. Os recibos da escrita individual permanecem compatíveis com `write_editing_items`.
 
 `project_order` recebe ator nulo somente para resolver a identidade a partir do job e do lease. Operações de escrita e leitura sempre recebem ator derivado pelo servidor.
+
+`project_today` recebe contexto do servidor e JSON com `read` ou `seen`. Preserve o isolamento de visitas por empresa e pessoa.

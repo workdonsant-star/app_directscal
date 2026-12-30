@@ -1,0 +1,28 @@
+import "server-only";
+import { projectToday, todayRecorded, todaySources, type TodayVisit } from "@/lib/contracts/project-today";
+import { resolveProjectPortfolio } from "@/lib/data/project-work";
+import { checkWorkError, type getWorkContext } from "@/lib/data/work-pipelines";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+
+type Context = Awaited<ReturnType<typeof getWorkContext>>;
+
+export async function readProjectToday(context: Context) {
+  const { data, error } = await createSupabaseAdminClient().schema("app_private")
+    .rpc("project_today", { ...context, p_input: { action: "read" } });
+  checkWorkError(error);
+  const { portfolio, boards, owner, actions, seen, differences, timeZone } = todaySources.parse(data);
+  const { offers, readAt } = resolveProjectPortfolio(portfolio);
+  const rows = offers.filter(row => owner || boards.includes(row.offer.pipelineId)
+    || row.tasks.some(task => task.inOffer && boards.includes(task.pipelineId)));
+  const ids = new Set(rows.flatMap(row => [row.offer.id, ...row.tasks.map(t => t.id), ...row.commitments.map(c => c.id)]));
+  return projectToday.parse({ readAt, timeZone, offers: rows, actions: actions.filter(a => ids.has(a.id)),
+    differences: Object.fromEntries(Object.entries(differences).filter(([id]) => ids.has(id))),
+    seen: Object.fromEntries(Object.entries(seen).filter(([id]) => ids.has(id))) });
+}
+
+export async function acknowledgeToday(context: Context, input: TodayVisit) {
+  const { data, error } = await createSupabaseAdminClient().schema("app_private")
+    .rpc("project_today", { ...context, p_input: input });
+  checkWorkError(error);
+  return todayRecorded.parse(data);
+}

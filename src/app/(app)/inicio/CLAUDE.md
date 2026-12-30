@@ -4,6 +4,6 @@
 
 A página usa a mesma seleção de rotinas publicadas e registros de execução da tela Rotinas. As rotinas manuais usam a mesma fonte e o mesmo board da tela de origem. As consultas do agente usam os indicadores autorizados da organização principal. Falhas em uma fonte permitem exibir a outra. Estados vazios não usam dados de apresentação. `/omdx` preserva a página de resultados de Maturidade.
 
-A Visão geral abre Operação para a empresa autenticada. WorkPerformance usa GET /api/operations/overview e permite ao dono gravar a capacidade via PUT. A segunda aba mantém as fontes de rotinas e ativos.
+Com o piloto ativo, painel e leitura, Hoje abre Combinados para dono ou liderança. Sem a leitura autorizada, a Visão geral abre Operação. A renderização nunca registra visita. WorkPerformance usa GET /api/operations/overview e permite ao dono gravar a capacidade via PUT. A aba de gestão mantém as fontes de rotinas e ativos.
 
 Em falha parcial, registre apenas qual leitura falhou, sem anexar o erro da rotina ou da consulta.

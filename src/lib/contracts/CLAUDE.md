@@ -333,3 +333,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 `project-order.ts` valida preparação privada, recibo público, identificação do remetente e estados independentes de execução e entrega. A interpretação inclui versão da oferta para permitir gravação. `conversationView` admite o recibo mais recente.
 
 `projectPortfolioSources` identifica a oferta em cada tarefa autorizada. `projectPortfolio` separa a leitura por oferta. O destino futuro `orderReportTarget` é uma referência de decisão e versão, sem valor de protocolo.
+
+`project-today.ts` separa leitura autorizada, campos alterados e confirmação das versões vistas. `todayVisit` recusa IDs duplicados e campos de autoria.

@@ -709,6 +709,7 @@ test("Visão geral acompanha o primeiro teste do criativo e a capacidade do mês
   await choose("Status de CMPAD01H01", "Em análise");
   await expect(ad).toContainText("Em análise");
   await page.goto("/inicio");
+  await tab("Operação").click();
   const alert = page.getByRole("link",{name:/Testes em análise/});
   await expect(alert).toHaveAttribute("href",/quadro=trafego&alerta=analise/);
   await alert.click();
@@ -722,6 +723,7 @@ test("Visão geral acompanha o primeiro teste do criativo e a capacidade do mês
   await choose("Etapa de CMPAD01H01","Em teste");
   await expect(stage).toContainText("Em teste");
   await page.goto("/inicio");
+  await tab("Operação").click();
   await expect(tab("Operação")).toHaveAttribute("aria-selected", "true");
   const metric = page.getByRole("link", { name: /Criativos testados/ });
   await expect(metric.locator("strong")).toHaveText("1");
@@ -738,6 +740,7 @@ test("Visão geral acompanha o primeiro teste do criativo e a capacidade do mês
   await page.route(costs, route => route.fulfill({status:503,json:{message:"Indisponível"}}));
   const failedCosts=page.waitForResponse(response=>response.url().includes("/api/operations/costs?month=") && response.status()===503);
   await page.reload();
+  await tab("Operação").click();
   await failedCosts;
   await expect(metric).toContainText("10% da capacidade");
   await expect(page.getByRole("link",{name:/Custo por oferta testada/}).locator("strong")).toHaveText("—");
@@ -759,6 +762,7 @@ test("Visão geral acompanha o primeiro teste do criativo e a capacidade do mês
   });
   await page.clock.setFixedTime(nextMonth);
   await page.goto("/inicio");
+  await tab("Operação").click();
   await expect(metric.locator("strong")).toHaveText("0");
   await expect(metric).toContainText("Sem capacidade definida");
   await expect(alert).toHaveCount(0);

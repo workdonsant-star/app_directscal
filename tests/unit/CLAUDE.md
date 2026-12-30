@@ -453,3 +453,5 @@ A distribuição da demo inclui os controles visuais de conversa e exclui o pain
 `project-orders.test.ts` delimita a DM, protege o remetente e testa o encaminhamento ao serviço autenticado. O teste de transporte `slack-delivery` isola esse adaptador. O fluxo integrado usa o ensaio Aurora.
 
 `project-work.test.ts` também cobre plano por ID de oferta, homônimas, tarefas concluídas, lacunas, dependências circulares e previsão agregada.
+
+`project-work.test.ts` cobre Hoje por oferta, contagens sem duplicação, comparação de prazos em dois fusos e rejeição de visitas inválidas.

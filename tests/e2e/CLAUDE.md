@@ -482,3 +482,5 @@ Em Aurora, `fixture.fail_piece` só existe na base descartável. A restrição d
 Aurora sem janela reconhece uma ordem direta de levas no classificador fictício. Exercita simulação, falta de dados, Lista, Kanban, histórico e retomada. A única mensagem permitida é o job `order-fixture` na DM do transporte local, com recibo pendente antes de confirmar e enviado após a confirmação.
 
 Em Aurora, reabrir o plano mantém as versões das tarefas e o histórico vazio. A ordem parte da conversa e uma segunda sessão abre as duas levas e as quatro peças pelos links. O ensaio confere a explicação pelo teclado e a ausência de reporte fictício.
+
+Aurora restaura a leva arquivada na prova de orientações antes de testar Hoje com vinte ofertas, combinado privado, origem e duas sessões. A aba oculta não deve enviar a visita. O teste de capacidade em `work-pipelines.spec.ts` entra explicitamente em Operação.

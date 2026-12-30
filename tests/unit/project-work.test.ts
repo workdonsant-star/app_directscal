@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { projectWorkQuery, type ProjectWorkSources } from "@/lib/contracts/project-work";
 import { resolveProjectPortfolio, resolveProjectWork } from "@/lib/data/project-work";
 import { completionPlan } from "@/lib/project-plan";
+import { projectToday, todayVisit } from "@/lib/contracts/project-today";
+import { todaySummary } from "@/lib/project-today";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({}));
@@ -26,6 +28,32 @@ describe("plano por oferta", () => {
   const item = { ...task, offerId: offer.id, assigneeId: id(), assignee: "Ana" };
   const linked = { ...item, id: id(), title: "Voz", deadline: null };
   const complete = { ...item, id: id(), done: true };
+  it("recalcula Hoje por oferta sem duplicar uma tarefa atrasada e bloqueada ou o combinado compartilhado", () => {
+    const second = { ...linked, offerId: other.id };
+    const project = { id: id(), title: "Revisão", version: 4, deadline: null, status: "planejada", itemIds: [item.id, linked.id] };
+    const portfolio = resolveProjectPortfolio({ ...sources, offers: [main, other], tasks: [
+      { ...item, deadline: "2027-01-02", dueTime: "09:30", dependencies: [linked.id] }, second, complete,
+    ], commitments: [project] });
+    const data = projectToday.parse({ ...portfolio, seen: { [item.id]: 1, [main.id]: 1, [project.id]: 4, [complete.id]: complete.version },
+      differences: { [item.id]: ["deadline"] }, timeZone: "America/Sao_Paulo", actions: [{ id: linked.id, kind: "confirmed" }] });
+    const overview = todaySummary(data, "");
+    expect(overview.metrics.map(row => row.entries.length)).toEqual([2, 1, 1, 1]);
+    const one = todaySummary(data, main.id);
+    expect(one.versions.map(row => row.id).sort()).toEqual([main.id, item.id, complete.id, project.id].sort());
+    expect(one.actions).toEqual([]);
+    expect(one.changes.map(row => row.id)).toEqual([item.id]);
+    expect(one.changes[0].detail).toContain("Novo prazo em 02/01/2027 às 09:30");
+    expect(one.rows[0]).toMatchObject({ late: true, blocked: true, estimate: null, completed: 1 });
+    expect(todaySummary({ ...data, timeZone: "America/Manaus" }, main.id).rows[0]).toMatchObject({ late: false, blocked: true });
+    expect(todaySummary(data, other.id).metrics.map(row => row.entries.length)).toEqual([1, 1, 0, 0]);
+    expect(todaySummary({ ...data, seen: {} }, "").changes).toEqual([]);
+  });
+  it("rejeita marcação duplicada, fora de intervalo ou atribuída a outra pessoa", () => {
+    const visit = { action: "seen", items: [{ id: item.id, version: 3 }] };
+    expect(todayVisit.parse(visit)).toEqual(visit);
+    for (const bad of [{ actor: id() }, { items: [] }, { items: [...visit.items, ...visit.items] }, { items: [{ id: item.id, version: 0 }] }])
+      expect(todayVisit.safeParse({ ...visit, ...bad }).success).toBe(false);
+  });
   it("separa homônimas, ignora etapas concluídas e pergunta só pelos campos ausentes", () => {
     const { offers } = resolveProjectPortfolio({ ...sources, offers: [main, other], tasks: [
       { ...item, dependencies: [linked.id, complete.id] }, linked, complete, { ...item, id: id(), offerId: other.id, assigneeId: null },

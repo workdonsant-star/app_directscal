@@ -865,3 +865,27 @@ Erros incluem 400 por dados inválidos, 401 sem sessão, 403 por acesso, 409 por
 `project_batches` reserva a faixa sob o bloqueio de trabalho da empresa. Cada gravação passa por `writeWorkItems`, `composeWork`, nova verificação da pessoa e `write_editing_items`. A mesma transação confirma quantidade, vínculo, números, critérios, responsável, prazo, eventos e posição. O gatilho de reserva impede consumo manual da faixa pendente. Uma releitura confirma a situação após perda de resposta.
 
 Na DIR-34 passaram build, lint, tipos, 144 testes em 16 suítes, `npm run test:sprint -- --release` com 20 migrações e `node supabase/tests/regression.mjs --native` com 137 migrações, 27 testes SQL e concorrência em PostgreSQL. `npm run test:sprint -- --built --aurora --headless` com e sem `--access-fallback` simulou falha na última peça, retomada em paralelo e tentativa de ocupar a faixa por criação individual. A primeira leva manteve seus IDs e o pedido retomado gerou ao todo duas mães e quatro peças.
+
+## Hoje da liderança · DIR-38
+
+Implementação local no piloto. As operações usam sessão Auth.js definitiva de dono ou liderança de esteira, leitura e painel liberados. Exigem `X-Agent-Scope` da sessão e devolvem o mesmo escopo no sucesso com cache privado desabilitado. A empresa e a pessoa vêm da sessão. Contratos em `src/lib/contracts/project-today.ts`.
+
+### GET /api/operations/overview?today=1
+
+Consulta exclusiva `todayQuery`, sem corpo. Retorna 200 com `projectToday`. Inclui ofertas autorizadas, tarefas, combinados, fuso, versões vistas, campos alterados e providências por ID de tarefa. Não grava visita. Exemplo sem ofertas
+
+```json
+{"readAt":"2027-01-07T12:00:00Z","timeZone":"America/Sao_Paulo","offers":[],"seen":{},"differences":{},"actions":[]}
+```
+
+### POST /api/operations/overview
+
+Sem parâmetros. Recebe JSON `todayVisit` com 1 a 1.000 identificadores únicos e respectivas versões vistas. Exemplo fictício
+
+```json
+{"action":"seen","items":[{"id":"10000000-0000-4000-8000-000000000012","version":3}]}
+```
+
+Grava somente a maior versão vista por pessoa, empresa e registro. O lote inteiro é recusado se um item estiver indisponível ou se a versão ainda não existir. Retorna 200 com `{"recorded":true}` em `todayRecorded`. A operação não confirma entregas nem altera as tarefas.
+
+Ambas retornam 400 para parâmetros ou dados inválidos, 401 sem sessão, 403 sem acesso, 409 por troca de contexto e 503 em falha de serviço. POST também retorna 415 sem JSON. A leitura por mês e o PUT de capacidade mantêm seus contratos.

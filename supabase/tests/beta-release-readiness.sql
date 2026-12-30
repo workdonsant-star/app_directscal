@@ -8,6 +8,7 @@ with routines(name) as (
          ('project_intent(uuid,uuid,uuid,jsonb)'),
          ('project_guidance(uuid,uuid,jsonb)'),
          ('project_conversation(uuid,uuid,jsonb)'),
+         ('project_today(uuid,uuid,jsonb)'),
          ('project_order(uuid,uuid,jsonb)'),
          ('project_batches(uuid,uuid,jsonb)'),
          ('project_distribution(uuid,uuid,jsonb)'),
@@ -54,7 +55,8 @@ with routines(name) as (
          ('app_private.project_turns'),
          ('app_private.project_distribution_events'),
          ('app_private.project_batch_positions'),
-         ('app_private.project_orders')
+         ('app_private.project_orders'),
+         ('app_private.project_today_visits')
 ), dependencies(name,columns_needed,privileges) as (
   values
     ('app_private.meet_connections','organization_id user_id connected_at ai_notes failed last_success','SELECT UPDATE'),

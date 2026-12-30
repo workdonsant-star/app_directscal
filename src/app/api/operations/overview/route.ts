@@ -1,5 +1,8 @@
 import { overviewQuery, overviewSchema, overviewWrite } from "@/lib/contracts/work-overview";
-import { checkWorkError, getWorkContext, WorkError } from "@/lib/data/work-pipelines";
+import { todayQuery, todayVisit } from "@/lib/contracts/project-today";
+import { agentSessionChanged } from "@/lib/contracts/local-agents";
+import { acknowledgeToday, readProjectToday } from "@/lib/data/project-today";
+import { checkWorkError, getWorkContext, squadScope, WorkError } from "@/lib/data/work-pipelines";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 const headers = { "Cache-Control": "private, no-store" };
@@ -7,8 +10,22 @@ async function handle(request: Request) {
   try {
     const context = await getWorkContext();
     const params = new URL(request.url).searchParams;
-    if (request.method === "PUT" && request.headers.get("content-type")?.split(";")[0].trim() !== "application/json")
+    if (request.method !== "GET" && request.headers.get("content-type")?.split(";")[0].trim() !== "application/json")
       throw new WorkError(415, "Envie os dados em JSON.");
+    if (request.method === "POST" || (request.method === "GET" && params.has("today"))) {
+      const scope = squadScope(context.p_org, context.p_actor);
+      if (request.headers.get("X-Agent-Scope") !== scope)
+        return Response.json(agentSessionChanged, { status: 409, headers });
+      const scoped = { ...headers, "X-Agent-Scope": scope };
+      if (request.method === "GET") {
+        if (params.size !== 1 || !todayQuery.safeParse(Object.fromEntries(params)).success)
+          throw new WorkError(400, "Confira a consulta de Hoje.");
+        return Response.json(await readProjectToday(context), { headers: scoped });
+      }
+      const visit = todayVisit.safeParse(await request.json().catch(() => null));
+      if (params.size || !visit.success) throw new WorkError(400, "Confira os itens da visita.");
+      return Response.json(await acknowledgeToday(context, visit.data), { headers: scoped });
+    }
     const input = request.method === "GET" ? overviewQuery.safeParse(Object.fromEntries(params)) :
       overviewWrite.safeParse(await request.json().catch(() => null));
     if (!input.success || params.size !== (request.method === "GET" ? 1 : 0)) throw new WorkError(400, "Confira o mês e a capacidade de teste.");
@@ -21,4 +38,4 @@ async function handle(request: Request) {
     return Response.json({ message: failure.message }, { status: failure.status, headers });
   }
 }
-export { handle as GET, handle as PUT };
+export { handle as GET, handle as PUT, handle as POST };
