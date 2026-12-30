@@ -55,6 +55,6 @@ it("separa pedido de resposta e mantém coerência entre pendência e histórico
     impact: "Preservar as datas.", proposed: "Alta", original: "Normal", evidence: { stage: "Produção", deadline: null },
     createdAt: "2027-01-08T19:20:00Z", expiresAt: "2027-01-09T19:20:00Z", outcome: null };
   const valid = { canWrite: true, entries: [entry] };
-  expect(personalDecisions.parse(valid)).toEqual(valid);
+  expect(personalDecisions.parse(valid)).toEqual({ ...valid, capacity: [] });
   expect(personalDecisions.safeParse({ canWrite: true, entries: [{ ...entry, state: "answered" }] }).success).toBe(false);
 });

@@ -3,6 +3,7 @@ import { workdayDisposition, workdayMessage } from "./project-workday";
 import { noticeDisposition } from "./project-notices";
 import { projectDisposition, prepareProjectContact, prepareProjectReply } from "./project-contacts";
 import { prepareMediation } from "./project-mediation";
+import { prepareCapacity } from "./project-capacity";
 import { prepareProjectAbsence } from "./project-absence";
 import { prepareProcessAnswer } from "./project-process";
 import { prepareProjectProgress } from "./project-progress";
@@ -82,6 +83,8 @@ export async function processSlackDelivery(id?: string) {
         const channel = await openSlackDirectConversation(installation.botToken, person.userId);
         prepared = { channel, text: notification.kind === "decision"
           ? "Decisão " + notification.reference + " em Sua vez no Symbach. Confira a proposta no painel e responda nesta thread com Aprovar, Recusar ou Pedir ajuste, seguido de um traço e do motivo."
+          : notification.kind === "capacity"
+          ? "Há uma atualização privada da equipe. Consulte Sua vez no Symbach."
           : notification.kind === "reminder"
           ? "Há trabalho com prazo próximo ou vencido. Abra Hoje no Symbach para conferir suas tarefas e informar o andamento."
           : "Você recebeu trabalho no Symbach. Abra Hoje para consultar suas tarefas, prazos e dependências." };
@@ -101,6 +104,7 @@ export async function processSlackDelivery(id?: string) {
       } else {
         if (job.question.kind === "rotina") throw new Error("Contato sem contexto.");
         prepared = await prepareMediation(job, installation) ?? await prepareProjectAbsence(job, installation)
+          ?? await prepareCapacity(job, installation)
           ?? await prepareProjectReply(job, installation) ?? await prepareManualActionPointReply(job, installation)
           ?? await prepareRoutineReply(job, installation) ?? await prepareProcessAnswer(job, installation)
           ?? await prepareProjectProgress(job, installation)

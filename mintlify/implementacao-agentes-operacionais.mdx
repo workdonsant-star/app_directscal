@@ -993,3 +993,35 @@ Votos usam a conversa entregue, com `thread_ts`, por exemplo `{"type":"message",
 - `POST /api/operations/agents/decisions` mantém sessão e `X-Agent-Scope`. `decisionChange` aceita `choice` A ou B somente na aprovação pelo painel. Exemplo fictício `{"action":"respond","answer":"approve","choice":"B","id":"20000000-0000-4000-8000-000000000001","revision":1,"version":1,"requestId":"20000000-0000-4000-8000-000000000003","reason":"O prazo de B vence antes."}`. O 200 traz o identificador e `state: "answered"`. A aprovação sem escolha, inclusive na DM do aviso, adota a sugestão. A recusa ou ajuste mantém a prioridade. Uma escolha inválida recebe 400, falta de autoridade 403 e mudança de versão ou decisão 409. As demais respostas seguem a DIR-44. A tarefa recebe o resultado sem a justificativa privada.
 
 Na candidata local passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 357 testes em 52 suítes direcionadas e seis testes da demo. `npm run test:sprint -- --release` verificou o lote de 39 migrações. `node supabase/tests/regression.mjs --native --routines` passou com 156 migrações, 40 testes SQL e nove verificações concorrentes. `npm run test:sprint -- --built --aurora --headless` verificou o tópico com eventos assinados de duas lideranças, reentrega, voto sem alçada, decisão em 1440 e 375 px, temas claro e escuro, teclado, toque e resultado na conversa original. O transporte do Slack é simulado.
+
+## Disponibilidade e carga por esteira · DIR-56
+
+A migração local `20261230130500_project_capacity` cria `project_capacity_cases` no esquema privado. Uma transição de tarefa para concluída nos eventos de trabalho, inclusive em alterações de etapa por `PATCH /api/operations/items`, pode abrir uma sugestão. O corpo e os recibos de itens permanecem iguais. A escolha exige fila vazia na empresa, experiência no tipo e na oferta ativa, prazo futuro e ausência de bloqueio, devolução, pausa, revisão, indisponibilidade, exclusão, ausência até a data ou sobrecarga pendente. Ordena por prazo, preferência vigente, experiência e identificador. Uma nova tarefa em aberto cancela a sugestão.
+
+O destinatário é um líder ativo da esteira, por ordem de UUID se houver mais de um. O acesso é revalidado na consulta, na decisão e no aviso. O dono e o diretor delegado não herdam o acesso. A referência da sugestão inclui pessoa, tarefa, versões, experiência e orientações. A confirmação usa a trava da empresa e atualiza só o responsável e a versão. Registra evento com o líder, orientações aplicadas e as notificações comuns da atribuição. Assim, o líder de Vídeo pode atribuir uma edição sem receber permissão para a oferta privada de Copywriting.
+
+### Entrada pelo Slack
+
+`POST /api/integrations/slack/events` conserva assinatura, envelope e respostas da DIR-53, sem parâmetros de URL. Exemplo fictício do evento
+
+```json
+{"type":"message","channel_type":"group","channel":"CVIDEO","user":"UEDITOR","ts":"1925123400.001","text":"Estou sobrecarregada."}
+```
+
+`capacitySignal` substitui uma declaração reconhecida por `Relato de sobrecarga` ou `Fila livre` antes de persistir. O histórico usado pelo assistente omite essas declarações. Perguntas e disponibilidade futura reconhecidas são descartadas. A recepção ou descarte retorna 200 com `{"ok":true}`. Permanecem 400 para evento inválido, 401 para assinatura e 503 para indisponibilidade da fila.
+
+`POST /api/internal/slack-deliveries` usa o Bearer interno, sem corpo ou parâmetros. A RPC privada `project_capacity` aceita do worker somente o trabalho e sua reserva. Exige piloto com painel, leitura, escrita, contato e integração, instalação e identidade conferidas e uma única esteira compatível. Fora da conversa direta exige permissão de andamento no canal. Uma declaração não publica resposta nem cria comentário. Eventos repetidos no mesmo dia são consolidados. O aviso `capacity` é uma DM genérica sujeita às janelas e cotas. A resposta permanece 200 com `{"processed":true}` ou `false`, 401 ou 503.
+
+### GET e POST /api/operations/agents/decisions
+
+Sessão da empresa e `X-Agent-Scope` obrigatórios, sem parâmetros de URL. O GET devolve 200 com `canWrite`, `entries` e `capacity`. Cada aviso pendente contém `id`, `at`, `person`, `pipeline` e `category`. O tipo `free` traz `reference` e uma oferta de trabalho com identificador, versões, título, data e número de entregas semelhantes. O tipo `overload` traz apenas os indicadores da esteira em `facts`. A fila atual mostra total, prazos de hoje, datas anteriores, tarefas com a mesma data e bloqueios. O período de 14 dias inclui hoje em Brasília e usa a última conclusão por tarefa, excluindo arquivadas. A contagem no prazo compara o instante de conclusão com a data e a hora da versão entregue ou fim do dia. Sem data a entrega fica fora da amostra.
+
+Exemplo fictício do POST em JSON após consultar a sugestão
+
+```json
+{"action":"capacity","id":"20000000-0000-4000-8000-000000000001","requestId":"20000000-0000-4000-8000-000000000002","resolution":"assign","reference":"1234567890abcdef1234567890abcdef"}
+```
+
+`assign` e `dismiss` exigem a referência da sugestão. `reviewed` confirma leitura de sobrecarga sem referência ou redistribuição. O painel recebe 200 com o mesmo `id` e `state` igual a `answered`. Repetir o mesmo pedido recupera o recibo. As respostas incluem 400 para entrada inválida, 401 para sessão ausente, 403 para falta de alçada ou piloto suspenso, 409 para escopo ou situação alterados, 415 para mídia incorreta no POST e 503 para indisponibilidade. Contratos Zod em `project-capacity.ts`, `project-decisions.ts` e `slack-delivery.ts`.
+
+Na candidata local passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 361 testes em 53 suítes direcionadas e seis testes da demo. `npm run test:sprint -- --release` verificou o lote de 40 migrações. `node supabase/tests/regression.mjs --native --routines` passou com 157 migrações, 41 testes SQL e nove verificações concorrentes. `npm run test:sprint -- --built --aurora --headless` passou com duas empresas, líder de Vídeo sem acesso à origem, teclado e toque em 1440 e 375 px nos temas claro e escuro. O Slack foi simulado com eventos assinados e repetidos em grupo e DM.

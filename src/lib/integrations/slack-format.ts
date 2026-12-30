@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import type { AssetQuestionAnswer } from "@/lib/contracts";
+import { capacitySignal } from "@/lib/contracts/project-capacity";
 import { absenceNotice } from "@/lib/contracts/project-absence";
 
 // Funções puras do adaptador Slack: assinatura, state do OAuth e Block Kit.
@@ -313,7 +314,7 @@ export function buildSlackConversationHistory(
     if (message.bot_id || (message.subtype && message.subtype !== "thread_broadcast")) continue;
 
     const text = cleanSlackMentionText(message.text);
-    if (text && absenceNotice(text, message.ts) === null) history.push({ role: "user", text });
+    if (text && capacitySignal(text) === null && absenceNotice(text, message.ts) === null) history.push({ role: "user", text });
   }
 
   return { botParticipated, history };

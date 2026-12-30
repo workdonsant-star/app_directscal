@@ -1,3 +1,4 @@
+import { capacitySignal } from "@/lib/contracts/project-capacity";
 import { absenceNotice } from "@/lib/contracts/project-absence";
 import { processQuestion } from "@/lib/contracts/project-process";
 import { progressStatement } from "@/lib/contracts/project-slack-progress";
@@ -45,7 +46,8 @@ export function getQuestionEvent(payload: SlackEventPayload): SlackQuestion | nu
   if (typeof event.text === "string" && (event.type === "message" || event.type === "app_mention")) {
     const mention = event.type === "app_mention";
     const direct = event.channel_type === "im";
-    const notice = absenceNotice(mention ? event.text.replace(/^\s*<@[A-Z0-9]+>\s*/u, "") : event.text, event.ts);
+    const raw = mention ? event.text.replace(/^\s*<@[A-Z0-9]+>\s*/u, "") : event.text;
+    const notice = capacitySignal(raw) ?? absenceNotice(raw, event.ts);
     if (notice !== null) {
       if (!notice || (!mention && !direct && !["channel", "group"].includes(event.channel_type ?? ""))) return null;
       return slackQuestionSchema.parse({

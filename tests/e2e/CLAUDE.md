@@ -516,3 +516,5 @@ DIR-53 · `--aurora --headless` assina eventos de mensagem mista, repetição, p
 DIR-54 · `--aurora --headless` entrega a mesma ausência assinada por grupo e DM. Confere a fila sem motivo e abre Sua vez do líder de Vídeo em desktop e celular. Recuse o prazo e confira o nome e a fila antes de aprovar a troca.
 
 DIR-55 · `--aurora --headless` simula dois pedidos assinados para uma ilha de edição, reentrega, terceiro sem voto, impasse, uma decisão e resultado no mesmo tópico. A operação de transporte do grupo usa lista própria.
+
+DIR-56 · Aurora encerra a fila de Marina, acompanha uma única sugestão, verifica atribuição exclusiva e declaração assinada repetida em grupo e DM. A leitura do líder mantém a fila e os demais perfis não recebem o resumo.

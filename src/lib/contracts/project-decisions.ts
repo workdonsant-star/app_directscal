@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { capacityEntry, capacityReference } from "@/lib/contracts/project-capacity";
 import { deadlineBasis } from "@/lib/contracts/project-deadlines";
 import { attachmentName } from "@/lib/contracts/work-attachments";
 
@@ -11,6 +12,9 @@ const answer = z.enum(["approve", "decline", "adjust"]);
 const state = z.enum(["open", "changed", "expired", "answered"]);
 
 export const decisionChange = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("capacity"), id, requestId: id,
+    resolution: z.enum(["assign", "dismiss", "reviewed"]), reference: capacityReference.optional(),
+  }).refine(row => (row.resolution !== "reviewed") === !!row.reference),
   z.strictObject({ action: z.literal("propose"), itemId: id, version, boardVersion: version, requestId: id, priority, reason }),
   z.strictObject({ action: z.literal("respond"), id, revision: version, version, requestId: id, answer, reason, choice: z.enum(["A", "B"]).optional() }),
 ]);
@@ -42,6 +46,7 @@ const entry = z.discriminatedUnion("action", [
 ]).refine(row => (row.state === "answered") === !!row.outcome && row.original !== row.proposed);
 export const personalDecisions = z.strictObject({
   canWrite: z.boolean(),
+  capacity: z.array(capacityEntry).default([]),
   entries: z.array(entry).refine(entries => new Set(entries.map(row => row.id)).size === entries.length),
 });
 export type DecisionChange = z.infer<typeof decisionChange>;

@@ -32,3 +32,5 @@ DIR-53 · Eventos de mensagem com pergunta explícita de execução podem abrir 
 DIR-54 · O adaptador normaliza avisos de ausência antes de enfileirar. Descarte o motivo e não responda em grupo. Evento direto ou de grupo autorizado identifica a mesma pessoa vinculada.
 
 DIR-55 · O worker reconhece ordens de prioridade e votos A, B ou Impasse no tópico confirmado do grupo de liderança. Não reproduza uma mensagem privada no canal.
+
+DIR-56 · Ao reconhecer uma declaração de disponibilidade ou sobrecarga, retire a justificativa antes de persistir e preserve o canal e a identidade para autorização.

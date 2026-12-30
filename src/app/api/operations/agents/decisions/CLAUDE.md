@@ -13,3 +13,5 @@ DIR-52 · A ação `deadline` traz datas, previsão e efeitos filtrados pela lei
 DIR-54 · `substitute` é uma segunda decisão. O respondente não envia uma pessoa nova. Use o recibo específico da indicação, com versão e revisão, e preserve a recusa por mudança de contexto.
 
 DIR-55 · Na mediação, `choice` A ou B apenas para aprovação no painel. Sem escolha explícita vale a sugestão examinada. O recibo vincula a opção à resposta.
+
+DIR-56 · GET inclui `capacity` somente para o destinatário. No POST `capacity`, exija referência para atribuir ou dispensar e dispense referência para confirmar leitura de sobrecarga.

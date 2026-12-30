@@ -159,6 +159,83 @@ function Respond({ scope, entry, finish }: { scope: string; entry: PersonalDecis
   </form>;
 }
 
+type Capacity = PersonalDecisions["capacity"][number];
+type CapacityResolution = Extract<DecisionChange, { action: "capacity" }>["resolution"];
+
+function LoadFacts({ facts }: { facts: Extract<Capacity, { category: "overload" }>["facts"] }) {
+  const date = (day: string) => day.split("-").reverse().join("/");
+  return <div className="mt-2 space-y-2">
+    <p><strong>Relato</strong> · A pessoa informou sobrecarga.</p>
+    <div>
+      <p className="font-medium">Fatos da esteira</p>
+      <dl className="grid gap-0.5">
+        {([["Em aberto", facts.total], ["Vencem hoje", facts.today], ["Venceram em dias anteriores", facts.late],
+          ["Com prazos no mesmo dia", facts.concurrent], ["Com bloqueio", facts.blocked]] as const).map(([label, value]) =>
+          <div key={label} className="flex justify-between gap-3"><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+    </div>
+    <p>De {date(facts.start)} a {date(facts.end)} houve {facts.completed} {facts.completed === 1 ? "conclusão" : "conclusões"}.
+      {" "}{facts.sample ? "No prazo, " + facts.onTime + " de " + facts.sample + " com data definida." : "Sem entregas com prazo para comparar."}</p>
+    <p className="text-xs text-muted-foreground">O recorte considera a última conclusão por tarefa e exclui itens arquivados.
+      As contagens podem se sobrepor e não medem esforço nem trabalho fora da esteira.</p>
+    <p><strong>Hipótese</strong> · {facts.concurrent ? "Prazos concentrados podem dificultar a entrega."
+      : facts.blocked ? "Pendências podem estar reduzindo o tempo de execução." : "O esforço necessário pode ter mudado. Confirme com a pessoa."}</p>
+    <p><strong>Alternativas</strong> · Combine o que vem primeiro ou negocie um novo prazo.
+      {facts.blocked > 0 && " Confira também o que falta para liberar a fila."}</p>
+  </div>;
+}
+
+function CapacityCard({ scope, entry, canWrite, finish }: {
+  scope: string; entry: Capacity; canWrite: boolean; finish: (message: string) => void;
+}) {
+  const [confirm, ask] = useState(false);
+  const [busy, wait] = useState(false);
+  const [error, warn] = useState("");
+  const ids = useRef<Partial<Record<CapacityResolution, string>>>({});
+  async function resolve(resolution: CapacityResolution) {
+    if (!canWrite || busy) return;
+    wait(true);
+    warn("");
+    const requestId = ids.current[resolution] ??= crypto.randomUUID();
+    try {
+      await save(scope, { action: "capacity", resolution, id: entry.id, requestId,
+        ...(entry.category === "free" && { reference: entry.reference }) });
+      finish(resolution === "assign" ? "Tarefa atribuída a " + entry.person + "." :
+        resolution === "dismiss" ? "Sugestão dispensada." : "Leitura confirmada. A fila foi mantida.");
+    } catch (cause) {
+      wait(false);
+      if (cause instanceof Failure) finish(cause.message);
+      else warn("Não foi possível confirmar a decisão. Tente novamente.");
+    }
+  }
+  const title = entry.category === "free" ? "Disponibilidade" : "Sobrecarga";
+  return <article aria-label={title + " · " + entry.person}>
+    <DecisionEntry author={entry.person} createdAt={entry.at} className="bg-card wrap-anywhere"
+      avatar={<span aria-hidden className="w-6 text-center font-semibold">{entry.person.slice(0, 1)}</span>}>
+      <h3 className="mt-1 font-semibold">{title} · {entry.pipeline}</h3>
+      {entry.category === "free" ? <div className="mt-2 space-y-1">
+        <p className="font-medium">{entry.offer.title}</p>
+        <p>Prazo {entry.offer.deadline.split("-").reverse().join("/")}</p>
+        <p>Fila livre e {entry.offer.matching} {entry.offer.matching === 1 ? "entrega anterior" : "entregas anteriores"} do mesmo tipo para a oferta.</p>
+        <p className="text-muted-foreground">{confirm ? "Atribuir esta tarefa a " + entry.person + "?" : "A tarefa continua sem responsável até sua confirmação."}</p>
+      </div> : <LoadFacts facts={entry.facts} />}
+      {error && <p role="alert" className="mt-2">{error}</p>}
+      {canWrite ? <div className="mt-3 flex flex-wrap gap-1">
+        {entry.category === "overload" ?
+          <Button disabled={busy} variant="secondary" onClick={() => resolve("reviewed")}>Confirmar leitura</Button> :
+          <>
+            <Button variant="secondary" disabled={busy} onClick={() => confirm ? resolve("assign") : ask(true)}>
+              {confirm ? "Confirmar atribuição" : "Atribuir"}
+            </Button>
+            <Button variant="ghost" disabled={busy} onClick={() => confirm ? ask(false) : resolve("dismiss")}>
+              {confirm ? "Voltar" : "Dispensar"}
+            </Button>
+          </>}
+      </div> : <p className="mt-2">As decisões estão pausadas para esta empresa.</p>}
+    </DecisionEntry>
+  </article>;
+}
+
 export function PersonalQueue({ scope, close }: { scope: string; close: () => void }) {
   const [data, setData] = useState<PersonalDecisions>();
   const [error, warn] = useState("");
@@ -280,7 +357,10 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
           <Button variant="secondary" onClick={() => { warn(""); reload(n => n + 1); }}>Tentar novamente</Button>
         </div> : !data ? <p>Consultando decisões…</p> : <>
           <section aria-label="Aguardando você" className="space-y-3">
-            {pending?.length ? pending.map(row) : <p>Nenhuma decisão pendente.</p>}
+            {data.capacity.map(entry => <CapacityCard key={entry.id + (entry.category === "free" ? entry.reference : "")}
+              scope={scope} entry={entry} canWrite={data.canWrite} finish={finish} />)}
+            {pending?.map(row)}
+            {!pending?.length && !data.capacity.length && <p>Nenhuma decisão pendente.</p>}
           </section>
           {!!history?.length && <details>
             <summary className="cursor-pointer rounded-sm py-2 font-medium focus-visible:ring-2 focus-visible:ring-ring">

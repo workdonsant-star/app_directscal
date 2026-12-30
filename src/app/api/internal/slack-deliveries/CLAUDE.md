@@ -25,3 +25,5 @@ DIR-53 · A resposta de processo passa por `guard_project_process` ao iniciar o 
 DIR-54 · `prepareProjectAbsence` consome o aviso com o vínculo da reserva antes dos demais fluxos. Nenhum motivo pessoal vai para o histórico ou as decisões.
 
 DIR-55 · `mediacao` usa exclusivamente o canal e a thread gravados pela RPC. Confira os dois vínculos antes de postar, inclusive nas retomadas.
+
+DIR-56 · `prepareCapacity` verifica a identidade. A mensagem de origem fica sem resposta. `aviso` de tipo `capacity` leva só orientação genérica em DM.

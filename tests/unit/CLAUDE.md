@@ -487,3 +487,5 @@ DIR-53 · `project-process`, `asset-question-context` e `slack-events-api` cobre
 DIR-54 · `project-absence` e `slack-format` cobrem primeira pessoa, datas no fuso, descarte do motivo na entrada e no histórico, vínculo e evidências da indicação.
 
 DIR-55 · `project-mediation` verifica ordem, recurso e voto, menção, ausência de canal, perda de vínculo e formato do resultado.
+
+DIR-56 · `project-capacity` cobre declaração pessoal, remoção de motivo, reserva, amostra e referência. Respostas anteriores de decisões iniciam `capacity` vazia.

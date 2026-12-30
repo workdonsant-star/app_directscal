@@ -62,6 +62,6 @@ it("separa prazo original, vigente e proposto em Sua vez", () => {
       effects: result.effects, timeZone: result.timeZone },
     createdAt: "2031-01-08T19:20:00Z", expiresAt: "2031-01-09T19:20:00Z", outcome: null };
   const valid = { canWrite: true, entries: [entry] };
-  expect(personalDecisions.parse(valid)).toEqual(valid);
+  expect(personalDecisions.parse(valid)).toEqual({ ...valid, capacity: [] });
   expect(personalDecisions.safeParse({ ...valid, entries: [{ ...entry, proposed: "Alta" }] }).success).toBe(false);
 });

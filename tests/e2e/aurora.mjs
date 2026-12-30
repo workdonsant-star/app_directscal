@@ -1199,6 +1199,78 @@ async function checkDeadlines(owner, member, phone, outside, team, evidence) {
   console.log("Simulação, prazo com folga, disputa entre Aurora e Atlas e recusa em Sua vez preservaram as versões corretas.");
 }
 
+async function checkCapacity(owner, head, phone, editor, outside, team, sendLoad, evidence) {
+  const current = await workspace(owner);
+  const board = unique(current.pipelines, "Vídeo");
+  const person = team[6];
+  const title = "Aurora · Edição disponível";
+  const done = board.stages.find(stage => stage.completed).id;
+  const assigned = current.rows.filter(t => t.pipelineId === board.id && t.assigneeId === person.id && t.stageId !== done);
+  assert.ok(assigned.length >= 2);
+  await write(owner, items, [{ action: "create", pipelineId: board.id, stageId: board.stages[0].id, title,
+    kind: "task", taskType: "operational", offerId: unique(current.rows, "Aurora · Narração da leva 12").offerId,
+    deadline: "2030-05-20", priority: "Normal" }]);
+  const api = "/api/operations/agents/decisions";
+  const feed = async page => {
+    const headers = { "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] };
+    const response = await page.request.get(api, { headers });
+    assert.equal(response.status(), 200);
+    return (await response.json()).capacity;
+  };
+  const read = async () => unique((await workspace(owner)).rows, title);
+  for (const task of assigned) {
+    assert.deepEqual(await feed(head), []);
+    await write(owner, items, [{ ...reschedule(task, task.deadline)[0], stageId: done }], "patch");
+  }
+  const entries = await feed(head);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].offer.title, title);
+  const button = (area, name) => area.getByRole("button", { name, exact: true });
+  async function show(page, label, image) {
+    await page.goto("/inicio");
+    if (page === phone) await button(page, "Abrir navegação").tap();
+    await button(page, "Sua vez").click();
+    const dialog = page.getByRole("dialog", { name: "Sua vez" });
+    const card = dialog.getByRole("article", { name: label + " · " + person.name });
+    await expect(card).toBeVisible();
+    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await dialog.screenshot({ path: join(evidence, image + (page === phone ? "-movel" : "") + ".png"), animations: "disabled" });
+    return { dialog, card };
+  }
+  for (const page of [phone, head]) {
+    const { dialog, card } = await show(page, "Disponibilidade", "disponibilidade");
+    await expect(card).toContainText("Prazo 20/05/2030");
+    await expect(card).toContainText(title);
+    await button(card, "Atribuir").press("Enter");
+    assert.equal((await read()).assigneeId, null);
+    if (page === head) {
+      await button(card, "Confirmar atribuição").press("Enter");
+      await expect(dialog).toContainText("Tarefa atribuída a " + person.name);
+    } else await page.keyboard.press("Escape");
+  }
+  const saved = await read();
+  assert.equal(saved.assigneeId, person.id);
+  assert.equal(saved.version, 2);
+  await sendLoad();
+  for (const page of [owner, outside, editor]) assert.deepEqual(await feed(page), []);
+  const report = await feed(head);
+  assert.equal(report.length, 1);
+  assert.equal(report[0].facts.total, 1);
+  for (const page of [head, phone]) {
+    const { dialog, card } = await show(page, "Sobrecarga", "sobrecarga");
+    for (const text of ["Relato", "Fatos da esteira", "Hipótese", "Alternativas", "não medem esforço"])
+      await expect(card).toContainText(text);
+    await expect(card).not.toContainText("particular");
+    if (page === phone) {
+      await button(card, "Confirmar leitura").tap();
+      await expect(dialog).toContainText("A fila foi mantida.");
+    } else await page.keyboard.press("Escape");
+  }
+  assert.deepEqual(await feed(head), []);
+  assert.deepEqual(await read(), saved);
+  console.log("Fila livre, confirmação exclusiva e relato privado em grupo e DM sem redistribuição conferidos.");
+}
+
 async function checkMediation(owner, phone, team, exchange, evidence) {
   const current = await workspace(owner);
   const copy = unique(current.pipelines, "Copywriting");
@@ -1519,7 +1591,7 @@ async function checkReports(owners, readers, teams, generate, evidence) {
   console.log("Relatórios semanais e mensais dos dois vínculos, origens, falha e links entre empresas e contas conferidos.");
 }
 
-export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence, exchangeOrders) {
+export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence, exchangeOrders, sendLoad) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
   try {
@@ -1732,6 +1804,8 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
       await checkAbsence(owners[0], await open(teams[0][2], "light"), await open(teams[0][2], "dark", true),
         teams[0], sendAbsence, evidence);
       await checkMediation(owners[0], await open(teams[0][0], "dark", true), teams[0], exchangeOrders, evidence);
+      await checkCapacity(owners[0], await open(teams[0][2], "light"), await open(teams[0][2], "dark", true),
+        editor, owners[1], teams[0], sendLoad, evidence);
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
       return;

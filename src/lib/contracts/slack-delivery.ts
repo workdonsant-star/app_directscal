@@ -22,7 +22,7 @@ export const inspection = z.strictObject({
 export const noticeContext = z.union([
   z.strictObject({ disposition: z.literal("cancelar") }),
   z.strictObject({ disposition: z.literal("adiar"), availableAt: z.iso.datetime({ offset: true }) }),
-  z.strictObject({ disposition: z.literal("enviar"), kind: z.enum(["assigned","reassigned","reminder"]) }),
+  z.strictObject({ disposition: z.literal("enviar"), kind: z.enum(["assigned","reassigned","reminder","capacity"]) }),
   z.strictObject({ disposition: z.literal("enviar"), kind: z.literal("decision"), reference: alertReference }),
 ]);
 export const slackDeliveryJobSchema = z.object({

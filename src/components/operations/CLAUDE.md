@@ -193,3 +193,5 @@ DIR-52 · `DeadlineRequest` abre pelo Hoje do executor. Separe simulação, envi
 DIR-54 · `PersonalQueue` diferencia prazo e substituição. Apresente os dois nomes, as entregas semelhantes, o vencimento e a variação da fila antes da decisão. A recusa do prazo nunca confirma a troca.
 
 DIR-55 · `PersonalQueue` apresenta os dois pedidos de prioridade e permite escolher a opção na aprovação. A justificativa permanece em Sua vez. O comentário e o canal registram apenas o resultado.
+
+DIR-56 · `CapacityCard` em Sua vez exige confirmação da atribuição e perde a seleção quando a referência muda. A síntese do líder separa relato, fatos, hipótese e alternativas. Confirmar leitura conserva a fila.

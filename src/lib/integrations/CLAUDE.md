@@ -91,3 +91,5 @@ DIR-53 · `prepareProcessAnswer` roda após os fluxos estruturados, antes do pro
 DIR-54 · `slack-question.ts` remove a justificativa antes da fila e `slack-format.ts` exclui avisos do histórico. `project-absence.ts` valida o usuário e passa só a reserva para a RPC, sem retorno público.
 
 DIR-55 · `prepareMediation` consome ordens e votos e monta as duas mensagens do grupo exclusivamente com campos autorizados. Revalide os usuários de Slack na retomada e preserve o tópico confirmado.
+
+DIR-56 · `capacitySignal` remove o texto particular da fila e do contexto do modelo. Encaminhe o trabalho pela reserva e confirme o usuário. Use somente aviso privado genérico para o destinatário.

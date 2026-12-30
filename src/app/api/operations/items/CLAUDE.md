@@ -21,3 +21,5 @@ POST mother aceita newOffer na raiz em um comando individual. A RPC devolve o re
 Exceção para série de briefs de Copywriting em uma mesma oferta. Exija X-Agent-Scope e X-Request-Id, use writeProjectBatches e devolva 201 com as posições concluídas ou 409 parcial com next. Repita o pedido idêntico para retomar. Não misture a série com a criação da oferta.
 
 `copy_material` e `copy_review` retornam 422. O banco valida peça e VSL de Copywriting no piloto, inclusive em mudanças de posição, lotes e passagem manual. A conclusão da leva depende de todas as peças ativas.
+
+DIR-56 · Concluir a última tarefa pode gerar uma sugestão em Sua vez para a liderança. O recebimento de nova tarefa cancela a disponibilidade. Os recibos continuam iguais.

@@ -367,3 +367,5 @@ DIR-53 · `project-process.ts` identifica a pergunta e valida a fonte citada ou 
 DIR-54 · `project-absence.ts` distingue mensagem comum, ausência sem data e período normalizado. `project-decisions.ts` exige indicação e evidência próprias para `substitute`.
 
 DIR-55 · `project-mediation.ts` restringe os recursos, a ordem explícita e o voto na conversa. `slack-delivery.ts` valida o destino e ambas as menções. `project-decisions.ts` acrescenta a evidência das duas opções e a escolha.
+
+DIR-56 · `project-capacity.ts` identifica declarações, valida fatos, amostra e período. `project-decisions.ts` separa confirmação de disponibilidade e leitura de sobrecarga. `slack-delivery.ts` aceita o aviso privado.

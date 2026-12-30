@@ -223,3 +223,5 @@ DIR-53 · `project_process` exige o dono para administrar as versões. A reserva
 DIR-54 · `project_absence` recebe ator nulo. O autor é a identidade vinculada pelo trabalho reservado, nunca um campo livre do pedido.
 
 DIR-55 · `project_mediation` usa ator nulo. As lideranças e a conversa são recuperadas da reserva assinada.
+
+DIR-56 · `project_capacity` com ator nulo identifica o autor pelo trabalho verificado. A operação do painel entra por `project_decisions` com ator da sessão.
