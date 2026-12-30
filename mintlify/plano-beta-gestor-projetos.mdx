@@ -85,6 +85,21 @@ O [retorno anônimo do Google](/producao-symbach#retorno-anonimo-do-google) cheg
 
 Ainda faltam o login com as duas contas de teste autorizadas pelo Google e a validação integrada da revisão corrigida no ambiente autorizado. O contato único não libera conversas adicionais. A DIR-69 exige os dois canais no mesmo ciclo, com ajuste humano e retomada no dia seguinte. A DIR-70 registra a avaliação acompanhada. O WhatsApp continua fora do escopo.
 
+#### Conferência do painel corrigido
+
+**DIR-37 · 30/12/2026.** O Codex repetiu o fluxo do painel na revisão de aplicação `4253e93`, build `AeP6-EC6ekWPE1YS8v6XU`, com PostgreSQL local descartável e a leitura alternativa de sessão. O ensaio usou a interface autenticada em quatro sessões do dono fictício. O calendário gravou a troca de prazo e uma leitura independente confirmou a data. Cada resposta do classificador veio de `gemini-3.5-flash-lite` com HTTP 200. Com as oito chamadas da primeira etapa, as quatro desta revisão encerraram o limite de doze chamadas autorizado para a DIR-37.
+
+| Instante aproximado da gravação privada | Evidência |
+| --- | --- |
+| 00 min 12 s | A resposta identifica a fonte da leva 12 e o prazo original. |
+| 00 min 17 s | O calendário da tarefa altera o prazo para 9 de janeiro. |
+| 00 min 23 s | Outra sessão identifica a mudança e repete a consulta. |
+| 00 min 33 s | A hipótese mantém os IDs e versões das tarefas. |
+| 00 min 40 s | O pedido direto cria quatro peças. A repetição técnica com o mesmo identificador não cria cópias. |
+| 00 min 50 s | O recibo recuperado mostra o motivo da escolha e permite abrir a peça. |
+
+A verificação releu as duas levas, as quatro peças e suas atribuições. Fora da gravação, a consulta de ofertas homônimas pediu esclarecimento sem escrita e a outra empresa recebeu 403 ao consultar e alterar a leva original. A prova técnica não inclui a decisão do dono ou observação de usabilidade. Não houve contato externo pelo Slack, gravação no OMDx ou mudança em HTTP e Zod nesta etapa.
+
 ## Base local reproduzível do Gestor
 
 **DIR-19 · verificação de 29/12/2026.** A revisão local `4f3203c7d5850e04ef514a1988ba79654328be48` parte de `cb117ec8fd239e80f200fa698e5609c03c965139`. Preserva as dependências de produto, operações, componentes, contratos, testes e Mintlify presentes no checkout. O delta tem 60 inclusões, 200 modificações e uma remoção. O protótipo em HTML, notas locais e a imagem gerada ficaram fora desse delta. Nenhum arquivo de ambiente é necessário.
