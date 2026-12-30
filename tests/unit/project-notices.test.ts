@@ -74,6 +74,15 @@ it("não infere entrega, ausência ou autorização para repetir a partir de his
   expect(mocks.rpc.mock.calls.every(([, args]) => args.p_input.action === "inspect")).toBe(true);
   expect(mocks.post).not.toHaveBeenCalled();
 });
+
+it("direciona a decisão para Sua vez por DM e evita divulgar a tarefa", async () => {
+  mocks.rpc.mockResolvedValue({ data: { disposition: "enviar", kind: "decision" } });
+  await processSlackDelivery();
+  expect(mocks.post).toHaveBeenCalledExactlyOnceWith("fixture", expect.objectContaining({
+    channel: "D1", clientMsgId: id, text: expect.stringContaining("Sua vez"),
+  }));
+  expect(mocks.post.mock.calls[0][1].text).not.toContain(job.question.userId);
+});
 it("adia no silêncio e cancela quando a reserva detecta revogação durante o preparo", async () => {
   const availableAt = "2027-01-05T15:00:00Z";
   mocks.rpc.mockResolvedValueOnce({ data: { disposition: "adiar", availableAt } })

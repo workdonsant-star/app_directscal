@@ -51,7 +51,7 @@ it("separa pedido de resposta e mantém coerência entre pendência e histórico
   expect(decisionChange.parse(proposal)).toEqual(proposal);
   expect(decisionChange.safeParse({ ...proposal, holder: id() }).success).toBe(false);
   const entry = { id: id(), action: "priority", state: "open", mine: true, title: "Roteiro", version: 2, itemId: id(),
-    pipelineId: id(), requester: "Pessoa A", holder: "Pessoa B", revision: 1, reason: proposal.reason,
+    pipelineId: id(), canOpen: true, delegation: null, requester: "Pessoa A", holder: "Pessoa B", revision: 1, reason: proposal.reason,
     impact: "Preservar as datas.", proposed: "Alta", original: "Normal", evidence: { stage: "Produção", deadline: null },
     createdAt: "2027-01-08T19:20:00Z", expiresAt: "2027-01-09T19:20:00Z", outcome: null };
   const valid = { canWrite: true, entries: [entry] };

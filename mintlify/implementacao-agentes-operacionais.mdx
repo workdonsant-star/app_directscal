@@ -778,3 +778,29 @@ Contratos `personalDecisions`, `decisionChange` e `decisionReceipt` em `src/lib/
 O serviço de servidor `recordDecision` aceita o canal painel ou um job de DM com lease, instalação e identidade vigentes. O consumidor e a conferência do tópico de origem são parte da DIR-48. Nenhuma mensagem externa foi enviada nesta etapa. A demonstração permanece isolada.
 
 Passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 315 testes de 43 suítes, incluindo os sete testes originais das decisões da demonstração, e seis de isolamento da demo. O ensaio `npm run test:sprint -- --release` aplicou o lote de 29 migrações. `node supabase/tests/regression.mjs --native --routines` confirmou 146 migrações, 30 testes SQL e oito cenários concorrentes, incluindo uma aprovação concorrente com recusa. `npm run test:sprint -- --built --aurora --headless` com e sem `--access-fallback` verificou duas sessões, oferta fora do filtro, recusa no celular, ajuste, aprovação, histórico e falha de consulta em 375 e 1440 px nos temas escuro e claro.
+
+## Delegação de decisões (DIR-45)
+
+Implementação local em `20261230072000_project_delegation.sql`. Cada titular possui uma sequência de períodos inclusive no início e exclusiva no fim. A concessão exige um vínculo `admin` distinto na mesma organização, sem papel global. O cadastro não tem um papel técnico de diretor. A indicação explícita pelo titular define a responsabilidade. Remover e recriar o vínculo não restaura a delegação.
+
+### GET e POST /api/operations/agents/delegation
+
+Sessão de dono e `X-Agent-Scope` atual, sem parâmetros de URL. O GET requer leitura e painel. O POST usa JSON estrito, exige escrita para conceder e permite revogar pelo titular mesmo com a escrita pausada. Os contratos `delegationChange` e `projectDelegation` ficam em `src/lib/contracts/project-delegation.ts`.
+
+Exemplo de concessão por 15 dias no fuso da empresa. Use `startsAt: null` para iniciar agora.
+
+```json
+{"action":"grant","version":0,"director":"10000000-0000-4000-8000-000000000042","startsAt":"2027-01-05T21:10","endsAt":"2027-01-20T21:10"}
+```
+
+Para revogar, envie `{"action":"revoke","version":1,"id":"10000000-0000-4000-8000-000000000043"}`. Use o identificador da concessão e a versão que o servidor devolveu. Ambos os métodos retornam 200 com a situação atual sem cache. Exemplo inicial `{"version":0,"canGrant":true,"timeZone":"America/Sao_Paulo","candidates":[],"latest":null}`. Quando presente, `latest` informa id, diretor, início, fim, revogação e estado (`scheduled`, `active`, `revoked`, `ended` ou `invalid`). Horários de saída incluem deslocamento.
+
+Erros 400 para entrada ou intervalo inválido, 401 sem sessão, 403 sem autorização, 409 por escopo, versão ou sobreposição, 415 para POST sem JSON e 503 por indisponibilidade.
+
+### Fila e transporte
+
+`GET /api/operations/agents/decisions` acrescenta `canOpen` e `delegation` opcionalmente nula. O campo `holder` da resposta indica quem decide, e `delegation.holder` identifica o titular junto a id, início e fim da delegação. No POST da mesma rota o servidor verifica o destinatário e a revisão sob o mesmo bloqueio da concessão. Uma resposta antiga recebe 403 por perda de autoridade ou 409 por divergência de revisão. O desfecho fixa autor, período de referência e canal.
+
+No `POST /api/internal/routine-contacts`, o agendador reavalia destinos no início e no fim do período. A concessão imediata e a revogação fazem isso na própria transação. A chave do aviso inclui decisão e revisão. O `POST /api/internal/slack-deliveries` confere a pendência atual antes da DM. As duas rotas internas mantêm autenticação por segredo do consumidor, corpo vazio e respostas existentes. A mensagem aponta para Sua vez sem reproduzir a tarefa. Entrada na thread pertence à DIR-48.
+
+Validação local com `npm run lint`, `npx tsc --noEmit`, `npm run build`, 318 testes em 44 suítes e seis testes de isolamento da demo. `npm run test:sprint -- --release` conferiu 30 migrações. `node supabase/tests/regression.mjs --native --routines` aplicou 147 migrações e passou em 31 testes SQL e oito cenários concorrentes. `npm run test:sprint -- --built --aurora --headless` confirmou em 1440 e 375 px, nos temas claro e escuro, que uma decisão aprovada mantém autoria e apenas a pendência retorna ao titular.

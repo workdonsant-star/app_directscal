@@ -109,7 +109,7 @@ function Respond({ scope, entry, finish }: { scope: string; entry: PersonalDecis
     try {
       await save(scope, { action: "respond", id: entry.id, version: entry.version, revision: entry.revision,
         answer, reason, requestId: requestId.current });
-      finish("Resposta registrada. Consulte o histórico abaixo.");
+      finish(entry.canOpen ? "Resposta registrada. Consulte o histórico abaixo." : "Resposta registrada em nome do titular.");
     } catch (cause) {
       wait(false);
       if (cause instanceof Failure) finish(cause.message);
@@ -189,10 +189,14 @@ export function PersonalQueue({ scope, close }: { scope: string; close: () => vo
         avatar={<span aria-hidden className="w-6 text-center font-semibold">{entry.requester.slice(0, 1)}</span>}>
         <h3 className="mt-1 font-semibold">Prioridade {entry.original ?? "não definida"} → {entry.proposed}</h3>
         <p className="mt-2">{entry.reason}</p>
-        <Link href={href} prefetch={false} onNavigate={close}
+        {entry.canOpen ? <Link href={href} prefetch={false} onNavigate={close}
           className="mt-2 inline-block rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
           {entry.title} · v{entry.version} <ArrowUpRight className="inline size-3" aria-hidden />
-        </Link>
+        </Link> : <p className="mt-2">{entry.title} · v{entry.version}</p>}
+        {entry.delegation && <p className="mt-2 text-xs text-muted-foreground">
+          {entry.holder} em nome de {entry.delegation.holder} · {clock.format(new Date(entry.delegation.startsAt))} a{" "}
+          {clock.format(new Date(entry.delegation.endsAt))} (Brasília)
+        </p>}
         <p className="mt-1 text-xs text-muted-foreground">{entry.evidence.stage} · {entry.evidence.deadline
           ? "Prazo " + entry.evidence.deadline.split("-").reverse().join("/") : "Sem prazo"}</p>
         {outcome ? <div className="mt-3 space-y-1">

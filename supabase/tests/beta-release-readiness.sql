@@ -8,6 +8,7 @@ with routines(name) as (
          ('project_intent(uuid,uuid,uuid,jsonb)'),
          ('project_guidance(uuid,uuid,jsonb)'),
          ('project_conversation(uuid,uuid,jsonb)'),
+         ('project_delegation(uuid,uuid,jsonb)'),
          ('project_decisions(uuid,uuid,jsonb)'),
          ('project_reports(uuid,uuid,jsonb)'),
          ('project_bell(uuid,uuid,jsonb)'),
@@ -70,7 +71,8 @@ with routines(name) as (
          ('app_private.project_team_events'),
          ('app_private.project_notices'),
          ('app_private.project_reports'),
-         ('app_private.project_decisions')
+         ('app_private.project_decisions'),
+         ('app_private.project_delegations')
 ), dependencies(name,columns_needed,privileges) as (
   values
     ('app_private.meet_connections','organization_id user_id connected_at ai_notes failed last_success','SELECT UPDATE'),

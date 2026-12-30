@@ -9,3 +9,5 @@ O consumidor processa ordens diretas de levas na DM por meio de `prepareSlackOrd
 Os avisos proativos de Projetos passam por `project_next_window` na checagem do contexto e antes da reserva. Mantenha respostas e confirmações de entrada fora dessa restrição.
 
 `aviso` é saída privada. Consulte o contexto antes do preparo e na reserva. Uma confirmação perdida permanece incerta até prova positiva, sem reenviar.
+
+O aviso de decisão aponta para Sua vez. Revalide a delegação e a revisão do destino na reserva e no envio. O silêncio de uma pessoa não determina o responsável.

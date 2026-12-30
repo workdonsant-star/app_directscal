@@ -16,3 +16,5 @@ Com project_conversations, o registro do sinal schedule também remove até mil 
 Na DIR-41, `notices` conta novos jobs de aviso e `reconciled` indica confirmação recuperada em uma DM. Execute agendamento e conciliação antes de registrar o sinal de saúde.
 
 `reports` conta apurações fechadas pelo servidor. A operação usa o mesmo segredo do agendador, processa até 50 vínculos e frequências por chamada e não despacha relatórios pelo Slack.
+
+O agendamento de avisos reavalia as decisões por empresa antes de criar os jobs. O início e o fim de uma delegação alteram o destinatário e invalidam os avisos antigos.

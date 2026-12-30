@@ -75,3 +75,5 @@ project_reply retorna paused só na sondagem da thread desativada. Retorne false
 `project-orders.ts` recebe DM de levas fora de thread na fila existente, após fluxos estruturados. O job e o lease autenticam o remetente e vinculam o UUID do pedido. Confirme a pessoa e invoque `continueConversation`. A resposta segue o transporte durável com proteção contra reenvio incerto.
 
 `project-notices.ts` agrupa e concilia avisos na fila de entrega. Compare organização, instalação, usuário ativo, DM, bot, client_msg_id e timestamp. Um histórico parcial nunca autoriza reenvio. `slack-delivery.ts` reserva a cota do aviso após revalidar a pessoa.
+
+O aviso `decision` usa a DM verificada e remete a Sua vez, sem divulgar título, argumento, pessoas ou acesso à esteira.

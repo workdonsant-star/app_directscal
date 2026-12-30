@@ -15,3 +15,5 @@ O painel de Projetos mostra a empresa e a instalação Slack do snapshot da sess
 ProjectReadinessPanel aparece com painel e leitura liberados. O dono abre a consulta por demanda e pode verificar uma pessoa vinculada no Slack apenas quando a integração está liberada.
 
 A preparação do Gestor oferece prévia e salva a preferência de informes do dono em `agents/preferences`. Não anuncie envio ou crie agenda ao salvar.
+
+`CompanyAgentSettings` inclui `ProjectDelegation` na preparação de Projetos. A escolha vale para as decisões operacionais do dono autenticado, no fuso da empresa.

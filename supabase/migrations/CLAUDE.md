@@ -150,3 +150,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 `20261230061500_project_reports` registra uma apuração por empresa, pessoa, frequência e início. O intervalo é fechado à esquerda e aberto à direita no fuso da empresa. Preserve o prazo na conclusão e revalide as fontes na leitura.
 
 `20261230064500_project_decisions` persiste propostas com uma liderança ou dono responsável. A RPC bloqueia a tarefa e a decisão, revalida as versões, confirma uma resposta, registra comentário e emite o aviso na mesma transação. A vigência é de 24 horas corridas. `project_decision_state` separa pendência de histórico.
+
+`20261230072000_project_delegation` serializa concessões e respostas por empresa. Uma concessão troca o destinatário e a revisão sem transferir papéis. Preserve a revisão, o titular, o autor e a referência da concessão no desfecho. Os destinos são calculados pela decisão aberta, sem filtro por ação.

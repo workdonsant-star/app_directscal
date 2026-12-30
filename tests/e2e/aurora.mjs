@@ -1114,6 +1114,77 @@ async function checkDecisions(owner, member, lead, mobile, outside, team, eviden
   console.log("Sua vez preservou autoria, fila independente do filtro e decisão única em duas sessões, com recusa, ajuste e aprovação.");
 }
 
+async function checkDelegation(owner, member, director, phone, team, outside, evidence) {
+  const grant = "/api/operations/agents/delegation";
+  const decisions = "/api/operations/agents/decisions";
+  async function call(page, path, data, expected = 200) {
+    const headers = { "X-Agent-Scope": (await page.request.get(pipelines)).headers()["x-agent-scope"] };
+    const response = data ? await page.request.post(path, { headers, data }) : await page.request.get(path, { headers });
+    assert.equal(response.status(), expected, await response.text());
+    return response.json();
+  }
+  const stage = randomUUID();
+  const { id } = await write(owner, pipelines, { action: "create", title: "Direção de produção",
+    participants: { [team[4].id]: "member" }, stages: [{ id: stage, title: "Produção", completed: false }] });
+  const tasks = await write(owner, items, ["Rever abertura", "Agendar locação"].map(title => ({
+    action: "create", pipelineId: id, stageId: stage, kind: "task", taskType: "operational",
+    title, offerId: null, assigneeId: team[4].id, priority: "Normal",
+  })));
+  for (const task of tasks) await call(member, decisions, { action: "propose", itemId: task.id, version: task.version,
+    boardVersion: 1, requestId: randomUUID(), priority: "Alta", reason: "O estúdio antecipou a gravação." });
+  const open = async page => (await call(page, decisions)).entries.filter(entry => entry.mine && entry.state === "open" && entry.pipelineId === id);
+  const before = await open(owner);
+  assert.equal(before.length, 2);
+  await call(director, grant, null, 403);
+  const endsAt = new Date(Date.now() + 15 * 86400000 - 10800000).toISOString().slice(0, 16);
+  await call(owner, grant, { action: "grant", version: 0, startsAt: null, endsAt, director: outside.id }, 403);
+  const section = page => page.getByRole("region", { name: "Delegação temporária" });
+  const button = (page, name) => page.getByRole("button", { name, exact: true });
+  await owner.route("**" + grant, route => route.fulfill({ status: 503 }), { times: 1 });
+  await owner.goto(panel);
+  await expect(section(owner).getByRole("alert")).toContainText("Não foi possível confirmar");
+  await button(section(owner), "Atualizar delegação").press("Enter");
+  await section(owner).getByRole("combobox").press("Enter");
+  await owner.getByRole("option", { name: team[3].name, exact: true }).click();
+  await section(owner).getByLabel("Fim", { exact: true }).fill(endsAt);
+  await section(owner).screenshot({ path: join(evidence, "delegar.png"), animations: "disabled" });
+  await button(section(owner), "Delegar decisões").press("Enter");
+  await expect(section(owner)).toContainText("Em vigor · " + team[3].name);
+  const delegated = await open(director);
+  assert.equal(delegated.length, 2);
+  assert.ok(delegated.every(entry => !entry.canOpen && entry.delegation.holder === team[0].name));
+  assert.equal((await open(owner)).length, 0);
+  assert.ok(!(await workspace(director)).pipelines.some(board => board.id === id));
+  await director.goto("/inicio");
+  await button(director, "Abrir navegação").tap();
+  await button(director, "Sua vez").tap();
+  const queue = director.getByRole("dialog", { name: "Sua vez" });
+  const row = queue.getByRole("article", { name: delegated[0].title });
+  await expect(row).toContainText("em nome de " + team[0].name);
+  await expect(row.getByRole("link")).toHaveCount(0);
+  await queue.screenshot({ path: join(evidence, "delegado.png"), animations: "disabled" });
+  await button(row, "Aprovar").tap();
+  await row.getByRole("textbox").fill("Prioridade confirmada pela direção.");
+  await button(row, "Aprovar").tap();
+  await expect(queue).toContainText("Resposta registrada");
+  await phone.goto(panel);
+  await expect(section(phone)).toContainText("Em vigor · " + team[3].name);
+  assert.ok(await section(phone).evaluate(element => element.scrollWidth <= element.clientWidth));
+  await section(phone).screenshot({ path: join(evidence, "revogar.png"), animations: "disabled" });
+  await button(section(phone), "Revogar delegação").tap();
+  await expect(section(phone)).toContainText("Revogada · " + team[3].name);
+  const reply = { action: "respond", id: delegated[1].id, version: delegated[1].version, revision: delegated[1].revision,
+    requestId: randomUUID(), answer: "decline", reason: "Manter a ordem." };
+  await call(director, decisions, reply, 403);
+  await call(owner, decisions, { ...reply, revision: before[0].revision }, 409);
+  const now = await open(owner);
+  assert.deepEqual(now.map(entry => entry.id), [reply.id]);
+  const done = (await call(owner, decisions)).entries.find(entry => entry.id === delegated[0].id);
+  assert.equal(done.outcome.author, team[3].name);
+  assert.equal(done.delegation.holder, team[0].name);
+  console.log("Delegação por 15 dias, revogação, autoria e proteção de esteira privada conferidas no desktop e no celular.");
+}
+
 async function checkReports(owners, readers, teams, generate, evidence) {
   const api = "/api/operations/agents/reports";
   const staff = [];
@@ -1376,6 +1447,15 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
           await page.screenshot({ path: join(evidence, "erro-decisao-" + i + ".png") });
         }
         console.log("Conferir decisões em", evidence);
+        throw error;
+      });
+      const director = await open(teams[0][3], "dark", true);
+      const ownerPhone = await open(teams[0][0], "dark", true);
+      await checkDelegation(owners[0], readers[0], director, ownerPhone, teams[0], teams[1][3], evidence).catch(async error => {
+        for (const [i, page] of [owners[0], director, ownerPhone].entries()) {
+          await page.screenshot({ path: join(evidence, "erro-delegacao-" + i + ".png") });
+        }
+        console.log("Conferir delegação em", evidence);
         throw error;
       });
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");

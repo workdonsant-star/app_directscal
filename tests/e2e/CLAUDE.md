@@ -496,3 +496,5 @@ Após Aurora em modo headless confira os agrupamentos por pessoa, pedido e canal
 `checkReports` usa o Aurora com duas empresas. Só o preparo local retrodata os eventos das tarefas fictícias. A apuração roda sob service_role, duas vezes. Confira perfil, seletor, link cruzado, erro e origens no teclado e no toque.
 
 `checkDecisions` usa a oferta da leva 12 por id no Aurora. Verifique Sua vez em dois dispositivos com filtro de Hoje ativo, proposta, acesso negado, recusa, ajuste, aprovação, comentário e histórico.
+
+A Aurora ordena os UUIDs dos dois donos fictícios para obter um desempate determinístico sem head. `checkDelegation` cobre indisponibilidade, revogação no celular, direção sem acesso à esteira, outro tenant e duas respostas obsoletas.

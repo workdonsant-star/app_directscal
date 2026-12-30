@@ -177,3 +177,5 @@ Na conversa, diferencie criação parcial, criação concluída e pedido de dado
 O sino sincroniza ao abrir, voltar, agir e a cada 15 segundos com a aba visível. `symbach:project-changed` sinaliza alterações sem transportar dados. A leitura entre abas envia só um sinal por escopo. Mantenha `ProjectPreference` montado nas recargas. `Panel` foca o artigo do comentário no Sheet quando há `tarefa` e `comentario` na URL. O fechamento limpa ambos.
 
 `PriorityRequest` em Minhas tarefas envia uma proposta. `PersonalQueue` em Sua vez é independente de Hoje e mantém o rascunho por id e revisão. A fila revalida no foco, na retomada e a cada oito segundos aberta. O histórico identifica o desfecho e aponta para o comentário. As decisões da demo continuam locais.
+
+`ProjectDelegation` configura início imediato ou agendado, fim obrigatório e revogação. A decisão mostra período e titular. Exiba o link e a orientação de histórico apenas com `canOpen`.

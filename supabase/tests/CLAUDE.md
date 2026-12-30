@@ -195,3 +195,5 @@ A prontidão da DIR-40 verifica `project_team` e `project_team_events`. O lote d
 `project-reports.sql` fixa o fechamento de janeiro de 2027 num domingo, com uma entrega às 23h59 e outra na virada. Exercita repetição, duas empresas, o dono e a perda de acesso à fonte.
 
 `project-decisions.sql` confere liderança, replay, recusa, expiração e revogação. `concurrency.mjs` disputa a mesma proposta de prioridade em duas conexões nativas e exige uma mudança, um comentário e um aviso.
+
+`project-delegation.sql` usa duas identidades e dois setores distintos no Slack fictício. Verifica vigência, agendamento, revogação, expiração, avisos únicos, histórico e resposta rejeitada em tela antiga.

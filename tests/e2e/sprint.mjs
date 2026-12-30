@@ -71,6 +71,8 @@ const reports = [randomUUID(),randomUUID()];
 const users = ["cliente","admin","superadmin", "cliente", "cliente"].map((role,i) => ({
   role, organizationId: i === 4 ? secondOrg : org, id: randomUUID(), name: ["Ana Teste","Pedro Teste","Equipe Teste","Bia Teste","Caio Teste"][i], email: "p" + i + "@example.invalid",
 }));
+// O desempate entre os dois donos usa a ordem dos UUIDs na ausência de head.
+if (aurora && users[0].id > users[3].id) [users[0].id, users[3].id] = [users[3].id, users[0].id];
 if (acquisitionSuite) users.push({ role: "superadmin", organizationId: org, id: randomUUID(),
   name: "Revisão Teste", email: "revisao@example.invalid" });
 const specialties = ["", "Lia Copy", "Ivo Vídeo", "Rui Revisão", "Cris Copy", "Beto Copy", "Marina Vídeo", "Leo Vídeo", "Eva Voz"];
@@ -177,6 +179,7 @@ async function seed() {
   await db.exec(sql("20261230054500_project_bell"));
   await db.exec(sql("20261230061500_project_reports"));
   await db.exec(sql("20261230064500_project_decisions"));
+  await db.exec(sql("20261230072000_project_delegation"));
   await db.query("select app_private.project_pilot($1,$2,$3)",[org,users[2].id,
     JSON.stringify({mode:"admin",revision:0,flags:["panel","read","write","contact","integration"]})]);
   const grants = await db.query(`select
@@ -334,7 +337,7 @@ const tables = new Map(Object.entries({ acquisition_campaigns: "public.acquisiti
   organizations: "public.organizations", organization_members: "public.organization_members" }));
 const operations = new Set(["get_routine_contact_policy","save_routine_contact_policy","admin_ai_catalog","change_agent_connection","assign_organization_specialist","get_organization_operations","agent_profiles","save_admin_delivery_revision","get_admin_delivery_draft","submit_anonymous_likert_response","initiative_projects","save_management_asset_category","delete_management_asset_category","management_asset_category_document_count","save_asset_navigation_preferences","read_work_cover","read_editing_workspace","configure_work_pipeline","save_work_naming","work_files","work_collaboration",
   "read_work_items","write_editing_items","process_workspace","method_catalog","editorial_generation","management_digest","digest_release","memory_search",
-  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_decisions","project_reports","project_bell","project_team","project_preferences","project_today","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
+  "work_squads_board","work_portfolio","company_evolution","evolution_guides","evolution_workspace","work_overview","monthly_costs","project_settings","project_pilot","project_readiness","project_worker_seen","project_execution","project_work","project_intent","project_guidance","project_conversation","project_delegation","project_decisions","project_reports","project_bell","project_team","project_preferences","project_today","project_order","project_batches","project_distribution","save_acquisition_campaign","complete_acquisition_account","publish_management_asset_version","save_admin_management_asset","update_customer_management_asset","update_customer_assets_metadata"]);
 
 // A fronteira simulada é o transporte PostgREST. As funções SQL executam no PostgreSQL descartável.
 async function respond(req) {

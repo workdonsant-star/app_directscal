@@ -17,6 +17,8 @@ export const personalDecisions = z.strictObject({
   canWrite: z.boolean(),
   entries: z.array(z.strictObject({
     id, revision: version, action: z.literal("priority"), state, mine: z.boolean(),
+    canOpen: z.boolean(),
+    delegation: z.strictObject({ id, holder: z.string(), startsAt: time, endsAt: time }).nullable(),
     requester: z.string(), holder: z.string(), createdAt: time, expiresAt: time,
     reason, impact: z.string(), original: priority.nullable(), proposed: priority,
     evidence: z.strictObject({ stage: z.string(), deadline: z.iso.date().nullable() }),

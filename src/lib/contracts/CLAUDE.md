@@ -347,3 +347,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 `personalReportQuery` aceita só o id opcional. `personalReports` rejeita períodos duplicados, seleção inexistente e repetição de tarefas por recorte. A tarefa pode aparecer uma vez em cada período comparado.
 
 `project-decisions.ts` separa proposta, resposta e recibo. A resposta identifica solicitação, revisão e versão da tarefa. O canal e a credencial do worker ficam fora do corpo HTTP. `project-bell` também aceita pedido de decisão e desfecho.
+
+`project-delegation.ts` valida períodos locais por minuto e recibos com fuso. `personalDecisions` separa `delegation`, `canOpen`, destinatário e autor efetivo. O contrato de saída do Slack admite o tipo `decision`.

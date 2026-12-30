@@ -21,7 +21,7 @@ export const inspection = z.strictObject({
 export const noticeContext = z.discriminatedUnion("disposition", [
   z.strictObject({ disposition: z.literal("cancelar") }),
   z.strictObject({ disposition: z.literal("adiar"), availableAt: z.iso.datetime({ offset: true }) }),
-  z.strictObject({ disposition: z.literal("enviar"), kind: z.enum(["assigned","reassigned","reminder"]) }),
+  z.strictObject({ disposition: z.literal("enviar"), kind: z.enum(["assigned","reassigned","reminder","decision"]) }),
 ]);
 export const slackDeliveryJobSchema = z.object({
   id: z.uuid(), event_id: reference, organization_id: z.uuid(), team_id: reference,

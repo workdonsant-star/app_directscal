@@ -467,3 +467,5 @@ A distribuição da demo inclui os controles visuais de conversa e exclui o pain
 `project-reports.test.ts` confere a amostra, prazos com fuso, ajustes, ausência de conclusão, períodos e o texto em mensagem privada simulada. Transporte inteiramente interceptado, inclusive na recusa do canal coletivo.
 
 `project-personal-decisions.test.ts` verifica contratos, escopo, recusa de origem forjada e entrada do servidor para painel e Slack.
+
+`project-delegation.test.ts` cobre escopo, período e revogação. `project-notices.test.ts` verifica o aviso de decisão em DM sem dados da tarefa.

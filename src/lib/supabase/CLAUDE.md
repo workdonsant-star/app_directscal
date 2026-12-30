@@ -203,3 +203,5 @@ A RPC privada `project_team` exige empresa, ator e JSON. Eventos do time ficam r
 `schedule_project_reports()` devolve uma contagem. `project_reports` devolve o recorte autorizado da pessoa. Ambas são privadas.
 
 `project_decisions` recebe escopo do servidor e JSON validado. A leitura retorna a fila e o histórico. O comando devolve apenas id e estado.
+
+A RPC privada `project_delegation` recebe o escopo da sessão e comandos read, grant e revoke. Preserve a identidade do vínculo e a versão da concessão.
