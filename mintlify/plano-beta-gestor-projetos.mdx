@@ -34,6 +34,37 @@ O lote local de referência contém dez migrações de `20261224210511` a `20261
 
 Este registro não altera operações HTTP, configurações remotas ou permissões. O [ensaio local da Aurora](/beta-gestor-projetos#ensaio-local-da-aurora) usa integrações simuladas.
 
+#### Cópia de teste para o executor local
+
+**DIR-65 · 30/12/2026.** A revisão de aplicação `2cadde9` não foi encontrada pelo SHA no GitHub conectado. A Vercel listou apenas o site, o OMDx não tinha branch de teste e o único workspace Slack visível não estava identificado como ambiente autorizado. Não houve instalação, envio, alteração de permissões ou publicação.
+
+O arquivo privado `symbach-aurora-local.bundle` foi gerado para repetição local a partir de `fdf04fa`. É uma cópia de teste sem histórico anterior, sem arquivos de ambiente ou vínculos remotos. Ao clonar, a origem é o próprio arquivo. Verifique o SHA-256 `f92cd837967b4f90c05c546bd13ad2aaab1973f0f6cf07bbfca254cf99c85d68` e o commit único `f7a271274c10b1da92504f7f51c72ec997dbc02e`. Essa revisão é exclusiva do ensaio. A homologação precisa identificar a revisão completa aprovada separadamente.
+
+A cópia contém 1.797 dos 1.800 arquivos selecionados. Saíram as três migrações que a regressão local ignora, relativas ao ajuste de cadastro e às agendas reais de Action Points e Meet. Quatro arquivos diferem. A migração de perfis ficou sem os quatro registros de especialistas, os exemplos de `admin-operations-data-source.ts` usam dados fictícios e os testes de sessão de aquisição e controle de acesso usam outros endereços. Não usar esta cópia para migrar bancos, fazer deploy ou conectar serviços reais.
+
+Em uma pasta privada, use Node 24, PostgreSQL 17, vector, unaccent e Chromium. Abra um shell sem credenciais ou variáveis de projeto. A instalação offline exige o cache completo do npm.
+
+```bash
+shasum -a 256 symbach-aurora-local.bundle
+git clone symbach-aurora-local.bundle aurora-local
+cd aurora-local
+git rev-parse HEAD
+git remote remove origin
+git fsck --full
+npm ci --offline --no-audit --no-fund
+npm run build
+npm run lint
+npx tsc --noEmit
+npm run test -- --maxWorkers=3
+node supabase/tests/regression.mjs --native
+npm run test:sprint -- --built --aurora --headless --native
+npm run test:sprint -- --built --account '--grep=authenticated app redirects|Especialistas só carrega|Especialistas remove a lista|Especialistas encerra edição|Monitoramento da empresa|Motores de IA compartilham'
+```
+
+**Resultado local.** Após clonar o pacote, o Git verificou os objetos. A comparação com o diretório ensaiado encontrou apenas o guia atualizado de testes de navegador. Passaram instalação, build, lint, tipos, 1.182 testes unitários, 48 testes SQL e 12 disputas concorrentes. Aurora completou o percurso em duas empresas com transporte simulado. Os seis cenários de autorização, diretório e monitoramento passaram após estabilizar a verificação de foco de Especialistas. A perda de sessão também passou isoladamente.
+
+Este material permite repetir o ensaio em outra máquina autorizada. Nenhuma credencial está prevista no pacote. A confirmação de OAuth, do modelo e do destinatário de teste exige a homologação provisionada pela Operação. A preparação local não altera o produto, a API, os contratos Zod ou as permissões.
+
 ## Base local reproduzível do Gestor
 
 **DIR-19 · verificação de 29/12/2026.** A revisão local `4f3203c7d5850e04ef514a1988ba79654328be48` parte de `cb117ec8fd239e80f200fa698e5609c03c965139`. Preserva as dependências de produto, operações, componentes, contratos, testes e Mintlify presentes no checkout. O delta tem 60 inclusões, 200 modificações e uma remoção. O protótipo em HTML, notas locais e a imagem gerada ficaram fora desse delta. Nenhum arquivo de ambiente é necessário.
