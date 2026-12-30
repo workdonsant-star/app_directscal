@@ -1,7 +1,6 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,7 +8,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useProjectScope } from "@/components/operations/project-conversation";
 import { personalReports, type PersonalReports } from "@/lib/contracts/project-reports";
 import { periodLabel, punctuality, reportMetrics, type PersonalTask } from "@/lib/project-reports";
-import { taskLink } from "@/lib/project-team";
 
 const endpoint = "/api/operations/agents/reports";
 
@@ -134,9 +132,9 @@ function Results({ data, period }: { data: PersonalReports; period: PersonalRepo
       </summary>
       <ul className="mt-3 grid gap-3">
         {tasks.map(task => <li key={task.id} className="flex flex-wrap justify-between gap-x-3">
-          <Link prefetch={false} href={taskLink(task)} className="rounded-sm font-medium wrap-anywhere underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="font-medium wrap-anywhere">
             {task.title}
-          </Link>
+          </span>
           <span className="text-muted-foreground">
             {task.deliveredAt && date.format(new Date(task.deliveredAt)) + " · "}{punctuality(task)}
             {task.adjustments > 0 && " · " + task.adjustments + (task.adjustments === 1 ? " ajuste" : " ajustes")}

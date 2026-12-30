@@ -55,7 +55,7 @@ export function TaskOwner({ cell, ...props }: TaskFieldProps & Pick<ChipProps, "
 }
 
 export function TaskPriority({ cell, optional, ...props }: TaskFieldProps & { optional?: boolean }) {
-  return <TaskChip {...props} className={cell ? cn(subtaskStyles.control, "gap-2") : undefined}
+  return <TaskChip {...props} className={cell ? cn(subtaskStyles.control, "min-w-max gap-2") : undefined}
     items={[...(optional ? [{ id: "", title: "Sem prioridade" }] : []), ...priorities.map(title => ({ id: title, title }))]}
     icon={({id}) => id ? <DemoDrPriorityIcon priority={id as NonNullable<WorkItem["priority"]>} />
       : <CircleDashed className="size-3.5 text-muted-foreground" />} />;

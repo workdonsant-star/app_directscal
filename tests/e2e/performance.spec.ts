@@ -195,7 +195,9 @@ test("criação sem resposta e edição da linha antes da confirmação",async({
   try {
     await input.press("Enter");
     await page.keyboard.press("Enter");
-    await expect(button(title)).toContainText("Salvando");
+    await expect(button(title)).toBeVisible();
+    await expect(button(title)).not.toContainText("Salvando");
+    await expect(input).toHaveCount(0);
   } finally {release.resolve();}
   await expect(page.getByText(/Há uma nova tarefa/)).toBeVisible();
   await expect(button(title)).toBeEnabled();

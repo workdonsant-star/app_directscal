@@ -3,17 +3,19 @@ title: "Esteiras operacionais"
 description: "Visualização e propriedades das tarefas no Kanban do Symbach."
 ---
 
-**Estado** · A primeira seção descreve a aplicação autenticada. As demais apresentam os fluxos de referência em `/demo/operacoes/esteiras`, cujo estado fica no navegador.
+**Estado** · A área de Esteiras saiu do painel autenticado. A barra lateral e a busca não oferecem atalhos para quadros. Tarefas, notificações e indicadores continuam visíveis nas áreas correspondentes, sem abrir a antiga página. Os registros foram preservados. A [arquitetura](/arquitetura) descreve o tratamento das referências antigas.
+
+A demonstração em `/demo/operacoes/esteiras` continua disponível com dados locais.
 
 ## Esteiras compartilhadas no servidor
 
-Na barra lateral, abra **Ofertas**, **Copywriting**, **Vídeo**, **DevOps**, **Contingência** ou **Tráfego**. Para o dono, um atalho sem esteira correspondente abre o quadro vazio. Use **Nova** ou o botão de adicionar da coluna. Abrir e cancelar não cria registros. Ao salvar o primeiro item ou a primeira preferência, o sistema cria a esteira e depois grava a alteração. Se a segunda gravação falhar, a esteira pode permanecer vazia. O botão **+** em **Esteiras operacionais** cria uma esteira personalizada. Os atalhos reconhecem as esteiras pelo nome. Renomear uma delas pode devolvê-la à lista personalizada.
+Esta seção registra o comportamento anterior dos quadros autenticados para consulta histórica.
 
 No Kanban, etiquetas, categorias, arquivos e links ocupam a mesma linha até faltar espaço. Os responsáveis aparecem abaixo. Clique em um link para abri-lo em outra aba ou use o menu de três pontos ao lado do título para acessar as ações da tarefa.
 
 Com a aba visível, o quadro busca alterações a cada 15 segundos, ao recuperar o foco e quando a conexão volta. A atualização automática pausa durante a edição para preservar o rascunho. O dono pode ajustar participantes e etapas pelo menu de três pontos da esteira na barra lateral.
 
-Ao voltar pela barra lateral na mesma aba em até 30 segundos, a esteira pode mostrar os últimos dados confirmados. A última aba e a posição de rolagem são recuperadas ao voltar à mesma esteira pela Biblioteca. A verificação em segundo plano aguarda até três segundos desde a última atualização. O conteúdo pode mudar quando a resposta chegar. Se a empresa retirar seu acesso, o quadro sai da tela. A primeira abertura, uma recarga do navegador, a revisão após configurar a esteira e links diretos para uma tarefa aguardam a consulta. Na criação rápida e no painel, a tarefa aparece com **Salvando…** enquanto o servidor confirma o cadastro. Aguarde o fim da gravação antes de abrir ou editar a tarefa. Se o servidor recusar os dados, confira o formulário preservado. Se o cadastro foi confirmado e a lista falhou, use **Recarregar** para evitar duplicatas.
+Ao voltar pela barra lateral na mesma aba em até 30 segundos, a esteira pode mostrar os últimos dados confirmados. A última aba e a posição de rolagem são recuperadas ao voltar à mesma esteira pela Biblioteca. A verificação em segundo plano aguarda até três segundos desde a última atualização. O conteúdo pode mudar quando a resposta chegar. Se a empresa retirar seu acesso, o quadro sai da tela. A primeira abertura, uma recarga do navegador, a revisão após configurar a esteira e links diretos para uma tarefa aguardam a consulta. Na criação rápida, o formulário fecha e a tarefa aparece imediatamente no Kanban ou na Lista, respeitando os filtros ativos. A gravação ocorre em segundo plano, sem aviso de carregamento no cartão ou na linha. A tarefa fica disponível para edição após a confirmação. Se o servidor recusar os dados, o cartão provisório sai e o formulário volta preenchido com a mensagem de erro. Se o cadastro foi confirmado e a lista falhou, use **Recarregar** para evitar duplicatas.
 
 Ao clicar em uma tarefa, você já vê os campos disponíveis no quadro. Comentários e anexos podem chegar depois. Se uma seção falhar, use **Recarregar** nessa seção. Ao trocar de tarefa, as respostas anteriores não devem aparecer na nova tarefa.
 
@@ -25,7 +27,7 @@ Se a conexão cair durante uma criação, o Symbach consulta o quadro. Havendo u
 
 Na Lista, no Kanban e nas subtarefas, confirmar **Excluir tarefa** retira a tarefa e as subtarefas dependentes da tela enquanto o servidor verifica a operação. O restante do quadro continua visível. Se houver conflito de versão ou contato de projeto protegido, os itens voltam com um aviso. Se a conexão cair, use **Recarregar** para conferir o resultado antes de repetir a ação.
 
-Arquivar, restaurar, duplicar, mover cartões e editar campos na lista também mostram uma prévia. A próxima gravação aguarda a confirmação da anterior. Em caso de perda de acesso, a tela descarta os dados. Consulte a [implementação da resposta imediata](/arquitetura#resposta-imediata-nas-esteiras).
+Arquivar, restaurar, duplicar, mover cartões e editar campos na lista também mostram uma prévia. Você pode continuar editando a lista. O Symbach envia as alterações em ordem e interrompe uma edição que dependa de uma versão recusada. Em caso de perda de acesso, a tela descarta os dados. Consulte a [implementação da resposta imediata](/arquitetura#resposta-imediata-nas-esteiras).
 
 Ao selecionar um valor personalizado, a lista e o painel mostram a escolha imediatamente. Em uma leva, Canal, Editor, País, Produto, KPI, Categoria e Link Copy também aparecem nos criativos ativos que herdam o campo. Uma escolha individual permanece na peça, mesmo quando coincide com a da leva. Link Vídeo continua individual. Em caso de erro, confira o aviso antes de tentar novamente.
 
@@ -78,7 +80,7 @@ A primeira entrega para Vídeo leva o período da peça. No envio automático, u
 O dono e os participantes da esteira podem criar uma tarefa pela capa ou pelo Kanban. Em **Ofertas**, o botão **Nova** abre o formulário do portfólio. Ads prontos exibe as entregas das esteiras de origem.
 
 - **Nova** na capa abre um formulário compacto. A tarefa vai para **A fazer** ou para a primeira etapa aberta disponível. O formulário fecha após a criação.
-- **Nova tarefa** no Kanban abre o formulário dentro da coluna escolhida. Pressione Enter para criar. Após a gravação, o foco volta ao título vazio para digitar a próxima tarefa na mesma coluna. Esc ou clique fora da coluna cancela o rascunho. Os menus do formulário permitem selecionar opções sem fechar a criação.
+- **Nova tarefa** no Kanban abre o formulário dentro da coluna escolhida. Pressione Enter para criar. Para criar outra tarefa na mesma coluna, clique novamente em **Nova tarefa**. Esc ou clique fora da coluna cancela o rascunho. Os menus do formulário permitem selecionar opções sem fechar a criação.
 - **Mais opções** leva os dados preenchidos para o painel completo. Use-o para definir datas, descrição, propriedades, número da leva e primeiro anúncio, ou para criar outro tipo de item.
 
 A criação rápida aproveita os filtros ativos de responsável, oferta e prioridade. Sem filtro de responsável, assume a pessoa conectada. Os demais filtros continuam valendo e podem ocultar a tarefa criada.
@@ -109,11 +111,13 @@ Clique no título da tarefa para editar. O texto fica selecionado no próprio pa
 
 No piloto autenticado de **Copywriting**, a opção escolhida aparece na hora. Você pode continuar escrevendo a descrição, comentar e escolher outra propriedade enquanto o servidor confirma a mudança. Se fizer várias alterações nesse intervalo, o painel envia o último rascunho válido depois da confirmação anterior. A descrição entra na gravação quando você sai do campo.
 
-Ao fechar, o painel tenta gravar o que ficou pendente. Se a gravação falhar, o texto permanece disponível e você pode **Tentar novamente**. Se faltar um dado obrigatório ou houver erro, o painel pede confirmação antes de descartar a alteração ao fechar. Em conflito de versão, copie o texto que pretende reaproveitar antes de recarregar.
+Ao fechar, o painel sai da tela e envia a edição válida em segundo plano. Se a gravação falhar com o painel aberto, use **Tentar novamente**. Se o painel já fechou, abra **Ver texto** no quadro e copie o título e a descrição antes de recarregar ou sair da esteira. O rascunho fica apenas na memória desta tela. Se faltar um dado obrigatório ou houver erro, o painel pede confirmação antes de descartar a alteração ao fechar. Em conflito de versão, copie o texto que pretende reaproveitar antes de recarregar.
 
 Para trocar o vínculo da tarefa, clique no nome da oferta ou em **Sem oferta**. A lista mostra as ofertas disponíveis para você e indica a selecionada. Quando o vínculo for opcional, **Sem oferta** permite removê-lo. Subtarefas, itens transferidos, levas com numeração e itens arquivados mantêm o vínculo em leitura. A personalização do ícone e da cor da oferta nesse menu continua na demo.
 
 Abaixo da descrição ficam as ações **Adicionar subtarefa**, **Criar checklist** e **Vincular tarefa**, conforme a disponibilidade. Ao abrir uma seção, use os controles dela para incluir outros itens. Na tarefa autenticada, abra **Mais ações da tarefa** nos três pontos ao lado de fechar para anexar um arquivo, atualizar a conversa, arquivar ou restaurar. A seção **Anexos** aparece quando há arquivos. Um erro de envio aparece mesmo sem anexos. A transferência automática para Vídeo continua ocorrendo na conclusão, sem o aviso fixo no rodapé.
+
+A aba **Atividade** mostra os registros mais recentes primeiro. Cada registro traz autor, data e hora de Brasília e a ação na linha seguinte. Em tarefas ativas do painel com acesso aos agentes, expanda **Ações dos agentes** abaixo da lista para consultar as ações vinculadas. Se essa consulta falhar, use **Tentar novamente** na própria seção. O histórico da tarefa continua disponível.
 
 Em **Atividade**, expanda **Histórico de etapas** e leia da versão 1 em diante para identificar a primeira etapa, quem fez cada alteração e quando. Arquivar e restaurar preservam os eventos e o identificador da tarefa. Se outra pessoa já salvou uma nova versão, a edição é recusada. Ao clicar em **Recarregar** com alterações pendentes na tarefa, você pode cancelar para copiar o rascunho ou confirmar para descartá-lo e ler a versão atual. Em **Comentários**, responda ao tópico ou edite seu próprio texto. Apagar pede confirmação e preserva as respostas. **Atualizar conversa** busca as últimas mensagens. Ao fechar a tarefa, abrir outra pelo painel ou recarregar pelo aviso de erro, o painel pede confirmação se houver texto pendente em comentários, respostas ou edições. Cancele para continuar escrevendo. Os rascunhos ficam na memória da aba e não são enviados automaticamente. Itens arquivados ficam disponíveis para leitura e restauração.
 
@@ -121,7 +125,7 @@ Em **Atividade**, expanda **Histórico de etapas** e leia da versão 1 em diante
 
 Na tarefa mãe ativa, clique em **Adicionar subtarefa** ou no **+** ao lado de **Subtarefas**. A nova linha começa na primeira etapa aberta, com o responsável da mãe e prioridade Normal. Quem tem acesso à esteira pode escolher outro participante, mudar a prioridade e definir as datas antes de confirmar. A opção fica indisponível quando todas as etapas estão concluídas.
 
-Em uma leva, **Subtarefa de criativo** começa marcada. Confira a [prévia do nome](/nomenclaturas#subtarefas-na-tabela) ou desmarque a opção para digitar um título livre. Pressione **Enter** no campo ou confirme pelo botão. A linha fica pronta para a próxima inclusão. Em caso de erro, os dados continuam preenchidos. **Esc** no campo cancela o rascunho.
+Digite o título em **Nome da subtarefa** diretamente na tabela. Em uma leva, essa linha cria um criativo com o [nome digitado](/nomenclaturas#subtarefas-na-tabela), mesmo com a nomenclatura ativa. A geração em lote continua numerando as peças. Pressione **Enter** no campo ou confirme pelo botão. A linha fica pronta para a próxima inclusão. Em caso de erro, os dados continuam preenchidos. **Esc** no campo cancela o rascunho.
 
 Use o indicador à esquerda do nome para trocar a etapa. Clique em **Arquivadas** para consultar ou restaurar subtarefas. Ao restaurar a última, a lista volta às ativas. Uma subtarefa não aceita outras subtarefas.
 
@@ -177,9 +181,13 @@ Em uma esteira existente, abra **Configurações da esteira**, clique em **Compl
 
 Na tarefa ativa, o dono da empresa pode usar **+** em **Personalizadas** para criar um campo ou vincular uma definição liberada por outra esteira. Em **Buscar ou criar propriedade**, digite um nome e escolha Tags, Categoria, Pessoa, URL ou Arquivo. A escolha cria o campo imediatamente. Sem nome, o sistema usa o tipo e acrescenta um número se necessário. Tags e Categoria podem começar sem opções. Selecione um resultado em **Nesta esteira** para ir ao campo existente. Em **Disponíveis em outras esteiras**, selecione o campo para vinculá-lo.
 
-Clique no nome de um campo para renomear, editar as opções ou excluir com confirmação. O tipo de um campo existente aparece para consulta. O formulário de configuração da esteira também permite trocar o tipo. O sistema recusa a troca de tipo, a exclusão do campo ou a remoção de uma opção em uso, inclusive em itens arquivados. O painel organiza os campos em Tags, Pessoa, Categoria, URL e Arquivo. A Lista mantém a ordem de colunas da visualização.
+Clique no nome de um campo e escolha **Renomear**. Enter ou um clique fora do nome salva a edição. Esc cancela. **Duplicar propriedade** cria uma cópia com as mesmas opções e cores, sem copiar valores das tarefas nem autorizações. O limite é de 30 propriedades por esteira. **Excluir propriedade** pede confirmação.
 
-Na tarefa salva, clique no nome da propriedade e abra **Disponibilizar em esteiras**. Marque os destinos ou **Todas as esteiras**, quando disponível, e salve. A seleção considera as esteiras atuais. No destino, abra **+** e procure o campo para vinculá-lo. Só a definição é compartilhada. As tarefas conservam seus próprios arquivos e valores.
+Na esteira da tarefa, **Ocultar no cartão** e **Mostrar no cartão** usam a preferência da visualização atual, que vale também para a coluna da Lista. Isso preserva os valores e mantém o campo no painel da tarefa. A ação não aparece na visão consolidada de Ads prontos nem ao abrir uma tarefa de outra esteira.
+
+Passe o mouse sobre o nome para consultar o tipo. O formulário de configuração da esteira também permite trocar o tipo. O sistema recusa a troca de tipo, a exclusão do campo ou a remoção de uma opção em uso, inclusive em itens arquivados. O painel organiza os campos em Tags, Pessoa, Categoria, URL e Arquivo. A Lista mantém a ordem de colunas da visualização.
+
+Na tarefa salva, clique no nome da propriedade e abra **Disponibilizar em esteiras**. Marque os destinos ou **Todas as esteiras**, quando disponível. Cada alteração é salva ao marcar ou desmarcar. A seleção considera as esteiras atuais. No destino, abra **+** e procure o campo para vinculá-lo. Só a definição é compartilhada. As tarefas conservam seus próprios arquivos e valores.
 
 #### Campo Arquivo
 
@@ -195,9 +203,9 @@ Duplicar a tarefa ou a esteira cria cópias independentes. O primeiro envio auto
 
 Os participantes podem clicar no valor na tarefa ou na célula da Lista para editar. A busca ignora acentos e diferenças entre maiúsculas e minúsculas. Tags e Pessoa permitem várias escolhas. Categoria aceita uma. O dono pode digitar uma opção nova em Tags ou Categoria no painel e pressionar Enter. A criação da opção e a seleção na tarefa são gravações separadas. Em caso de conflito na tarefa, a opção permanece no catálogo.
 
-Para editar uma opção de Tags ou Categoria, abra o seletor na Lista ou na tarefa ativa e clique nos três pontos ao lado da opção. O dono pode escolher cinza, azul, roxo, verde, laranja ou vermelho. Digite outro nome e pressione Enter ou **Salvar nome**. Clicar na cor também grava o nome digitado. O nome e a cor valem para todas as esteiras vinculadas. A cor aparece nas etiquetas da Lista, nos grupos, no Kanban e no painel. Os demais participantes podem selecionar os valores existentes.
+Para retirar uma etiqueta ou categoria, selecione novamente a opção marcada. Para editar o catálogo, abra o seletor na Lista ou na tarefa ativa. Passe o mouse sobre a opção ou use Tab para acessar os três pontos. O dono pode escolher cinza, azul, roxo, verde, laranja ou vermelho. Digite outro nome e pressione Enter ou **Salvar nome**. Clicar na cor também grava o nome digitado. O nome e a cor valem para todas as esteiras vinculadas. A cor aparece nas etiquetas da Lista, nos grupos, no Kanban e no painel. Os demais participantes podem selecionar os valores existentes.
 
-Renomear uma opção atualiza as tarefas ativas e arquivadas que usam o valor. O histórico mantém o registro anterior. Alterar apenas a cor mantém as versões das tarefas. **Excluir opção** só funciona para uma opção sem uso e mantém pelo menos uma opção no campo. Se houver conflito ou a mudança exceder o limite de dados de uma tarefa, a operação inteira é revertida.
+Renomear uma opção atualiza as tarefas ativas e arquivadas que usam o valor. O histórico mantém o registro anterior. Alterar apenas a cor mantém as versões das tarefas. A etiqueta mostra a nova cor assim que você clica. Se o servidor recusar a alteração, a cor anterior volta e o sistema exibe um aviso. Se também mudar o nome, aguarde a confirmação da atualização nas tarefas vinculadas. **Excluir opção** só funciona para uma opção sem uso e mantém pelo menos uma opção no campo. Se houver conflito ou a mudança exceder o limite de dados de uma tarefa, a operação inteira é revertida.
 
 Em URL, cole um endereço HTTP ou HTTPS e pressione Enter. No Kanban, cada endereço visível abre em outra aba por clique ou Enter. O restante do cartão continua disponível para abrir e arrastar a tarefa. Use a lista para abrir ou remover um endereço. **Limpar campo** retira todos os valores da propriedade apenas desse item. Na Lista a escolha salva e fecha o seletor. No painel, Esc fecha o seletor e mantém a tarefa aberta. Na criação e em lote, use **Salvar** e **Aplicar**, respectivamente. Nesses dois formulários, informe uma URL por linha.
 
@@ -269,7 +277,11 @@ Em **Copywriting → Configurações da esteira → Envio para edição em Víde
 - No modo individual, cada peça concluída ganha um cartão. Concluir a mãe envia as restantes.
 - Em ambos, as peças criativas ativas ficam concluídas na origem. As comuns e arquivadas ficam de fora. Trocar de modo preserva as edições existentes. Reabrir e concluir de novo não duplica o trabalho.
 
-Na Lista ou no Kanban, abra a mãe para ver as subtarefas. Clique no marcador ao lado do nome para mudar a etapa ou no nome para abrir a subtarefa. A linha de criação e as linhas salvas mostram as iniciais do responsável, o ícone de prioridade e o calendário. Para acessar as ações da linha, passe o mouse sobre ela ou use Tab. Em telas de toque, as ações ficam visíveis. A contagem indica quantas foram concluídas. Use **Adicionar subtarefa**, marque **Criativo** se necessário e digite o título. Enter salva e permite continuar. Esc encerra a inclusão. Edite a etapa na linha ou clique no nome para abrir o detalhe. Use **Subtarefa de** para voltar. A busca e os filtros também podem mostrar peças diretamente.
+Na seção **Subtarefas**, clique no ícone de colunas ao lado do **+**. Busque pelo nome e clique em uma opção para mostrar ou ocultar Responsável, Prioridade, Datas ou uma propriedade personalizada da esteira. **Mostrar todas** restaura a tabela. Nome, etapa e ações permanecem disponíveis. Ocultar uma coluna preserva seus valores, inclusive durante a criação.
+
+A escolha vale para as subtarefas ativas e arquivadas da mesma esteira neste navegador, por usuário. A lista principal e os demais participantes mantêm suas preferências. Na demo, reiniciar a apresentação restaura as colunas.
+
+Na Lista ou no Kanban, abra a mãe para ver as subtarefas. Clique no marcador ao lado do nome para mudar a etapa ou no nome para abrir a subtarefa. A linha de criação e as linhas salvas mostram as iniciais do responsável, o ícone de prioridade e o calendário. Para acessar as ações da linha, passe o mouse sobre ela ou use Tab. Em telas de toque, as ações ficam visíveis. A contagem indica quantas foram concluídas. Use **Adicionar subtarefa** e digite o título na tabela. Enter salva e permite continuar. Esc encerra a inclusão. Edite a etapa na linha ou clique no nome para abrir o detalhe. Use **Subtarefa de** para voltar. A busca e os filtros também podem mostrar peças diretamente.
 
 Concluir uma VSL fora de Vídeo cria uma edição com os campos da origem, inclusive os vazios. Na [entrega formal de copy](/agente-gestao-projetos#revisao-de-copy), apenas a versão aprovada segue como anexo geral. A primeira entrega copia título, descrição, prazo, prioridade, anexos e checklist. Na conclusão direta, o responsável acompanha a peça quando participa do destino. Na conclusão direta da VSL, quem envia assume a edição se o responsável não participa. Se um campo de pessoa tiver alguém sem acesso ao destino, revise a alocação antes de concluir.
 

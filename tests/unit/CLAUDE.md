@@ -513,3 +513,9 @@ Em access-snapshot.test.ts, duas resoluções concorrentes devem chamar a RPC se
 Em `copy-task-cache.test.ts`, um recibo de edição simples avança uma versão e invalida somente o detalhe. Confira que as leituras de conversa e anexos continuam e que um salto de versão descarta a entrada.
 
 `copy-task-cache.test.ts` simula o transporte de operações e verifica leitura conjunta, renovação de acesso, descarte por versão, deduplicação, isolamento, validade, confirmação durante leitura, erros transitórios, tarefa divergente e revogação no piloto de Copywriting.
+
+work-pipelines.test.ts verifica o título livre com regra publicada, a recusa de manualTitle fora de uma leva e a incompatibilidade com numeração e complementos.
+
+task-writes.test.ts cobre a ordem de envio, dependência de versões, invalidação e reversão isolada de uma exclusão.
+
+customer-navigation.test.ts verifica a barra lateral de cliente e admin sem atalhos para Esteiras. demo-today-shell mantém a cobertura da navegação da demo.

@@ -1,11 +1,25 @@
 import type { WorkItem } from "@/lib/contracts/mappers";
 import { workCommandsSchema, workReceiptsSchema } from "@/lib/contracts/work-items";
-import type { PipelineWorkspace } from "@/lib/contracts/work-pipelines";
+import type { PipelineWorkspace, StageColor } from "@/lib/contracts/work-pipelines";
 import { videoSource } from "./ad-views";
 import { readyAd } from "./controls";
 import { previewProperties } from "./properties";
 
 type Data = PipelineWorkspace & { rows: WorkItem[] };
+
+// editOption atualiza a definição compartilhada, sem alterar as versões das tarefas.
+export function previewOptionColor(pipelines: PipelineWorkspace["pipelines"], fieldId: string, option: string, color: StageColor) {
+  return pipelines.map(board => {
+    const field = board.properties.find(entry => entry.id === fieldId);
+    if (!field?.options.includes(option)) return board;
+    const colors = [...(field.colors ?? []).filter(entry => entry.option !== option), { option, color }];
+    return {
+      ...board,
+      version: board.version + 1,
+      properties: board.properties.map(entry => entry === field ? { ...entry, colors } : entry),
+    };
+  });
+}
 
 export function previewChanges(data: Data, commands: object[]) {
   const parsed = workCommandsSchema.safeParse(commands);
@@ -115,5 +129,48 @@ export function previewChanges(data: Data, commands: object[]) {
     }
     return { ...next, rows: rows.map(row => versions.has(row.id) ? { ...row, version: versions.get(row.id)! } : row) };
   }
-  return { next, refresh, confirm };
+  // A versão prevista encadeia edições locais. Antes de enviar, valide os
+  // comandos novamente contra os dados confirmados pelo servidor.
+  function project() {
+    return { ...next, rows: rows.map(row => {
+      const cmd = edits.get(row.id);
+      if (!cmd || (cmd.action === "position" && !refresh)) return row;
+      return { ...row, version: row.version + 1 };
+    }) };
+  }
+  return { next, refresh, confirm, project };
+}
+
+export function projectTasks(data: Data, commands: object[]) {
+  return previewChanges(data, commands)?.project?.();
+}
+
+export class TaskWrites {
+  private tail = Promise.resolve();
+  private generation = 0;
+
+  constructor(private snapshot?: Data) {}
+
+  read() {
+    return this.snapshot;
+  }
+
+  replace(data: Data | undefined) {
+    this.snapshot = data;
+    if (!data) this.invalidate();
+  }
+
+  invalidate() {
+    this.generation++;
+  }
+
+  enqueue<T>(write: () => Promise<T>) {
+    const generation = this.generation;
+    const result = this.tail.then(() => {
+      if (generation !== this.generation) throw new Error("A esteira mudou. Confira os dados antes de editar.");
+      return write();
+    });
+    this.tail = result.then(() => {}, () => {});
+    return result;
+  }
 }

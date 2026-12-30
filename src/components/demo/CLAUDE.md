@@ -150,7 +150,7 @@ Teste pontual de acompanhamento de tarefa: a demo local pode receber um recibo d
 
 ## Nomenclaturas
 
-DemoAssets usa o editor compartilhado com uma seção horizontal por tipo e a coluna Nomes prontos à direita. A biblioteca da categoria aparece quando contém ativos ou arquivos. DemoDrNewTask e SubtaskList usam NamingInputs para dados ausentes. Para VSL, DemoDrNewTask segue a regra salva e omite aviso de desativação, opção de uso pontual e dica de teclado. Enter e Esc continuam disponíveis. Na VSL, aguarde preview.existing para exibir NamingInputs e o botão. Mostre erros apenas no envio. TaskMenu oferece Aplicar padrão de VSL para cartões elegíveis, com registro na atividade. Regras de criativo são opcionais na subtarefa e começam selecionadas em levas.
+DemoAssets usa o editor compartilhado com uma seção horizontal por tipo e a coluna Nomes prontos à direita. A biblioteca da categoria aparece quando contém ativos ou arquivos. DemoDrNewTask usa NamingInputs para dados ausentes. SubtaskList sempre recebe o nome na linha e identifica a peça pelo tipo creative_batch da mãe, inclusive com regra ativa. Os dados e a geração dos nomes continuam separados por ambiente. Para VSL, DemoDrNewTask segue a regra salva e omite aviso de desativação, opção de uso pontual e dica de teclado. Enter e Esc continuam disponíveis. Na VSL, aguarde preview.existing para exibir NamingInputs e o botão. Mostre erros apenas no envio. TaskMenu oferece Aplicar padrão de VSL para cartões elegíveis, com registro na atividade. Regras de criativo são opcionais na subtarefa e começam selecionadas em levas.
 
 Reiniciar a demo também limpa o catálogo e as rotinas sob symbach:agents:demo: e notifica AgentSettings.
 
@@ -344,6 +344,8 @@ O resumo mensal usa MonthlyHeader com o período da fixture e a leitura guardada
 
 `DemoDrTaskComments` e o formulário de `demo-dr-task-dialog.tsx` usam `@/components/task-comment-controls`. Mantenha o limite de 1.000 caracteres, os nomes da demo e o histórico local. O menu de @ retorna ao campo com o cursor após o nome. A seleção não dispara aviso.
 
+SubtaskList usa SubtaskColumns com o catálogo aplicável e o escopo demo por esteira. O resetDemo remove as chaves symbach:subtask-columns:demo: sem tocar nas preferências autenticadas.
+
 SubtaskList importa subtaskStyles de task-fields.tsx para a tabela, o cabeçalho, as células, os seletores e o campo de nome. O painel de tarefa delega o título, o seletor de etapa e responsável, as ações abaixo da descrição e a lista de ofertas a task-fields.tsx e task-offer-picker.tsx. A demo fornece o limite de 160 caracteres e o editor local de oferta. DemoDrChipSelect mantém o nome exportado para consumidores existentes.
 
 Em /demo/a/beta-teste, DemoAcquisition compartilha AuthPageShell e AcquisitionProgressiveForm. Preserve a escolha de falha de entrada ao alternar o provedor simulado. Só confirme a preferência após gravar o lead local. Reinicie somente o teste correspondente.
@@ -407,3 +409,7 @@ AgentConversation consome os controles visuais de `@/components/conversation-con
 TodayNavigation usa workspace-navigation.module.css e AgentMark da pasta de componentes compartilhados. Mantenha as fontes da demo no runtime de apresentação e os estilos exclusivos de Hoje em today.module.css.
 
 AddProperty usa PropertyPicker compartilhado com a tarefa autenticada. Preserve a gravação local, o limite de 40 caracteres e a ação de revelar a propriedade na demo.
+
+Em demo-dr-tag-properties.tsx, PropertyName e DemoDrOptionsProperty usam PropertyMenu e PropertyOptionRow compartilhados. A demo mantém IDs de opções próprios e aplica as mudanças no estado local.
+
+A aba Atividade usa TaskActivity compartilhado com o painel e mantém a origem local dos registros.

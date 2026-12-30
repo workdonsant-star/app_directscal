@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { DeadlineRequest } from "@/components/operations/project-deadlines";
@@ -12,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 import { attachmentFormat, attachmentLimit, attachmentList } from "@/lib/contracts/work-attachments";
 import { reviewAttachment, teamReceipt, teamUpdate, teamWork, type TeamTask, type TeamUpdate, type TeamWork } from "@/lib/contracts/project-team";
-import { findTasks, taskCode, taskLink, teamFilters, teamQueue, type TeamFilter } from "@/lib/project-team";
+import { findTasks, taskCode, teamFilters, teamQueue, type TeamFilter } from "@/lib/project-team";
 import { cn } from "@/lib/utils";
 
 const endpoint = "/api/operations/overview?team=1";
@@ -87,16 +86,15 @@ export function remember(scope: string) {
   }, "");
 }
 
-export function TaskResults({ scope, query, close }: { scope: string; query: string; close: () => void }) {
+export function TaskResults({ scope, query }: { scope: string; query: string }) {
   const { data, status } = useTasks(scope);
   const results = data && findTasks(data.tasks, query);
   return !results ? status : results.length ? <ul>{results.map(task =>
             <li key={task.id}>
-              <Link href={taskLink(task)} prefetch={false} onNavigate={() => { remember(scope); close(); }}
-                className={cn(focus, "block p-2 hover:bg-muted [overflow-wrap:anywhere]")}>
+              <div className="p-2 [overflow-wrap:anywhere]">
                 <span className="block font-semibold">{task.title}</span>
                 <span className="text-xs text-muted-foreground">{taskCode(task)} · {task.pipeline} · {task.stage}</span>
-              </Link>
+              </div>
             </li>)}</ul> : query.trim() && <p role="status">Nenhuma tarefa encontrada.</p>;
 }
 
@@ -116,7 +114,7 @@ export function TaskSearch({ scope, close }: { scope: string; close: () => void 
             value={query} onChange={e => setQuery(e.target.value)} maxLength={200} />
         </div>
         <div className="min-h-0 overflow-y-auto p-1 text-sm">
-          <TaskResults scope={scope} query={query} close={close} />
+          <TaskResults scope={scope} query={query} />
         </div>
       </DialogContent>
     </Dialog>
@@ -270,8 +268,7 @@ export function TeamToday({ scope, initial }: { scope: string; initial?: TeamWor
           <div className="flex min-w-0 flex-1 basis-72 items-baseline gap-3">
             <span className="text-xs text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
             <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
-              <Link className={cn(focus, "font-semibold underline-offset-4 hover:underline")} prefetch={false}
-                href={taskLink(task)} onNavigate={() => remember(scope)}>{task.title}</Link>
+              <span className="font-semibold">{task.title}</span>
               <p className="text-muted-foreground">{task.pipeline} · {task.stage} · {taskCode(task)}</p>
               <p>{task.priority ? "Prioridade " + task.priority.toLowerCase() : "Sem prioridade definida"} · {" "}
                 <span className={late ? "text-destructive" : undefined}>{late && "Atrasada desde "}

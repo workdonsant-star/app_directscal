@@ -1,6 +1,6 @@
 import { Popover } from "@base-ui/react/popover";
 import { Plus } from "lucide-react";
-import { useEffect, useEffectEvent, useLayoutEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PopoverContent } from "@/components/ui/popover";
@@ -27,17 +27,31 @@ const types = [
 
 export function QuickTask(props: Props) {
   const [open,setOpen] = useState(false);
+  const [retry,setRetry] = useState<{draft:TaskDraft; message:string}>();
   const trigger = useRef<HTMLButtonElement>(null);
-  const form = open && <QuickForm {...props} close={(focus = false) => {
+  function close(focus = false) {
     setOpen(false);
+    setRetry(undefined);
     if (focus) requestAnimationFrame(() => trigger.current?.focus());
-  }} />;
+  }
+  async function create(command: object, draft: TaskDraft) {
+    close();
+    try {
+      await props.save(command);
+    } catch (cause) {
+      const message = cause instanceof Error && !(cause instanceof TypeError)
+        ? cause.message : "Falha na comunicação. Confira o quadro antes de tentar novamente.";
+      setRetry({draft, message});
+      setOpen(true);
+    }
+  }
+  const form = open && <QuickForm {...props} close={close} create={create} retry={retry} />;
   if (props.stage) return form || <button type="button" ref={trigger} disabled={props.busy}
     aria-label={"Adicionar em "+props.stage.title} onClick={()=>setOpen(true)}
     className="flex h-8 w-full shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-sm text-muted-foreground outline-none hover:bg-background/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
     <Plus aria-hidden="true" className="size-4"/>Nova tarefa
   </button>;
-  return <Popover.Root open={open} onOpenChange={next=>{if(!props.busy)setOpen(next);}}>
+  return <Popover.Root open={open} onOpenChange={next=>{if(!props.busy) { if(next)setOpen(true); else close(); }}}>
     <Popover.Trigger disabled={props.busy} className={buttonVariants({className:"ml-2 px-4"})}>Nova</Popover.Trigger>
     <PopoverContent side="bottom" align="end" className={cn(menuSurfaceClass,"max-h-[70vh] w-80 overflow-y-auto p-3",props.busy && "invisible")}>
       {form}
@@ -45,32 +59,22 @@ export function QuickTask(props: Props) {
   </Popover.Root>;
 }
 
-function QuickForm({stage,board,pipelines,people,actorId,rules,rows,busy,save,expand,close}:Props & {close:(focus?:boolean)=>void}) {
+function QuickForm({stage,board,pipelines,people,actorId,rules,rows,busy,create,expand,close,retry}:Omit<Props,"save"> & {
+  close:(focus?:boolean)=>void;
+  create:(command:object,draft:TaskDraft)=>Promise<void>;
+  retry?:{draft:TaskDraft; message:string};
+}) {
   const popupId=useId();
   const form=useRef<HTMLFormElement>(null);
   const titleField=useRef<HTMLTextAreaElement>(null);
   const offerField=useRef<HTMLInputElement>(null);
   const focusAfterSelection=useRef<"offer"|"title"|null>(null);
   const writing=useRef(false);
-  const focusAfterSave=useRef(false);
-  const nextTitle=useRef("");
-  const submitNext=useRef(false);
-  const [composingNext,setComposingNext]=useState(false);
-  const [error,setError]=useState("");
-  const [draft,setDraft]=useState<TaskDraft>(()=>({
+  const [error,setError]=useState(retry?.message ?? "");
+  const [draft,setDraft]=useState<TaskDraft>(()=>retry?.draft ?? ({
     title:"",taskType:"operational",assigneeId:board.preferences.assignee || actorId,
     offerId:board.preferences.offer || "",offerName:"",code:"",productId:"",inputs:{},sourceId:null,briefInput:emptyBrief,
   }));
-  useLayoutEffect(()=>{
-    if (!busy && focusAfterSave.current) {
-      focusAfterSave.current=false;
-      titleField.current?.focus();
-      if (submitNext.current) {
-        submitNext.current=false;
-        form.current?.requestSubmit();
-      }
-    }
-  },[busy,draft]);
   const {title,taskType,assigneeId,offerId,offerName,code,productId,inputs,sourceId,briefInput}=draft;
   const stageId=stage?.id ?? board.stages.find(s=>!s.completed && s.title.trim().toLowerCase()==="a fazer")?.id ?? board.stages.find(s=>!s.completed)?.id ?? board.stages[0].id;
   const generate=taskType==="creative_batch";
@@ -99,7 +103,7 @@ function QuickForm({stage,board,pipelines,people,actorId,rules,rows,busy,save,ex
     setError("");
     setDraft(previous=>({...previous,...values}));
   }
-  async function submit() {
+  function submit() {
     if(busy||writing.current)return;
     if(requires.owner&&!assigneeId)return setError("Selecione uma pessoa responsável.");
     if(requires.offer&&!offerId)return setError("Selecione uma oferta.");
@@ -109,30 +113,11 @@ function QuickForm({stage,board,pipelines,people,actorId,rules,rows,busy,save,ex
     if(generate && (!total || total>500))return setError("Informe de 1 a 500 criativos por leva.");
     if(generate && sourceId==="")return setError("Selecione o criativo de referência.");
     writing.current=true;
-    const consecutive = stage && !generate && (!rule || required.has("custom"));
-    if (consecutive) {
-      setComposingNext(true);
-      edit({title:nextTitle.current,inputs:{}});
-    }
-    try {
-      const result=await save({action:"create",kind:"task",stageId,taskType,title:title.trim()||generatedTitle,
+    void create({action:"create",kind:"task",stageId,taskType,title:title.trim()||generatedTitle,
         assigneeId:assigneeId||null,offerId:creatingOffer?null:offerId||null,priority:board.preferences.priority||null,
         ...(missing.length?{namingValues}:{}),
         ...(generate?{brief:{sourceId,batch:Number(brief.batch),firstAd:Number(brief.firstAd),bodies:Number(brief.bodies),hooks:Number(brief.hooks),
-          ...(creatingOffer?{newOffer:{title:offerName.trim()||preview?.title,productId:productId||null,...(code.trim()?{code}:{})}}:{})}}:{})});
-      if(!stage){close();return;}
-      focusAfterSave.current=true;
-      if (!result.id) submitNext.current=false;
-      if (consecutive) nextTitle.current="";
-      else edit({title:"",inputs:{},briefInput:emptyBrief,sourceId:null,offerName:"",code:"",productId:"",offerId:result.offerId??""});
-    } catch(cause) {
-      submitNext.current=false;
-      if (consecutive) {
-        setDraft(draft);
-        focusAfterSave.current=true;
-      }
-      setError(cause instanceof Error && !(cause instanceof TypeError) ? cause.message : "Falha na comunicação. Confira o quadro antes de tentar novamente.");
-    } finally {writing.current=false;setComposingNext(false);}
+          ...(creatingOffer?{newOffer:{title:offerName.trim()||preview?.title,productId:productId||null,...(code.trim()?{code}:{})}}:{})}}:{})},draft);
   }
   const choice={popupId,className:"w-full",onOpenChangeComplete:(open:boolean)=>{
     if(open||!focusAfterSelection.current)return;
@@ -141,7 +126,7 @@ function QuickForm({stage,board,pipelines,people,actorId,rules,rows,busy,save,ex
     if(form.current?.querySelector('[aria-expanded="true"]'))return;
     next?.focus();
   }};
-  if (stage && busy && !composingNext) return null;
+  if (stage && busy) return null;
   return <form ref={form} aria-label="Criar tarefa" className={cn("min-w-0 text-sm",stage&&"shrink-0 max-h-[min(60vh,26rem)] overflow-y-auto rounded-lg bg-background p-3")}
     onSubmit={event=>{event.preventDefault();void submit();}}
     onKeyDown={event=>{
@@ -152,22 +137,14 @@ function QuickForm({stage,board,pipelines,people,actorId,rules,rows,busy,save,ex
       }
       if(event.key==="Enter"&&(target instanceof HTMLTextAreaElement||target instanceof HTMLInputElement)){
         event.preventDefault();
-        if (composingNext) {
-          if (title.trim() && !event.repeat) submitNext.current=true;
-          return;
-        }
         event.currentTarget.requestSubmit();
       }
     }}>
-    {(!rule||required.has("custom"))&&<textarea disabled={busy && !composingNext} autoFocus ref={titleField} rows={2} maxLength={160}
+    {(!rule||required.has("custom"))&&<textarea disabled={busy} autoFocus ref={titleField} rows={2} maxLength={160}
         aria-label="Título da nova tarefa" placeholder={rule?"Nome personalizado":"Título da tarefa"}
         className="block w-full resize-none bg-transparent p-0 text-ui-title leading-snug font-semibold outline-none [field-sizing:content] placeholder:font-normal placeholder:text-muted-foreground"
         value={title} onChange={event=>{
           const value=event.target.value.replace(/\n/g," ");
-          if (composingNext) {
-            nextTitle.current=value;
-            submitNext.current=false;
-          }
           edit({title:value});
         }}/>}
     <fieldset disabled={busy} className="min-w-0 space-y-2">

@@ -60,7 +60,6 @@ export async function MetaSettings({ result, accountId }: { result?: string; acc
         <form action={metaPath} method="post" className="flex flex-wrap items-center gap-3">
           <Button type="submit" variant="outline" name="action" value="connect-board">{additional?"Trocar conexão adicional":"Conectar outra conta"}</Button>
           {additional && <Button type="submit" variant="ghost" name="action" value="disconnect-board">Desconectar adicional</Button>}
-          <a className="underline" href="/operacoes/esteiras?quadro=ads-prontos">Abrir Ads prontos</a>
         </form>
       </section>}
       {configured ? <MetaConnect authorized={!!token} hasAccounts={!!accounts?.length} /> : <p role="status" className="text-sm text-muted-foreground">

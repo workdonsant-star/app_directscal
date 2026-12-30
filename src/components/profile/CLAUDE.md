@@ -47,3 +47,5 @@ Envie o escopo pessoal em PUT e o da empresa em PATCH. Em caso de recusa mantenh
 No painel autenticado, ProfileSettings e AdminProfileSettings validam personalProfileSavedSchema antes de mostrar sucesso ou atualizar o menu. Uma resposta 200 sem confirmação preserva a edição para conferência. ProfileConfirmationProvider guarda somente em memória o nome e a foto confirmados para a conta e o papel do formulário. A confirmação vale enquanto a identidade inicial do layout não mudar. Mantenha router.refresh para conciliar a sessão. A demo continua sob o adaptador local, sem o provider autenticado.
 
 `project-reports.tsx` lê o próprio escopo no piloto e revalida na retomada da aba. Selecione um relatório por UUID na URL. Falha, falta de dados, acesso recusado e ausência de apuração têm mensagens distintas. Preserve os links apenas para as tarefas ainda permitidas.
+
+Relatórios pessoais exibem o título da tarefa sem link para Esteiras.

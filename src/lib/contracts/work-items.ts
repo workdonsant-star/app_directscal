@@ -50,7 +50,7 @@ const command = z.union([
   z.strictObject({ action: z.literal("position"), pipelineId: id, id, version, stageId: id,
     tabId: z.union([z.literal("todas"), id]), targetId: id, side: z.enum(["before","after"]) })
     .refine(value => value.id !== value.targetId),
-  task.extend({ ...create, newOffer, namingValues: namingValues.optional(), parentId: id.nullable().optional(), brief: brief.optional(), ad: number.optional(), hook: number.optional() }),
+  task.extend({ ...create, newOffer, manualTitle: z.literal(true).optional(), namingValues: namingValues.optional(), parentId: id.nullable().optional(), brief: brief.optional(), ad: number.optional(), hook: number.optional() }),
   offer.extend({ ...create, code }), product.extend({ ...create, code }),
   task.extend(update), offer.extend(update), product.extend(update),
   z.strictObject({ action: z.enum(["link", "unlink"]), pipelineId: id, id, version, targetId: id })
@@ -71,6 +71,8 @@ const command = z.union([
     (!value.parentId && !!value.assigneeId && (!!value.offerId !== !!value.newOffer)))
   .refine(value => !("newOffer" in value && value.newOffer) ||
     (value.taskType === "mother" && !value.parentId && !value.offerId && !value.brief))
+  .refine(value => !("manualTitle" in value && value.manualTitle) ||
+    (value.taskType === "creative" && !!value.parentId && !value.ad && !value.hook && !value.namingValues))
   .refine(value => !("namingValues" in value && value.namingValues) ||
     ((value.taskType === "creative" && !!value.parentId) ||
       (!value.namingValues.batch && (value.taskType === "vsl" || !!value.brief ||

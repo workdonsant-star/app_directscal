@@ -31,10 +31,10 @@ function sameProperties(a: WorkItem["properties"], b: WorkItem["properties"]) {
     Object.keys(a).every(id => JSON.stringify(a[id]) === JSON.stringify(b[id]));
 }
 
-export function ItemEditor({ actorId, sendingDraft = false, instantDraft, taskActions, creating, overrides, checklist, revisions, initialDraft, editOption, updateFields, ads, updateDetail, rules, changeRelation, pipelines, change, sidebar, changeChildren, open: navigate, initialStage, item, board, people, rows, busy: lockInputs, close, save, error, reload, children }: {
+export function ItemEditor({ actorId, fieldVisibility, sendingDraft = false, instantDraft, taskActions, creating, overrides, checklist, revisions, initialDraft, editOption, updateFields, ads, updateDetail, rules, changeRelation, pipelines, change, sidebar, changeChildren, open: navigate, initialStage, item, board, people, rows, busy: lockInputs, close, save, error, reload, children }: {
   actorId: string;
+  fieldVisibility?: { hidden: string[]; save: (hidden: string[]) => void };
   taskActions?: { attach?: () => void; refresh?: () => void; prepareVideo?: () => void };
-  creating: boolean;
   overrides: Parameters<typeof previewProperties>[2];
   revisions: RevisionActions;
   initialDraft?: TaskDraft;
@@ -42,9 +42,10 @@ export function ItemEditor({ actorId, sendingDraft = false, instantDraft, taskAc
   ads: boolean;
   updateFields?: UpdateFields;
   editOption?: EditOption;
+  creating: boolean;
   sendingDraft?: boolean;
   instantDraft?: boolean;
-  updateDetail: (command: object, message?: string, background?: boolean) => Promise<boolean>;
+  updateDetail: (command: object, message?: string) => Promise<boolean>;
   changeRelation: (action: "link" | "unlink", targetId: string) => void;
   pipelines: Pipeline[]; change: (commands: object[]) => void;
   checklist?: ReactNode; sidebar?: ReactNode; changeChildren: (commands:object[],create?:boolean)=>Promise<boolean>;
@@ -85,7 +86,6 @@ export function ItemEditor({ actorId, sendingDraft = false, instantDraft, taskAc
     : Boolean(title || description || offerName || sourceId !== null || code || ad || hook || assigneeId || priority || offerId || productId ||
         parentId || dates.startOn || dates.dueOn || Object.keys(properties).length);
   const [commentDrafts, setCommentDrafts] = useState(0);
-  const closeRequested = useRef(false);
   const busy = lockInputs || sendingDraft;
   const unsaved = changed || sendingDraft || commentDrafts > 0;
   useEffect(() => {
@@ -153,31 +153,22 @@ export function ItemEditor({ actorId, sendingDraft = false, instantDraft, taskAc
     offerId: offerId || null, assigneeId: assigneeId || null, priority: priority || null,
     ...(datesChanged ? dateFields(dates) : {}), ...(propertiesChanged ? { properties } : {}),
   } : null;
-  async function persist(exit = false) {
+  async function persist() {
     if (!draft || !validTask || busy || writing.current || !changed) return;
     writing.current = true;
     try {
-      if (instantDraft && exit) closeRequested.current = true;
-      const ok = await updateDetail(draft, undefined, instantDraft);
+      const ok = await updateDetail(draft);
       setFailed(!ok);
       if (ok) {
         setTitle(current => current === title ? draft.title : current);
         setSaved(true);
       }
-      if (ok && exit && !instantDraft) close();
-      if (!ok) closeRequested.current = false;
     } finally {
       writing.current = false;
     }
   }
   const savePending = useEffectEvent(() => { void persist(); });
   const pending = automatic && changed && validTask && !failed && !busy && !editingText;
-  const finishClose = useEffectEvent(close);
-  useEffect(() => {
-    if (!closeRequested.current || busy) return;
-    if (editingText || !validTask || failed || commentDrafts) closeRequested.current = false;
-    else if (!changed) finishClose();
-  }, [busy, editingText, validTask, failed, commentDrafts, changed]);
   const fingerprint = pending ? JSON.stringify(draft) : "";
   useEffect(() => {
     if (!fingerprint) return;
@@ -186,18 +177,15 @@ export function ItemEditor({ actorId, sendingDraft = false, instantDraft, taskAc
     return () => window.clearTimeout(timer);
   }, [fingerprint, instantDraft]);
   function dismiss() {
-    if (sendingDraft && !commentDrafts) {
-      closeRequested.current = true;
-      return;
-    }
-    if (busy || writing.current) return;
+    if (lockInputs) return;
     if (automatic && changed && (!validTask || failed)) {
       if (window.confirm("Descartar as alterações não salvas desta tarefa e da conversa?")) close();
       return;
     }
     if (commentDrafts && !window.confirm("Descartar os comentários não enviados e fechar a tarefa?")) return;
     if (!automatic || !changed) return close();
-    void persist(true);
+    if (draft) void updateDetail(draft);
+    close();
   }
   const field = "grid min-w-0 content-start gap-1.5";
   if (creating) return null;
@@ -381,6 +369,12 @@ export function ItemEditor({ actorId, sendingDraft = false, instantDraft, taskAc
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(17rem,45%)),1fr))] gap-x-6 gap-y-0.5">
               {orderedFields(board.properties).map(property=><div key={property.id} data-property-id={property.id} className="grid min-h-8 min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-start gap-1">
                 {updateFields && !archived ? <FieldSettings field={property} board={board} pipelines={pipelines}
+                  visibility={fieldVisibility && {
+                    shown: !fieldVisibility.hidden.includes(property.id),
+                    toggle: () => fieldVisibility.save(fieldVisibility.hidden.includes(property.id)
+                      ? fieldVisibility.hidden.filter(id => id !== property.id)
+                      : [...fieldVisibility.hidden, property.id]),
+                  }}
                   update={updateFields} disabled={busy || !!changed}/> :
                   <span className="wrap-anywhere px-1.5 py-1.5 text-sm text-muted-foreground" title={property.title}>{property.title}</span>}
                 {property.type==="file" ? <FilePicker item={item.id} field={property.id} title={property.title}
@@ -412,8 +406,8 @@ export function ItemEditor({ actorId, sendingDraft = false, instantDraft, taskAc
         if (!unsaved || window.confirm("Descartar as alterações não salvas e recarregar as esteiras?")) reload();
       }}>Recarregar</Button></div>}
       <div className="flex gap-2 empty:hidden">
-        {automatic && (failed || changed || saved) && <p role="status" className={failed ? "self-center text-xs text-muted-foreground" : "sr-only"}>
-          {failed ? "Alterações não salvas." : changed ? (instantDraft ? "" : busy ? "Salvando…" : "Alterações pendentes") : saved ? "Alterações salvas." : ""}
+        {automatic && (failed || changed || saved || sendingDraft) && <p role="status" className={failed ? "self-center text-xs text-muted-foreground" : "sr-only"}>
+          {failed ? "Alterações não salvas." : sendingDraft ? "Salvando…" : changed ? (instantDraft ? "" : busy ? "Salvando…" : "Alterações pendentes") : saved ? "Alterações salvas." : ""}
         </p>}
         {automatic && failed && changed && <Button type="submit" variant="outline" disabled={busy || !validTask}>Tentar novamente</Button>}
         {!automatic && !archived && <Button type="submit" disabled={busy || overLimit || !!(creative && (ad || hook) && !offerId) || (!title.trim() && !generatedTitle) || incomplete || (generate && (total > 500 || sourceId === "")) || (creatingOffer && !preview?.title) || (requiresOffer && (!offerId || !assigneeId))}>Salvar</Button>}
@@ -425,7 +419,7 @@ export function ItemEditor({ actorId, sendingDraft = false, instantDraft, taskAc
       {links.length > 0 && <section><h3 className="mb-2 font-medium">Itens vinculados</h3>
         {links.map(link => <button type="button" key={link.id} disabled={busy} onClick={()=>open(link)} className="block break-words py-1 text-left hover:underline">{link.title}{link.archived && " · Arquivado"}</button>)}</section>}
       <div className="-mx-2 flex flex-wrap gap-1 empty:hidden [&>section]:order-first [&>section]:mx-2 [&>section:not(:last-child)]:mb-4 [&>section]:min-w-0 [&>section]:basis-full">
-        <Subtasks key={actorId + ":" + board.id} actorId={actorId} sendingDraft={sendingDraft} rules={rules} item={item} rows={childRows} board={board} people={people} busy={busy} open={open} change={changeChildren} />
+        <Subtasks key={actorId + ":" + board.id} actorId={actorId} sendingDraft={sendingDraft} item={item} rows={childRows} board={board} people={people} busy={busy} open={open} change={changeChildren} />
         {checklist}
         {item.kind === "task" && <RelatedTasks sendingDraft={sendingDraft} item={item} rows={rows} pipelines={pipelines} busy={busy} open={open} change={changeRelation} />}
       </div>

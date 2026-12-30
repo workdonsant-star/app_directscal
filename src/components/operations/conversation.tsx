@@ -1,3 +1,4 @@
+import { TaskActivity } from "@/components/task-activity";
 import { AgentActivity } from "@/components/operations/project-activity";
 import { useProjectScope } from "@/components/operations/project-conversation";
 import { TaskSectionAction } from "@/components/task-fields";
@@ -355,6 +356,18 @@ export function StageHistory({ item, people, rows }: Pick<ConversationProps, "it
   </details>;
 }
 
+function TaskAgentHistory({ scope, itemId }: { scope: string; itemId: string }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <details onToggle={event => setExpanded(event.currentTarget.open)}>
+      <summary className="cursor-pointer rounded-md text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring">
+        Ações dos agentes
+      </summary>
+      {expanded && <AgentActivity scope={scope} itemId={itemId} />}
+    </details>
+  );
+}
+
 export function Conversation({ posting, commentError, historyPending, failure, item, rows, canDecide, isLeader, data, people, actor, busy, archived, send, participants, shared, sendShared }: Omit<ConversationProps, "data"> & {
   data?: WorkConversation;
   posting?: { itemId: string; comment: Comment };
@@ -409,16 +422,20 @@ export function Conversation({ posting, commentError, historyPending, failure, i
           {!archived && <Composer participants={participants} busy={busy || !data} send={send} canDecide={canDecide}
             isLeader={isLeader} offer={rows.find(row=>row.id===item.offerId)?.title} />}
         </TabsContent>
-        <TabsContent value="activity" className={cn(styles.thread, "pt-3 text-sm")}>
-          {item.kind === "task" && !historyPending && item.events.length > 0 && <StageHistory item={item} people={people} rows={rows} />}
-          {scope && !archived && <AgentActivity key={scope + item.id} scope={scope} itemId={item.id} />}
-          {data && !historyPending && !events.length && !scope && <p className="text-muted-foreground">Nenhuma atividade.</p>}
-          {events.map((event) => (
-            <p className="py-1" key={event.id + event.version}>
-              {"message" in event ? event.message : verbs[event.action] + ("title" in event ? " " + event.title : "")} · {nameOf(people, event.actorId)} ·{" "}
-              {date(event.recordedAt)}
-            </p>
-          ))}
+        <TabsContent value="activity" className={cn(styles.thread, "pt-3")}>
+          {failure}
+          {(events.length > 0 || (data && !historyPending)) && (
+            <TaskActivity entries={events.map(event => ({
+              id: event.id + ":" + event.version,
+              author: nameOf(people, event.actorId),
+              createdAt: event.recordedAt,
+              text: "message" in event ? event.message : verbs[event.action] + ("title" in event ? " " + event.title : ""),
+            }))} />
+          )}
+          <div className="mt-4 text-sm">
+            {item.kind === "task" && !historyPending && item.events.length > 0 && <StageHistory item={item} people={people} rows={rows} />}
+            {scope && !archived && <TaskAgentHistory key={scope + item.id} scope={scope} itemId={item.id} />}
+          </div>
         </TabsContent>
       </Tabs>
     </Posting.Provider>

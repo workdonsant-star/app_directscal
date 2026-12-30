@@ -4,7 +4,6 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Check, Plus, X } from "lucide-react";
 import type { WorkItem } from "@/lib/contracts/mappers";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { WorkList } from "./board";
 import { TaskOwner, TaskPriority } from "./task-properties";
 import type { Pipeline, Person } from "./controls";
@@ -12,13 +11,10 @@ import { dateFields, itemDates, WorkDates } from "./dates";
 import { orderedFields } from "./properties";
 import { StageMarker } from "./stage-marker";
 import { statusId } from "./stages";
-import { activeRule, withNamingDefaults, fields, numeric, requiredFields, type Rules, type Values } from "@/lib/contracts/nomenclature";
-import { evaluateWorkName, linkedTaskValues } from "@/lib/contracts/work-generation";
 import { workCommandsSchema } from "@/lib/contracts/work-items";
 
 export function Subtasks({
   actorId,
-  rules,
   item,
   rows,
   board,
@@ -29,7 +25,6 @@ export function Subtasks({
   change,
 }: {
   actorId: string;
-  rules: Rules;
   item: WorkItem;
   rows: WorkItem[];
   board: Pipeline;
@@ -44,8 +39,6 @@ export function Subtasks({
   const [showArchived, setArchived] = useState(false);
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
-  const [creative, setCreative] = useState(item.taskType === "creative_batch");
-  const [values, setValues] = useState<Values>({});
   const [owner, setOwner] = useState(item.assigneeId ?? "");
   const [priority, setPriority] = useState("Normal");
   const [dates, setDates] = useState(() => itemDates());
@@ -56,7 +49,7 @@ export function Subtasks({
   const saving = useRef(false);
   useLayoutEffect(() => {
     if (adding) section.current?.querySelector<HTMLInputElement>("input[data-subtask-input]")?.focus();
-  }, [adding, creative, sequence]);
+  }, [adding, sequence]);
   if (item.parentId || item.kind !== "task") return null;
   const children = rows.filter(row => row.parentId === item.id);
   const archivedCount = children.filter(row => row.archived).length;
@@ -77,27 +70,8 @@ export function Subtasks({
   const canAdd = !item.archived && !archived && !!stage;
   if (!children.length && !canAdd) return null;
   const participants = people.filter(person => person.owner || board.participants[person.id]);
-  const offer = rows.find(row => row.id === item.offerId && row.kind === "offer");
-  const product = rows.find(row => row.id === offer?.productId);
-  const rule = creative ? activeRule(withNamingDefaults(rules), "creative") : undefined;
-  const required = requiredFields(rule);
-  const titled = !rule || required.includes("custom");
-  const linked = linkedTaskValues(offer, product, item, participants.find(person => person.id === owner)?.name);
-  const numbered = required.includes("ad") || required.includes("hook");
-  const missing = (["batch"] as const)
-    .filter(field => required.includes(field) && !linked[field]);
-  const inputs = [...missing, ...(numbered ? ["ad", "hook"] as const : [])];
-  const namingValues = Object.fromEntries(missing.map(field => [field, values[field]?.trim() ?? ""]));
-  const result = rule ? evaluateWorkName(rule, { ...values, ...linked, custom: title.trim() }) : { name: title.trim() };
-  const name = "name" in result ? result.name : "";
-  const ad = Number(values.ad), hook = Number(values.hook);
-  const error = (numbered || required.includes("offer")) && !offer
-    ? "Vincule uma oferta à tarefa mãe para criar este criativo."
-    : numbered && ![values.ad, values.hook].every(value => /^\d{1,9}$/.test(value ?? "") && Number(value) >= 1 && Number(value) <= 999999900)
-      ? "Informe anúncio e hook de 1 a 999999900."
-      : numbered && rows.some(row => row.taskType === "creative" && row.offerId === item.offerId && row.ad === ad && row.hook === hook)
-        ? "Esta oferta já tem um criativo com esse anúncio e hook."
-        : "error" in result ? result.error : "";
+  const creative = item.taskType === "creative_batch";
+  const name = title.trim();
 
   function reset() {
     setFailure("");
@@ -105,7 +79,6 @@ export function Subtasks({
     setOwner(item.assigneeId ?? "");
     setPriority("Normal");
     setDates(itemDates());
-    setValues({});
   }
   function cancel() {
     reset();
@@ -113,12 +86,12 @@ export function Subtasks({
     announce("");
   }
   async function create() {
-    if (busy || saving.current || !canAdd || !stage || error || !name) return;
+    if (busy || saving.current || !canAdd || !stage || !name) return;
     const commands = workCommandsSchema.safeParse([{
       action: "create", kind: "task", taskType: creative ? "creative" : "operational",
-      title: titled ? title.trim() : name, pipelineId: board.id, stageId: stage.id,
+      title: name, pipelineId: board.id, stageId: stage.id,
       parentId: item.id, offerId: item.offerId, priority, assigneeId: owner || null,
-      ...dateFields(dates), ...(numbered && { ad, hook }), ...(missing.length && { namingValues }),
+      ...dateFields(dates), ...(creative && { manualTitle: true }),
     }]);
     if (!commands.success) return setFailure("Confira os dados da subtarefa.");
     setFailure("");
@@ -140,10 +113,9 @@ export function Subtasks({
       <span className="inline-flex size-6 shrink-0 items-center justify-center" title={stage.title}>
         <StageMarker phase={statusId(stage.title, false, false)} color={board.preferences.stageColors?.[stage.id]} />
       </span>
-      {titled ? <input data-subtask-input aria-label="Nome da subtarefa" placeholder="Nome da subtarefa"
+      <input data-subtask-input aria-label="Nome da subtarefa" placeholder="Nome da subtarefa"
         className={subtaskStyles.input} maxLength={160} value={title} readOnly={busy && !sendingDraft}
-        onChange={event => setTitle(event.target.value)} /> :
-        <span className="max-w-64 truncate" title={name}>{name || "Nome automático"}</span>}
+        onChange={event => setTitle(event.target.value)} />
     </div>,
     fields: {
       assignee: <TaskOwner cell label="Responsável da subtarefa" disabled={busy} value={owner} change={setOwner}
@@ -152,7 +124,7 @@ export function Subtasks({
       deadline: <WorkDates className={subtaskStyles.control + " max-w-none"} key={sequence} value={dates} onSave={setDates} disabled={busy} />,
     },
     actions: <div className="group/draft flex flex-row-reverse text-muted-foreground">
-      <Button type="button" size="icon-xs" variant="ghost" disabled={!name || busy || !!error} aria-label="Criar subtarefa"
+      <Button type="button" size="icon-xs" variant="ghost" disabled={!name || busy} aria-label="Criar subtarefa"
         title="Criar (Enter)" onClick={() => void create()}><Check className="size-3.5" /></Button>
       <Button type="button" size="icon-xs" variant="ghost" disabled={busy} aria-label="Cancelar subtarefa" className="pointer-fine:opacity-0 group-hover/draft:opacity-100 focus-visible:opacity-100" onClick={cancel}><X className="size-3.5" /></Button>
     </div>,
@@ -162,7 +134,7 @@ export function Subtasks({
   return (
     <section ref={section} aria-label="Subtarefas" className="min-w-0 space-y-3" onKeyDown={event => {
       if (!adding || event.nativeEvent.isComposing || !(event.target instanceof HTMLInputElement) ||
-          !event.target.hasAttribute("data-subtask-input")) return;
+          !event.target.matches("input[data-subtask-input]")) return;
       if (event.key === "Enter" || event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
@@ -185,18 +157,6 @@ export function Subtasks({
           </Button>}
         </div>
       </div>
-      {draftRow && <div className="flex flex-wrap items-center gap-2 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={creative} disabled={busy}
-            onChange={event => { setCreative(event.target.checked); setValues({}); }} />
-          Subtarefa de criativo
-        </label>
-        {inputs.map(field => <Input key={field} data-subtask-input aria-label={fields[field]} placeholder={fields[field]}
-          className="w-44" maxLength={numeric(field) ? 9 : 60} inputMode={numeric(field) ? "numeric" : "text"}
-          readOnly={busy && !sendingDraft} value={values[field] ?? ""}
-          onChange={event => setValues({ ...values, [field]: event.target.value })} />)}
-        {rule && <output className="wrap-anywhere text-muted-foreground">{error || name}</output>}
-      </div>}
       {(visible.length > 0 || draftRow) && <WorkList subtasks draftRow={draftRow}
         key={String(archived)}
         board={{ ...board, properties, preferences: { hiddenColumns: columns.hidden, stageColors: board.preferences.stageColors } }}

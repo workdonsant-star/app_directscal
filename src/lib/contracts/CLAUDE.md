@@ -389,3 +389,5 @@ DIR-57 · `project-team.ts` valida o anexo da edição, estado coerente, devolu�
 pipelineWorkspaceSchema aceita creativeOverrides opcional na leitura com itens. Cada UUID de peça aponta para uma lista de UUIDs de campo ou owner. Preserve a compatibilidade com o retorno anterior sem o mapa.
 
 workCommandsSchema aceita confirmDecisions opcional, exclusivamente true no comando delete de tarefa. A omissão preserva a proteção antiga.
+
+workCommandsSchema admite manualTitle true somente para criação creative com parentId, sem ad, hook ou namingValues. composeWork exige mãe creative_batch, conserva o título e remove manualTitle antes da escrita. A geração automática continua usando a regra publicada.

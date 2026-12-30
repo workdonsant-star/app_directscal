@@ -569,6 +569,7 @@ async function checkOrders(owner, member, team, batch, setClassifier, failLastPi
       await expect(reopened.getByRole("dialog").getByRole("button", { name: item.title + ". Editar título", exact: true })).toBeVisible();
       if (item === row.parent) {
         await reopened.getByRole("dialog").getByRole("tab", { name: "Atividade" }).click();
+        await reopened.getByRole("dialog").getByText("Ações dos agentes", { exact: true }).click();
         await expect(reopened.getByRole("dialog").locator('[data-action-id="' + row.decisionId + '"]'))
           .toHaveAttribute("data-version", String(row.parent.version));
       }
@@ -1856,6 +1857,7 @@ async function checkCorrection(page, phone, outside, admin, fixture, evidence) {
   const view = "/operacoes/esteiras?esteira=" + pipeline + "&tarefa=" + source;
   await page.goto(view);
   await page.getByRole("dialog").getByRole("tab", { name: "Atividade" }).press("Enter");
+  await page.getByRole("dialog").getByText("Ações dos agentes", { exact: true }).press("Enter");
   await page.locator('[data-action-id="' + action + '"]').press("Enter");
   const review = page.getByRole("dialog", { name: "Reportar ação" });
   const select = review.getByRole("combobox", { name: "Mover andamento para" });

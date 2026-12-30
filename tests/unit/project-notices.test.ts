@@ -97,7 +97,8 @@ it("confere contagens do agendador, escopo privado, jornada e critério de fecha
     repliedAt: null, text: "Relato privado" }]).success).toBe(false);
   const message = workdayMessage(summary);
   expect(message).toContain("Alta · 08/01/2027 às 11:00 · Depende de Áudio · Compromisso em 09/01/2027");
-  expect(message).toContain("tarefa=" + summary.items[0].id);
+  expect(message).toContain("Roteiro");
+  expect(message).not.toContain("/operacoes/esteiras");
   expect(message).not.toContain("<@U1>");
 });
 

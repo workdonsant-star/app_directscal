@@ -1,7 +1,7 @@
 "use client";
 
 import { Popover as BasePopover } from "@base-ui/react/popover";
-import { Calendar, Columns3, Flag, UserRound } from "lucide-react";
+import { Calendar, Eye, Flag, UserRound } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 
@@ -71,7 +71,7 @@ export function SubtaskColumns({ fields, hidden, save }: {
     <Popover onOpenChange={open => { if (!open) setQuery(""); }}>
       <BasePopover.Trigger type="button" aria-label="Colunas das subtarefas" title="Mostrar ou ocultar colunas"
         className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-action-neutral-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-action-neutral-hover">
-        <Columns3 className="size-4" aria-hidden="true" />
+        <Eye className="size-4" aria-hidden="true" />
       </BasePopover.Trigger>
       <PopoverContent side="bottom" align="end" aria-label="Colunas das subtarefas"
         className={cn(menuSurfaceClass, "w-80 max-w-[calc(100vw-2rem)] gap-1 p-1.5")}>

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { performanceAlerts } from "./performance-alert";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { ArrowUpRight, Clock3, Gauge, FilePenLine, ListChecks, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,7 @@ type Props = {
   traffic: Assignment[];
   history: (id: string) => { at: number; to: string }[];
   cost: (id: string) => number | undefined;
-  board: (id: "kickoff" | "copywriting" | "trafego") => string;
+  board?: (id: "kickoff" | "copywriting" | "trafego") => string;
   flow: (ids: string[], ads: boolean) => { series: DemoDrStatusFlowPoint[]; statuses: DemoDrStatusFlowStatus[] };
 };
 
@@ -141,6 +142,11 @@ export function monthlyTests({ now, traffic, history: events }: Pick<Props, "now
   return { offers, tested, validated, rejected };
 }
 
+function Metric({ href, className, children }: { href?: string; className: string; children: React.ReactNode }) {
+  return href ? <Link href={href} className={className}>{children}</Link>
+    : <div className={className}>{children}</div>;
+}
+
 export function PerformancePanel({ now, month, capacity, saveCapacity, production, traffic, history: events, cost, board, flow }: Props) {
   const date = new Date(now);
   const { offers, tested, validated, rejected } = monthlyTests({ now, traffic, history: events });
@@ -190,10 +196,10 @@ export function PerformancePanel({ now, month, capacity, saveCapacity, productio
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {metrics.map(metric => (
-            <Link key={metric.label} href={board(metric.pipeline)}
-              className="group row-span-3 grid grid-rows-subgrid gap-1 rounded-xl bg-card p-4 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+            <Metric key={metric.label} href={board?.(metric.pipeline)}
+              className={cn("row-span-3 grid grid-rows-subgrid gap-1 rounded-xl bg-card p-4", board && "group outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring")}>
               <span className="flex items-start justify-between gap-1 text-sm font-medium">
-                {metric.label}<ArrowUpRight aria-hidden className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
+                {metric.label}{board && <ArrowUpRight aria-hidden className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />}
               </span>
               <strong className="pt-2 font-heading text-2xl font-semibold tracking-tight">
                 {metric.value}
@@ -202,7 +208,7 @@ export function PerformancePanel({ now, month, capacity, saveCapacity, productio
                 )}
               </strong>
               <span className="text-xs text-muted-foreground">{metric.hint}</span>
-            </Link>
+            </Metric>
           ))}
         </div>
       </div>
@@ -234,7 +240,7 @@ export function PerformancePanel({ now, month, capacity, saveCapacity, productio
           {!alerts.length && <p className="mt-4 text-sm text-muted-foreground">Sem pendências nas filas monitoradas.</p>}
           <div className="mt-2 divide-y">
             {alerts.map(({ id, title, items, icon: Icon, action, pipeline }) => (
-              <Link href={board(pipeline) + (board(pipeline).includes("?") ? "&" : "?") + "alerta=" + id} key={title} className="group flex items-start gap-3 py-4 text-sm outline-none last:pb-0 focus-visible:ring-2 focus-visible:ring-ring">
+              <Metric href={board && board(pipeline) + (board(pipeline).includes("?") ? "&" : "?") + "alerta=" + id} key={title} className={cn("flex items-start gap-3 py-4 text-sm last:pb-0", board && "group outline-none focus-visible:ring-2 focus-visible:ring-ring")}>
                 <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium group-hover:underline">{title} · {items.length}</p>
@@ -242,8 +248,8 @@ export function PerformancePanel({ now, month, capacity, saveCapacity, productio
                   <p className="mt-1 truncate text-xs text-muted-foreground">
                     {[...new Set(items.map(item => item.owner || "Sem responsável"))].join(", ")}</p>
                 </div>
-                <ArrowUpRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-              </Link>
+                {board && <ArrowUpRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
+              </Metric>
             ))}
           </div>
         </section>

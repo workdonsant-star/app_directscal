@@ -99,3 +99,5 @@ DIR-56 · `capacitySignal` remove o texto particular da fila e do contexto do mo
 `project-quality.ts` atende reportes e consultas por DM autenticada. Exclua o texto do histórico em `slack-format` e não passe um comando de qualidade a outro fluxo.
 
 Em `project-quality.ts`, a DM pode consultar, reportar e corrigir ou retomar pelo número. Nunca confirme o destino antes do recibo de correção.
+
+O resumo do expediente no Slack exibe títulos escapados sem links individuais para Esteiras. O link geral para Hoje continua disponível.

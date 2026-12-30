@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { teamUpdate, teamWork, type TeamTask, type TeamWork } from "@/lib/contracts/project-team";
-import { findTasks, taskLink, teamQueue } from "@/lib/project-team";
+import { findTasks, teamQueue } from "@/lib/project-team";
 
 const id = () => crypto.randomUUID();
 const task: TeamTask = {
@@ -28,7 +28,6 @@ it("busca no conjunto autorizado, inclusive fora da fila e com variações de ac
   expect(findTasks(data.tasks, "ad05-h01")).toEqual([data.tasks[2]]);
   expect(findTasks(data.tasks, "narracao")).toEqual(findTasks(data.tasks, "VSL27"));
   expect(findTasks(data.tasks, task.id)).toEqual([task]);
-  expect(taskLink(task)).toBe("/operacoes/esteiras?esteira=" + task.pipelineId + "&tarefa=" + task.id);
 });
 it("vincula o envio à versão e ao pedido e exige evidência HTTPS para revisão", () => {
   const input = { id: task.id, version: 1, boardVersion: 1, requestId: id(), action: "deliver" };

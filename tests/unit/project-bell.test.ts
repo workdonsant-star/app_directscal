@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
 import { bellRead, bellPage, bellFeed } from "@/lib/contracts/project-bell";
-import { taskLink } from "@/lib/project-team";
 
 const id = () => crypto.randomUUID();
 const source = { id: id(), pipelineId: id(), title: "Narração", commentId: id() };
@@ -17,9 +16,8 @@ it("aceita apenas cursores e ocorrências do sino, sem escolher destinatário ou
   }
 });
 
-it("só compõe a origem local de uma tarefa autorizada e rejeita uma página sem fontes", () => {
+it("preserva a referência da tarefa autorizada e rejeita uma página sem fontes", () => {
   expect(bellFeed.parse(feed)).toEqual(feed);
-  expect(taskLink(source)).toBe("/operacoes/esteiras?esteira=" + source.pipelineId + "&tarefa=" + source.id);
   for (const change of [{ sources: [] }, { sources: [{ ...source, url: "https://example.org" }] },
     { kind: "reminder" }, { groupKey: "privado" }]) {
     expect(bellFeed.safeParse({ ...feed, groups: [{ ...group, ...change }] }).success).toBe(false);

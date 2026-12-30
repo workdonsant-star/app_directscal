@@ -176,7 +176,7 @@ O cenário de Ofertas confere a medição do Kanban, o lado de inserção no arr
 
 O sprint instala work_card_order e testa o formato anterior sem taskOrders. O cenário de ordem manual cobre arraste antes e depois, duas sessões, isolamento por aba, teclado, ordenação por campo, remoção da aba, versão antiga, referência inválida e revogação de acesso.
 
-Em work-pipelines, Nova abre a criação rápida nas esteiras de produção. Mais opções abre o editor completo. O cenário de criação rápida valida cancelamento, foco e criação em sequência, levas, VSL, nome operacional, filtro e erros separados de escrita e atualização. Usa apenas banco descartável.
+Em work-pipelines, Nova abre a criação rápida nas esteiras de produção. Mais opções abre o editor completo. O cenário de criação rápida valida cancelamento, foco, fechamento imediato sem indicador de gravação, reabertura manual, recuperação do rascunho após recusa, levas, VSL, nome operacional, filtro e erros separados de escrita e atualização. Usa apenas banco descartável.
 
 O cenário de colunas confere duas contas, aparência por aba, bloqueios, redistribuição com versões, histórico e restauração. O sprint confere que o leitor anterior omite as novas chaves e aceita itens sem eventos.
 
@@ -572,3 +572,9 @@ Em work-pipelines, use taskAction para as ações secundárias da tarefa e stage
 sprint.mjs e release-database.mjs incluem 20261230211209_work_manual_review_stage depois da revisão opcional na instalação local completa. A mudança da etapa não exige Entregar. Preserve as verificações de conclusão de versão formal.
 
 O cenário menus duplicam verifica 409 sem confirmação de decisões e 200 no lote com confirmDecisions por tarefa. Use somente banco descartável.
+
+No cenário de propriedades da tarefa em work-pipelines.spec.ts, selecione Renomear no menu do nome. Confira a visibilidade no cartão e o submenu Disponibilizar em esteiras. A seleção do destino já grava a autorização. No teste de cores, retenha o PATCH até conferir a prévia e simule uma resposta 409 para conferir a restauração. Em subtarefas, confira o foco direto no nome e a gravação de um criativo sem anúncio nem hook com e sem regra publicada.
+
+Em work-pipelines, valide autor, time e descrição no mesmo item de Registros da tarefa. Em aurora, expanda Ações dos agentes antes de consultar ou reportar ações dentro da tarefa.
+
+Em work-pipelines.spec.ts, mantenha o PATCH pendente até conferir que a outra linha aceita cliques e que fechar a tarefa libera a lista. Aguarde a gravação antes de conferir o banco.

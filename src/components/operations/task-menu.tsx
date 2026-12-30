@@ -26,6 +26,13 @@ function suggestedVslTitle(row: WorkItem, directory: ReadonlyMap<string, WorkIte
   if (prefix && !row.title.startsWith(prefix)) return result.name;
 }
 
+function VslAction({ row, change }: { row: WorkItem; change: (commands: object[]) => void }) {
+  const title = suggestedVslTitle(row, useContext(TaskDirectory));
+  return title ? <DropdownMenuItem title={title} onClick={() => change([{ ...editCommand(row), title }])}>
+    <TextCursorInput />Aplicar padrão de VSL
+  </DropdownMenuItem> : null;
+}
+
 export function TaskMenu({ ad, row, stages, busy, change, card, subtask }: {
   ad?: { status:(row:WorkItem)=>string; move:(row:WorkItem,id:string)=>void };
   row: WorkItem; stages: Pipeline["stages"]; busy: boolean; card?: boolean; subtask?: boolean;
@@ -33,7 +40,6 @@ export function TaskMenu({ ad, row, stages, busy, change, card, subtask }: {
 }) {
   const [deleting, setDeleting] = useState(false);
   const cancel = useRef<HTMLButtonElement>(null);
-  const title = suggestedVslTitle(row, useContext(TaskDirectory));
   if (row.kind !== "task") return null;
   function apply(action: "duplicate" | "archive" | "restore" | "delete") {
     change([{ action, ...(action === "delete" && { confirmDecisions: true as const }), id: row.id, pipelineId: row.pipelineId, version: row.version }]);
@@ -59,9 +65,7 @@ export function TaskMenu({ ad, row, stages, busy, change, card, subtask }: {
               {stage.title}
             </DropdownMenuItem>)}
         </DropdownMenuGroup>}
-        {title && <DropdownMenuItem title={title} onClick={() => change([{ ...editCommand(row), title }])}>
-          <TextCursorInput />Aplicar padrão de VSL
-        </DropdownMenuItem>}
+        {row.taskType === "vsl" && <VslAction row={row} change={change} />}
         {!ad && <DropdownMenuItem onClick={() => apply("duplicate")}><Copy />Duplicar tarefa</DropdownMenuItem>}
         <DropdownMenuItem onClick={() => apply(row.archived ? "restore" : "archive")}>
           {row.archived ? <ArchiveRestore /> : <Archive />}{row.archived ? "Restaurar tarefa" : "Arquivar tarefa"}

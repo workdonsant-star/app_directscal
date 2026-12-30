@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Popover as BasePopover } from "@base-ui/react/popover";
-import { ArrowLeft, Ellipsis, Trash2, Check, ExternalLink, Link2, Plus, X } from "lucide-react";
+import { ArrowLeft, Trash2, Check, ExternalLink, Link2, Plus, X } from "lucide-react";
 import { z } from "zod";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent } from "@/components/ui/popover";
+import { PropertyOptionRow } from "@/components/property-picker";
+import { menuSurfaceClass } from "@/components/ui/menu-surface";
+import styles from "@/components/demo/demo-dr-task-dialog.module.css";
 import { cn } from "@/lib/utils";
 import type { StageColor } from "@/lib/contracts/work-pipelines";
 import { normalize, optionColor, OptionTag, palette, type Field } from "./properties";
@@ -22,7 +25,8 @@ function PersonIcon({ name }: { name:string }) {
 export type EditOption = (boardId:string, fieldId:string, option:string, label:string|null, color:StageColor|null)=>Promise<boolean>;
 type SaveOption = (option:string,label:string|null,color:StageColor|null)=>Promise<boolean>;
 
-function OptionEditor({field,option,back,save,disabled}:{
+function OptionEditor({field,option,back,save,disabled,onColorError}:{
+  onColorError: () => void;
   field:Field;option:string;back:()=>void;save:SaveOption;disabled:boolean;
 }) {
   const [name,setName]=useState(option);
@@ -35,25 +39,33 @@ function OptionEditor({field,option,back,save,disabled}:{
     if(color && value!==option && field.options.some(o=>o!==option && normalize(o)===normalize(value)))
       return setError("Essa opção já existe.");
     if(color===current && value===option) return back();
+    if (color && value === option) {
+      back();
+      if (!await save(option, value, color)) onColorError();
+      return;
+    }
     if(await save(option,color ? value : null,color)) back();
     else setError(color ? "Não foi possível salvar. Confira a versão da esteira." : "Confira se a opção continua em uso nas esteiras vinculadas.");
   }
-  return <div className="grid gap-1">
-    <Button type="button" size="sm" variant="ghost" className="justify-start" onClick={back}><ArrowLeft/>Opções</Button>
+  return <div className="space-y-2">
+    <button type="button" onClick={back}
+      className="flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+      <ArrowLeft className="size-3.5" aria-hidden="true" />Opções
+    </button>
     <Input autoFocus aria-label="Nome da opção" maxLength={100} value={name} readOnly={disabled}
       onFocus={e=>e.target.select()} onChange={e=>{setName(e.target.value);setError("");}}
       onKeyDown={e=>{if(e.key==="Enter"&&!e.nativeEvent.isComposing){e.preventDefault();void commit(current);}}}/>
     {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-    <div role="group" aria-label="Cor">
+    <div role="group" aria-label="Cor" className="space-y-0.5">
       {(Object.keys(palette) as StageColor[]).map(color=><button type="button" key={color} disabled={disabled}
         aria-pressed={current===color} onClick={()=>void commit(color)}
-        className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left hover:bg-action-neutral-hover focus-visible:ring-2 focus-visible:ring-ring">
+        className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-action-neutral-hover focus-visible:ring-2 focus-visible:ring-ring">
         <span className={cn("size-4 rounded",palette[color][1])}/>{palette[color][0]}
-        {current===color&&<Check className="ml-auto size-4"/>}
+        {current===color&&<Check className="ml-auto size-4 text-muted-foreground"/>}
       </button>)}
     </div>
     {name.trim()!==option && <Button type="button" size="sm" disabled={disabled} onClick={()=>void commit(current)}>Salvar nome</Button>}
-    <Button type="button" size="sm" variant="ghost" className="justify-start text-destructive" disabled={disabled||field.options.length===1}
+    <Button type="button" size="sm" variant="ghost" className="w-full justify-start text-sm text-destructive hover:bg-destructive/10" disabled={disabled||field.options.length===1}
       onClick={()=>void commit(null)}><Trash2/>Excluir opção</Button>
   </div>;
 }
@@ -69,6 +81,7 @@ export function FieldPicker({ editOption, field, label, people, values, change, 
   const person = field.type === "person";
   const url = field.type === "url";
   const single = field.type === "category";
+  const options = single || field.type === "tags";
   const choices = person ? [...people,...values.filter(id=>!people.some(p=>p.id===id))
     .map(id=>({id,title:"Pessoa indisponível"}))] : field.options.map(title=>({id:title,title}));
   const matches = choices.filter(option=>normalize(option.title).includes(normalize(query)));
@@ -87,7 +100,8 @@ export function FieldPicker({ editOption, field, label, people, values, change, 
   }
   async function submit() {
     const value=query.trim();
-    if (!value || disabled) return;
+    if (disabled) return;
+    if (!value) { if (options && matches[0]) toggle(matches[0].id); return; }
     if (url) {
       if (!web.safeParse(value).success) return setError("Informe uma URL HTTP ou HTTPS válida.");
       if (values.includes(value)) return setError("Este link já está no campo.");
@@ -97,7 +111,7 @@ export function FieldPicker({ editOption, field, label, people, values, change, 
       if (value.includes(",")) return setError("Informe uma opção por vez, sem vírgulas.");
       if (await addOption(value)) apply(single ? [value] : [...values,value]);
       else setError("Não foi possível adicionar esta opção. Confira a configuração da esteira.");
-    } else if (matches.length===1) toggle(matches[0].id);
+    } else if (matches.length===1 || (options && matches.length)) toggle(matches[0].id);
   }
   const titles = values.map(id=>person ? choices.find(p=>p.id===id)?.title ?? "Pessoa indisponível" : id);
   const display = values.length ? titles.map((name,index)=>person ?
@@ -108,17 +122,23 @@ export function FieldPicker({ editOption, field, label, people, values, change, 
     </span>) : <span className="text-muted-foreground">{cell ? "—" : "Vazio"}</span>;
   return <Popover open={open} onOpenChange={next=>{setOpen(next); setEditing(""); setQuery(""); setError("");}}>
     <BasePopover.Trigger type="button" aria-label={label} title={titles.join(", ") || field.title} disabled={disabled && !open}
-      className={cn("flex h-8 min-w-0 items-center gap-1 overflow-hidden rounded-sm text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring enabled:cursor-pointer",
+      className={options ? cn("flex min-h-8 w-full min-w-0 cursor-pointer items-center rounded-md px-1 py-1 text-left text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        cell && "min-w-20 max-w-44 hover:bg-action-neutral-hover") : cn("flex h-8 min-w-0 items-center gap-1 overflow-hidden rounded-sm text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring enabled:cursor-pointer",
         cell ? "w-full max-w-60" : "w-full",values.length>1 && "[mask-image:linear-gradient(to_right,black_90%,transparent)]")}>
-      {display}
+      {options ? values.length
+        ? <span className={cn("flex min-w-0 flex-1 gap-1 overflow-hidden", styles.tagsFade)}>{display}</span>
+        : <span className="px-1">Vazio</span>
+        : display}
     </BasePopover.Trigger>
     <PopoverContent side="bottom" aria-label={field.title} onKeyDown={event=>{
       if(event.key==="Escape"){event.stopPropagation();setEditing("");setOpen(false);}
-    }} className="grid max-h-[min(22rem,var(--available-height))] gap-1 overflow-auto p-2 text-sm">
+    }} className={options ? cn(menuSurfaceClass, "max-h-[var(--available-height)] w-64 overflow-y-auto p-1.5")
+      : "grid max-h-[min(22rem,var(--available-height))] gap-1 overflow-auto p-2 text-sm"}>
       {editing && editOption && field.options.includes(editing) ? <OptionEditor field={field} option={editing}
-        save={editOption} disabled={disabled} back={()=>{setEditing("");setQuery("");}}/> : <>
+        save={editOption} disabled={disabled} back={() => { setEditing(""); setQuery(""); setError(""); }}
+        onColorError={() => setError("Não foi possível salvar a cor. A cor anterior foi restaurada.")} /> : <>
       <Input autoFocus value={query} maxLength={url?2048:100} readOnly={disabled} aria-label={url?"Adicionar URL":"Buscar em "+field.title}
-        placeholder={url ? "Cole a URL e pressione Enter" : "Buscar…"}
+        placeholder={url ? "Cole a URL e pressione Enter" : person ? "Buscar…" : addOption ? "Buscar ou criar opção" : "Buscar opção"}
         onChange={event=>{setQuery(event.target.value);setError("");}}
         onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing){event.preventDefault();void submit();}}}/>
       {error && <p className="p-1 text-xs text-destructive" role="alert">{error}</p>}
@@ -130,22 +150,22 @@ export function FieldPicker({ editOption, field, label, people, values, change, 
           </a> : <span className="truncate">{value}</span>}
           <Button type="button" size="icon-sm" variant="ghost" disabled={disabled} aria-label={"Remover "+value} onClick={()=>toggle(value)}><X/></Button>
         </div>)}
-      </> : <>
-        {matches.map(({id,title})=><div key={id} className="flex min-w-0 items-center gap-1"><button type="button" aria-disabled={disabled}
-          role={single ? undefined : "checkbox"} aria-checked={single ? undefined : values.includes(id)}
-          aria-pressed={single ? values.includes(id) : undefined} onClick={()=>toggle(id)}
-          className="flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left hover:bg-action-neutral-hover focus-visible:ring-2 focus-visible:ring-ring">
-          {person ? <><PersonIcon name={title}/><span className="truncate">{title}</span></> : <OptionTag field={field} option={title}/>}
-          {values.includes(id) && <Check className="ml-auto size-4 shrink-0"/>}
-        </button>
-        {!person&&editOption&&<Button type="button" variant="ghost" size="icon-sm" disabled={disabled} aria-label={"Editar opção "+title}
-          onClick={()=>setEditing(id)}><Ellipsis/></Button>}
-        </div>)}
-        {canAdd ? <Button type="button" size="sm" variant="ghost" disabled={disabled} className="justify-start" onClick={()=>void submit()}>
-          <Plus/><span className="truncate">Criar “{query.trim()}”</span>
-        </Button> : !matches.length && <p className="p-2 text-muted-foreground">Nenhuma opção encontrada.</p>}
-      </>}
-      {values.length>0 && <Button type="button" size="sm" variant="ghost" disabled={disabled} onClick={()=>apply([])}>Limpar campo</Button>}
+      </> : <div className={options ? "mt-1.5 max-h-64 overflow-y-auto" : undefined}>
+        {matches.map(({id,title}) => <PropertyOptionRow key={id} name={title} checkbox={!single}
+          active={values.includes(id)} disabled={disabled} toggle={() => toggle(id)}
+          edit={options && editOption ? () => setEditing(id) : undefined}>
+          {person ? <span className="flex min-w-0 items-center gap-2"><PersonIcon name={title}/><span className="truncate">{title}</span></span>
+            : <OptionTag field={field} option={title} />}
+        </PropertyOptionRow>)}
+        {canAdd ? <button type="button" disabled={disabled} onClick={() => void submit()}
+          className="flex w-full cursor-pointer items-center gap-2 overflow-hidden rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-action-neutral-hover focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="text-muted-foreground">Criar</span>
+          <span className="min-w-0"><OptionTag field={field} option={query.trim()} /></span>
+        </button> : !matches.length && <p className="px-2 py-1.5 text-sm text-muted-foreground">
+          {addOption && !field.options.length ? "Nenhuma opção ainda. Digite para criar." : "Nenhuma opção encontrada."}
+        </p>}
+      </div>}
+      {!options && values.length>0 && <Button type="button" size="sm" variant="ghost" disabled={disabled} onClick={()=>apply([])}>Limpar campo</Button>}
       </>}
     </PopoverContent>
   </Popover>;

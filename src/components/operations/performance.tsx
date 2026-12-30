@@ -10,7 +10,7 @@ import { overviewSchema, portfolioSchema } from "@/lib/contracts/work-overview";
 import { costWorkspace } from "@/lib/contracts/monthly-costs";
 import { monthlyCosts } from "@/lib/data/monthly-costs";
 import { request } from "./client";
-import { matchingTemplate, workPath } from "./navigation";
+import { matchingTemplate } from "./navigation";
 import { dailyStages, productionStages, statusId, trafficStages } from "./stages";
 
 type History = { completed: boolean; at: number; to: DemoDrStatus; archived: boolean }[];
@@ -149,7 +149,6 @@ export function WorkPerformance() {
       const saved = overviewSchema.parse(await request("overview", "PUT", { month, revision: data.revision, capacity }));
       setResult({ month, data: { ...data, capacity: saved.capacity, revision: saved.revision } });
     } : undefined}
-    board={id => workPath + "?quadro=" + id}
     cost={id => data.costs?.complete ? data.costs.byOffer.get(id) : undefined}
     history={id => data.histories.get(id)?.filter(event => !event.archived) ?? []}
     flow={(ids, ads) => flow(ids.map(id => data.histories.get(id) ?? []), ads, now)}

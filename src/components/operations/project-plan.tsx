@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReportAction } from "@/components/operations/project-report-action";
 import { selection } from "@/lib/contracts/project-distribution";
@@ -15,19 +13,11 @@ const clock = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
 });
 const date = (value: string) => value.split("-").reverse().join("/");
-const linkStyle = "inline-flex max-w-full items-center gap-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring";
-type Navigate = { navigate: () => void };
-
-function Source({ item, navigate }: Navigate & { item: { title: string; href: string } }) {
-  return (
-    <Link className={linkStyle} href={item.href} onNavigate={navigate}>
-      <span className="min-w-0 [overflow-wrap:anywhere]">{item.title}</span>
-      <ArrowUpRight aria-hidden className="size-3.5 shrink-0" />
-    </Link>
-  );
+function Source({ item }: { item: { title: string } }) {
+  return <span className="font-medium [overflow-wrap:anywhere]">{item.title}</span>;
 }
 
-function OfferPlan({ work, navigate }: Navigate & { work: ProjectPortfolio["offers"][number] }) {
+function OfferPlan({ work }: { work: ProjectPortfolio["offers"][number] }) {
   const { steps, estimate } = completionPlan(work.tasks);
   const { offer, commitments, progress } = work;
   const insufficient = steps.some(({ task }) => task.forecast.reason === "insufficient_history");
@@ -47,7 +37,7 @@ function OfferPlan({ work, navigate }: Navigate & { work: ProjectPortfolio["offe
             {level !== steps[index - 1]?.level && <h4 className="pb-1 font-semibold">
               {level === null ? "Revisar dependências circulares" : level === 1 ? "Sem dependências em aberto" : "Sequência " + level}
             </h4>}
-            <Source item={task} navigate={navigate} />
+            <Source item={task} />
             <p className="text-xs text-muted-foreground">{task.pipeline} · {task.stage} · {task.assignee ?? "Sem responsável visível"}</p>
             {task.deadline && <p>Prazo combinado · {date(task.deadline)} {task.dueTime}</p>}
             {!!waiting.length && <p>Depende de {waiting.map(dep => dep.title).join(", ")}</p>}
@@ -62,7 +52,7 @@ function OfferPlan({ work, navigate }: Navigate & { work: ProjectPortfolio["offe
   );
 }
 
-export function ProjectPlan({ plan, navigate }: Navigate & { plan: ProjectPortfolio }) {
+export function ProjectPlan({ plan }: { plan: ProjectPortfolio }) {
   return (
     <section aria-label="Plano de conclusão" className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-1 py-3 tabular-nums [scrollbar-width:thin]">
       <h3 className="font-semibold">Plano de conclusão</h3>
@@ -73,7 +63,7 @@ export function ProjectPlan({ plan, navigate }: Navigate & { plan: ProjectPortfo
           <summary className="cursor-pointer rounded-sm py-2 font-semibold [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring">
             {work.offer.title} · {work.offer.pipeline}{work.offer.code && " · " + work.offer.code}
           </summary>
-          <OfferPlan work={work} navigate={navigate} />
+          <OfferPlan work={work} />
         </details>
       ))}
     </section>
@@ -119,7 +109,7 @@ export function Decision({ id, scope }: { id: string; scope: string }) {
   );
 }
 
-export function BatchReceipt({ receipt, scope, navigate }: Navigate & { receipt: OrderReceipt; scope: string }) {
+export function BatchReceipt({ receipt, scope }: { receipt: OrderReceipt; scope: string }) {
   const [open, toggle] = useState<string>();
   return (
     <section aria-label="Recibo do pedido" className="space-y-3 pl-6 tabular-nums">
@@ -127,10 +117,10 @@ export function BatchReceipt({ receipt, scope, navigate }: Navigate & { receipt:
       <p className="text-xs text-muted-foreground">{delivery[receipt.communication]}</p>
       {receipt.batches.map(row => (
         <div key={row.decisionId} className="space-y-1">
-          {row.parent ? <Source item={row.parent} navigate={navigate} /> : <p>Leva {row.batch} indisponível</p>}
+          {row.parent ? <Source item={row.parent} /> : <p>Leva {row.batch} indisponível</p>}
           <p>{row.assignee ?? "Responsável indisponível"}</p>
           <ul className="space-y-1 pl-3 text-xs text-muted-foreground">
-            {row.pieces.map(item => <li key={item.id}><Source item={item} navigate={navigate} /></li>)}
+            {row.pieces.map(item => <li key={item.id}><Source item={item} /></li>)}
           </ul>
           <Button variant="link" size="sm" className="h-auto max-w-full p-0 py-1 text-xs whitespace-normal text-foreground underline" aria-expanded={open === row.decisionId}
             onClick={() => toggle(open === row.decisionId ? undefined : row.decisionId)}>Por que tomei essa decisão?</Button>

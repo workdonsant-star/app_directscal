@@ -19,7 +19,7 @@ import { statusId, trafficStages } from "./stages";
 import { AdUrl } from "@/components/ad-url";
 import { FilePicker, useFileDirectory } from "./file-field";
 import { FieldPicker, type EditOption } from "./field-picker";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, memo, useLayoutEffect, useRef, useState } from "react";
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { CalendarDays, ChevronDown, ChevronsRight, GripVertical, Link2, Paperclip, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -107,6 +107,19 @@ function listGroups(rows: WorkItem[], board: Pipeline, groupBy: string | undefin
 
 type DraftRow = { title: React.ReactNode; fields: Record<string, React.ReactNode>; actions: React.ReactNode };
 
+// Os seletores são a parte mais cara da linha. As ações consultam o
+// último quadro no clique, mesmo quando os valores da linha não mudaram.
+const ListCells = memo(function ListCells({ children }: {
+  children: React.ReactNode; row: WorkItem; busy: boolean; people: Person[];
+  stages: Pipeline["stages"]; properties: Pipeline["properties"]; participants: Pipeline["participants"];
+  menus: boolean; order: string; offers: WorkItem[]; editable: boolean; dynamic: boolean;
+}) {
+  return children;
+}, (a, b) => !a.dynamic && !b.dynamic && a.row === b.row && a.busy === b.busy &&
+  a.people === b.people && a.stages === b.stages && a.properties === b.properties &&
+  a.participants === b.participants && a.menus === b.menus && a.order === b.order && a.editable === b.editable &&
+  a.offers.length === b.offers.length && a.offers.every((offer, index) => offer === b.offers[index]));
+
 export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, counts, board, rows, people, busy, open, change, offers, ads, subtasks, sources, saveView }: Props & { draftRow?: DraftRow; editOption?:EditOption; saveView?: (filters:ViewFilters)=>void; offers: WorkItem[]; ads?: boolean; subtasks?:boolean; sources?: Pipeline[]; localMeta?:ReturnType<typeof useLocalMeta>; mediaRows?:LocalMetaResult["rows"]; stageOf?:(row:WorkItem)=>string }) {
   const fileDirectory=useFileDirectory();
   const [selected, setSelected] = useState(new Map<string,string>());
@@ -136,6 +149,8 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
       : { ...editCommand(row), stageId });
     if (edits.length) change(edits);
   }
+  const actions = useRef({ change, move, editOption });
+  useLayoutEffect(() => { actions.current = { change, move, editOption }; });
   const groupBy = (ads && !sources) || rows[0]?.archived ? undefined : board.preferences.groupBy;
   const groupPrefix = groupBy+":";
   const collapsed = (!groupBy || groupBy==="none" ? [] : prefs.collapsedGroups??[]).filter(key=>key.startsWith(groupPrefix)).map(key=>key.slice(groupPrefix.length));
@@ -158,6 +173,7 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
   };
   details.sort((a,b)=>rank(a.id)-rank(b.id));
   const order=details.map(d=>d.id);
+  const cellOrder = JSON.stringify(order);
   function moveColumn(from:string,to:string) {
     if (busy || from===to || !order.includes(from) || !order.includes(to)) return;
     const next=order.filter(id=>id!==from);
@@ -200,7 +216,7 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
   const groupingField=board.properties.find(f=>f.id===groupBy);
   const groups = listGroups(ordered,board,groupBy,offers,people,stageOf);
   const visibleRows = (hidden:string[]) => [...new Set(groups.flatMap(group=>hidden.includes(group.id) ? [] : group.items))];
-  const shown = visibleRows(collapsed);
+  const shown = visibleRows(collapsed).filter(row => row.version > 0);
   const visibleById = new Map(shown.map(row=>[row.id,row]));
   const selection = Array.from(selected.keys()).flatMap(key=>visibleById.get(key) ?? []);
   const all=!!shown.length && shown.length===selection.length;
@@ -264,15 +280,16 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
           const persons = personsOf(sourceOf(row));
           const arrival = videoAd(row) ? row.completedAt : row.createdAt;
           const checked = selected.has(row.id);
-          const disabled = busy || row.archived;
-          const patch = (fields: object) => change([{ ...editCommand(row), ...fields }]);
+          const busyRow = busy || !row.version;
+          const disabled = busyRow || row.archived;
+          const patch = (fields: object) => actions.current.change([{ ...editCommand(row), ...fields }]);
           const cells: Record<string, React.ReactNode> = {
               kind: <TableCell className="text-muted-foreground">{kindLabels[row.kind]}</TableCell>,
               offer: <TableCell>{!ads && row.kind === "task" && !row.parentId && !row.transfer && !row.batch ?
               <Choice label={"Oferta de " + row.title} disabled={disabled} value={row.offerId ?? ""}
                 items={[...(row.taskType === "vsl" ? [] : [{id:"",title:"Sem oferta"}]), ...offers]}
                 change={id=>patch({offerId:id||null})}/> : offerName(row) ?? "—"}</TableCell>,
-              stage: <TableCell><Choice disabled={disabled || waitingForCopy(row)} label={(ads ? "Status de " : "Etapa de ") + row.title} value={status(row)} items={stagesOf(row)} change={stageId => move([row], stageId)} /></TableCell>,
+              stage: <TableCell><Choice disabled={disabled || waitingForCopy(row)} label={(ads ? "Status de " : "Etapa de ") + row.title} value={status(row)} items={stagesOf(row)} change={stageId => actions.current.move([row], stageId)} /></TableCell>,
               assignee: <TableCell>{ads ? nameOf(people,row.assigneeId) : subtasks ?
                 <TaskOwner cell disabled={disabled} label={`Responsável de ${row.title}`} items={persons}
                   value={row.assigneeId ?? ""} fallback={nameOf(people,row.assigneeId)} change={id => patch({ assigneeId: id || null })} />
@@ -293,15 +310,15 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
               const field = source.properties.find(f=>f.id===id);
               return [id,<TableCell key={id}>
               {!field ? "—" : field.type==="file" ?
-                <FilePicker item={row.id} field={field.id} title={field.title} cell label={field.title+" de "+row.title} archived={row.archived} busy={busy}/> : <FieldPicker cell field={field} disabled={disabled} label={field.title+" de "+row.title} values={row.properties[field.id]??[]} people={persons.slice(1)}
-                editOption={editOption&&!row.archived?(option,label,color)=>editOption(source.id,field.id,option,label,color):undefined}
+                <FilePicker item={row.id} field={field.id} title={field.title} cell label={field.title+" de "+row.title} archived={row.archived} busy={busyRow}/> : <FieldPicker cell field={field} disabled={disabled} label={field.title+" de "+row.title} values={row.properties[field.id]??[]} people={persons.slice(1)}
+                editOption={editOption&&!row.archived?(option,label,color)=>actions.current.editOption?.(source.id,field.id,option,label,color) ?? Promise.resolve(false):undefined}
                 change={values => patch({properties:setProperty(row.properties,field.id,values)})}/>}
             </TableCell>] as const;
             }));
           return <TableRow key={row.id} className={subtasks ? "group/item" : undefined}>
             <TableCell className="relative bg-background md:sticky md:left-0 md:z-20">
               <TableSelectionCheckbox compact aria-label={`Selecionar ${row.title}`} checked={checked}
-                disabled={busy || (!checked && selection.length >= 100)} ref={!anchorHeader && firstGroup?.id === id && selection[0]?.id === row.id ? anchor : undefined}
+                disabled={busyRow || (!checked && selection.length >= 100)} ref={!anchorHeader && firstGroup?.id === id && selection[0]?.id === row.id ? anchor : undefined}
                 onChange={() => {
                   const next = new Map(selected);
                   if (checked) next.delete(row.id);
@@ -314,13 +331,17 @@ export function WorkList({ draftRow, localMeta, mediaRows, stageOf, editOption, 
                   disabled={disabled || waitingForCopy(row)} change={stageId => move([row], stageId)}
                   iconOnly className="size-6 shrink-0 justify-center gap-0 px-0"
                   icon={stage => <StageMarker phase={statusId(stage.title, !!stage.completed, false)} color={board.preferences.stageColors?.[stage.id]} />} />}
-                <button type="button" disabled={busy} data-work-task={row.id} aria-label={row.title} onClick={() => open(row)} className={cn("block truncate text-left", subtasks ? "min-w-0 max-w-64 cursor-pointer rounded outline-none focus-visible:ring-2 focus-visible:ring-ring" : "max-w-96 font-medium hover:underline")}>{row.title}<SubtaskCount counts={counts} id={row.id}/>{row.version === 0 && <span className="ml-2 text-xs text-muted-foreground">Salvando…</span>}</button>
+                <button type="button" disabled={busyRow} data-work-task={row.id} aria-label={row.title} onClick={() => open(row)} className={cn("block truncate text-left", subtasks ? "min-w-0 max-w-64 cursor-pointer rounded outline-none focus-visible:ring-2 focus-visible:ring-ring" : "max-w-96 font-medium hover:underline")}>{row.title}<SubtaskCount counts={counts} id={row.id}/></button>
               </div>
             </TableCell>
+            <ListCells row={row} busy={busyRow} people={people} stages={source.stages} properties={source.properties}
+              participants={source.participants} menus={menus} order={cellOrder} offers={offers} editable={!!editOption}
+              dynamic={!!(ads || subtasks || sources || stageOf)}>
             {order.map(key=><Fragment key={key}>{cells[ads && key==="offer" ? "adOffer" : key] ?? fields.get(key) ?? <TableCell className="text-right">—</TableCell>}</Fragment>)}
             {menus && <TableCell className={subtasks ? "w-8 text-right" : "w-px bg-background md:sticky md:right-0 md:z-20"}>
-              <TaskMenu subtask={subtasks} row={row} stages={board.stages} busy={busy} change={change} />
+              <TaskMenu subtask={subtasks} row={row} stages={board.stages} busy={busyRow} change={commands => actions.current.change(commands)} />
             </TableCell>}
+            </ListCells>
           </TableRow>;
         })}
       </Fragment>)}
@@ -404,7 +425,6 @@ function CardContent({ ads, offer, counts, row, people, hidden, board, preview =
     ...fields.filter(f=>f.type==="person").flatMap(f=>row.properties[f.id])]);
   return <div className="mt-2 space-y-3 text-xs text-muted-foreground">
     <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 empty:hidden">
-      {row.version === 0 && <span>Salvando…</span>}
       {!hidden.includes("priority") && row.priority && <span title={"Prioridade "+row.priority}><DemoDrPriorityIcon priority={row.priority}/><span className="sr-only">{row.priority}</span></span>}
       {!hidden.includes("kind") && <span>{row.taskType ? taskTypes[row.taskType] : kindLabels[row.kind]}</span>}
       {!hidden.includes("offer") && offer && <span className="truncate">{offer}</span>}
@@ -513,7 +533,7 @@ function Column({ ads, controls, quick, position, offers, toggle, counts, create
     <ColumnTaskList>{rows.map((row,index) =>
       <li key={row.id} className="group/item relative">
         <Card ads={ads} change={change} offer={offers.find(o=>o.id===row.offerId)?.title} counts={counts} board={board}
-          row={row} people={people} busy={busy} open={open} hidden={board.preferences.hiddenColumns ?? []}
+          row={row} people={people} busy={busy || !row.version} open={open} hidden={board.preferences.hiddenColumns ?? []}
           move={position && (direction => {
             const target = rows[index + direction];
             if (target) position(row,target,direction < 0 ? "before" : "after");

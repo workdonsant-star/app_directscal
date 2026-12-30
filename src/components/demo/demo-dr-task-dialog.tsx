@@ -31,15 +31,14 @@ import { DemoDrDateRangePicker, describeDemoDrDateRange, type DemoDrDateRange } 
 import { DemoDrAvatar } from "./demo-dr-person";
 import { demoDrTaskMetrics } from "@/lib/data/demo/demo-dr-offer-summary";
 import { DemoDrLeadTime } from "./demo-dr-lead-time";
-import { activeRule, evaluateName, linkedOffer, requiredFields, type Values } from "@/lib/contracts/nomenclature";
-import { NamingInputs } from "./demo-naming";
 import { DemoDrOfferPicker, useDemoDrOffers } from "./demo-dr-offer-picker";
 import { DemoDrPriorityPicker } from "./demo-dr-priority";
 import { DemoDrRichDescription } from "./demo-dr-rich-description";
 import { useDemoDrStatuses } from "./demo-dr-statuses";
 import { DemoDrTagProperties, DemoDrOptionsProperty, DemoDrPersonProperty, DemoDrUrlProperty, DemoDrFileProperty, useDemoDrTagProperties } from "./demo-dr-tag-properties";
 import { DemoDrStatusMarker } from "./demo-dr-status-marker";
-import { DemoDrCommentText, DemoDrTaskComments } from "./demo-dr-task-comments";
+import { TaskActivity } from "@/components/task-activity";
+import { DemoDrTaskComments } from "./demo-dr-task-comments";
 import { demoTaskAgentWork } from "@/lib/data/demo/demo-specialists";
 import { DemoDrTaskAgent } from "./demo-dr-task-agent";
 import { returnToCopy, saveDemoDrMove, withDemoDrMove, readyAdFields, createDemoDrSubtask, editingSubtasks, moveDemoDrSubtask, saveDemoDrSubtaskFields, type DemoDrSubtaskFields, type DemoDrSubtaskView } from "./demo-dr-subtasks";
@@ -49,7 +48,6 @@ type TaskDetails = NonNullable<DemoState["drTaskDetails"]>[string];
 type Section = "subtasks" | "checklist" | "related";
 
 // Chip no estilo Linear: só ícone e texto, superfície neutra apenas no hover e com o menu aberto.
-const entryDate = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 
 export { DemoDrChipSelect };
 
@@ -150,30 +148,6 @@ function WorkItems({ title, addLabel, items, adding, onStartAdding, onStopAdding
   );
 }
 
-function TaskEntries({ entries, empty, compact }: {
-  entries: { id: string; author: string; text: string; createdAt: string }[];
-  empty: string;
-  compact?: boolean;
-}) {
-  if (!entries.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
-  return (
-    <ul className={compact ? "space-y-3" : "space-y-4"}>
-      {entries.map((entry) => (
-        <li key={entry.id} className={compact ? "text-sm" : "rounded-lg bg-background p-3 text-sm"}>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {!compact && <DemoDrAvatar name={entry.author} />}
-            <span className="font-medium">{entry.author}</span>
-            <time dateTime={entry.createdAt} className="text-xs text-muted-foreground">
-              {entryDate.format(new Date(entry.createdAt))}
-            </time>
-          </div>
-          {compact ? <p className="mt-0.5 text-muted-foreground">{entry.text}</p> : <DemoDrCommentText text={entry.text} />}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 // Subtarefas na tarefa aberta em tabela: a bolinha muda o status sem abrir, o título abre a subtarefa
 // nesta mesma modal e responsável, prioridade e datas editam na própria célula. Criar usa uma linha nova
 // da tabela, com o responsável da tarefa mãe já preenchido. Colunas extras: uma por propriedade
@@ -207,13 +181,8 @@ function SubtaskList({ parent, subtasks, adding, onStartAdding, onStopAdding, on
   const statuses = useDemoDrStatuses();
   const [draftTitle, setDraftTitle] = useState("");
   const [draftOwner, setDraftOwner] = useState(parent.owner);
-  const [creative, setCreative] = useState(parent.taskType === "creative_batch");
-  const [values, setValues] = useState<Values>({});
-  const offer = useDemoDrOffers().find(item => item.id === parent.offerId);
-  const linked = { ...linkedOffer(offer), ...(parent.batch && { batch: parent.batch }), parent: parent.title, owner: draftOwner };
-  const rule = activeRule(state.namingRules, "creative");
-  const generated = creative && rule ? evaluateName(rule, { ...values, ...linked, custom: draftTitle }) : null;
-  const name = generated ? ("name" in generated ? generated.name : "") : draftTitle.trim();
+  const creative = parent.taskType === "creative_batch";
+  const name = draftTitle.trim();
   const [draftPriority, setDraftPriority] = useState<DemoDrTaskFields["priority"]>("Normal");
   const [draftRange, setDraftRange] = useState<DemoDrDateRange>(emptyRange);
   const [showArchived, setShowArchived] = useState(false);
@@ -253,7 +222,6 @@ function SubtaskList({ parent, subtasks, adding, onStartAdding, onStopAdding, on
   }
 
   function resetDraft() {
-    setValues({});
     setDraftTitle(""); setDraftOwner(parent.owner); setDraftPriority("Normal"); setDraftRange(emptyRange);
   }
 
@@ -261,7 +229,7 @@ function SubtaskList({ parent, subtasks, adding, onStartAdding, onStopAdding, on
 
     if (!name) return;
     const range = draftRange.startOn || draftRange.dueOn ? draftRange : {};
-    if (!createDemoDrSubtask(parent.id, name, { ...(creative && parent.taskType === "creative_batch" && draftOwner === parent.owner ? {} : { owner: draftOwner }), priority: draftPriority, ...range }, creative)) {
+    if (!createDemoDrSubtask(parent.id, name, { ...(creative && draftOwner === parent.owner ? {} : { owner: draftOwner }), priority: draftPriority, ...range }, creative)) {
       onAnnounce("Não foi possível criar a subtarefa.");
       return;
     }
@@ -284,15 +252,6 @@ function SubtaskList({ parent, subtasks, adding, onStartAdding, onStopAdding, on
           </Button>}
         </div>
       </div>
-      {adding && rule && <div className="flex flex-wrap items-center gap-2 text-sm">
-        <label className="flex items-center gap-2"><input type="checkbox" checked={creative} onChange={event => setCreative(event.target.checked)} />Subtarefa de criativo</label>
-        {creative && <div className="flex flex-wrap items-center gap-2 [&_input]:w-44" onKeyDown={event => {
-          if (event.key === "Enter") { event.preventDefault(); create(); }
-        }}>
-          <NamingInputs rules={[rule]} linked={linked} values={values} onChange={setValues} />
-          <output>{generated && "error" in generated ? generated.error : name}</output>
-        </div>}
-      </div>}
       {(!!rows.length || adding) && (
         <TaskSelection key={archived ? "archived" : "active"} subtasks rows={rows.map(row => row.task)} archived={archived} announce={onAnnounce}>
           {checkbox => <div className={cn(styles.subtaskGrid, "-mx-1")}>
@@ -378,14 +337,13 @@ function SubtaskList({ parent, subtasks, adding, onStartAdding, onStopAdding, on
                   <td className={cn(cell, "pl-1")}>
                     <div className="flex min-w-0 items-center gap-1.5">
                       <span className="inline-flex size-6 shrink-0 items-center justify-center"><DemoDrStatusMarker status="A fazer" /></span>
-                      {generated && !requiredFields(rule).includes("custom") ? <span>{name || "Nome automático"}</span> :
                       <input autoFocus value={draftTitle} maxLength={160} aria-label="Nome da subtarefa" placeholder="Nome da subtarefa"
                         onChange={(event) => setDraftTitle(event.target.value)}
                         onKeyDown={(event) => {
                           if (event.key === "Enter") { event.preventDefault(); create(); }
                           if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); resetDraft(); onStopAdding(); }
                         }}
-                        className={subtaskStyles.input} />}
+                        className={subtaskStyles.input} />
                     </div>
                   </td>
                   {shown("assignee") && <td className={cell}><DemoDrOwnerCell value={draftOwner} onChange={setDraftOwner} /></td>}
@@ -848,7 +806,7 @@ export function DemoDrTaskDialog({ now, task, readyAd, parent, onOpenTask, open,
                 } : undefined} />
             </TabsContent>
             <TabsContent value="atividade" className={cn(styles.thread, "pt-3")}>
-              <TaskEntries compact entries={activity} empty="Ainda não há atividade registrada." />
+              <TaskActivity entries={activity} />
             </TabsContent>
           </Tabs>
         </div>

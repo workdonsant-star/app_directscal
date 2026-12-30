@@ -21,7 +21,7 @@ import styles from "@/components/demo/demo-dr-board.module.css";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppPageHeaderSkeleton } from "@/components/app-page-header";
-import { previewChanges } from "./task-changes";
+import { previewChanges, previewOptionColor, projectTasks, TaskWrites } from "./task-changes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { workReceiptsSchema } from "@/lib/contracts/work-items";
@@ -161,10 +161,20 @@ export function WorkWorkspace({localOrigin}:{localOrigin?:string}) {
 
 function Workspace({ changed, localOrigin, scope, current, detail, alertId, taskId }: { changed: boolean; taskId: string | null; alertId: string | null; localOrigin?:string; detail: string | null; scope: string | null; current: string | null }) {
   const { cached, cachedAt, remember, publish, position, savePosition } = usePipelineNavigation();
-  const [snapshot, setData] = useState<Data | undefined>(() => {
+  const [snapshot, storeSnapshot] = useState<Data | undefined>(() => {
     if (!cachedAt || Date.now()-cachedAt >= 30000 || changed || taskId || (current && !cached?.pipelines.some(board => board.id === current))) return;
     return cached;
   });
+  const [writes] = useState(() => new TaskWrites(snapshot));
+  const [unsaved, setUnsaved] = useState<WorkItem[]>([]);
+  const setData = useCallback((update: Data | undefined | ((previous: Data | undefined) => Data | undefined)) => {
+    const next = typeof update === "function" ? update(writes.read()) : update;
+    if (!next) setUnsaved([]);
+    writes.replace(next);
+    storeSnapshot(next);
+  }, [writes]);
+  const [pending, setPending] = useState<object[][]>([]);
+  const [creatingRows, setCreatingRows] = useState<WorkItem[]>();
   const [resumed] = useState(!!snapshot);
   const revalidate = useRef(resumed);
   const [restoredAt] = useState(cachedAt);
@@ -172,7 +182,19 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
     if (snapshot) remember(snapshot);
   }, [snapshot, remember]);
   const [projection, setProjection] = useState<{ rows: WorkItem[]; pipelines?: Data["pipelines"] }>();
-  const data = snapshot && projection ? { ...snapshot, ...projection } : snapshot;
+  const waiting = !!pending.length || !!creatingRows;
+  useEffect(() => {
+    if (!waiting && !unsaved.length) return;
+    function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = true; }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [waiting, unsaved.length]);
+  const data = useMemo(() => {
+    if (!snapshot) return;
+    const base = pending.reduce((value, commands) => projectTasks(value, commands) ?? value, snapshot);
+    if (projection) return { ...base, ...projection };
+    return creatingRows ? { ...base, rows: [...creatingRows, ...base.rows] } : base;
+  }, [snapshot, pending, creatingRows, projection]);
   const template = templates.find(entry => entry.id === scope);
   const ready = scope === "ads-prontos";
   const route = JSON.stringify([scope,current,detail,alertId]);
@@ -202,7 +224,7 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
   useEffect(() => () => opening?.abort(), [opening]);
   const [editor, setEditor] = useState<Editor>();
   const [error, setError] = useState("");
-  const [sendingDraft, setSendingDraft] = useState(false);
+  const sendingDraft = typeof editor === "object" && pending.some(batch => batch.some(cmd => "id" in cmd && cmd.id === editor.id));
   const [saving, setBusy] = useState(false);
   const busy = saving || (!data && !error);
   const [revision, setRevision] = useState(0);
@@ -214,6 +236,16 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
     : current ? data?.pipelines.find(p => p.id === current) : data?.pipelines[0];
   const ads = ready && data ? adWorkspace(data) : undefined;
   const board = ads?.board ?? saved ?? (data?.owner ? draft : undefined);
+  const boardTitle = board?.title;
+  useEffect(() => {
+    if (!boardTitle) return;
+    const previous = document.title;
+    const title = boardTitle + " | Symbach";
+    document.title = title;
+    return () => {
+      if (document.title === title) document.title = previous;
+    };
+  }, [boardTitle]);
   const [initialStage, setInitialStage] = useState<string>();
   const [initialDraft,setInitialDraft]=useState<TaskDraft>();
   function createItem(stage?: string, draft?: TaskDraft) {
@@ -227,7 +259,7 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
       action: "create", title: target.title, stages: target.stages, participants: {}, properties: target.properties,
     });
     const created = { ...target, id, version: 1 };
-    setProjection(current => current && ({ rows: current.rows.map(row => row.pipelineId ? row : { ...row, pipelineId: id }) }));
+    setCreatingRows(rows => rows?.map(row => row.pipelineId ? row : { ...row, pipelineId: id }));
     setData(previous => previous && ({ ...previous, pipelines: [...previous.pipelines, created] }));
     return id;
   }
@@ -280,14 +312,14 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
     setShared([]);
     publish(undefined);
     setError(failure.message);
-  }, [publish]);
+  }, [publish, setData]);
   const cache = useCopyCache(copyBoard, snapshot, revokeCache);
   useEffect(() => {
-    if (!cache || !snapshot || !tabsRoot.current || editor || busy || projection || view === "archived" ||
+    if (!cache || !snapshot || !tabsRoot.current || editor || busy || waiting || projection || view === "archived" ||
       typeof IntersectionObserver === "undefined") return;
     return cache.observe(tabsRoot.current, snapshot.rows.filter(row =>
       row.pipelineId === copyBoard && row.kind === "task" && !row.archived && row.version > 0));
-  }, [cache, snapshot, copyBoard, editor, busy, projection, selected, view]);
+  }, [cache, snapshot, copyBoard, editor, busy, waiting, projection, selected, view]);
 
   function taskCache(row: WorkItem) {
     return row.pipelineId === copyBoard && row.kind === "task" && !row.archived ? cache : undefined;
@@ -377,10 +409,10 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
           : "Falha na comunicação com o servidor. Tente novamente.");
       });
     return () => controller.abort();
-  }, [resumed, revision, publish, current, taskId, detail, scope]);
+  }, [resumed, revision, publish, current, taskId, detail, scope, setData]);
 
   useEffect(() => {
-    if (!snapshot || saving || editor || projection) return;
+    if (!snapshot || saving || editor || waiting || projection) return;
     const actorId = snapshot.actorId;
     const controller = new AbortController();
     let reading = false;
@@ -430,7 +462,7 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
       window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [snapshot, saving, editor, projection, publish, restoredAt, cache]);
+  }, [snapshot, saving, editor, waiting, projection, publish, restoredAt, cache, setData]);
 
   function close() {
     opening?.abort();
@@ -449,19 +481,19 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
     setFiles([]); setShared([]); setConversation(undefined); setEditor(undefined); setError("");
   }
   function reload() { close(); setData(undefined); setRevision(value => value + 1); }
-  async function run(action: () => Promise<void>, background = false) {
-    if (busy || (background && sendingDraft)) return false;
-    const markPending = background ? setSendingDraft : setBusy;
-    markPending(true);
+  async function run(action: () => Promise<void>) {
+    if (busy) return false;
+    setBusy(true);
     setError("");
-    try { await action(); return true; }
+    try { await writes.enqueue(action); return true; }
     catch (failure) {
       if (failure instanceof AccessDenied) { setData(undefined); publish(undefined); close(); }
+      if (!writes.read() && !(failure instanceof AccessDenied)) return false;
       setError(failure instanceof Error && !(failure instanceof TypeError) ? failure.message : "Falha de comunicação. Recarregue antes de tentar novamente.");
       return false;
     } finally {
-      if (!background) setProjection(undefined);
-      markPending(false);
+      setProjection(undefined);
+      setBusy(false);
     }
   }
   function changeStages(stages:Pipeline["stages"], remove?:string) {
@@ -483,7 +515,17 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
     if(!source || !data?.owner) return false;
     return run(async()=>{
       const command:PipelineCommand={action:"editOption",id,version:source.version,fieldId,option,label,color};
-      await request("pipelines","PATCH",command);
+      const preview = color && label === option
+        ? previewOptionColor(data.pipelines, fieldId, option, color)
+        : undefined;
+      if (preview) setProjection({ rows: data.rows, pipelines: preview });
+      const receipt = await request<{ id: string }>("pipelines", "PATCH", command);
+      if (preview && receipt?.id === id) {
+        setData(previous => previous && { ...previous, pipelines: preview });
+        publish({ owner: data.owner, pipelines: preview, people: data.people });
+        announce("Cor atualizada.");
+        return;
+      }
       const next=await loadData();
       if(typeof editor==="object" && label && label!==option && editor.properties[fieldId]?.includes(option)){
         const [detail]=await request<WorkItem[]>(`items?pipelineId=${editor.pipelineId}&id=${editor.id}`);
@@ -509,115 +551,173 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
     });
   }
   function positionCard(row: WorkItem, target: WorkItem, side: "before" | "after") {
-    void run(async () => {
-      await patchRows([{ action:"position", id:row.id, version:row.version,
-        pipelineId:row.pipelineId, stageId:target.stageId, targetId:target.id, side, tabId:active.id }]);
-      announce(`${row.title} movido para ${side === "before" ? "antes" : "depois"} de ${target.title}.`);
+    void queuePatch([{ action:"position", id:row.id, version:row.version,
+        pipelineId:row.pipelineId, stageId:target.stageId, targetId:target.id, side, tabId:active.id }]).then(ok => {
+      if (ok) announce(`${row.title} movido para ${side === "before" ? "antes" : "depois"} de ${target.title}.`);
     });
   }
   const [uncertain, setUncertain] = useState<{command: string; previous: Set<string>}>();
   async function quickSave(command: object) {
     if (!data || !board || busy) throw new OperationError("Aguarde o carregamento da esteira.");
-    setBusy(true);
+    const tasks = pendingTask(command, board, data);
+    if (!tasks || creatingRows) throw new OperationError("Confira os dados da tarefa.");
     setError("");
+    setCreatingRows(tasks);
+    if (view === "archived") setTab("");
     try {
-      const tasks = pendingTask(command, board, data);
-      if (!tasks) throw new OperationError("Confira os dados da tarefa.");
-      setProjection({ rows: [...tasks, ...data.rows] });
-      if (view === "archived") setTab("");
-      const pipelineId=await persistBoard(board);
-      const payload = [{ ...command, pipelineId }];
-      const key = JSON.stringify(payload);
-      let result: unknown;
-      try {
-        if (uncertain?.command === key) throw new UnconfirmedCreation();
-        result = await request("items", "POST", payload);
-      } catch (failure) {
-        if (failure instanceof OperationError && !(failure instanceof UnconfirmedCreation)) throw failure;
-        // Uma resposta perdida não autoriza repetir o POST. Confira apenas por leitura.
-        const previous = uncertain?.command === key
-          ? uncertain.previous : new Set(data.rows.map(row => row.id));
-        setUncertain({command:key,previous});
-        const next = await loadData().catch(error => {
-          if (error instanceof AccessDenied) throw error;
-          throw new OperationError("Sem confirmação. Tente novamente para consultar o quadro sem reenviar.");
-        });
-        if (next.actorId !== data.actorId) throw new AccessDenied("A conta mudou. Recarregue a esteira.");
-        setData(next);
-        publish({owner:next.owner,people:next.people,pipelines:next.pipelines,actorId:next.actorId});
-        const matches = next.rows.filter(row => !previous.has(row.id) && row.pipelineId === pipelineId &&
-          row.createdBy === data.actorId && row.title === tasks[0].title && row.taskType === tasks[0].taskType);
-        if (!matches.length) throw new OperationError("Criação sem confirmação. Confira o quadro antes de reenviar. Tentar novamente apenas consulta a esteira.");
-        if (editor === "new") close();
-        setError("Há uma nova tarefa com esse título. Confira o quadro antes de repetir a criação.");
-        return {};
-      }
-      setUncertain(undefined);
-      const receipts = workReceiptsSchema.safeParse(result);
-      const receipt = receipts.success ? receipts.data[0] : undefined;
-      if (editor === "new") close();
-      const [task] = tasks;
-      // O recibo basta quando não há peças, ofertas novas ou transferências a reconciliar.
-      if (receipt && receipts.data?.length === 1 && tasks.length === 1 && board.id &&
-          (task.taskType === "operational" || task.taskType === "vsl") && !task.parentId && !task.offerId &&
-          board.stages.some(stage => stage.id === task.stageId && !stage.completed) &&
-          !data.rows.some(row => row.id === receipt.id)) {
-        const created = { ...task, ...receipt };
-        setData({ ...data, rows: [created, ...data.rows] });
-        announce("Tarefa criada · " + created.title);
-        return { id: created.id, offerId: created.offerId };
-      }
-      try {
-        const next=await loadData();
-        setData(next);
-        publish({owner:next.owner,pipelines:next.pipelines,people:next.people});
-        if (!receipt) {
-          setError("Confira a tarefa no quadro antes de tentar novamente.");
+      const saved = await writes.enqueue(async () => {
+        const data = writes.read();
+        if (!data) throw new OperationError("Recarregue a esteira.");
+        const pipelineId=await persistBoard(board);
+        const payload = [{ ...command, pipelineId }];
+        const key = JSON.stringify(payload);
+        let result: unknown;
+        try {
+          if (uncertain?.command === key) throw new UnconfirmedCreation();
+          result = await request("items", "POST", payload);
+        } catch (failure) {
+          if (failure instanceof OperationError && !(failure instanceof UnconfirmedCreation)) throw failure;
+          // Uma resposta perdida não autoriza repetir o POST. Confira apenas por leitura.
+          const previous = uncertain?.command === key
+            ? uncertain.previous : new Set(data.rows.map(row => row.id));
+          setUncertain({command:key,previous});
+          const next = await loadData().catch(error => {
+            if (error instanceof AccessDenied) throw error;
+            throw new OperationError("Sem confirmação. Tente novamente para consultar o quadro sem reenviar.");
+          });
+          if (next.actorId !== data.actorId) throw new AccessDenied("A conta mudou. Recarregue a esteira.");
+          setData(next);
+          publish({owner:next.owner,people:next.people,pipelines:next.pipelines,actorId:next.actorId});
+          const matches = next.rows.filter(row => !previous.has(row.id) && row.pipelineId === pipelineId &&
+            row.createdBy === data.actorId && row.title === tasks[0].title && row.taskType === tasks[0].taskType);
+          if (!matches.length) throw new OperationError("Criação sem confirmação. Confira o quadro antes de reenviar. Tentar novamente apenas consulta a esteira.");
+          setError("Há uma nova tarefa com esse título. Confira o quadro antes de repetir a criação.");
           return {};
         }
-        const created=next.rows.find(row=>row.id===receipt.id);
-        announce(created ? "Tarefa criada · "+created.title : "Tarefa criada.");
-        return {id:receipt.id,offerId:created?.offerId};
-      } catch (failure) {
-        if (failure instanceof AccessDenied) throw failure;
-        setError("Tarefa criada. Recarregue para atualizar o quadro.");
-        return receipt ?? {};
-      }
+        setUncertain(undefined);
+        const receipts = workReceiptsSchema.safeParse(result);
+        const receipt = receipts.success ? receipts.data[0] : undefined;
+        const [task] = tasks;
+        // O recibo basta quando não há peças, ofertas novas ou transferências a reconciliar.
+        if (receipt && receipts.data?.length === 1 && tasks.length === 1 && board.id &&
+            (task.taskType === "operational" || task.taskType === "vsl") && !task.parentId && !task.offerId &&
+            board.stages.some(stage => stage.id === task.stageId && !stage.completed) &&
+            !data.rows.some(row => row.id === receipt.id)) {
+          const created = { ...task, ...receipt };
+          setData({ ...data, rows: [created, ...data.rows] });
+          announce("Tarefa criada · " + created.title);
+          return { id: created.id, offerId: created.offerId };
+        }
+        try {
+          const next=await loadData();
+          setData(next);
+          publish({owner:next.owner,pipelines:next.pipelines,people:next.people});
+          if (!receipt) {
+            setError("Confira a tarefa no quadro antes de tentar novamente.");
+            return {};
+          }
+          const created=next.rows.find(row=>row.id===receipt.id);
+          announce(created ? "Tarefa criada · "+created.title : "Tarefa criada.");
+          return {id:receipt.id,offerId:created?.offerId};
+        } catch (failure) {
+          if (failure instanceof AccessDenied) throw failure;
+          setError("Tarefa criada. Recarregue para atualizar o quadro.");
+          return receipt ?? {};
+        }
+      });
+      if (editor === "new") setEditor(current => current === "new" ? undefined : current);
+      return saved;
     } catch (failure) {
       if (failure instanceof AccessDenied) { setData(undefined); publish(undefined); close(); setError(failure.message); }
       throw failure;
-    } finally { setProjection(undefined); setBusy(false); }
+    } finally { setCreatingRows(undefined); }
   }
   async function refreshRows() {
     const next = await loadData();
     setData(next);
     publish({ owner: next.owner, pipelines: next.pipelines, people: next.people });
   }
-  async function patchRows(commands: object[], closeEditor = false) {
-    const preview = data && previewChanges(data, commands);
-    if (preview) setProjection(preview.next);
-    const result = await request("items", "PATCH", commands);
-    if (closeEditor) close();
-    const confirmed = preview?.confirm?.(result);
-    if (confirmed && !preview?.refresh) {
-      setData(confirmed);
-      return;
+  async function queuePatch(commands: object[], draft?: WorkItem) {
+    if (!data || busy) return false;
+    const projected = projectTasks(data, commands);
+    if (!projected) {
+      setError("Confira a versão da tarefa e recarregue a esteira.");
+      return false;
     }
+    const optimistic = draft && projected.rows.find(row => row.id === draft.id);
+    if (optimistic) setEditor(current => current === draft ? optimistic : current);
+    setPending(previous => [...previous, commands]);
+    setError("");
     try {
-      await refreshRows();
+      await writes.enqueue(async () => {
+        const base = writes.read();
+        const preview = base && previewChanges(base, commands);
+        if (!base || !preview?.confirm) throw new OperationError("Alteração pendente em conflito. Confira a tarefa.");
+        const result = await request("items", "PATCH", commands);
+        const accepted = preview.confirm(result);
+        let next: Data | undefined = accepted;
+        if (!accepted || preview.refresh) {
+          try {
+            next = await loadData();
+            if (next.actorId !== base.actorId) throw new AccessDenied("A conta mudou. Recarregue a esteira.");
+            publish({ owner: next.owner, pipelines: next.pipelines, people: next.people });
+          } catch (failure) {
+            if (failure instanceof AccessDenied || !accepted) throw failure;
+            setError("Alterações salvas. Recarregue para conferir o quadro atualizado.");
+          }
+        }
+        if (!next || writes.read()?.actorId !== base.actorId) throw new OperationError("Confira o quadro antes de continuar.");
+        setData(next);
+        if (draft) {
+          const row = next.rows.find(entry => entry.id === draft.id);
+          if (!row || !accepted || row.version !== optimistic?.version) throw new OperationError("A tarefa mudou. Recarregue antes de editar.");
+          setEditor(current => current === optimistic ? row : current);
+          if (opening && !opening.signal.aborted) {
+            taskCache(row)?.confirmEdit(row);
+            void loadSection("detalhes", row, opening, true);
+          }
+        }
+      });
+      return true;
     } catch (failure) {
+      if (failure instanceof AccessDenied) revokeCache(failure);
+      else {
+        const rows = writes.read()?.rows;
+        if (!rows) return false;
+        if (optimistic && opening?.signal.aborted) {
+          setUnsaved(previous => [...previous.filter(row => row.id !== optimistic.id), optimistic]);
+        }
+        setEditor(current => typeof current === "object" && commands.some(cmd => "id" in cmd && cmd.id === current.id)
+          ? rows.find(row => row.id === current.id) : current);
+        setError(failure instanceof OperationError ? failure.message : "Sem confirmação. Confira a esteira antes de repetir a alteração.");
+      }
+      return false;
+    } finally {
+      setPending(previous => previous.filter(batch => batch !== commands));
+    }
+  }
+  async function patchRows(commands: object[], closeEditor = false) {
+    const current = writes.read();
+    const preview = current && previewChanges(current, commands);
+    if (preview) setProjection(preview.next);
+    await request("items", "PATCH", commands);
+    if (closeEditor) close();
+    try { await refreshRows(); }
+    catch (failure) {
       if (failure instanceof AccessDenied) throw failure;
-      if (confirmed) setData(confirmed);
-      setError(confirmed || preview?.refresh
-        ? "Alterações salvas. Recarregue para conferir o quadro atualizado."
-        : "Não foi possível conferir o resultado. Recarregue o quadro antes de tentar novamente.");
+      setError("Alterações salvas. Recarregue para conferir o quadro atualizado.");
     }
   }
   function saveRows(commands: object[]) {
     const first = commands[0];
-    if (editor === "new" && "kind" in first && first.kind === "task") {
+    if (editor === "new" && "action" in first && first.action === "create" && "kind" in first && first.kind === "task") {
       void quickSave(first).catch(failure => setError(failure instanceof Error && !(failure instanceof TypeError)
         ? failure.message : "Falha de comunicação. Confira o quadro antes de tentar novamente."));
+      return;
+    }
+    if (data && projectTasks(data, commands)) {
+      if (typeof editor === "object") close();
+      void queuePatch(commands);
       return;
     }
     void run(async () => {
@@ -671,27 +771,13 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
       publish({owner:next.owner,pipelines:next.pipelines,people:next.people});
     });
   }
-  async function updateDetail(command: object, message = "Alterações salvas.", background = false) {
+  async function updateDetail(command: object, message = "Alterações salvas.") {
     if (typeof editor !== "object") return false;
     const { id, pipelineId, version } = editor;
+    const commands = [{ ...command, id, pipelineId, version }];
+    if ("action" in command && command.action === "update") return queuePatch(commands, editor);
     return run(async () => {
-      const commands = [{ ...command, id, pipelineId, version }];
-      const receipts = await request<{ id:string; version:number }[]>("items", "PATCH", commands);
-      if (background && opening?.signal.aborted) return;
-      const [receipt] = receipts;
-      const preview = background && data ? previewChanges(data, commands) : undefined;
-      const confirmed = preview && !preview.refresh ? preview.confirm?.(receipts) : undefined;
-      const row = confirmed?.rows.find(entry => entry.id === id);
-      if (confirmed && row) {
-        setData(confirmed);
-        setEditor(current => current === editor ? { ...row, events: openingDetail?.events ?? editor.events } : current);
-        // O histórico precisa do servidor, mas não participa da fila de gravação.
-        if (opening && cache) {
-          cache.confirmEdit(row);
-          void loadSection("detalhes", row, opening, true);
-        }
-        return;
-      }
+      const [receipt] = await request<{ id:string; version:number }[]>("items", "PATCH", commands);
       const [[detail], next] = await Promise.all([
         request<WorkItem[]>(`items?pipelineId=${pipelineId}&id=${id}`), loadData(),
       ]);
@@ -699,13 +785,14 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
       publish({ owner: next.owner, pipelines: next.pipelines, people: next.people });
       if (receipt.id !== id || detail.version !== receipt.version) throw new Error("A tarefa mudou. Recarregue antes de editar.");
       setEditor(current => current === editor ? detail : current);
-      if (!background) announce(message);
-    }, background);
+      announce(message);
+    });
   }
   function changeRelation(action: "link" | "unlink", targetId: string) {
     void updateDetail({ action, targetId }, action === "link" ? "Tarefa vinculada." : "Vínculo removido.");
   }
   function saveChildren(commands: object[], create=false) {
+    if (!create && data && projectTasks(data, commands)) return queuePatch(commands);
     return run(async () => {
       if (!create) return patchRows(commands);
       await request("items", "POST", commands);
@@ -713,7 +800,7 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
     });
   }
   function open(row: WorkItem) {
-    if (!data || busy) return;
+    if (!data || busy || !row.version) return;
     opening?.abort();
     const controller = new AbortController();
     row = data.rows.find(item => item.id === row.id && item.pipelineId === row.pipelineId) ?? row;
@@ -951,7 +1038,7 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
   const props = board && data && { board: { ...board, preferences: prefs }, rows, people: data.people, busy, open, change: saveRows };
   const quick = props && data && !ready && !kickoff ? {
     board:props.board, pipelines:data.pipelines, rows:data.rows, people:data.people, actorId:data.actorId,
-    rules:data.naming.rules, busy, expand:createItem, save:quickSave,
+    rules:data.naming.rules, busy:busy || !!creatingRows, expand:createItem, save:quickSave,
   } : undefined;
   const directory = useTaskDirectory(data?.rows);
   if (!data && busy) return <>
@@ -969,7 +1056,7 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
     }}>
   <TaskDirectory.Provider value={directory}>
   <Tabs ref={tabsRoot} value={selected} onValueChange={value => setTab(String(value))} className="min-w-0 gap-5">
-    {!(detail && kickoff) && <BoardCover busy={busy} shared={editableCover} key={(template?.id ?? board?.id ?? scope)+":"+coverRevision} title={ready ? "Ads prontos" : board?.title ?? template?.title ?? "Esteiras"}
+    {board && !(detail && kickoff) && <BoardCover busy={busy} shared={editableCover} key={(template?.id ?? board?.id ?? scope)+":"+coverRevision} title={board.title}
       description={ready ? "Gerencie os criativos prontos e acompanhe o desempenho dos anúncios." :
         appearance?.description ?? description ?? (template ?? matchingTemplate(board?.title))?.description}
       cover={ready ? undefined : background===undefined ? cover : background==="image" ? undefined : background??undefined}
@@ -983,7 +1070,6 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
         {kickoff && data?.owner && <Link className={buttonVariants({variant:"ghost"})} href="/configuracoes/custos">Custos</Link>}
         {mediaList && <LocalMetaControls meta={meta} />}
         {ready && data?.owner && <Link className={buttonVariants({variant:"ghost"})} href="/configuracoes?secao=meta">Meta Ads</Link>}
-        {!scope && !board && data?.owner && <Link className={buttonVariants({variant:"ghost"})} href="/operacoes/relatorio">Relatório gerencial</Link>}
         {props && alert && <ClearPerformanceAlert title={alert.title} href={workPath+"?quadro="+alert.pipeline} />}
         {props && !alert && <ViewControls archived={view==="archived"} board={{...props.board,stages:orderedStages}} people={props.people}
           toggleStage={toggleStage} colorStage={colorStage}
@@ -1011,11 +1097,19 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
     </BoardCover>}
     <ProjectRecovery />
     <p role="status" className="sr-only">{announcement}</p>
-    {error && !editor && <div role="alert" className="text-sm text-destructive">{error} <Button variant="ghost" onClick={reload}>Recarregar</Button></div>}
-    {projection && <p role="status" className="sr-only">Salvando alterações.</p>}
+    {error && !editor && <div role="alert" className="text-sm text-destructive">{error} <Button variant="ghost" disabled={waiting} onClick={reload}>Recarregar</Button></div>}
+    {data && !editor && unsaved.map(draft => data.rows.some(row => row.id === draft.id) &&
+      <details key={draft.id} className="text-sm">
+        <summary className="cursor-pointer text-destructive">Gravação não confirmada. Ver texto de “{draft.title}”</summary>
+        <p className="mt-2">Copie o texto antes de recarregar ou sair da esteira.</p>
+        <p className="my-2 whitespace-pre-wrap wrap-anywhere">{draft.title}{"\n"}{draft.description}</p>
+        <Button variant="outline" onClick={() => setUnsaved(previous => previous.filter(row => row !== draft))}>Dispensar rascunho</Button>
+      </details>)}
+    {(projection || waiting) && <p role="status" className="sr-only">Salvando alterações.</p>}
     {data && ready && rows.length>0 && view!=="kanban" && <p className="text-xs text-muted-foreground">URLs ilustrativas. Substitua o domínio antes de usar os parâmetros na sua página de vendas.</p>}
     {data && !board && !ready && <p className="text-sm text-muted-foreground">{current ? "Esteira indisponível para esta conta."
       : data.owner ? "Crie uma esteira para organizar o trabalho da equipe." : "Você ainda não participa de uma esteira."}</p>}
+    {!scope && !board && data?.owner && <Link className={buttonVariants({variant:"ghost",className:"self-start"})} href="/operacoes/relatorio">Relatório gerencial</Link>}
     {props && <TabsContent value={selected} key={(template?.id ?? props.board.id) + selected + view} className="min-w-0">
       <BoardRows data={data} busy={busy} overlay={!!editor} live={ready || kickoff || !!alert}>
       {kickoff && (detail || (view === "lista" && active.id === "todas")) ? <Portfolio pipelines={data.pipelines} decisionRevision={decisionRevision} {...props} detail={detail} all={data.rows}/> : view === "kanban" ? <WorkKanban {...props}
@@ -1034,12 +1128,15 @@ function Workspace({ changed, localOrigin, scope, current, detail, alertId, task
     </TabsContent>}
     {props && editor === "view" && <ViewEditor archived={view==="archived"} ads={ready} offers={offers} {...props} close={close} save={saveFilters} error={error} />}
     {editingBoard && data && (editor === "new" || typeof editor === "object") &&
-      <ItemEditor actorId={data.actorId} taskActions={editor !== "new" && editor.kind === "task" ? {
+      <ItemEditor actorId={data.actorId} fieldVisibility={editingBoard.id === board?.id && !ready && view !== "ready" ? {
+        hidden: prefs.hiddenColumns ?? [],
+        save: hiddenColumns => saveFilters({ ...prefs, hiddenColumns }),
+      } : undefined} taskActions={editor !== "new" && editor.kind === "task" ? {
           attach: !sections.anexos && !editor.archived ? () => taskAttachment.current?.click() : undefined,
           refresh: conversation && !posting ? () => void sendComment(editor.id) : undefined,
           prepareVideo: !editor.archived && data.owner && (editingBoard.editingMode || editor.taskType === "vsl") &&
             !data.pipelines.some(p => matchingTemplate(p.title)?.id === "video") ? prepareVideo : undefined,
-        } : undefined} creating={editor === "new" && !!projection} overrides={data.creativeOverrides} checklist={conversation && editor !== "new" && <Checklist key={editor.id} data={conversation}
+        } : undefined} creating={editor === "new" && !!creatingRows} overrides={data.creativeOverrides} checklist={conversation && editor !== "new" && <Checklist key={editor.id} data={conversation}
           busy={busy || !!posting} archived={editor.archived} send={input => sendComment(editor.id, input)} />}
         revisions={{ revise, check: checkRevision }} editOption={data.owner ? editOption : undefined} initialDraft={editor==="new"?initialDraft:undefined} updateFields={data.owner ? updateFields : undefined} ads={ready || view === "ready"} sendingDraft={sendingDraft} instantDraft={editor !== "new" && !!taskCache(editor)} updateDetail={updateDetail} rules={data.naming.rules} changeRelation={changeRelation} pipelines={data.pipelines} change={saveRows} sidebar={editor !== "new" && <Conversation
           posting={posting} commentError={commentError}

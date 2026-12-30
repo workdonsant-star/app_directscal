@@ -34,7 +34,7 @@ function Sources({ entries }: { entries: TodaySummary["changes"] }) {
     <ul className="space-y-2 text-sm">
       {entries.map(entry => (
         <li key={entry.id} className="[overflow-wrap:anywhere]">
-          <Link prefetch={false} className={cn(link, "font-medium")} href={entry.href}>{entry.title}</Link>
+          {entry.href.startsWith("/iniciativas/") ? <Link prefetch={false} className={cn(link, "font-medium")} href={entry.href}>{entry.title}</Link> : <span className="font-medium">{entry.title}</span>}
           <span className="text-muted-foreground"> · {entry.detail}</span>
         </li>
       ))}
@@ -56,9 +56,9 @@ function OfferRow({ row, format }: { row: TodaySummary["rows"][number]; format: 
           </button>
         </TableCell>
         <TableCell>
-          <Link className={cn(link, "inline-flex min-h-8 items-center")} prefetch={false} href={source.href}>
+          <span>
             {source.phase ?? "Sem registro"}<span className="sr-only"> · Oferta {source.title}</span>
-          </Link>
+          </span>
         </TableCell>
         <TableCell>
           <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => expand(!open)}
@@ -98,7 +98,7 @@ function OfferRow({ row, format }: { row: TodaySummary["rows"][number]; format: 
                   <ul className="space-y-2 py-2 pl-4">
                     {tasks.map(task => (
                       <li key={task.id}>
-                        <Link className={link} prefetch={false} href={task.href}>{task.title}</Link>
+                        <span>{task.title}</span>
                         <p className="text-xs text-muted-foreground">{task.assignee ?? "Sem responsável"} · {date(task.deadline)} {task.dueTime}
                           {task.late && " · Em atraso"}{task.blocked && " · Bloqueada por dependência"}</p>
                         {(task.forecast.at || task.forecast.reason === "elapsed") && <p className="text-xs text-muted-foreground">
@@ -152,7 +152,7 @@ function TodayPanel({ data, scope, selected, firstName }: {
           <span className="grid size-8 shrink-0 place-items-center rounded-full bg-background invert [&_img]:h-4" aria-hidden><SymbachLogo compact /></span>
           <div aria-live="polite" className="min-w-0 space-y-1.5 rounded-2xl rounded-tl-sm bg-muted/50 px-4 py-3 text-base text-pretty wrap-anywhere">
             <p className="text-sm font-bold">Symbach <time className="ml-1 text-ui-label font-normal text-muted-foreground" dateTime={data.readAt}>{time.replace(":", "h")}</time></p>
-            <p>{!selected && firstName && <>Olá, {firstName}. </>}{next ? <>Próxima entrega · <Link className={cn(link, "font-medium")} href={next.href}>{next.title}</Link> em {date(next.deadline)}
+            <p>{!selected && firstName && <>Olá, {firstName}. </>}{next ? <>Próxima entrega · <span>{next.title}</span> em {date(next.deadline)}
               {next.dueTime && " às " + next.dueTime}{next.blocked && ". Há uma dependência em aberto"}.</>
               : "Nenhuma entrega com prazo futuro neste recorte."}</p>
             <p>{first ? "Esta é a primeira consulta." : changes.length ? "Há novidades desde sua última visita." : "Nenhuma mudança desde sua última visita."}</p>
@@ -182,7 +182,7 @@ function TodayPanel({ data, scope, selected, firstName }: {
           <h2 className="text-ui-title" id="today-actions">Providências do Gestor</h2>
           <ul className="space-y-2 text-sm">
             {actions.map(({ task, kind }) => <li key={task.id + kind}>
-              {kind === "created" ? "Criou a leva" : "Registrou uma atualização confirmada"} · <Link className={link} prefetch={false} href={task.href}>{task.title}</Link>
+              {kind === "created" ? "Criou a leva" : "Registrou uma atualização confirmada"} · <span>{task.title}</span>
             </li>)}
           </ul>
           {!actions.length && <p className="text-sm text-muted-foreground">Nenhuma providência registrada neste recorte.</p>}

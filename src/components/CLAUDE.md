@@ -55,7 +55,7 @@ Cada subpasta de domínio tem seu próprio `CLAUDE.md`. Crie um quando adicionar
 - **Server Components por padrão.** `"use client"` somente quando o componente precisar (`useState`, `usePathname`, eventos, etc.).
 - O shell autenticado usa o bloco **shadcn `sidebar-07`** como base visual, adaptado para Directscal.
 - Abaixo de `1280px`, a sidebar inicia na variante de ícones já existente e volta a ela depois de uma navegação. O controle de navegação pode expandi-la quando necessário. Em `1280px` ou mais, inicia expandida e preserva o comportamento desktop colapsável.
-- CustomerNavigation reúne Hoje, Sua vez, Analytics ou Seu trabalho, Agentes, Operação, Esteiras e Conhecimento conforme a autorização. O perfil alterna Operação e Maturidade.
+- CustomerNavigation reúne Hoje, Sua vez, Analytics ou Seu trabalho, Rotinas, Agentes e Conhecimento conforme a autorização. O perfil alterna Operação e Maturidade.
 - Expanda Biblioteca em Conhecimento para Playbooks, Nomenclaturas e, para o dono, Processos e Squads. As categorias são geridas na Biblioteca pelo dono com sessão definitiva.
 - /docs continua disponível por acesso direto.
 - Configurações no rodapé abre /configuracoes para o dono ou /perfil para o admin da empresa. Preserve IntentPrefetchLink.
@@ -217,7 +217,7 @@ A lista de Ads prontos reutiliza metaStatuses na tabela das esteiras. MetaAdsTab
 
 O dono encontra Evolução empresarial em Configurações e na busca.
 
-As esteiras autenticadas usam /operacoes/esteiras com seleção por quadro ou esteira. Lista, Kanban, Arquivados, Ads prontos e painel compartilham a fonte de operações. Ver operations/CLAUDE.md.
+A navegação autenticada e a busca não oferecem quadros, Ofertas ou Ads prontos. Analytics mostra indicadores sem links para esteiras. A demo conserva seus links.
 
 O link Modelos internos em Metodologia exige superadmin global fora da apresentação.
 
@@ -271,7 +271,9 @@ GuideOverview em evolution-ui.tsx é comum à demo e ao painel. Mantenha título
 
 MonthlyHeader em evolution-ui.tsx mantém o título à esquerda e o controle de leitura à direita. O mesmo cabeçalho recebe o período da demo e do painel.
 
-`task-comment-controls.tsx` reúne os formulários, a ação Responder, o menu de autoria e a confirmação de exclusão da tarefa. Demo e painel fornecem nomes, avatares, limites, permissões e callbacks. Mantenha o componente livre de fixtures, APIs, armazenamento e integrações.
+`task-comment-controls.tsx` reúne os formulários, a ação Responder, o menu de autoria e a confirmação de exclusão da tarefa. Demo e painel fornecem nomes, avatares, limites, permissões e callbacks. Mantenha o componente livre de fixtures, APIs, armazenamento e integrações. Em `TaskCommentForm`, use `decision.active` para aplicar ao campo o fundo azul da decisão publicada nos dois temas.
+
+`subtask-columns.tsx` combina o popover de propriedades com VisibilityRow. Monte a tabela com chave do escopo. Grave apenas os IDs de colunas ocultas, validados por Zod. Preserve Nome, etapa e ações.
 
 `task-fields.tsx` reúne TaskTitleButton, TaskTitleInput, TaskChipSelect, TaskSectionAction, taskChipClass e subtaskStyles. Use subtaskStyles no painel de subtarefas da demo e do app autenticado para manter cabeçalho, controles e entrada de nome alinhados. `task-offer-picker.tsx` recebe ofertas da origem, seleção por ID e editor opcional. Mantenha essas peças visuais sem acesso a dados de demonstração, sessão ou API.
 
@@ -309,3 +311,7 @@ No app, `SidebarTools` aceita conteúdo pessoal autenticado. Preserve o acesso a
 O item Central de Qualidade só aparece na administração global fora da demo. Preserve o vínculo exclusivo com a fila operacional.
 
 PropertyPicker compartilha a busca, os tipos, os ícones e as listas do botão + de Personalizadas entre demo e cliente. Cada ambiente controla o catálogo e a gravação.
+
+property-picker.tsx reúne PropertyPicker, PropertyMenu e PropertyOptionRow para demo e aplicação autenticada. Os chamadores fornecem as permissões, o estado e os comandos de cada origem.
+
+`task-activity.tsx` renderiza a lista de atividade da demo e do painel. Os consumidores ordenam os registros do mais recente ao mais antigo. O horário usa America/Sao_Paulo.

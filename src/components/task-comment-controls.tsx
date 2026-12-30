@@ -41,14 +41,16 @@ export function TaskCommentForm({value: comment, onChange: setComment, onSubmit,
     if (!busy && comment.trim() && comment.length <= limit) onSubmit();
   }
   return (
-    <form onSubmit={event => { event.preventDefault(); submit(); }} className="rounded-lg bg-background p-2">
+    <form onSubmit={event => { event.preventDefault(); submit(); }}
+      className={cn("rounded-lg p-2", asDecision ? "bg-brand-100 dark:bg-brand-500/15" : "bg-background")}>
       <textarea ref={commentInput} value={comment} onChange={(event) => setComment(event.target.value)}
         aria-label={asDecision ? "Nova decisão" : "Novo comentário"}
         placeholder={asDecision ? "Descreva o que foi decidido" : "Escreva um comentário"} maxLength={limit} readOnly={busy}
         onKeyDown={(event) => {
           if (!event.nativeEvent.isComposing && event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); submit(); }
         }}
-        className="block min-h-16 w-full resize-none bg-transparent px-1 py-1 text-sm outline-none" />
+        className={cn("block min-h-16 w-full resize-none bg-transparent px-1 py-1 text-sm outline-none",
+          asDecision && "placeholder:text-foreground/70")} />
       <div className="flex items-center justify-between gap-2">
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" disabled={busy} aria-label="Mencionar pessoa" />}>

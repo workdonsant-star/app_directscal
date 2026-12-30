@@ -194,18 +194,13 @@ function ProjectDetail({
               {visible.map((t) => (
                 <TableRow key={t.id}>
                   <TableCell>
-                    <Link className="font-medium hover:underline focus-visible:ring-2"
-                      href={`/operacoes/esteiras?esteira=${t.pipelineId}&tarefa=${t.id}`}>
-                      {t.title}
-                    </Link>
+                    <span className="font-medium">{t.title}</span>
                   </TableCell>
                   <TableCell>{t.assignee}</TableCell>
                   <TableCell className="tabular-nums">{formatDate(t.deadline)}</TableCell>
                   <TableCell>{t.stage}</TableCell>
                   <TableCell>
-                    <Link className="hover:underline" href={"/operacoes/esteiras?esteira=" + t.pipelineId}>
-                      {t.pipeline}
-                    </Link>
+                    {t.pipeline}
                   </TableCell>
                   <TableCell>
                     <Button

@@ -631,6 +631,15 @@ it("versiona a regra compartilhada e cria a leva inteira ou nenhuma peça", asyn
     title:"ESS07ATL1201", parentId:receipts[0].id, namingVersion:2, ad:12, hook:1,
   });
   expect((await change("POST",child)).status).toBe(409);
+  const piece = { ...task, taskType:"creative", parentId:receipts[0].id, title:"Variação livre", manualTitle:true };
+  expect((await change("POST",{...piece,parentId:null})).status).toBe(400);
+  expect((await change("POST",{...piece,parentId:receipts[1].id})).status).toBe(400);
+  expect((await change("POST",{...piece,ad:13,hook:1})).status).toBe(400);
+  expect((await change("POST",{...piece,namingValues:{batch:"1"}})).status).toBe(400);
+  expect((await change("POST",piece)).status).toBe(201);
+  expect((await read()).find((row:{title:string})=>row.title===piece.title)).toMatchObject({
+    taskType:"creative", parentId:receipts[0].id, offerId, ad:null, hook:null,
+  });
   const manual = {...task,taskType:"operational",parentId:receipts[0].id,title:"Texto livre"};
   expect((await change("POST",manual)).status).toBe(201);
   expect((await read()).some((row:{title:string})=>row.title==="Texto livre")).toBe(true);

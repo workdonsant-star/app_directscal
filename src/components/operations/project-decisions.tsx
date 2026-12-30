@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
 import { DeadlineEffects } from "@/components/operations/project-deadlines";
 import { DecisionEntry } from "@/components/decision-entry";
 import { Button } from "@/components/ui/button";
@@ -10,7 +8,6 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { decisionChange, decisionReceipt, personalDecisions, type DecisionChange, type PersonalDecision, type PersonalDecisions } from "@/lib/contracts/project-decisions";
 import type { TeamTask } from "@/lib/contracts/project-team";
-import { taskLink } from "@/lib/project-team";
 
 const endpoint = "/api/operations/agents/decisions";
 const clock = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
@@ -315,8 +312,8 @@ export function useDecisionQueue(scope: string | undefined, open: boolean) {
   return { data, pending, count, error, refresh() { warn(""); reload(n => n + 1); } };
 }
 
-export function PersonalQueue({ scope, close, queue }: {
-  scope: string; close: () => void; queue: ReturnType<typeof useDecisionQueue>;
+export function PersonalQueue({ scope, queue }: {
+  scope: string; queue: ReturnType<typeof useDecisionQueue>;
 }) {
   const { data, pending, error, refresh } = queue;
   const [message, notify] = useState("");
@@ -329,7 +326,6 @@ export function PersonalQueue({ scope, close, queue }: {
   const history = data?.entries.filter(entry => !entry.mine || entry.state !== "open");
   function row(entry: PersonalDecision) {
     const outcome = entry.outcome;
-    const href = taskLink({ id: entry.itemId, pipelineId: entry.pipelineId }) + (outcome ? "&comentario=" + outcome.commentId : "");
     return <article key={entry.id + entry.revision} aria-label={entry.title}>
       <DecisionEntry author={entry.requester} createdAt={entry.createdAt} className="bg-card wrap-anywhere"
         avatar={<span aria-hidden className="w-6 text-center font-semibold">{entry.requester.slice(0, 1)}</span>}>
@@ -364,10 +360,7 @@ export function PersonalQueue({ scope, close, queue }: {
           <p className="mt-2 text-xs text-muted-foreground">Prazo original {entry.evidence.original.split("-").reverse().join("/")} · {entry.evidence.timeZone}</p>
           <DeadlineEffects effects={entry.evidence.effects} />
         </>}
-        {entry.canOpen ? <Link href={href} prefetch={false} onNavigate={close}
-          className="mt-2 inline-block rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-          {entry.title} · {entry.action === "copy" && "tarefa "}v{entry.version} <ArrowUpRight className="inline size-3" aria-hidden />
-        </Link> : <p className="mt-2">{entry.title} · v{entry.version}</p>}
+        <p className="mt-2">{entry.title} · v{entry.version}</p>
         {entry.delegation && <p className="mt-2 text-xs text-muted-foreground">
           {entry.holder} em nome de {entry.delegation.holder} · {clock.format(new Date(entry.delegation.startsAt))} a{" "}
           {clock.format(new Date(entry.delegation.endsAt))} (Brasília)

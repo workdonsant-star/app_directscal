@@ -123,13 +123,17 @@ export function composeWork(command: Create, workspace: PipelineWorkspace, rows:
     if ("error" in result) throw new Error(result.error);
     return result.name;
   }
-  const manualSubtask = task?.parentId && task.taskType === "operational";
+  if (task?.manualTitle && parent?.taskType !== "creative_batch") {
+    throw new Error("Escolha uma leva de criativos para adicionar a peça.");
+  }
+  const manualSubtask = task?.parentId && (task.taskType === "operational" || task.manualTitle);
   const title = command.kind === "product" || manualSubtask ? command.title : compose(task?.taskType ?? "offer", values, command.title);
   const board = workspace.pipelines.find(p => p.id === command.pipelineId);
   const offerId = existing?.id ?? task?.offerId;
   const properties = board && task?.taskType === "mother" && offerId && !task.parentId && !task.properties
     ? initialOfferProperties(board, offerId, rows) : command.properties;
   const result = { ...command, properties, title, namingVersion, namingValues: undefined };
+  if ("manualTitle" in result) delete result.manualTitle;
   if (task?.newOffer) return { ...result, newOffer: undefined, offerId, offerDraft };
   if (!brief || !task) return result;
   const names = new Set<string>();

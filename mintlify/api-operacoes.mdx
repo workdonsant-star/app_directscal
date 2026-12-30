@@ -663,7 +663,15 @@ Erros incluem `message`. Dados inválidos retornam 400, sessão ausente 401, ace
 
 Implementado no app local em **POST /api/operations/items**, sem parâmetros de consulta. Exige sessão definitiva, vínculo ativo com a empresa e acesso à esteira como dono ou participante. O superadmin global não participa. A mãe ativa precisa pertencer à mesma esteira e compartilhar a oferta. Se houver responsável, use o dono ou um participante da esteira.
 
-Envie de 1 a 100 comandos em `application/json` conforme `workCommandsSchema`. Com `parentId`, uma tarefa `operational` preserva o título informado. Uma tarefa `creative` aceita o objeto opcional `namingValues` com os campos opcionais `offerCode`, `product` e `productCode` de 1 a 60 caracteres e `batch` como texto de 1 a 9 algarismos de valor positivo. Esse último complemento é exclusivo de subtarefas de criativo. Se a regra exigir anúncio ou hook, envie os dois inteiros de 1 a 999999900 e a oferta.
+Envie de 1 a 100 comandos em `application/json` conforme `workCommandsSchema`. Com `parentId`, uma tarefa `operational` preserva o título informado. Uma tarefa `creative` aceita o objeto opcional `namingValues` com os campos opcionais `offerCode`, `product` e `productCode` de 1 a 60 caracteres e `batch` como texto de 1 a 9 algarismos de valor positivo. Esse último complemento é exclusivo de subtarefas de criativo. Na composição automática, se a regra exigir anúncio ou hook, envie os dois inteiros de 1 a 999999900 e a oferta.
+
+Para inclusão manual em uma leva, envie `manualTitle: true`. Esse sinalizador opcional exige `taskType: "creative"` e `parentId` de uma leva. Não envie `ad`, `hook` nem `namingValues` nesse modo. Combinações inválidas retornam 400. O servidor preserva o título mesmo com regra ativa e descarta o sinalizador antes de persistir. A resposta e as permissões permanecem as mesmas. Exemplo de inclusão manual
+
+```json
+[{"action":"create","kind":"task","taskType":"creative","manualTitle":true,"title":"Variação de abertura","pipelineId":"00000000-0000-4000-8000-000000000004","stageId":"00000000-0000-4000-8000-000000000002","parentId":"00000000-0000-4000-8000-000000000006","offerId":"00000000-0000-4000-8000-000000000001"}]
+```
+
+Exemplo de composição automática
 
 ```json
 [{

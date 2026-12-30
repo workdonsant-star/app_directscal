@@ -1,7 +1,9 @@
 "use client";
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
-import { Check, CircleDot, Link2, Paperclip, Plus, Tags, Users } from "lucide-react";
+import type { ReactNode } from "react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Copy, Eye, EyeOff, MoreHorizontal, SquarePen, Trash2, Check, CircleDot, Link2, Paperclip, Plus, Tags, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { PopoverContent, Popover } from "@/components/ui/popover";
 import { menuSurfaceClass } from "@/components/ui/menu-surface";
@@ -107,5 +109,67 @@ export function PropertyPicker({
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function PropertyMenu({ name, type, label, disabled, description, rename, visibility, sharing, duplicate, remove, received }: {
+  name: string;
+  type: string;
+  label?: string;
+  disabled?: boolean;
+  description?: ReactNode;
+  rename: () => void;
+  visibility?: { shown: boolean; toggle: () => void };
+  sharing?: ReactNode;
+  duplicate?: () => void;
+  remove: () => void;
+  received?: boolean;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger type="button" aria-label={label} disabled={disabled} title={name + " · " + type}
+        className="min-h-8 min-w-0 cursor-pointer rounded-md px-1.5 py-1 text-left text-sm wrap-anywhere whitespace-normal text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:text-foreground">
+        {name}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className={cn(menuSurfaceClass, "min-w-64 p-1.5")}>
+        {description && <p className="max-w-60 px-1.5 py-1 text-xs text-muted-foreground">{description}</p>}
+        <DropdownMenuItem onClick={rename}><SquarePen aria-hidden="true" />Renomear</DropdownMenuItem>
+        {visibility && <DropdownMenuItem onClick={visibility.toggle}>
+          {visibility.shown ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+          {visibility.shown ? "Ocultar no cartão" : "Mostrar no cartão"}
+        </DropdownMenuItem>}
+        {sharing}
+        <DropdownMenuItem disabled={!duplicate} onClick={duplicate}><Copy aria-hidden="true" />Duplicar propriedade</DropdownMenuItem>
+        <DropdownMenuItem onClick={remove}>
+          <Trash2 aria-hidden="true" />{received ? "Remover desta esteira" : "Excluir propriedade"}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export function PropertyOptionRow({ children, name, active, disabled, checkbox, toggle, edit }: {
+  children: ReactNode;
+  name: string;
+  active: boolean;
+  disabled?: boolean;
+  checkbox?: boolean;
+  toggle: () => void;
+  edit?: () => void;
+}) {
+  return (
+    <div className="group/option flex items-center rounded-md hover:bg-action-neutral-hover">
+      <button type="button" aria-disabled={disabled} role={checkbox ? "checkbox" : undefined}
+        aria-checked={checkbox ? active : undefined} aria-pressed={checkbox ? undefined : active} onClick={disabled ? undefined : toggle}
+        className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        {children}
+        {active && <Check className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+      </button>
+      {edit && <button type="button" disabled={disabled} aria-label={"Editar opção " + name} title="Editar opção"
+        onClick={edit}
+        className="mr-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground outline-none pointer-fine:opacity-0 group-hover/option:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring">
+        <MoreHorizontal className="size-4" aria-hidden="true" />
+      </button>}
+    </div>
   );
 }

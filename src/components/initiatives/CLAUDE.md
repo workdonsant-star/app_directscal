@@ -53,3 +53,5 @@ Entregas da semana usa a data civil local e aritmética UTC de segunda a sexta, 
 Em useSharedProjects, invalide a leitura, tentativa e lista local visível após recusa de acesso ou troca de sessão. Preserve as cópias por escopo e o rascunho em conflito de versão. Não use o texto da mensagem para distinguir conflitos.
 
 O título do item vinculado aponta para a tarefa na esteira de origem. A coluna Origem conserva o link do quadro. No painel de tarefa própria, preserve o estado da tarefa ao abrir. Um bloqueio ou uma aprovação concorrente não deve trocar a finalidade do campo nem apagar a evidência digitada. Em conflito, bloqueie a gravação.
+
+Projetos compartilhados exibem tarefa e esteira como texto. O vínculo continua editável.

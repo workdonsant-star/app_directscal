@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Activity, ArrowLeft, BookOpen, Brain, ChartNoAxesColumn, Check, ChevronDown, ClipboardList,
-  FileChartColumn, House, Inbox, ListChecks, PanelsTopLeft, Rocket, Search, Settings,
+  FileChartColumn, House, Inbox, ListChecks, PanelsTopLeft, Search, Settings,
   Sparkles, SquareActivity, X, type LucideIcon,
 } from "lucide-react";
 
@@ -16,7 +16,6 @@ import { NavUser } from "@/components/nav-user";
 import { ProjectBell } from "@/components/operations/project-bell";
 import { ProjectConversation, useProjectScope } from "@/components/operations/project-conversation";
 import { PersonalQueue, useDecisionQueue } from "@/components/operations/project-decisions";
-import { PipelineNavigation, usePipelineShortcuts, workPath } from "@/components/operations/navigation";
 import { costsLink, organizationLinks, settingsSection } from "@/components/settings/settings-navigation";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -41,7 +40,6 @@ type Panel = Specialist | "decisions";
 type User = { id: string; name: string; company: string; role?: "cliente" | "admin" | "superadmin"; avatarUrl?: string | null };
 const home = { title: "Hoje", url: "/inicio", icon: House };
 const analytics = { title: "Analytics", url: "/inicio?painel=analytics", icon: ChartNoAxesColumn };
-const offers = { title: "Ofertas", url: workPath + "?quadro=kickoff", icon: Rocket };
 const routines = { title: "Rotinas", url: "/action-points", icon: ListChecks };
 const memory = { title: "Memória", url: "/memoria-organizacional", icon: Brain };
 const library = { title: "Biblioteca", url: "/ativos-de-gestao", icon: BookOpen };
@@ -66,7 +64,6 @@ export function CustomerNavigation({ user, enabledModuleIds }: { user: User; ena
   const owner = user.role === "cliente";
   const hasMaturity = !enabledModuleIds || enabledModuleIds.includes("module_omdx");
   const scope = useProjectScope();
-  const shortcuts = usePipelineShortcuts(owner);
   const is = (root: string) => path === root || path.startsWith(root + "/");
   const maturity = is("/omdx") || is("/relatorios") || is("/relatorio");
   const collecting = is("/omdx/diagnosticos") || /^\/omdx\/[^/]+\/(configurar|compartilhar)$/.test(path);
@@ -157,7 +154,6 @@ export function CustomerNavigation({ user, enabledModuleIds }: { user: User; ena
     {hasMaturity && <DropdownMenuItem render={<Link href="/omdx" />} onClick={close}>
       <SquareActivity />Maturidade{maturity && <Check className="ml-auto" />}
     </DropdownMenuItem>}
-    {shortcuts.previewMenu}
     <DropdownMenuItem onClick={() => { setOpenMobile(false); search(true); }} aria-keyshortcuts="Control+K Meta+K">
       <Search />Buscar ou pedir<kbd className="ml-auto text-xs text-muted-foreground">⌘ K</kbd>
     </DropdownMenuItem>
@@ -167,8 +163,8 @@ export function CustomerNavigation({ user, enabledModuleIds }: { user: User; ena
   const title = active === "decisions" ? "Sua vez" : active ? titles[active] : "";
   const heading = <>{active && active !== "decisions" && <AgentMark agent={active} large />}{title}</>;
   const content = <>
-    {scope && <ProjectConversation key={scope} scope={scope} open={active === "projetos"} serial={serial} compact={compact} close={closePanel} />}
-    {scope && active === "decisions" && <PersonalQueue scope={scope} queue={queue} close={closePanel} />}
+    {scope && <ProjectConversation key={scope} scope={scope} open={active === "projetos"} serial={serial} compact={compact} />}
+    {scope && active === "decisions" && <PersonalQueue scope={scope} queue={queue} />}
     {active === "operacoes" && owner && <Operations close={closePanel} />}
     {active === "processos" && owner && <Processes compact user={{ id: user.id, name: user.name, avatar: user.avatarUrl ?? undefined }} />}
   </>;
@@ -178,7 +174,7 @@ export function CustomerNavigation({ user, enabledModuleIds }: { user: User; ena
         <div className="flex items-center group-data-[collapsible=icon]:flex-col">
           <div className="min-w-0 flex-1 group-data-[collapsible=icon]:w-full">
             <NavUser user={{ ...user, initials: "DS", avatar: user.avatarUrl ?? undefined }}
-              workspace={{ company: shortcuts.person ? "Prévia · " + shortcuts.person.name : user.company, menu, close }} />
+              workspace={{ company: user.company, menu, close }} />
           </div>
           <ProjectBell />
         </div>
@@ -200,6 +196,7 @@ export function CustomerNavigation({ user, enabledModuleIds }: { user: User; ena
             {!maturity && item(home, path === home.url && !["analytics","trabalho"].includes(panel ?? ""))}
             {turn}
             {maturity ? diagnostics.map(link => item(link, link.active)) : item(secondary, panel === (secondary === personal ? "trabalho" : "analytics"))}
+            {!maturity && item(routines)}
           </SidebarMenu>
           {!maturity && <>
             {specialists.length > 0 && <SidebarMenu role="group" aria-label="Agentes">
@@ -211,12 +208,6 @@ export function CustomerNavigation({ user, enabledModuleIds }: { user: User; ena
                 </SidebarMenuButton>
               </SidebarMenuItem>)}
             </SidebarMenu>}
-            <SidebarMenu>
-              <li className={styles.label}>Operação</li>
-              {item(offers, path === workPath && params.get("quadro") === "kickoff")}
-              {item(routines)}
-            </SidebarMenu>
-            <PipelineNavigation shortcuts={shortcuts} />
             <SidebarMenu role="group" aria-label="Ativos de gestão">
               <li className={styles.label}>Conhecimento</li>
               <SidebarMenuItem>
@@ -245,9 +236,9 @@ export function CustomerNavigation({ user, enabledModuleIds }: { user: User; ena
       className="fixed bottom-4 left-1/2 z-20 -translate-x-1/2 rounded-full" onClick={() => toggle("decisions")}>
       <Inbox />Sua vez · {queue.count}
     </Button>}
-    {searching && <WorkspaceSearch scope={scope} close={close} owner={owner} shortcuts={shortcuts}
+    {searching && <WorkspaceSearch scope={scope} close={close} owner={owner}
       agents={specialists.map(id => ({ id, title: titles[id] }))} choose={toggle}
-      pages={[home, analytics, ...(secondary === personal ? [personal] : []), offers, routines,
+      pages={[home, analytics, ...(secondary === personal ? [personal] : []), routines,
         library, ...categories, ...diagnostics, profile,
         ...(scope ? [activity] : []), ...(owner ? [memory, ...organization, ...settings] : [])]} />}
     {compact ? <Sheet open={!!active} onOpenChange={open => { if (!open) closePanel(); }}>

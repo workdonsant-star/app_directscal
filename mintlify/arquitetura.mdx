@@ -5,6 +5,8 @@ description: "Entradas do módulo Maturidade e responsabilidades do código, das
 
 O app usa Next.js com App Router e TypeScript. A camada de dados roda no servidor, com contratos Zod e persistência em Supabase. Auth.js resolve as sessões do app. As migrações do banco ficam em `supabase/`.
 
+A rota autenticada `/operacoes/esteiras` foi removida para todos os parâmetros. O AppShell deixou de montar o provedor de navegação das esteiras. A barra lateral e a busca deixaram de consultar quadros para criar atalhos. Os contratos de tarefas mantêm o campo legado `href` por compatibilidade. A interface apresenta os títulos sem navegar para a rota removida. Os novos resumos de expediente no Slack também usam texto para as tarefas. As APIs, as permissões, o relatório e a [demo de Esteiras](/esteiras) permanecem disponíveis.
+
 | Área | Entrada | Onde investigar no Git |
 | --- | --- | --- |
 | [Pesquisas](/implementacao-pesquisas) | `/omdx/diagnosticos` e formulário público `/r/[token]` | Rotas em `src/app/(app)/omdx/` e `src/app/r/`, APIs em `src/app/api/omdx/` e camada `src/lib/data/` |
@@ -125,7 +127,7 @@ A criação de tarefas usa `createDemoDrTask` em `src/lib/data/demo/demo-state.t
 
 O modal `DemoDrPipelineSettings` abre pelo menu individual da sidebar. `pipelineMembershipSchema` em `src/lib/contracts/pipeline-membership.ts` valida o mapa de IDs de pessoa para os papéis `member` e `leader`. A ausência do ID significa que a pessoa está fora da esteira. `demo-state.ts` restringe os IDs ao diretório fictício, guarda o mapa opcional em `drPipelineSettings[pipeline].membership` e fornece os papéis iniciais para snapshots antigos. Salvar preserva as preferências existentes; copiar e excluir a esteira seguem seu ciclo de vida.
 
-Em `DemoDrTaskComments`, `root.decision` define o fundo azul da conversa nos dois temas. O destaque é visual e preserva a identificação da decisão, as permissões e os contratos existentes.
+Em `DemoDrTaskComments`, `root.decision` define o fundo azul da conversa nos dois temas. O destaque é visual e preserva a identificação da decisão, as permissões e os contratos existentes. Na demo e no painel autenticado, `TaskCommentForm` aplica o mesmo fundo azul enquanto `decision.active` estiver ativo. A mudança é local e não altera a API.
 
 `demoDrIsLeader` verifica o ID estável do perfil local e a esteira da tarefa no compositor e no momento do registro da decisão. Alterar nome ou papel não altera decisões anteriores. As operações são locais, sem impacto em HTTP. A autorização real de acesso e decisão permanece em especificação.
 
@@ -146,6 +148,10 @@ Em [Esteiras operacionais](/esteiras), o contrato Zod `demoDrBoardViewSchema` em
 Na demo, `BulkProperties` aplica `batchFieldClass` a todos os tipos e à renomeação. `batchSelector` fornece o texto e a seta dos seletores. `DemoDrOptionsProperty` permite buscar opções em ambos os lotes e mantém a criação e edição de opções apenas no lote de subtarefas. O teste `demo-task-selection.spec.ts` cobre Mercado e País. Contratos e operações HTTP permanecem iguais.
 
 Na edição coletiva de URLs, `TaskSelection` mostra `DemoDrUrlEditor` diretamente. Enter adiciona ao rascunho e Aplicar inclui o endereço pendente. Ambos usam `demoDrTaskLinkSchema` e rejeitam duplicatas antes de gravar. Verifique nos dois temas com duas tarefas selecionadas. Sem alteração de API.
+
+`SubtaskColumns` compartilha a busca e os controles de visibilidade entre o app e a demo. `useSubtaskColumns` valida com Zod uma lista local de IDs ocultos. O escopo autenticado combina participante e esteira. A demo usa um prefixo próprio por esteira, limpo por `resetDemo`. Sem armazenamento, a seleção vale enquanto a tabela estiver montada. A configuração altera somente a apresentação, sem operação HTTP ou alteração no catálogo de propriedades.
+
+`Subtasks` e `SubtaskList` abrem a linha de título livre. Em uma leva, o app autenticado envia `taskType: "creative"` e `manualTitle: true`. O contrato valida o comando e `composeWork` confere a mãe, preserva o título e retira o sinalizador antes da escrita. A geração em lote continua usando `withNamingDefaults`.
 
 Na esteira autenticada, `WorkList` em modo `subtasks` usa a grade da demo e os estilos de `task-fields.tsx`. Tanto o rascunho quanto as linhas salvas usam `TaskOwner`, `TaskPriority` e `WorkDates`. O avatar usa as iniciais do nome disponível no diretório autorizado. A seleção mantém o ID do participante. A exclusão individual passa pela confirmação de `TaskMenu`.
 
@@ -350,6 +356,8 @@ O parâmetro include=items de pipelines usa read_work_workspace em uma única co
 
 A abertura do painel de tarefa autenticado reutiliza `sheet` e `backdrop` de `demo-dr-task-dialog.module.css`. A entrada dura 320 ms e o fundo com desfoque de 4 px aparece em 180 ms. Com `prefers-reduced-motion: reduce`, ambos usam opacidade por 120 ms. O foco de links de comentário é conferido ao concluir a abertura.
 
+A demo e a tarefa autenticada usam `TaskActivity` para exibir registros. No painel, `Conversation` ordena eventos da tarefa, comentários e checklist pela data de registro. A seção **Ações dos agentes** monta `AgentActivity` sob demanda e interrompe a consulta periódica ao recolher. A lista principal independe dessa leitura. Essa alteração de interface mantém os contratos HTTP de atividade.
+
 No painel autenticado implementado localmente, `ItemEditor` reúne as ações secundárias da tarefa em um menu. `Workspace` fornece os controles de conversa, envio de arquivo e preparação de Vídeo conforme o acesso e a disponibilidade de cada seção. `Conversation` usa os eventos do detalhe para exibir o histórico de etapas sob demanda em Atividade. O envio automático continua no servidor. A reorganização mantém rotas, contratos e permissões.
 
 A migração `20261224003856_symbach_ad_status_offer_decisions_shared_fields.sql` sucede work_editing. O cliente administrativo em `src/lib/supabase/server.ts` envia `x-symbach-work: 2` ao PostgREST. A função privada `work_format_v2` habilita o formato novo nessa leitura e em SQL direto. Sem o cabeçalho, o PostgREST preserva o formato anterior, inclusive em snapshots e preferências. O cabeçalho só escolhe o formato. As verificações de empresa e participação permanecem obrigatórias.
@@ -368,7 +376,7 @@ A migração `20261224150602_work_field_groups.sql` preserva o formato de work_v
 
 WorkList monta os grupos sobre as linhas já filtradas e ordenadas. As chaves de recolhimento ficam em collapsedGroups, por aba e critério. O arquivo tem um conjunto próprio de filtros em archivedPreferences. A seleção associa o ID da tarefa ao grupo clicado, mantém uma só versão por tarefa e exclui IDs totalmente ocultos do lote. O seletor geral opera sobre até 100 tarefas visíveis distintas.
 
-FieldSettings envia a configuração da esteira pelo workspace do dono e relê o catálogo sem fechar a tarefa. FieldPicker usa os IDs de participantes autorizados e valida URLs HTTP e HTTPS antes de abrir ou adicionar. Em Ads prontos, a Lista e o lote preservam responsável, oferta e chegada. O horário de chegada usa Brasília.
+`PropertyMenu` e `PropertyOptionRow` são compartilhados entre o painel autenticado e a demo. `FieldSettings` envia a configuração pelo workspace do dono e relê o catálogo sem fechar a tarefa. Renomear mantém o ID, duplicar gera um ID independente e compartilhar atualiza os destinos da propriedade em `sharing`. A visibilidade usa `saveFilters` e `hiddenColumns` da visualização atual da esteira. A edição de opções continua usando `editOption`. Quando só a cor muda, `previewOptionColor` projeta a opção nas esteiras vinculadas pelo ID da propriedade. O retorno do ID da esteira de origem confirma a alteração sem reler as tarefas. A definição alterada avança uma versão em cada esteira sincronizada, conforme `configure_work_pipeline` e `sync_shared_fields`. O estado confirmado permanece separado até a resposta. Uma recusa descarta a projeção. Renomear ou excluir continua exigindo releitura. Esses controles reutilizam os contratos de `work-pipelines.ts` e as operações existentes. FieldPicker usa os IDs de participantes autorizados e valida URLs HTTP e HTTPS antes de abrir ou adicionar. Em Ads prontos, a Lista e o lote preservam responsável, oferta e chegada. O horário de chegada usa Brasília.
 
 ### Edição automática no painel da tarefa
 
@@ -376,7 +384,7 @@ Por padrão, o ItemEditor agrupa mudanças por 140 ms e aguarda o fim da ediçã
 
 No piloto autenticado de Copywriting, a seleção inicia o PATCH sem temporizador assim que o rascunho é válido. Há uma gravação automática por vez. Durante o envio, o painel mantém os campos editáveis e compara o rascunho mais recente com a nova versão confirmada para decidir o próximo envio. Para edições simples, `previewChanges` confere o comando e o recibo com `workCommandsSchema` e `workReceiptsSchema`. A confirmação atualiza o quadro em memória e o painel. O histórico é relido em segundo plano, preservando as leituras independentes de comentários e anexos.
 
-Nas demais esteiras, em mudanças com efeitos derivados ou sem projeção confirmada, o workspace relê o detalhe e o quadro após o recibo. Confere a identidade e a versão retornadas antes de atualizar a tarefa sem remontar o editor. Uma falha suspende novas tentativas automáticas e mantém o rascunho no painel. Um conflito HTTP 409 exige recuperar a versão atual para retomar a edição. Permanecem os contratos Zod de `src/lib/contracts/work-items.ts`, as permissões e as rotas existentes.
+Nas demais esteiras, edições simples também usam o recibo e atualizam o histórico em segundo plano. Efeitos derivados ou recibos inconsistentes exigem nova leitura do quadro. Confere a identidade e a versão retornadas antes de atualizar a tarefa sem remontar o editor. Uma falha suspende novas tentativas automáticas e mantém o rascunho no painel. Um conflito HTTP 409 exige recuperar a versão atual para retomar a edição. Permanecem os contratos Zod de `src/lib/contracts/work-items.ts`, as permissões e as rotas existentes.
 
 ### Descrição e propriedades das tarefas
 
@@ -633,7 +641,7 @@ Validação local da DIR-40 com `npm run lint`, `npx tsc --noEmit`, `npm run bui
 
 Na implementação local, `WorkWorkspace` mantém o último quadro confirmado em memória e exibe a prévia da operação em curso. `task-changes.ts` valida o lote com `workCommandsSchema` e aplica as mudanças às linhas autorizadas. A exclusão considera filhas, vínculos e a exceção de peças já entregues. A rejeição descarta a prévia. Em 401 ou 403 o cliente também limpa o quadro, a navegação das esteiras e o editor.
 
-`patchRows` confere os recibos por ID e versão. Exclusão, arquivamento, restauração e edições simples podem terminar com o PATCH. Mover dentro da mesma coluna conserva a versão e confirma a ordem pessoal pelo recibo. Duplicação, posição com mudança de etapa, conclusão, transferências e outras alterações com efeitos derivados exigem a leitura do servidor. O componente mantém a tela montada enquanto aguarda. Se a leitura falhar após uma exclusão confirmada, o quadro conserva a remoção e pede atualização manual. O cliente nunca repete a escrita automaticamente.
+`queuePatch` usa a fila em memória `TaskWrites` e confere recibos por ID e versão. A lista reaplica as prévias pendentes sobre a base confirmada. Cada envio exige que a versão prevista coincida com a base atual. Uma recusa não impede alterações independentes. O fechamento libera o painel e mantém a fila na esteira. Uma falha após fechar permite copiar o texto em memória enquanto a tarefa estiver acessível. Exclusão, arquivamento, restauração e edições simples podem terminar com o PATCH. Mover dentro da mesma coluna conserva a versão e confirma a ordem pessoal pelo recibo. Duplicação, posição com mudança de etapa, conclusão, transferências e outras alterações com efeitos derivados exigem a leitura do servidor. O componente mantém a tela montada enquanto aguarda. Se a leitura falhar após uma exclusão confirmada, o quadro conserva a remoção e pede atualização manual. O cliente nunca repete a escrita automaticamente.
 
 A criação rápida usa `pendingTask`. O recibo substitui a identidade temporária nas criações simples sem oferta vinculada e sem efeitos derivados. Uma resposta perdida leva à leitura do quadro. A correspondência por autor, esteira, tipo, título e identificador novo serve somente para pedir conferência. O cliente não confirma sucesso por aproximação. Enquanto a mesma tentativa estiver incerta na tela, repetir o comando apenas consulta. A proteção local não garante idempotência entre recargas, abas ou dispositivos. A [leitura das esteiras](/api-operacoes#get-api-operations-pipelines) inclui exceções por criativo para preservar escolhas individuais. A [revisão na esteira](/esteiras#copy-video-e-ads-prontos) usa o evento da etapa. A entrega formal pelo Gestor continua vinculada à decisão sobre o arquivo.
 
@@ -711,3 +719,11 @@ Após separar o hook do diretório de tarefas, o build local `0o7TpjAO9viuDKEtHP
 A primeira visita ao quadro levou 700 e 415 ms. A primeira execução excedeu as metas de retorno ao quadro, fechamento e criação. Os tempos do adaptador também variaram. O p95 de dados foi 36,5 e 3,9 ms. As contagens ficaram próximas em ambas, com 260 e 259 consultas de acesso. O teste separado de alterações registrou p95 de 37 ms para etapa, 38 ms para responsável e 32 ms para ordem. O comparativo confirma a redução das chamadas e a variação sob carga. As metas orientam a regressão local. Não constituem garantia de tempo máximo em qualquer máquina ou autorização para publicar.
 
 No desenvolvimento isolado com Webpack, a última execução completou os 30 ciclos sem erros, com 291 leituras de acesso e 321 de dados. A abertura ficou em 43/67 ms e a confirmação em 104/189 ms. O retorno a Hoje ficou em 63/149 ms. Permaneceram acima das metas o retorno ao quadro (151/308 ms), o fechamento (43/139 ms) e a prévia de criação (78/176 ms). No primeiro acesso, o quadro levou 5223 ms, incluindo a compilação sob demanda. O servidor habitual do Mac usa Turbopack e banco remoto, fora desta medição. Mantenha os desvios registrados para acompanhamento em homologação.
+
+## Abertura direta de esteiras
+
+Em `/operacoes/esteiras?esteira=ID`, o componente `WorkWorkspace` resolve o ID na leitura autorizada. A rota herda o título do Symbach durante a espera. Somente um quadro resolvido fornece o título da aba e a capa. Falhas mantêm a ação de recarregar sem exibir uma capa genérica. A leitura e os contratos HTTP permanecem iguais.
+
+## Criação rápida de tarefas na esteira autenticada
+
+`QuickTask` fecha o formulário ao enviar um rascunho válido pela capa ou pela coluna. `quickSave` projeta o item de versão zero antes de aguardar o servidor. A Lista e o Kanban exibem os dados da tarefa sem mensagem de gravação. A edição do item aguarda a confirmação. Se a gravação for recusada, a projeção sai e o formulário recupera o rascunho e o erro. Uma falha de atualização após o recibo mantém a orientação para recarregar sem repetir a criação. Os contratos e as operações HTTP permanecem iguais.

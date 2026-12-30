@@ -11,7 +11,6 @@ import { ReportAction } from "@/components/operations/project-report-action";
 import { activityAgents, activityBasis, activityKinds, activityPage, activityQuery, activityResults, pendingActions,
   type ActivityEvent, type ActivityPage, type ActivityQuery } from "@/lib/contracts/project-activity";
 import { activityReasons as reasons } from "@/lib/project-activity";
-import { taskLink } from "@/lib/project-team";
 
 const categories = { execution: "Execução", human: "Decisão humana", suggestion: "Sugestão" };
 const channels = { system: "Symbach", panel: "Painel", slack: "Slack" };
@@ -62,15 +61,15 @@ function Filters({ query, boards, apply }: {
 
 function EventRow({ scope, event, remember }: { scope: string; event: ActivityEvent; remember?: (id: string) => void }) {
   const [expanded, show] = useState(false);
-  const href = event.pipelineId ? taskLink({ pipelineId: event.pipelineId, id: event.itemId }) :
-    "/action-points?diagnostico=" + event.diagnostic;
+  const href = "/action-points?diagnostico=" + event.diagnostic;
   return <li className="flex min-w-0 items-start gap-2 rounded-lg bg-card p-4 text-sm wrap-anywhere">
     <div className="min-w-0 flex-1 space-y-1">
       <p className="text-xs text-muted-foreground">
         <time dateTime={event.at}>{when.format(new Date(event.at))}</time> · {activityAgents[event.agent]} · {channels[event.channel]}
       </p>
       <p className="font-medium">{categories[event.category]} · {activityKinds[event.kind]}</p>
-      {remember && <Link href={href} id={"source-" + event.actionId} prefetch={false} onNavigate={() => remember(event.actionId)}
+      {remember && event.pipelineId && <p>{event.pipeline} / {event.title}</p>}
+      {remember && !event.pipelineId && <Link href={href} id={"source-" + event.actionId} prefetch={false} onNavigate={() => remember(event.actionId)}
         className="inline-flex max-w-full items-center gap-1 rounded-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">
         <span className="min-w-0">{event.pipeline && event.pipeline + " / "}{event.title}</span><ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
       </Link>}
@@ -149,7 +148,7 @@ export function AgentActivity({ scope, itemId }: { scope: string; itemId?: strin
       } catch (error) {
         if (signal.aborted && signal.reason !== "timeout") return;
         set(undefined);
-        fail(error instanceof AccessFailure ? "Acesso indisponível. Confira a sessão e a esteira." : "Não foi possível carregar a atividade.");
+        fail(error instanceof AccessFailure ? "Acesso indisponível. Confira a sessão e a esteira." : itemId ? "Não foi possível carregar as ações dos agentes." : "Não foi possível carregar a atividade.");
       } finally {
         clearTimeout(timeout);
         active = undefined;
@@ -167,7 +166,7 @@ export function AgentActivity({ scope, itemId }: { scope: string; itemId?: strin
       window.removeEventListener("focus", read);
       window.removeEventListener("pageshow", read);
     };
-  }, [scope, query, attempt]);
+  }, [scope, query, attempt, itemId]);
   return <section ref={section} aria-label={itemId ? "Ações na tarefa" : "Histórico dos agentes"} className="min-w-0 space-y-4 py-2 text-sm tabular-nums">
     {failure ? <div role="alert" className="space-y-2">
       <p>{failure}</p>

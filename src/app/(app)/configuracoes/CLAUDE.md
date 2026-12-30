@@ -54,3 +54,5 @@ O formulário do Google Meet usa `profileScope` gerado no servidor para o dono e
 Em Empresa, `ProjectPreference` no modo workday usa a API de preferências do Gestor, independente dos dados comerciais. O fuso vem da empresa e não é editável nessa tela.
 
 A busca do cliente pode abrir `?secao=integracoes&app=ID`. O catálogo usa o nome de um ID conhecido de integrationApps como filtro inicial. Um valor desconhecido mantém o catálogo completo. O filtro não inicia autorização de provedores.
+
+A conexão adicional da Meta continua disponível sem atalho para Ads prontos.

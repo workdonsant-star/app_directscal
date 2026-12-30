@@ -1,17 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { backgroundRead } from "./background-read";
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { SidebarTools } from "@/components/sidebar-tools";
-import { useSidebar } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { useProjectScope } from "@/components/operations/project-conversation";
 import { ProjectPreference } from "@/components/operations/project-preferences";
-import { remember } from "@/components/operations/project-team";
 import { bellFeed, type BellFeed } from "@/lib/contracts/project-bell";
-import { taskLink } from "@/lib/project-team";
 import { cn } from "@/lib/utils";
 
 const endpoint = "/api/operations/agents/notifications";
@@ -45,7 +41,6 @@ async function getFeed(scope: string, signal: AbortSignal, before?: string, id?:
 
 export function ProjectBell() {
   const scope = useProjectScope();
-  const { setOpenMobile } = useSidebar();
   const [open, setOpen] = useState(false);
   const [feed, setFeed] = useState<BellFeed>();
   const [error, warn] = useState("");
@@ -121,11 +116,6 @@ export function ProjectBell() {
     page(cursor);
     refresh(n => n + 1);
   }
-  function follow() {
-    if (scope) remember(scope);
-    setOpen(false);
-    setOpenMobile(false);
-  }
   if (!scope) return <SidebarTools open={open} onOpenChange={setOpen} />;
   const content = <section aria-label="Avisos pessoais" className="max-h-[42svh] overflow-y-auto overscroll-contain px-1 text-sm">
     {error ? <div role="alert">
@@ -136,11 +126,9 @@ export function ProjectBell() {
       {!feed.groups.length && <p className="text-muted-foreground">{before ? "Sem avisos mais antigos." : "Sem notificações."}</p>}
       {feed.groups.map(group => {
         const source = (item: typeof group.sources[number], index: number) =>
-          <Link key={item.commentId ?? item.id} prefetch={false} onNavigate={follow}
-            className="block rounded-sm wrap-anywhere underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-            href={taskLink(item) + (item.commentId ? "&comentario=" + item.commentId : "")}>
-            {item.title}{item.commentId && (index ? " · Comentário anterior " + index : " · Ver comentário")}
-          </Link>;
+          <p key={item.commentId ?? item.id} className="wrap-anywhere">
+            {item.title}{item.commentId && (index ? " · Comentário anterior " + index : " · Comentário")}
+          </p>;
         return <article key={group.groupId} className="space-y-1 py-2.5">
           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className={cn(group.unread && "font-semibold text-foreground")}>{labels[group.kind]}</span>

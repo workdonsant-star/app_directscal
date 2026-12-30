@@ -2,12 +2,12 @@
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import {
-  ArrowLeft, ArrowUpRight, Check, Copy, Eye, EyeOff, Link2, MoreHorizontal, Paperclip, Plus, Share2, SquarePen, Trash2, X, type LucideIcon,
+  ArrowLeft, ArrowUpRight, Check, Link2, Paperclip, Plus, Share2, Trash2, X, type LucideIcon,
 } from "lucide-react";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuCheckboxItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { PropertyPicker, propertyTypeMeta as demoDrPropertyTypeMeta } from "@/components/property-picker";
+import { DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
+import { PropertyMenu, PropertyOptionRow, PropertyPicker, propertyTypeMeta as demoDrPropertyTypeMeta } from "@/components/property-picker";
 export { demoDrPropertyTypeMeta };
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -183,33 +183,16 @@ function PropertyName({ property }: { property: DemoDrTagProperty }) {
 
   return (
     <div className="grid min-w-0">
-      <DropdownMenu>
-        <DropdownMenuTrigger title={`${property.name} · ${meta.label}`}
-          className="min-h-8 min-w-0 cursor-pointer rounded-md px-1.5 py-1 text-left text-sm wrap-anywhere whitespace-normal text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:text-foreground">
-          {property.name}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className={cn(menuSurfaceClass, "min-w-64 p-1.5")}>
-          {(shared || received) && (
-            <p className="max-w-60 px-1.5 py-1 text-xs text-muted-foreground">
-              {received && `Origem: ${demoDrBoardIdentity(received.source, state.drBoardViews).name}. `}
-              Nome e opções são compartilhados.
-            </p>
-          )}
-          <DropdownMenuItem onClick={() => { setRenameError(false); setName(property.name); setRenaming(true); }}>
-            <SquarePen aria-hidden="true" />Renomear
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => save({ customVisible: shown ? visibleIds.filter((id) => id !== property.id) : [...visibleIds, property.id] })}>
-            {shown ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}{shown ? "Ocultar no cartão" : "Mostrar no cartão"}
-          </DropdownMenuItem>
-          {!received && scope !== "all" && scope !== "kickoff" && <PropertySharing property={property} pipeline={scope} />}
-          <DropdownMenuItem disabled={manualPropertyCount(properties) >= demoDrPropertyLimit} onClick={duplicate}>
-            <Copy aria-hidden="true" />Duplicar propriedade
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => saveProperties(scope, (current) => current.filter((entry) => entry.id !== property.id))}>
-            <Trash2 aria-hidden="true" />{received ? "Remover desta esteira" : "Excluir propriedade"}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <PropertyMenu name={property.name} type={meta.label} received={!!received}
+        description={(shared || received) && <>
+          {received && `Origem: ${demoDrBoardIdentity(received.source, state.drBoardViews).name}. `}
+          Nome e opções são compartilhados.
+        </>}
+        rename={() => { setRenameError(false); setName(property.name); setRenaming(true); }}
+        visibility={{ shown, toggle: () => save({ customVisible: shown ? visibleIds.filter(id => id !== property.id) : [...visibleIds, property.id] }) }}
+        sharing={!received && scope !== "all" && scope !== "kickoff" && <PropertySharing property={property} pipeline={scope} />}
+        duplicate={manualPropertyCount(properties) >= demoDrPropertyLimit ? undefined : duplicate}
+        remove={() => saveProperties(scope, current => current.filter(entry => entry.id !== property.id))} />
       {renameError && <span className="px-1.5 text-xs text-destructive" role="alert">Nome já usado em uma das esteiras.</span>}
     </div>
   );
@@ -327,23 +310,12 @@ export function DemoDrOptionsProperty({ property, selected, onChange, triggerCla
                 else if (visible[0]) toggle(visible[0]);
               }} />
             <div className="mt-1.5 max-h-64 overflow-y-auto">
-              {visible.map((option) => {
-                const active = selected.includes(option.id);
-                return (
-                  <div key={option.id} className="group/option flex items-center rounded-md hover:bg-action-neutral-hover">
-                    <button type="button" aria-pressed={active} onClick={() => toggle(option)}
-                      className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      <TagValue label={option.label} color={optionColor(property, option)} />
-                      {active && <Check className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-                    </button>
-                    {allowManage && <button type="button" aria-label={`Editar opção ${option.label}`} title="Editar opção"
-                      onClick={() => setEditing(option.id)}
-                      className="mr-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground opacity-0 outline-none group-hover/option:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring">
-                      <MoreHorizontal className="size-4" aria-hidden="true" />
-                    </button>}
-                  </div>
-                );
-              })}
+              {visible.map(option => (
+                <PropertyOptionRow key={option.id} name={option.label} active={selected.includes(option.id)}
+                  toggle={() => toggle(option)} edit={allowManage ? () => setEditing(option.id) : undefined}>
+                  <TagValue label={option.label} color={optionColor(property, option)} />
+                </PropertyOptionRow>
+              ))}
               {canCreate && (
                 <button type="button" onClick={create} className={cn(listItemClass, "justify-start")}>
                   <span className="text-muted-foreground">Criar</span>

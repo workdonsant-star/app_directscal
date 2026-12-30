@@ -52,7 +52,7 @@ Em **Operacional**, a regra de **Tarefa mãe** define o nome quando ativa. O for
 
 Em **Leva de criativos**, selecione a pessoa e a oferta. O padrão da demo gera nomes como `[ATL] [Leva 01]`. O campo **Número da leva** sugere um número acima do maior já registrado para a oferta neste navegador, começando em 1. É possível ajustá-lo antes de criar. Levas antigas sem número registrado não entram no cálculo. A sugestão não reserva o número nem impede repetições manuais. Se a regra já foi salva, o sistema respeita seus blocos e sua ativação.
 
-A opção **Nova oferta** permite cadastrar a oferta no mesmo envio. Se as duas regras estiverem ativas, o nome da oferta é composto primeiro. Na janela da tarefa, marque **Subtarefa de criativo** para aplicar a regra individual. A opção começa marcada nas levas com regra de subtarefa ativa.
+A opção **Nova oferta** permite cadastrar a oferta no mesmo envio. Se as duas regras estiverem ativas, o nome da oferta é composto primeiro. A inclusão manual de uma peça na tarefa preserva o título digitado.
 
 Ao criar uma **Leva de criativos**, o Symbach preenche **Número do anúncio** e **Número do hook** automaticamente na regra de **Nome de criativos**. Cada body mantém o mesmo anúncio enquanto os hooks variam. Com a sigla ATL e dois hooks, a sequência padrão começa com `ATLAD01H01`, `ATLAD01H02`, `ATLAD02H01` e `ATLAD02H02`. A próxima leva da mesma oferta continua a numeração de anúncios. Os hooks recomeçam em 1 a cada anúncio.
 
@@ -107,9 +107,7 @@ Para aplicar a regra de criativo a uma peça individual, escolha a oferta e info
 
 ## Subtarefas na tabela
 
-Uma subtarefa comum mantém o título digitado mesmo quando existe uma regra para tarefas mãe. Para um criativo, a prévia considera a regra ativa da empresa, a tarefa mãe, a leva, a oferta, o produto e o responsável escolhido. A oferta fornece a sigla ou seu próprio nome. Se a regra precisar de uma leva ausente, informe o número apenas para essa criação.
-
-Quando a regra usa anúncio ou hook, vincule a oferta à mãe e informe os dois números. Cada par só pode ser usado uma vez na oferta, inclusive entre levas. Se a combinação estiver ocupada, escolha outra e confirme de novo.
+O **+** abre a linha de inclusão e posiciona o cursor em **Nome da subtarefa**. Na leva, a peça mantém o nome digitado mesmo quando existe uma regra ativa. A inclusão manual dispensa anúncio e hook. A geração em lote continua aplicando a nomenclatura às combinações de anúncios e hooks.
 
 ## Tarefa mãe e Operacional
 

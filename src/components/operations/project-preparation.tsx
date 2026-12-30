@@ -102,8 +102,6 @@ export function ProjectPreparation({ companyName, slackConnected, context, deny 
           <p className="text-muted-foreground">{pending ?? "Equipe definida e com tarefas."}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {board && <Link className="rounded-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
-            href={"/operacoes/esteiras?esteira=" + board.id}>Abrir {name}</Link>}
           <Button variant="outline" size="sm" onClick={() => setEditing(name)}>
             {board ? "Configurar " : "Criar "}{name}
           </Button>

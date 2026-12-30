@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Check, Layers, RotateCw } from "lucide-react";
+import { Check, Layers, RotateCw } from "lucide-react";
 
 import { ConversationFilters, ConversationInput } from "@/components/conversation-controls";
 import { BatchReceipt, ProjectPlan } from "@/components/operations/project-plan";
@@ -81,7 +80,7 @@ export function WorkPanels({ scope, children }: { scope: string | null; children
   </Panels.Provider>;
 }
 
-function PreviousOrder({ scope, id, navigate }: { scope: string; id: string; navigate: () => void }) {
+function PreviousOrder({ scope, id }: { scope: string; id: string }) {
   const [receipt, set] = useState<OrderReceipt | null>();
   const [busy, wait] = useState(false);
   async function read() {
@@ -95,16 +94,16 @@ function PreviousOrder({ scope, id, navigate }: { scope: string; id: string; nav
       wait(false);
     }
   }
-  if (receipt) return <BatchReceipt receipt={receipt} scope={scope} navigate={navigate} />;
+  if (receipt) return <BatchReceipt receipt={receipt} scope={scope} />;
   return <div className="pl-6">
     <Button variant="secondary" size="sm" onClick={read} disabled={busy}>Consultar recibo</Button>
     {receipt === null && <p role="status">Recibo indisponível.</p>}
   </div>;
 }
 
-function History({ view, scope, filter, questions, navigate }: {
+function History({ view, scope, filter, questions }: {
   scope: string;
-  view: ConversationView; filter: string; questions: Record<string, string>; navigate: () => void;
+  view: ConversationView; filter: string; questions: Record<string, string>;
 }) {
   const { work, history } = view;
   const last = history.at(-1);
@@ -144,8 +143,8 @@ function History({ view, scope, filter, questions, navigate }: {
           </div>
           {turn.kind === "prepared" && filter !== "Conversas" && (
             view.receipt?.requestId === turn.requestId
-              ? <BatchReceipt receipt={view.receipt} scope={scope} navigate={navigate} />
-              : <PreviousOrder scope={scope} id={turn.requestId} navigate={navigate} />
+              ? <BatchReceipt receipt={view.receipt} scope={scope} />
+              : <PreviousOrder scope={scope} id={turn.requestId} />
           )}
           {turn === last && turn.kind !== "prepared" && filter !== "Conversas" && (
             <div className="space-y-2 pl-6">
@@ -154,11 +153,7 @@ function History({ view, scope, filter, questions, navigate }: {
                 const fields = view.changes.find(item => item.id === task.id)?.fields;
                 return (
                   <div className="space-y-0.5" key={task.id}>
-                    <Link className="inline-flex max-w-full items-baseline gap-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                      href={task.href} onNavigate={navigate}>
-                      <span className="min-w-0 [overflow-wrap:anywhere]">{task.title}</span>
-                      <ArrowUpRight aria-hidden className="size-3.5 shrink-0 self-center" />
-                    </Link>
+                    <span className="font-medium [overflow-wrap:anywhere]">{task.title}</span>
                     <p className="text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]">
                       {task.pipeline} · {task.stage} · {task.assignee ?? "Sem responsável"} · {task.deadline ? task.deadline.split("-").reverse().join("/") : "Sem prazo"}
                     </p>
@@ -177,8 +172,8 @@ function History({ view, scope, filter, questions, navigate }: {
 type Draft = { message: string; requestId?: string };
 type Notice = { state: "Recebido" | "Em andamento" | "Aguardando pessoa" | "Concluído" | "Falha"; text?: string };
 
-export function ProjectConversation({ scope, open, serial, compact, close }: {
-  scope: string; open: boolean; serial: number; compact: boolean; close: () => void;
+export function ProjectConversation({ scope, open, serial, compact }: {
+  scope: string; open: boolean; serial: number; compact: boolean;
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -341,8 +336,8 @@ export function ProjectConversation({ scope, open, serial, compact, close }: {
             </Select>
           )}
           <ConversationFilters value={filter} change={change}>
-            {item => view ? <History scope={scope} view={view} filter={item} questions={questions} navigate={() => { if (compact) close(); }} />
-              : portfolio && item !== "Ações" ? <ProjectPlan plan={portfolio} navigate={() => { if (compact) close(); }} />
+            {item => view ? <History scope={scope} view={view} filter={item} questions={questions} />
+              : portfolio && item !== "Ações" ? <ProjectPlan plan={portfolio} />
               : <p className="px-1 py-3 text-muted-foreground">Nenhuma ação nesta conversa.</p>}
           </ConversationFilters>
           <form className="shrink-0 space-y-2.5" onSubmit={event => { event.preventDefault(); void send(); }}>

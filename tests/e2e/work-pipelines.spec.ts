@@ -328,9 +328,14 @@ test("esteiras compartilhadas em duas sessões", async ({ page, browser, baseURL
       await expect(view.getByText(/Ajustar o primeiro trecho/)).toHaveCount(0);
       await view.getByRole("tab",{name:"Atividade",exact:true}).click();
       const activity = view.getByRole("tabpanel",{name:"Atividade"});
-      await expect(activity.getByText(/Respondeu ·/)).toHaveCount(2);
-      await expect(activity).toContainText("Editou um comentário · " + memberName);
-      await expect(activity).toContainText("Apagou um comentário · " + memberName);
+      const records = activity.getByRole("list", { name: "Registros da tarefa" });
+      await expect(records.getByText("Respondeu", { exact: true })).toHaveCount(2);
+      for (const action of ["Editou um comentário", "Apagou um comentário"]) {
+        const entry = records.getByRole("listitem").filter({ hasText: action }).first();
+        await expect(entry.getByText(memberName!, { exact: true })).toBeVisible();
+        await expect(entry.locator("time")).toHaveAttribute("datetime", /T/);
+      }
+      await expect(activity.getByRole("region", { name: "Ações na tarefa" })).toHaveCount(0);
       await view.screenshot({path:info.outputPath("historico-"+theme+".png"),animations:"disabled"});
       await view.getByRole("tab",{name:"Comentários",exact:true}).click();
     }
@@ -1741,7 +1746,7 @@ test("tarefas relacionadas preservam título salvo e respeitam a revogação de 
     await expect(button(page, "Desvincular " + related)).toBeEnabled();
     await expect(taskTitle(page,"Rascunho local")).toBeVisible();
     await page.getByRole("tab", { name: "Atividade", exact: true }).click();
-    await expect(page.getByText("Vinculou " + related + " ·")).toBeVisible();
+    await expect(page.getByText("Vinculou " + related, { exact: true })).toBeVisible();
     await page.getByRole("tab", { name: "Comentários", exact: true }).click();
     await page.getByLabel("Tarefas relacionadas").scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("vinculos-claro.png"), animations: "disabled" });
@@ -1752,7 +1757,7 @@ test("tarefas relacionadas preservam título salvo e respeitam a revogação de 
     await expect(taskTitle(page,"Rascunho local")).toBeVisible();
     await button(other, "Rascunho local").click();
     await other.getByRole("tab", { name: "Atividade", exact: true }).click();
-    await expect(other.getByText("Vinculou " + related + " ·", { exact: false })).toBeVisible();
+    await expect(other.getByText("Vinculou " + related, { exact: true })).toBeVisible();
     await button(other, related).scrollIntoViewIfNeeded();
     await other.screenshot({ path: info.outputPath("vinculos-escuro.png"), animations: "disabled" });
     await button(other, related).click();
@@ -1772,7 +1777,7 @@ test("tarefas relacionadas preservam título salvo e respeitam a revogação de 
     await expect(taskTitle(page,"Rascunho local")).toBeVisible();
     await button(page, "Desvincular " + related).click();
     await page.getByRole("tab", { name: "Atividade", exact: true }).click();
-    await expect(page.getByText("Desvinculou " + related + " ·")).toBeVisible();
+    await expect(page.getByText("Desvinculou " + related, { exact: true })).toBeVisible();
     await expect(taskTitle(page,"Rascunho local")).toBeVisible();
     await expect(button(page, "Desvincular " + related)).toHaveCount(0);
     expect((await page.request.patch(items, { data: [{ ...command, version: 3 }] })).status()).toBe(409);
@@ -1936,12 +1941,14 @@ test("ações imediatas na esteira mantêm a lista, revertem conflitos e descart
       await sent;
       await expect(button("Revisar material")).toHaveCount(0, {timeout:1000});
       await expect(button("Conferir versão")).toHaveCount(0);
-      await expect(button("Preparar roteiro")).toBeVisible();
+      await expect(button("Preparar roteiro")).toBeEnabled();
+      await expect(button("Opções de Preparar roteiro")).toBeEnabled();
       await expect(page.getByRole("status",{name:"Carregando esteiras"})).toHaveCount(0);
       const elapsed = await page.evaluate(status => performance.getEntriesByName("remoção-"+status)[0].duration, status);
       await writeFile(info.outputPath("tempo-"+status+".txt"), String(elapsed));
       await page.screenshot({path:info.outputPath("pendente-"+status+".png"),animations:"disabled"});
     } finally { gate.resolve(); }
+    await expect(page.getByText("Salvando alterações.", {exact:true})).toHaveCount(0);
     await expect(button("Preparar roteiro")).toBeEnabled();
     if (status === 409) {
       await expect(button("Revisar material")).toBeEnabled();
@@ -1958,6 +1965,7 @@ test("ações imediatas na esteira mantêm a lista, revertem conflitos e descart
   await menu("Preparar roteiro", "Restaurar tarefa");
   await page.getByRole("tab",{name:"Todas"}).click();
   await expect(button("Preparar roteiro")).toBeEnabled();
+  await expect(page.getByText("Salvando alterações.", {exact:true})).toHaveCount(0);
   expect(reads).toBe(0);
   // Uma resposta sem recibo válido não pode confirmar a exclusão localmente.
   await page.route("**/api/operations/items", route => route.fulfill({status:200, json:[]}), {times:1});
@@ -2428,8 +2436,20 @@ test("VSL automática com e sem sigla e produto na ficha e no Kanban", async ({p
     await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
     await page.screenshot({path:info.outputPath("vsl-"+colorScheme+".png"),animations:"disabled"});
   }
-  await input.press("Enter");
-  await expect(input).toHaveValue("");
+  const releaseCreation = Promise.withResolvers<void>();
+  await page.route("**/api/operations/items", async route => {
+    await releaseCreation.promise;
+    await route.continue();
+  }, {times:1});
+  try {
+    await input.press("Enter");
+    await expect(form).toHaveCount(0);
+    const card = page.getByRole("listitem").filter({hasText:expected});
+    await expect(card).toBeVisible();
+    await expect(card).not.toContainText("Salvando");
+  } finally { releaseCreation.resolve(); }
+  await expect(button("Adicionar em Entrada")).toBeEnabled();
+  await expect(form).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("listitem").filter({hasText:expected})).toBeVisible();
 });
@@ -2512,10 +2532,19 @@ test("gravação automática mantém a tarefa aberta e protege o texto em confli
     await expect(taskTitle(other,"Roteiro curto")).toBeVisible();
     await button(page,"Roteiro curto").click();
     const description=dialog.getByLabel("Descrição",{exact:true});
-    await description.fill("Texto da primeira sessão");
-    await button(page,"Fechar tarefa").click();
-    await expect(dialog).toHaveCount(0);
-    expect(await detail()).toMatchObject({version:7,description:"Texto da primeira sessão"});
+    const gate = Promise.withResolvers<void>();
+    await page.route("**/api/operations/items", async route => {
+      await gate.promise;
+      await route.continue();
+    }, {times:1});
+    try {
+      await description.fill("Texto da primeira sessão");
+      await button(page,"Fechar tarefa").click();
+      await expect(dialog).toHaveCount(0);
+      await expect(button(page,"Roteiro curto")).toBeEnabled();
+      await expect(page.getByText("Salvando alterações.", {exact:true})).toHaveCount(1);
+    } finally { gate.resolve(); }
+    await expect.poll(detail).toMatchObject({version:7,description:"Texto da primeira sessão"});
     await taskTitle(other,"Roteiro curto").click();
     await title(other).fill("Salvar depois");
     await title(other).press("Enter");
@@ -2685,6 +2714,11 @@ test("personalizadas no painel da tarefa respeitam o dono, os vínculos e os val
     expect((await read()).properties[shared.id]).toEqual(["Aberta"]);
     await add("Canais","Tags");
     await button("Editar propriedade Canais").click();
+    await page.getByRole("menuitem",{name:"Ocultar no cartão"}).click();
+    await button("Editar propriedade Canais").click();
+    await page.getByRole("menuitem",{name:"Mostrar no cartão"}).click();
+    await button("Editar propriedade Canais").click();
+    await page.getByRole("menuitem",{name:"Renomear"}).click();
     await fieldName.fill("Canal");
     await fieldName.press("Enter");
     await button("Editar Canal").click();
@@ -2704,15 +2738,15 @@ test("personalizadas no painel da tarefa respeitam o dono, os vínculos e os val
     await page.keyboard.press("Escape");
     await expect(button("Editar Referências")).toContainText("teste.txt");
     await button("Editar propriedade Referências").click();
-    await page.getByText(/Disponibilizar em esteiras/).click();
-    await page.getByLabel("Todas as esteiras",{exact:true}).check();
-    await expect(page.getByLabel(sourceConfig.title,{exact:true})).toBeChecked();
-    await button("Salvar").click();
+    const sharing=page.getByRole("menuitem",{name:"Disponibilizar em esteiras"});
+    await sharing.hover();
+    await page.getByRole("menuitemcheckbox",{name:"Todas as esteiras"}).click();
     await expect(button("Editar propriedade Referências")).toBeEnabled();
-    await button("Editar propriedade Referências").click();
-    await page.getByText(/Disponibilizar em esteiras/).click();
-    await expect(page.getByLabel(sourceConfig.title,{exact:true})).toBeChecked();
+    if (!await sharing.isVisible()) await button("Editar propriedade Referências").click();
+    await sharing.hover();
+    await expect(page.getByRole("menuitemcheckbox",{name:sourceConfig.title,exact:true})).toBeChecked();
     await page.keyboard.press("Escape");
+    if (await sharing.isVisible()) await page.keyboard.press("Escape");
     const authorized=await (await page.request.get(pipelines+"?include=items&id="+source)).json();
     expect(authorized.fieldFiles).toEqual([]);
     const origin=await (await page.request.get(pipelines+"?id="+pipelineId)).json();
@@ -2748,7 +2782,7 @@ test("personalizadas no painel da tarefa respeitam o dono, os vínculos e os val
     await button("Editar Canal",other).click();
     await other.getByLabel("Buscar em Canal").fill("organi");
     await expect(other.getByRole("checkbox",{name:"Orgânico"})).toBeChecked();
-    await expect(other.getByText(/Criar “/)).toHaveCount(0);
+    await expect(other.getByRole("button",{name:/^Criar organi/i})).toHaveCount(0);
     await other.screenshot({path:info.outputPath("campos-escuro.png"),animations:"disabled"});
     await other.keyboard.press("Escape");
     await button("Editar Documentos",other).click();
@@ -2924,7 +2958,7 @@ test("ordem manual por pessoa e aba preserva a etapa compartilhada", async ({pag
   } finally { await other.close(); }
 });
 
-test("criação rápida no Kanban e na capa preserva os dados e permite criar em sequência",async({page},info)=>{
+test("criação rápida no Kanban e na capa fecha o formulário e restaura os dados em caso de recusa",async({page},info)=>{
   test.setTimeout(100000);
   const api="/api/operations/";
   const {actorId,naming}=await (await page.request.get(api+"pipelines")).json();
@@ -2978,7 +3012,8 @@ test("criação rápida no Kanban e na capa preserva os dados e permite criar em
     await title.fill(name);
     await title.press("Enter");
     await expect(page.getByRole("listitem").filter({hasText:name})).toBeVisible();
-    await expect(title).toHaveValue("");
+    await expect(form).toHaveCount(0);
+    await add.click();
     await expect(title).toBeFocused();
   }
   expect((await items()).filter(row=>row.stageId===second)).toHaveLength(2);
@@ -3001,13 +3036,13 @@ test("criação rápida no Kanban e na capa preserva os dados e permite criar em
   await page.screenshot({animations:"disabled",path:info.outputPath("rapida-claro.png")});
   await form.getByRole("button",{name:"Criar tarefa"}).click();
   await expect(page.getByRole("listitem").filter({hasText:"Verão"})).toBeVisible();
-  await expect(title).toBeEnabled();
+  await expect(form).toHaveCount(0);
+  await expect(add).toBeEnabled();
   const rows=await items();
   const batch=rows.find(row=>row.title==="Verão");
   expect(batch).toMatchObject({offerId,stageId:second,assigneeId:actorId});
   expect(rows.filter(row=>row.parentId===batch?.id)).toHaveLength(6);
   expect(rows.filter(row=>row.parentId===batch?.id).map(row=>row.title)).toEqual(expect.arrayContaining(["HZSAD01H01","HZSAD02H03"]));
-  await title.press("Escape");
   await page.emulateMedia({colorScheme:"dark"});
   await button("Nova").click();
   await choose("Tipo de tarefa","Tarefa de VSL");
@@ -3024,7 +3059,9 @@ test("criação rápida no Kanban e na capa preserva os dados e permite criar em
   await button("Criar tarefa").click();
   try {
     await expect(form).not.toBeVisible();
-    await expect(page.getByRole("listitem").filter({hasText:"HZS - Abertura"})).toContainText("Salvando…");
+    const card=page.getByRole("listitem").filter({hasText:"HZS - Abertura"});
+    await expect(card).toBeVisible();
+    await expect(card).not.toContainText("Salvando");
   } finally { writing.resolve(); }
   await expect(form).toHaveCount(0);
   await expect(page.getByRole("listitem").filter({hasText:"HZS - Abertura"})).toHaveCount(1);
@@ -3046,7 +3083,7 @@ test("criação rápida no Kanban e na capa preserva os dados e permite criar em
   await page.route("**/api/operations/pipelines?include=items",route=>route.fulfill({status:503,json:{message:"Indisponível"}}),{times:1});
   await title.press("Enter");
   await expect(page.getByText(/Tarefa criada. Recarregue/)).toBeVisible();
-  await expect(title).toHaveValue("");
+  await expect(form).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("listitem").filter({hasText:"Com filtro"})).toHaveCount(1);
   expect((await items()).filter(row=>row.title==="Com filtro")).toEqual([expect.objectContaining({stageId:second,offerId,assigneeId:actorId,priority:"Alta"})]);
@@ -3061,7 +3098,8 @@ test("criação rápida no Kanban e na capa preserva os dados e permite criar em
   await expect(form.getByText(automatic)).toBeVisible();
   await form.getByRole("button",{name:"Criar tarefa"}).click();
   await expect(page.getByRole("listitem").filter({hasText:automatic})).toBeVisible();
-  await expect(form.getByRole("button",{name:"Criar tarefa"})).toBeEnabled();
+  await expect(form).toHaveCount(0);
+  await expect(add).toBeEnabled();
   expect((await items()).filter(row=>row.title===automatic)).toHaveLength(1);
 });
 
@@ -3382,7 +3420,25 @@ test("opções compartilhadas preservam cores e valores nas tarefas ativas e arq
     const cell="Veículo de Arte selecionada";
     await button(cell).click();
     await button("Editar opção Busca").click();
-    await button("Verde").click();
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/api/operations/pipelines", async route => {
+      await pending;
+      await route.continue();
+    }, { times: 1 });
+    try {
+      await button("Verde").click();
+      await expect(button(cell).locator('[data-color="teal"]')).toHaveText("Busca");
+      await expect(button("Editar opção Busca")).toBeDisabled();
+    } finally {
+      release();
+    }
+    await button("Editar opção Busca").click();
+    await page.route("**/api/operations/pipelines", route => route.fulfill({
+      status: 409, json: { message: "A esteira mudou." },
+    }), { times: 1 });
+    await button("Azul").click();
+    await expect(page.getByText(/A cor anterior foi restaurada/)).toBeVisible();
     await expect(button(cell).locator('[data-color="teal"]')).toHaveText("Busca");
     await button("Editar opção Outro").click();
     await button("Excluir opção").click();
@@ -4255,7 +4311,7 @@ test("Categorias transferem arquivos privados e preservam a pasta compartilhada"
 });
 
 
-test("subtarefas na tabela aplicam nomenclatura, datas e seleção sem fechar a mãe", async ({ page }, info) => {
+test("subtarefas manuais preservam o nome mesmo com nomenclatura ativa, datas e seleção", async ({ page }, info) => {
   test.setTimeout(90000);
   page.setDefaultTimeout(15000);
   const api="/api/operations/";
@@ -4266,7 +4322,7 @@ test("subtarefas na tabela aplicam nomenclatura, datas e seleção sem fechar a 
   const naming=workspace.naming;
   const applied=await page.request.put(api+"names",{data:{version:naming.version,rules:{creative,mother}}});
   expect(applied.status()).toBe(200);
-  const {version}=await applied.json();
+  let {version}=await applied.json();
   try {
     const post=async (path:string,data:unknown)=>{
       const response=await page.request.post(api+path,{data});
@@ -4297,13 +4353,12 @@ test("subtarefas na tabela aplicam nomenclatura, datas e seleção sem fechar a 
     const hook=section.getByLabel("Número do hook");
     const input=section.getByLabel("Nome da subtarefa");
     const create=button("Criar subtarefa");
-    await expect(creativeToggle).toBeChecked();
-    await expect(ad).toBeFocused();
-    await expect(input).toHaveCount(0);
-    await ad.fill("3");
+    await expect(creativeToggle).toHaveCount(0);
+    await expect(ad).toHaveCount(0);
+    await expect(hook).toHaveCount(0);
+    await expect(input).toBeFocused();
     await expect(create).toBeDisabled();
-    await hook.fill("2");
-    await expect(table).toContainText("MARAD03H02");
+    await input.fill("Abertura livre");
     await choose("Responsável da subtarefa",memberName!);
     await choose("Prioridade da subtarefa","Alta");
     await table.getByRole("button",{name:"Definir datas"}).click();
@@ -4316,23 +4371,18 @@ test("subtarefas na tabela aplicam nomenclatura, datas e seleção sem fechar a 
     await page.route("**/api/operations/items", route => route.fulfill({
       status:409,json:{message:"A combinação foi reservada em outra sessão."},
     }),{times:1});
-    await hook.press("Enter");
+    await input.press("Enter");
     await expect(section.getByRole("alert")).toContainText("preenchimento foi mantido");
-    await expect(hook).toHaveValue("2");
+    await expect(input).toHaveValue("Abertura livre");
     await expect(section.getByRole("combobox",{name:"Prioridade da subtarefa"})).toContainText("Alta");
-    await hook.press("Enter");
-    await expect(button("MARAD03H02")).toBeVisible();
-    await expect(ad).toBeFocused();
-    await expect(ad).toHaveValue("");
+    await input.press("Enter");
+    await expect(button("Abertura livre")).toBeVisible();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("");
     await expect(section.getByRole("combobox",{name:"Prioridade da subtarefa"})).toContainText("Normal");
-    await ad.fill("3");
-    await hook.fill("2");
-    await expect(section.getByText(/já tem um criativo/)).toBeVisible();
-    await expect(create).toBeDisabled();
-    await hook.fill("3");
+    await input.fill("Segunda variação");
     await create.click();
-    await expect(button("MARAD03H03")).toBeVisible();
-    await creativeToggle.uncheck();
+    await expect(button("Segunda variação")).toBeVisible();
     await input.fill("Aprovar texto");
     await input.press("Enter");
     await expect(button("Aprovar texto")).toBeVisible();
@@ -4345,20 +4395,20 @@ test("subtarefas na tabela aplicam nomenclatura, datas e seleção sem fechar a 
     const read=async()=> (await page.request.get(api+"items?pipelineId="+pipelineId)).json();
     const children=(await read()).filter((row:{parentId:string})=>row.parentId===parentId);
     expect(children).toHaveLength(3);
-    expect(children.find((row:{hook:number})=>row.hook===2)).toMatchObject({
-      ad:3,offerId,priority:"Alta",assigneeId:memberId,deadline:expect.stringMatching(/-14$/),
+    expect(children.find((row:{title:string})=>row.title==="Abertura livre")).toMatchObject({
+      taskType:"creative",ad:null,hook:null,offerId,priority:"Alta",assigneeId:memberId,deadline:expect.stringMatching(/-14$/),
       schedule:{startOn:expect.stringMatching(/-12$/)},
     });
-    expect(children.find((row:{hook:number})=>row.hook===3)).toMatchObject({
-      ad:3,priority:"Normal",assigneeId:workspace.actorId,deadline:null,schedule:null,
+    expect(children.find((row:{title:string})=>row.title==="Segunda variação")).toMatchObject({
+      taskType:"creative",ad:null,hook:null,priority:"Normal",assigneeId:workspace.actorId,deadline:null,schedule:null,
     });
     await page.reload();
     await button("Lote de revisão").click();
-    await choose("Etapa de MARAD03H02","Concluída");
-    await expect(section.getByRole("combobox",{name:"Etapa de MARAD03H02"})).toContainText("Concluída");
+    await choose("Etapa de Abertura livre","Concluída");
+    await expect(section.getByRole("combobox",{name:"Etapa de Abertura livre"})).toContainText("Concluída");
     await page.emulateMedia({colorScheme:"dark"});
     await page.screenshot({path:info.outputPath("subtarefa-escuro.png")});
-    const select=table.getByRole("checkbox",{name:"Selecionar MARAD03H03",exact:true});
+    const select=table.getByRole("checkbox",{name:"Selecionar Segunda variação",exact:true});
     await select.check();
     await button("Arquivar selecionadas").click();
     await button("Arquivadas (1)").click();
@@ -4366,7 +4416,25 @@ test("subtarefas na tabela aplicam nomenclatura, datas e seleção sem fechar a 
     await select.check();
     await button("Restaurar selecionadas").click();
     await expect(button("Adicionar subtarefa")).toBeVisible();
-    await expect(button("MARAD03H03")).toBeVisible();
+    await expect(button("Segunda variação")).toBeVisible();
+
+    const manual=await page.request.put(api+"names",{data:{version,rules:{mother}}});
+    expect(manual.status()).toBe(200);
+    version=(await manual.json()).version;
+    await page.reload();
+    await button("Lote de revisão").click();
+    await button("Adicionar subtarefa").click();
+    await expect(table.getByLabel("Nome da subtarefa")).toBeFocused();
+    await expect(creativeToggle).toHaveCount(0);
+    await expect(ad).toHaveCount(0);
+    await expect(hook).toHaveCount(0);
+    await input.fill("Variação do primeiro anúncio");
+    await input.press("Enter");
+    await expect(button("Variação do primeiro anúncio")).toBeVisible();
+    await expect(input).toBeFocused();
+    await input.press("Escape");
+    const piece=(await read()).find((row:{title:string})=>row.title==="Variação do primeiro anúncio");
+    expect(piece).toMatchObject({parentId,taskType:"creative",ad:null,hook:null});
   } finally {
     expect((await page.request.put(api+"names",{data:{version,rules:naming.rules}})).status()).toBe(200);
   }
