@@ -285,3 +285,18 @@ Candidata local, 30/12/2026. Ensaios automatizados em Chromium, duas empresas fi
 A conversa reproduziu um defeito ao perder a rede. O botão de repetição selecionava Nova conversa. O teste corrigido exige o mesmo assunto, o filtro, o rascunho com quebra de linha e o foco. A perda de permissão limpa o estado privado. A leitura da árvore de acessibilidade verifica nomes e estados. As 19 amostras de texto por execução na versão final incluem controles dos cinco perfis. O menor contraste medido foi 4,56 para 1, arredondado para baixo, no rótulo Ofertas em tema claro. A amostragem não certifica todas as cores ou o anúncio por voz. Ainda é necessário usar um leitor real, teclado e toque em aparelhos físicos com uma pessoa que não participou da implementação.
 
 Na cópia isolada, passaram `npm run build`, `npm run lint`, `npx tsc --noEmit`, 386 testes direcionados em 59 suítes, seis testes unitários da demo e seis casos Playwright de `demo-founder-today.spec.ts` e `turn-decisions.spec.ts`. Execute `npm run test:sprint -- --built --aurora --headless` e repita com `--access-fallback`. Os dois percursos passaram. O segundo inclui a verificação adicional dos nomes da fase e da execução e mede os rótulos de prazo e contagem. Confira as capturas e `acessibilidade.jsonl` na pasta temporária informada pelo ensaio. Sem mudança de API, autorização ou contrato Zod.
+
+## Repetição local por canal · DIR-67
+
+Use a cópia limpa da candidata, sem arquivos de ambiente, com Node, Chromium do Playwright e PostgreSQL 17 com vector e unaccent. Deixe `initdb`, `pg_ctl` e `psql` no PATH. Execute como usuário comum.
+
+```bash
+npm ci
+npm run build
+npm run test:sprint -- --built --aurora --headless --native
+node supabase/tests/regression.mjs --native
+```
+
+Na pasta temporária indicada pelo primeiro ensaio, `percurso.jsonl` reúne 20 registros por canal. Separe por `channel`, `requestId` e `role`. Em cada canal confira um pedido, uma mudança manual durante a pausa com conflito 409 na versão antiga, cinco submissões, uma devolução, quatro aprovações, quatro recebimentos e quatro conclusões. Cruze os IDs das peças e edições e confira `retorno-panel.png` e `retorno-slack.png`. O terceiro pedido da prova de recuperação é contado à parte. Os três pedidos geram um grupo por destinatário e canal, com seis tarefas cada.
+
+O percurso inclui consulta com fonte, dependência de narração, negociação e recusa, silêncio individual, delegação, repetição de evento assinado, resposta perdida, revogação e correção por protocolo. O segundo contexto emula um celular em 375 px com relógio no dia seguinte. O teste consulta a função de plano para essa data em São Paulo antes e depois de concluir. O relógio do servidor, inclusive no cabeçalho, e a validade das sessões permanecem reais. A simulação não mede tempo de entrega de provedores nem substitui a observação de outro expediente por uma pessoa.

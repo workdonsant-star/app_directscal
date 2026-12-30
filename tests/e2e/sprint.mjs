@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { auroraDatabase } from "./aurora-database.mjs";
 import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { vector } from "@electric-sql/pglite/vector";
 import { encode } from "next-auth/jwt";
@@ -39,7 +40,10 @@ const localMessages = [], groupMessages = [];
 let checkSpontaneousProgress, sendAbsence, exchangeOrders, sendLoad;
 let progressThread;
 const review = aurora || process.argv.includes("--review");
-if (review && process.argv.slice(2).some(flag => !["--review", "--aurora", "--built", "--headless", "--access-fallback"].includes(flag)))
+const nativeAurora = process.argv.includes("--native");
+if (nativeAurora && (!aurora || !built || !process.argv.includes("--headless")))
+  throw new Error("Para PostgreSQL nativo, use --built --aurora --headless --native.");
+if (review && process.argv.slice(2).some(flag => !["--review", "--aurora", "--built", "--headless", "--access-fallback", "--native"].includes(flag)))
   throw new Error("A revisão usa somente as sessões descartáveis da jornada.");
 const journey = review || process.argv.includes("--journey");
 const accessFallback = rollback || journey && process.argv.includes("--access-fallback");
@@ -63,7 +67,7 @@ if (groups.length) {
   process.exit(process.exitCode ?? 0);
 }
 
-const db = new PGlite({ extensions: { vector, unaccent } });
+const db = nativeAurora ? await auroraDatabase() : new PGlite({ extensions: { vector, unaccent } });
 const root = mkdtempSync(join(tmpdir(),"symbach-check-"));
 const app = join(root,"app");
 const credentials = randomUUID();
@@ -873,9 +877,10 @@ async function runBrowserSuite() {
     }, enabled => {
       return db.query("select set_config('fixture.fail_piece',$1,false)", [enabled === true ? "52" : String(enabled)]);
     }, async (text, query, pipeline) => {
-      const question = { kind: "direct", channel: "DAURORA", userId: "UAURORA", teamId: "T1", ts: "1000.000001", text };
-      const enqueue = async () => (await db.query("select app_private.enqueue_slack_delivery('order-fixture','T1',$1) as id",
-        [JSON.stringify(question)])).rows[0].id;
+      const orderEvent = { type: "message", channel_type: "im", ts: "1000.000001", text };
+      const enqueue = () => mention("order-fixture","DAURORA",orderEvent);
+      // A precisão em milissegundos do JS pode datar o evento antes da autorização no PostgreSQL.
+      const timestamp = async () => (await db.query("select extract(epoch from clock_timestamp())::text as ts")).rows[0].ts;
       const worker = async () => {
         const result = await fetch(url + "/api/internal/slack-deliveries", {
           method: "POST", headers: { Authorization: "Bearer " + deliverySecret },
@@ -883,9 +888,15 @@ async function runBrowserSuite() {
         if (!result.ok) throw new Error("Consumidor indisponível " + result.status);
         return (await result.json()).processed;
       };
-      const id = await enqueue();
       await db.query("select set_config('fixture.fail_piece','72',false)");
-      if (!await worker() || localMessages.length) throw new Error("Resposta antes da recuperação do pedido");
+      await enqueue();
+      let id;
+      for (let n=0;n<120;n++) {
+        const [job] = (await db.query("select id,status,retryable from app_private.slack_delivery_jobs where event_id='order-fixture'")).rows;
+        if (job?.status==="falhou" && job.retryable) { id=job.id; break; }
+        await sleep(50);
+      }
+      if (!id || localMessages.length) throw new Error("Resposta antes da recuperação do pedido");
       const partial = await query(id);
       if (partial.state !== "partial" || partial.next !== 2) throw new Error("Recibo parcial do Slack divergente");
       await db.query("select set_config('fixture.fail_piece','',false)");
@@ -893,7 +904,10 @@ async function runBrowserSuite() {
         await tx.exec("set local role none");
         await tx.query("update app_private.slack_delivery_jobs set available_at=clock_timestamp() where id=$1 and status='falhou' and retryable",[id]);
       });
-      if (!await worker() || await enqueue() !== id || await worker() || localMessages.length !== 1 ||
+      if (!await worker()) throw new Error("Pedido não retomado");
+      await enqueue();
+      const saved = (await db.query("select id,attempts,replays::int from app_private.slack_delivery_jobs where event_id='order-fixture'")).rows[0];
+      if (saved.id !== id || saved.attempts !== 2 || saved.replays !== 1 || await worker() || localMessages.length !== 1 ||
         localMessages[0].client_msg_id !== id || !localMessages[0].text.includes("Leva 23")) {
         console.log("Estado da entrega fictícia", (await db.query("select status,error_code,attempts from app_private.slack_delivery_jobs where id=$1",[id])).rows);
         throw new Error("Confira a entrega do pedido pelo Slack local");
@@ -939,8 +953,8 @@ async function runBrowserSuite() {
         for (const id of [pipeline,video])
           await db.query("select app_private.project_slack_channel($1,$2,$3)",[org,teams[0][0].id,
             JSON.stringify({ ...grant, channel:"CLEAD", pipeline:id, leadership:true })]);
-        const post = async (key,user,text,vote=false,time=(Date.now()/1000).toFixed(6)) => {
-          await mention(key,vote?"CLEAD":"D"+user,{ type:"message",channel_type:vote?"group":"im",user,text,ts:time,
+        const post = async (key,user,text,vote=false,time) => {
+          await mention(key,vote?"CLEAD":"D"+user,{ type:"message",channel_type:vote?"group":"im",user,text,ts:time ?? await timestamp(),
             ...(vote && { thread_ts:"4200.000001" }) });
           for (let n=0;n<100;n++) {
             const row=(await db.query("select status,reply from app_private.slack_delivery_jobs where event_id=$1",[key])).rows[0];
@@ -951,7 +965,7 @@ async function runBrowserSuite() {
         };
         const slot=" em 20/03/2031 às 09:00 na ilha de edição";
         await post("priority-copy","ULCOPY","Priorize Aurora interna"+slot);
-        const stamp=(Date.now()/1000).toFixed(6);
+        const stamp=await timestamp();
         for (const key of ["priority-video","priority-video","priority-retry"])
           await post(key,"ULVIDEO","Priorize Atlas interna"+slot,false,stamp);
         if (!await worker() || groupMessages.length!==1 || groupMessages[0].thread_ts ||
@@ -969,7 +983,7 @@ async function runBrowserSuite() {
       };
       sendLoad = async () => {
         for (const [key,channel,type] of [["load-group","CVIDEO","group"],["load-dm","DVIDEO","im"]]) {
-          const event = { type:"message", channel_type:type, user:"UVIDEO", ts:(Date.now()/1000).toFixed(6),
+          const event = { type:"message", channel_type:type, user:"UVIDEO", ts:await timestamp(),
             text:"Estou sobrecarregada por um motivo particular." };
           await mention(key,channel,event);
           await mention(key,channel,event);
@@ -991,7 +1005,7 @@ async function runBrowserSuite() {
         await db.query("select app_private.project_slack_channel($1,$2,$3)",
           [org,teams[0][0].id,JSON.stringify({ ...grant, channel:"CVIDEO", pipeline:video, progress:true })]);
         for (const [id,channel,type] of [["abs-group","CVIDEO","group"],["abs-dm","DVIDEO","im"]]) {
-          await mention(id,channel,{ type:"message",channel_type:type,user:"UVIDEO",ts:(Date.now()/1000).toFixed(6),
+          await mention(id,channel,{ type:"message",channel_type:type,user:"UVIDEO",ts:await timestamp(),
             text:"Vou faltar dia 10/03/2031 por um compromisso particular." });
           for (let n=0;n<100;n++) {
             const row=(await db.query("select status,question,reply from app_private.slack_delivery_jobs where event_id=$1",[id])).rows[0];
@@ -1140,7 +1154,9 @@ async function runBrowserSuite() {
     }, video => sendAbsence(video), (video, final) => exchangeOrders(video, final), () => sendLoad(),
     async () => db.query("select app_private.project_pilot($1,$2,$3)", [secondOrg, users[2].id,
       JSON.stringify({mode:"admin",revision:1,flags:["panel","read","write"]})]), { path: paths[2] }, () => checkSpontaneousProgress(),
-    () => db.query("update app_private.project_intents set started_at=started_at-interval '2 hours',finished_at=finished_at-interval '2 hours' where organization_id=$1",[org]));
+    () => db.query("update app_private.project_intents set started_at=started_at-interval '2 hours',finished_at=finished_at-interval '2 hours' where organization_id=$1",[org]),
+    nativeAurora ? async (viewer,day) => (await db.query(
+      "select app_private.project_day_tasks($1,$2,$3,'America/Sao_Paulo',false) as plan",[org,viewer,day])).rows[0].plan : null);
     if (process.argv.includes("--headless")) {
       const grouped = await db.query(`select n.channel,n.group_key,count(*)::int as total
         from app_private.project_notices n join app_private.work_items i on i.organization_id=n.organization_id and i.id=n.item_id

@@ -536,3 +536,7 @@ Aurora simula duas horas de falha da interpretação, verifica a pendência pess
 Na suíte --account, Monitoramento da empresa testa falha, carregamento, estado vazio, versão obsoleta, bloqueio do dono e interrupção pelo superadmin em 1.440 px com teclado e 375 px com toque.
 
 `aurora-experience.mjs` verifica reconexão sem trocar de assunto, foco, estado expandido e nomes na árvore de acessibilidade. As amostras em acessibilidade.jsonl medem textos sobre fundos sólidos. Mantenha a conferência de fala e aparelho físico separada do Chromium.
+
+Para reproduzir DIR-67, use `npm run test:sprint -- --built --aurora --headless --native` em cópia limpa compilada. `pg` 8.23.1 é dependência exclusiva de desenvolvimento. A jornada precisa manter uma sessão PostgreSQL entre chamadas e executar transações das fixtures com parâmetros. `aurora-database.mjs` importa o cliente apenas no modo nativo, abre o cluster descartável sem TCP e serializa consultas e mudanças de papel. A concorrência de transações independentes é verificada em `supabase/tests/regression.mjs --native`. O modo padrão continua com PGlite.
+
+Em `aurora-cycle.mjs`, siga os IDs dos recibos originais do painel e da DM assinada até a conclusão. Não use títulos como identidade. A revisão é feita com a conta de teste do revisor. Compare a fila do dia seguinte com e sem a edição, confira o prazo manual após a pausa e grave os eventos por papel e canal em `percurso.jsonl`. Use o relógio do banco para datar as mensagens após a autorização do canal. Não altere o relógio de autenticação.

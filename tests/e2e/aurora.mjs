@@ -621,6 +621,7 @@ async function checkOrders(owner, member, team, batch, setClassifier, failLastPi
   assert.equal((await rows()).length, 18);
   await setClassifier(false);
   console.log("Pedido claro, hipótese, pergunta, retomada, recibo e correspondência com tarefa, histórico, Lista e Kanban conferidos.");
+  return [result.receipt, slack];
 }
 
 async function checkPreferences(owner, mobile, member, evidence) {
@@ -1962,7 +1963,7 @@ async function checkSupport(page, phone, author, outside, evidence) {
   console.log("Suporte humano, atribuição, notas reservadas e resposta ao autor conferidos.");
 }
 
-export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence, exchangeOrders, sendLoad, enableOther, operator, prepareProgress, ageOutage) {
+export async function reviewAurora(baseURL, teams, headless, invoke, setClassifier, failLastPiece, checkDelivery, generateReports, sendAbsence, exchangeOrders, sendLoad, enableOther, operator, prepareProgress, ageOutage, readPlan) {
   assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch({ headless });
   try {
@@ -2110,7 +2111,7 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
       assert.deepEqual((await conversation(member)).topics, []);
       await checkDistribution(owners[0], member, owners[1], teams[0], unique(sample.rows, "Aurora · Leva 12").offerId);
       await checkBatches(owners[0], member, owners[1], teams[0], unique(sample.rows, "Aurora · Leva 12"), failLastPiece);
-      await checkOrders(owners[0], member, teams[0], unique(sample.rows, "Aurora · Leva 12"), setClassifier, failLastPiece, evidence, checkDelivery, await open(teams[0][0], "dark"))
+      const orders = await checkOrders(owners[0], member, teams[0], unique(sample.rows, "Aurora · Leva 12"), setClassifier, failLastPiece, evidence, checkDelivery, await open(teams[0][0], "dark"))
         .catch(async error => {
           await owners[0].screenshot({ path: join(evidence, "falha-pedido.png") });
           throw error;
@@ -2227,6 +2228,11 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
       assert.equal(restored.status,"answered");
       await manual.evaluate(() => window.dispatchEvent(new Event("focus")));
       await expect(health).toHaveCount(0);
+      if (readPlan) {
+        const { checkChannelCycle } = await import("./aurora-cycle.mjs");
+        await checkChannelCycle({ owner: owners[0], outside: owners[1], team: teams[0], orders, open,
+          workspace, write, reschedule, readPlan, evidence });
+      }
 
       console.log("Após duas horas simuladas de falha, operação manual, revisão e correção permaneceram disponíveis. A consulta seguinte removeu o aviso.");
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
