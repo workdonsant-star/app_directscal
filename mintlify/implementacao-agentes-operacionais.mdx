@@ -621,3 +621,23 @@ Erros com mensagem incluem 400 por parâmetros ou dados inválidos, 401 sem sess
 `POST /api/internal/slack-deliveries` continua sem corpo ou parâmetros, com Bearer técnico de pelo menos 32 caracteres. Exemplo de retorno 200 com `{"processed":true}` após uma tentativa. Retorna 401 por segredo ausente ou inválido e 503 em falha do consumidor. O processador reconhece a ordem na DM fora de thread após tratar vínculo, Projetos, acompanhamentos e Rotinas. Uma entrega exige instalação ativa, identidade vinculada, pessoa ativa, contexto válido de processamento e permissão de contato. O job fornece o UUID. A tentativa usa o mesmo serviço do painel e o envio confere outra vez o destinatário. As rotas de entrada do Slack não mudaram.
 
 Na DIR-35 passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 287 testes de 37 suítes em `npm run test`, `npm run test:sprint -- --release` com 21 migrações, Aurora em `--built --aurora --headless` com e sem `--access-fallback` e `node supabase/tests/regression.mjs --native --routines` com 138 migrações locais, 27 testes SQL e sete cenários concorrentes. O ensaio cobriu retomada após interrupção, leitura em Lista e Kanban e resposta única na DM simulada.
+
+## Plano e recibos navegáveis · DIR-36
+
+Na candidata local, `GET /api/operations/agents/conversations?plan=1` recebe apenas a consulta `projectPlanQuery`, sem corpo. Exige sessão Auth.js definitiva, `X-Agent-Scope`, vínculo atual e piloto com painel e leitura. A resposta privada sem cache usa `projectPortfolio` em `src/lib/contracts/project-work.ts`. Inclui instante, ofertas, fase, prazos, pessoas, tarefas, estimativas e combinados autorizados. Exemplo 200 sem ofertas disponíveis
+
+```json
+{"readAt":"2027-01-08T15:00:00Z","offers":[]}
+```
+
+Parâmetros repetidos ou inválidos retornam 400. Sem sessão, 401. Sem acesso, 403. Contexto divergente, 409. Indisponibilidade, 503. A migração `20261230031000_project_plan` amplia `project_work` com o modo interno `portfolio`. A chamada individual conserva o formato. Os vínculos e as passagens usam os itens visíveis. A interface ordena tarefas por dependências, prazo e título. Reabrir o plano não chama o classificador nem grava tarefas.
+
+Nos recibos de `GET /api/operations/agents/conversations` por `threadId` ou `requestId` e `POST /api/operations/agents/conversations` por ordem, cada leva ganhou o campo `reportTarget`. Ele é nulo se a tarefa mãe está indisponível. Exemplo de `orderReportTarget` em `src/lib/contracts/project-order.ts`
+
+```json
+{"actionId":"10000000-0000-4000-8000-000000000008","itemId":"10000000-0000-4000-8000-000000000019","version":1}
+```
+
+Os demais parâmetros, permissões, efeitos e respostas seguem a DIR-35. A referência usa o ID da decisão e a versão da mãe na criação. Não autoriza correção ou suporte. A explicação consulta sob demanda a distribuição com o ID da decisão. O serviço valida a sessão e filtra as alternativas pelo acesso atual.
+
+Passaram `npm run lint`, `npx tsc --noEmit`, `npm run build`, 289 testes direcionados em 37 suítes, `npm run test:sprint -- --release`, `node supabase/tests/regression.mjs --native` e `npm run test:sprint -- --built --aurora --headless` com e sem `--access-fallback`. O ensaio local verificou os seis links em nova sessão e os dois temas com classificador simulado.

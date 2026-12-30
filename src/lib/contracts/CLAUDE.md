@@ -331,3 +331,5 @@ project-conversation separa perguntas, abertura por ID, continuidade e remoção
 `workCommandsSchema` admite séries da mesma oferta e esteira com responsável e critérios. Na forma sem números, os valores provisórios no brief nunca são a reserva. `batchPositions` valida a posição, numeração, decisão e recibos de cada leva.
 
 `project-order.ts` valida preparação privada, recibo público, identificação do remetente e estados independentes de execução e entrega. A interpretação inclui versão da oferta para permitir gravação. `conversationView` admite o recibo mais recente.
+
+`projectPortfolioSources` identifica a oferta em cada tarefa autorizada. `projectPortfolio` separa a leitura por oferta. O destino futuro `orderReportTarget` é uma referência de decisão e versão, sem valor de protocolo.

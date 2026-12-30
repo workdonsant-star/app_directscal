@@ -169,6 +169,7 @@ async function seed() {
   await db.exec(sql("20261230015000_project_distribution"));
   await db.exec(sql("20261230022500_project_batches"));
   await db.exec(sql("20261230025000_project_orders"));
+  await db.exec(sql("20261230031000_project_plan"));
   await db.query("select app_private.project_pilot($1,$2,$3)",[org,users[2].id,
     JSON.stringify({mode:"admin",revision:0,flags:["panel","read","write","contact","integration"]})]);
   const grants = await db.query(`select

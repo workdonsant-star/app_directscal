@@ -134,3 +134,5 @@ pipeline_icons adiciona sidebar_icon à esteira, com leitura negociada, cópia e
 `20261230022500_project_batches` protege números pendentes inclusive na escrita manual. Reserve por oferta e confirme cada posição sob a trava das esteiras. Falha na última peça reverte mãe, peças, decisão e confirmação daquela posição. Preserve os números para a retomada.
 
 `20261230025000_project_orders` amarra cada ordem à interpretação, à origem e às versões de política e trabalho. A gravação automática de cada posição confere a revisão e a identidade da DM. A entrega revalida acesso ao destino.
+
+`20261230031000_project_plan` acrescenta modo de portfólio em `project_work`. Preserve a resposta antiga ao consultar uma oferta e não exponha identificadores de ofertas inacessíveis.

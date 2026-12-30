@@ -46,3 +46,15 @@ export const projectWorkResult = z.discriminatedUnion("status", [
   resolvedProjectWork,
 ]);
 export type ProjectWorkResult = z.infer<typeof projectWorkResult>;
+
+const portfolioOffer = offer.extend({
+  phase: z.string().nullable(), deadline, assigneeId: id.nullable(), assignee: z.string().nullable(),
+});
+export const projectPortfolioSources = projectWorkSources.extend({
+  offers: portfolioOffer.array(), tasks: task.extend({ offerId: id.nullable() }).array(),
+});
+export const projectPlanQuery = z.strictObject({ plan: z.literal("1") });
+export const projectPortfolio = z.strictObject({
+  readAt: timestamp, offers: resolvedProjectWork.extend({ offer: portfolioOffer }).array(),
+});
+export type ProjectPortfolio = z.infer<typeof projectPortfolio>;

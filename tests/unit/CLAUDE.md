@@ -451,3 +451,5 @@ A distribuição da demo inclui os controles visuais de conversa e exclui o pain
 `project-batches.test.ts` cobre compatibilidade do brief individual, critérios, limites e isolamento da série por oferta e esteira. A confirmação transacional é exercitada em Aurora.
 
 `project-orders.test.ts` delimita a DM, protege o remetente e testa o encaminhamento ao serviço autenticado. O teste de transporte `slack-delivery` isola esse adaptador. O fluxo integrado usa o ensaio Aurora.
+
+`project-work.test.ts` também cobre plano por ID de oferta, homônimas, tarefas concluídas, lacunas, dependências circulares e previsão agregada.

@@ -54,7 +54,8 @@ export async function readOrderReceipt(context: Context, requestId: string, curr
     const pieces = children.map(link).filter(piece => piece !== null);
     if (!parent || pieces.length !== children.length) pending.push("Há fontes indisponíveis na leva " + batch + ".");
     if (parent && !visible.get(parent.id)?.deadline) pending.push("Definir o prazo da leva " + batch + ".");
-    result.push({ position, batch, firstAd, decisionId, parent, pieces, assignee, explanation: decision.explanation });
+    const reportTarget = parent ? { actionId: decisionId, itemId: parent.id, version: parent.version } : null;
+    result.push({ position, batch, firstAd, decisionId, parent, pieces, assignee, reportTarget, explanation: decision.explanation });
   }
   return orderReceipt.parse({ ...metadata, state: next ? "partial" : "completed", next, pending, batches: result });
 }

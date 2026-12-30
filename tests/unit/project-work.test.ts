@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { projectWorkQuery, type ProjectWorkSources } from "@/lib/contracts/project-work";
-import { resolveProjectWork } from "@/lib/data/project-work";
+import { resolveProjectPortfolio, resolveProjectWork } from "@/lib/data/project-work";
+import { completionPlan } from "@/lib/project-plan";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({}));
@@ -18,6 +19,33 @@ const task = {
   enteredAt: "2027-01-02T12:00:00.000Z", samples: 3, median: 7200,
 };
 const sources: ProjectWorkSources = { offers: [offer], readAt, tasks: [task], transfers: [], commitments: [] };
+
+describe("plano por oferta", () => {
+  const main = { ...offer, assigneeId: null, assignee: null, phase: "Em teste", deadline: null };
+  const other = { ...main, id: id() };
+  const item = { ...task, offerId: offer.id, assigneeId: id(), assignee: "Ana" };
+  const linked = { ...item, id: id(), title: "Voz", deadline: null };
+  const complete = { ...item, id: id(), done: true };
+  it("separa homônimas, ignora etapas concluídas e pergunta só pelos campos ausentes", () => {
+    const { offers } = resolveProjectPortfolio({ ...sources, offers: [main, other], tasks: [
+      { ...item, dependencies: [linked.id, complete.id] }, linked, complete, { ...item, id: id(), offerId: other.id, assigneeId: null },
+    ] });
+    expect(completionPlan(offers[0].tasks)).toMatchObject({ estimate: null, steps: [
+      { task: { id: linked.id }, level: 1, question: "Qual é o prazo combinado?" },
+      { task: { id: item.id }, level: 2, waiting: [{ id: linked.id }], question: null },
+    ] });
+    expect(completionPlan(offers[1].tasks)).toMatchObject({ estimate: "2027-01-02T14:00:00.000Z", steps: [
+      { task: { deadline: task.deadline }, question: "Quem assume esta tarefa?" },
+    ] });
+  });
+  it("não inventa uma sequência ou uma data para dependências circulares", () => {
+    const { offers } = resolveProjectPortfolio({ ...sources, offers: [main], tasks: [
+      { ...item, dependencies: [linked.id] }, { ...linked, dependencies: [item.id] },
+    ] });
+    expect(completionPlan(offers[0].tasks)).toMatchObject({ estimate: null, steps: [{ level: null }, { level: null }] });
+    expect(completionPlan([])).toEqual({ estimate: null, steps: [] });
+  });
+});
 
 describe("fontes do Gestor", () => {
   it("recusa seletores incompletos, duplicação de origem e tentativa de atribuir alçada", () => {

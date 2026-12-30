@@ -118,3 +118,5 @@ Os mocks devem continuar realistas, em pt-BR, sem dados pessoais reais e sem `Ma
 ad-performance.ts calcula indicadores de mídia em unidades monetárias e formata com pt-BR. Receita ausente difere de zero.
 
 ad-performance.ts aceita também métricas opcionais do JSON de consulta local. Ausência de receita continua diferente de zero.
+
+`project-plan.ts` ordena as tarefas abertas autorizadas por dependências, sinaliza ciclos e preserva previsões separadas do prazo. Sem estimativa para alguma etapa, não apresente uma data agregada.

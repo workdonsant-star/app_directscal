@@ -1,6 +1,7 @@
 import "server-only";
 import {
-  projectWorkResult, projectWorkSources, type ProjectWorkQuery, type ProjectWorkSources, type ProjectWorkResult,
+  projectPortfolio, projectPortfolioSources, projectWorkResult, projectWorkSources,
+  type ProjectWorkQuery, type ProjectWorkSources, type ProjectWorkResult,
 } from "@/lib/contracts/project-work";
 import { checkWorkError, type getWorkContext } from "@/lib/data/work-pipelines";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -88,4 +89,24 @@ export async function readProjectWork(context: Awaited<ReturnType<typeof getWork
     .rpc("project_work", { ...context, p_input: input });
   checkWorkError(error);
   return resolveProjectWork(input, projectWorkSources.parse(data));
+}
+
+export function resolveProjectPortfolio(data: unknown) {
+  const { offers, tasks, ...sources } = projectPortfolioSources.parse(data);
+  const rows = offers.map(offer => {
+    const { id, title, pipelineId, pipeline, code, version } = offer;
+    const result = resolveProjectWork({ offerId: id }, {
+      ...sources, offers: [{ id, title, pipelineId, pipeline, code, version }],
+      tasks: tasks.map(({ offerId, ...task }) => ({ ...task, inOffer: offerId === id })),
+    });
+    return { ...result, offer };
+  });
+  return projectPortfolio.parse({ readAt: sources.readAt, offers: rows });
+}
+
+export async function readProjectPortfolio(context: Awaited<ReturnType<typeof getWorkContext>>) {
+  const { data, error } = await createSupabaseAdminClient().schema("app_private")
+    .rpc("project_work", { ...context, p_input: { portfolio: true } });
+  checkWorkError(error);
+  return resolveProjectPortfolio(data);
 }

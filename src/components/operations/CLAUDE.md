@@ -165,3 +165,5 @@ ProjectContacts conserva o X-Request-Id da tentativa para reenvio do mesmo coman
 `project-conversation.tsx` coordena a lateral com uma única seleção em WorkPanels. Use o histórico estruturado do serviço, rascunhos em memória por assunto, repetição por ID e links de tarefa autorizados. Com menos de 1280 px use Sheet e feche ao navegar. `symbach:project-pilot` pede nova conferência de acesso após salvar as permissões. A conversa desmonta quando a leitura é negada.
 
 Na conversa, diferencie criação parcial, criação concluída e pedido de dados. Retomar pedido conserva o UUID. A consulta inicial e a reabertura só leem o recibo.
+
+`project-plan.tsx` apresenta o plano na primeira conversa e em Nova conversa. Nos recibos, leia as decisões sob demanda, com escopo atual. Mostre as peças do pedido e evite confundir seu total com o da oferta. Sem botão de reporte antes do protocolo da P7.

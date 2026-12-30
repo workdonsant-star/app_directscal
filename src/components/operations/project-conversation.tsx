@@ -5,6 +5,9 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { ArrowUpRight, Check, Layers, MessageSquareText, RotateCw, X } from "lucide-react";
 
 import { ConversationFilters, ConversationInput } from "@/components/conversation-controls";
+import { BatchReceipt, ProjectPlan } from "@/components/operations/project-plan";
+import { orderReceipt, type OrderReceipt } from "@/lib/contracts/project-order";
+import { projectPortfolio, type ProjectPortfolio } from "@/lib/contracts/project-work";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -21,7 +24,7 @@ const name = "Gestor de projetos";
 const clock = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const labels = {
   open: "Consulta aberta", refresh: "Andamento atualizado", answered: "Consulta respondida",
-  prepared: "Pedido preparado", simulated: "Simulação calculada",
+  prepared: "Pedido de levas", simulated: "Simulação calculada",
 };
 const changes = { deadline: "prazo", stage: "etapa", assignee: "responsável", new: "nova tarefa", version: "dados da tarefa" };
 type Panel = "conversation" | "decisions" | null;
@@ -29,7 +32,7 @@ const Panels = createContext<{ scope: string; active: Panel; serial: number; sho
 
 async function request(scope: string, input?: ConversationRequest | string, signal?: AbortSignal) {
   const body = typeof input === "object" ? JSON.stringify(input) : undefined;
-  const response = await fetch(endpoint + (typeof input === "string" ? "?threadId=" + input : ""), {
+  const response = await fetch(endpoint + (typeof input === "string" ? "?" + input : ""), {
     method: body ? "POST" : "GET", body, signal, cache: "no-store",
     headers: { "X-Agent-Scope": scope, ...(body && { "Content-Type": "application/json" }) },
   });
@@ -95,7 +98,29 @@ export function ProjectConversationButton() {
   );
 }
 
-function History({ view, filter, questions, navigate }: {
+function PreviousOrder({ scope, id, navigate }: { scope: string; id: string; navigate: () => void }) {
+  const [receipt, set] = useState<OrderReceipt | null>();
+  const [busy, wait] = useState(false);
+  async function read() {
+    wait(true);
+    try {
+      const value = orderReceipt.parse(await request(scope, "requestId=" + id));
+      set(value.requestId === id ? value : null);
+    } catch {
+      set(null);
+    } finally {
+      wait(false);
+    }
+  }
+  if (receipt) return <BatchReceipt receipt={receipt} scope={scope} navigate={navigate} />;
+  return <div className="pl-6">
+    <Button variant="secondary" size="sm" onClick={read} disabled={busy}>Consultar recibo</Button>
+    {receipt === null && <p role="status">Recibo indisponível.</p>}
+  </div>;
+}
+
+function History({ view, scope, filter, questions, navigate }: {
+  scope: string;
   view: ConversationView; filter: string; questions: Record<string, string>; navigate: () => void;
 }) {
   const { work, history } = view;
@@ -127,24 +152,19 @@ function History({ view, filter, questions, navigate }: {
               </div>
               {turn === last && filter !== "Ações" && (
                 <>
-                  <p className="tabular-nums">{work.offer.title} · {pieces ? completed + " de " + pieces + " peças concluídas" : "Sem peças nesta consulta"}</p>
-                  {tasks[0] && <p className="text-muted-foreground">{tasks[0].forecast.explanation}</p>}
+                  <p className="tabular-nums">{work.offer.title}{turn.kind !== "prepared" &&
+                    (pieces ? " · " + completed + " de " + pieces + " peças concluídas" : " · Sem peças nesta consulta")}</p>
+                  {tasks[0] && turn.kind !== "prepared" && <p className="text-muted-foreground">{tasks[0].forecast.explanation}</p>}
                 </>
               )}
             </div>
           </div>
-          {view.receipt?.requestId === turn.requestId && filter !== "Conversas" && (
-            <div className="space-y-2 pl-6">
-              {view.receipt.batches.map(row => (
-                <div key={row.position}>
-                  <p className="font-medium">Leva {row.batch} · {row.assignee ?? "Responsável indisponível"}</p>
-                  <p className="text-muted-foreground">{row.explanation}</p>
-                </div>
-              ))}
-              {view.receipt.pending.map(item => <p key={item}>{item}</p>)}
-            </div>
+          {turn.kind === "prepared" && filter !== "Conversas" && (
+            view.receipt?.requestId === turn.requestId
+              ? <BatchReceipt receipt={view.receipt} scope={scope} navigate={navigate} />
+              : <PreviousOrder scope={scope} id={turn.requestId} navigate={navigate} />
           )}
-          {turn === last && filter !== "Conversas" && (
+          {turn === last && turn.kind !== "prepared" && filter !== "Conversas" && (
             <div className="space-y-2 pl-6">
               <p className="text-xs text-muted-foreground tabular-nums">Fontes consultadas em {clock.format(new Date(work.readAt))}</p>
               {tasks.map(task => {
@@ -187,6 +207,7 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
   const [filter, change] = useState("Tudo");
   const [topics, setTopics] = useState<ConversationTopic[]>([]);
   const [view, setView] = useState<ConversationView>();
+  const [portfolio, setPortfolio] = useState<ProjectPortfolio>();
   const [loadError, setLoadError] = useState(false);
   const [notice, setNotice] = useState<Notice>();
   const [busy, setBusy] = useState(false);
@@ -207,9 +228,11 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
     async function load(context: string) {
       const { topics } = conversationCatalog.parse(await request(context, undefined, signal));
       const id = latest.current ?? topics[0]?.threadId;
-      const current = id ? conversationView.parse(await request(context, id, signal)) : undefined;
+      const current = id ? conversationView.parse(await request(context, "threadId=" + id, signal)) : undefined;
+      const plan = id ? undefined : projectPortfolio.parse(await request(context, "plan=1", signal));
       if (signal.aborted) return;
       setTopics(topics);
+      setPortfolio(plan);
       setView(current);
       latest.current = id;
       setReady(serial);
@@ -239,7 +262,7 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
     setView(undefined);
     setNotice(undefined);
     change("Tudo");
-    latest.current = id;
+    latest.current = id ?? "";
     setLoadError(false);
     select(n => n + 1);
   }
@@ -339,9 +362,9 @@ function ConversationSession({ panels }: { panels: NonNullable<React.ContextType
             </Select>
           )}
           <ConversationFilters value={filter} change={change}>
-            {item => view ? <History view={view} filter={item} questions={questions} navigate={() => { if (compact) close(); }} />
-              : <p className="px-1 py-3 text-muted-foreground">{item === "Ações" ? "Nenhuma ação nesta conversa."
-                : "Pergunte sobre uma oferta ou uma leva. Inclua o nome da oferta para consultar prazos e responsáveis."}</p>}
+            {item => view ? <History scope={scope} view={view} filter={item} questions={questions} navigate={() => { if (compact) close(); }} />
+              : portfolio && item !== "Ações" ? <ProjectPlan plan={portfolio} navigate={() => { if (compact) close(); }} />
+              : <p className="px-1 py-3 text-muted-foreground">Nenhuma ação nesta conversa.</p>}
           </ConversationFilters>
           <form className="shrink-0 space-y-2.5" onSubmit={event => { event.preventDefault(); void send(); }}>
             {notice && <div className="space-y-2">

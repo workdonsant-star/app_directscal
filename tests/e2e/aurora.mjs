@@ -482,7 +482,7 @@ async function conversation(page, data, expected = 200) {
   return response.json();
 }
 
-async function checkOrders(owner, member, team, batch, setClassifier, failLastPiece, evidence, checkDelivery) {
+async function checkOrders(owner, member, team, batch, setClassifier, failLastPiece, evidence, checkDelivery, reopened) {
   const { pipelineId, offerId } = batch;
   const order = "Crie duas levas para Aurora, cada uma com um hook e dois bodies";
   const ask = message => ({ action: "ask", requestId: randomUUID(), message });
@@ -507,9 +507,26 @@ async function checkOrders(owner, member, team, batch, setClassifier, failLastPi
     taskType: "creative_batch", batchId: null, value: { type: "prefer", personId: team[5].id, until: null } };
   const changed = await owner.request.post("/api/operations/agents/guidance", { headers, data: rule });
   assert.equal(changed.status(), 200, await changed.text());
-  const request = ask(order);
-  const result = await conversation(owner, request);
+  const name = "Gestor de projetos";
+  const trigger = page => page.getByRole("button", { name, exact: true });
+  const receipt = page => page.getByRole("region", { name: "Recibo do pedido" });
+  await owner.goto(panel);
+  await trigger(owner).click();
+  const side = owner.getByRole("complementary", { name });
+  const topics = side.getByRole("combobox", { name: "Assunto da conversa" });
+  await topics.click();
+  await owner.getByRole("option", { name: "Nova conversa" }).click();
+  await expect(side.getByRole("region", { name: "Plano de conclusão" })).toBeVisible();
+  await side.getByRole("textbox").fill(order);
+  const reply = owner.waitForResponse(res => res.request().method() === "POST" && res.url().endsWith("/agents/conversations"));
+  await side.getByRole("textbox").press("Enter");
+  const response = await reply;
+  const request = response.request().postDataJSON();
+  const result = await response.json();
   assert.equal(result.status, "completed", JSON.stringify({ message: result.message, status: result.status }));
+  await expect(receipt(owner).getByRole("link")).toHaveCount(6);
+  await expect(side.getByText("Reportar ação")).toHaveCount(0);
+  await side.screenshot({ path: join(evidence, "recibo-claro.png"), animations: "disabled" });
   assert.equal(result.receipt.channel, "panel");
   assert.equal(result.receipt.communication, "not_requested");
   assert.deepEqual(result.receipt.batches.map(row => row.batch), [19, 20]);
@@ -532,6 +549,26 @@ async function checkOrders(owner, member, team, batch, setClassifier, failLastPi
   }
   const current = await conversation(owner, { method: "GET", threadId: result.threadId });
   assert.deepEqual(current.receipt, result.receipt);
+  const other = receipt(reopened);
+  await reopened.goto(panel);
+  await trigger(reopened).click();
+  await expect(other.getByRole("link")).toHaveCount(6);
+  await other.getByRole("button", { name: "Por que tomei essa decisão?" }).first().press("Enter");
+  await expect(other).toContainText(result.receipt.batches[0].explanation);
+  await reopened.getByRole("complementary", { name }).screenshot({ path: join(evidence, "recibo-escuro.png"), animations: "disabled" });
+  for (const row of result.receipt.batches) {
+    assert.deepEqual(row.reportTarget, { actionId: row.decisionId, itemId: row.parent.id, version: row.parent.version });
+    for (const item of [row.parent, ...row.pieces]) {
+      const link = other.locator('a[href="' + item.href + '"]');
+      await expect(link).toHaveText(item.title);
+      await link.click();
+      await expect(reopened).toHaveURL(new RegExp("tarefa=" + item.id));
+      await expect(reopened.getByRole("dialog").getByRole("button", { name: item.title + ". Editar título", exact: true })).toBeVisible();
+      await reopened.goto(panel);
+      await trigger(reopened).click();
+    }
+  }
+  assert.equal((await rows()).length, 6);
   await owner.goto(result.receipt.batches[0].parent.href);
   await owner.reload();
   await expect(owner.getByRole("dialog").getByRole("button", { name: "Aurora · Leva 19. Editar título" })).toBeVisible();
@@ -664,6 +701,17 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
         assert.deepEqual((await conversation(owner)).topics, []);
         const side = owner.getByRole("complementary", { name: "Gestor de projetos" });
         await owner.getByRole("button", { name: "Gestor de projetos", exact: true }).click();
+        const plan = side.getByRole("region", { name: "Plano de conclusão" });
+        await expect(plan).toContainText("Depende de Aurora · Narração da leva 12");
+        await expect(plan).toContainText("Prazo combinado · 08/01/2027");
+        await expect(plan).toContainText("Qual é o prazo combinado?");
+        await expect(plan).not.toContainText("Piloto aprovado");
+        await side.screenshot({ path: join(evidence, "plano.png"), animations: "disabled" });
+        await side.getByRole("button", { name: "Fechar conversa" }).click();
+        await owner.getByRole("button", { name: "Gestor de projetos", exact: true }).click();
+        await expect(plan).toContainText("Prazo combinado · 08/01/2027");
+        assert.deepEqual((await conversation(owner)).topics, []);
+        assert.deepEqual((await prepare(owner, teams[i], company)).versions, second.versions);
         const prompt = side.getByRole("textbox");
         await prompt.fill("E agora?");
         await prompt.press("Enter");
@@ -751,7 +799,7 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
       assert.deepEqual((await conversation(member)).topics, []);
       await checkDistribution(owners[0], member, owners[1], teams[0], unique(sample.rows, "Aurora · Leva 12").offerId);
       await checkBatches(owners[0], member, owners[1], teams[0], unique(sample.rows, "Aurora · Leva 12"), failLastPiece);
-      await checkOrders(owners[0], member, teams[0], unique(sample.rows, "Aurora · Leva 12"), setClassifier, failLastPiece, evidence, checkDelivery)
+      await checkOrders(owners[0], member, teams[0], unique(sample.rows, "Aurora · Leva 12"), setClassifier, failLastPiece, evidence, checkDelivery, await open(teams[0][0], "dark"))
         .catch(async error => {
           await owners[0].screenshot({ path: join(evidence, "falha-pedido.png") });
           throw error;

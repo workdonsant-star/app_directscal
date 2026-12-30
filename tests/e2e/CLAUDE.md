@@ -480,3 +480,5 @@ Aurora sem janela exercita o painel do Gestor em dois contextos e no celular, in
 Em Aurora, `fixture.fail_piece` só existe na base descartável. A restrição de teste interrompe a última peça do anúncio 52. Confira a ausência da segunda leva, a reserva contra criação manual, retomada e pedidos simultâneos pelo HTTP autenticado.
 
 Aurora sem janela reconhece uma ordem direta de levas no classificador fictício. Exercita simulação, falta de dados, Lista, Kanban, histórico e retomada. A única mensagem permitida é o job `order-fixture` na DM do transporte local, com recibo pendente antes de confirmar e enviado após a confirmação.
+
+Em Aurora, reabrir o plano mantém as versões das tarefas e o histórico vazio. A ordem parte da conversa e uma segunda sessão abre as duas levas e as quatro peças pelos links. O ensaio confere a explicação pelo teclado e a ausência de reporte fictício.

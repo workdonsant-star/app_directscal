@@ -181,3 +181,11 @@ O pedido exige acesso de dono ou liderança à oferta e a uma única esteira Cop
 O recibo identifica as levas, as peças, quem ficou responsável, os motivos e as pendências. Uma criação parcial identifica a próxima posição. Use **Retomar pedido** na tentativa em aberto. A confirmação das tarefas e a entrega da mensagem são independentes. A reentrega do mesmo evento do Slack reutiliza o pedido. No painel, não há envio automático ao executor. No Slack, o retorno vai à conversa privada de origem.
 
 Estado local com IA e Slack simulados. Esta etapa cobre pedidos diretos de levas. Canais compartilhados e decisões em threads seguem no escopo da DIR-48. A homologação com serviços reais continua pendente.
+
+## Plano de conclusão na conversa
+
+No piloto local, abra **Gestor de projetos**. A primeira conversa mostra as ofertas disponíveis. Se já houver histórico, escolha **Nova conversa** para ver o plano novamente. Essa consulta não cria tarefas nem grava uma pergunta. Expanda o nome de uma oferta para consultar as etapas em aberto, responsáveis, combinados e fontes. Tarefas sem dependências abertas vêm primeiro. Em caso de ciclo, é preciso revisar os vínculos.
+
+O plano pergunta pelo prazo ou pela pessoa apenas quando falta esse dado na tarefa. A previsão de conclusão usa a última estimativa das etapas restantes e só aparece se todas tiverem base para uma previsão. Os prazos combinados continuam visíveis mesmo sem previsão.
+
+Em **Tudo** ou **Ações**, use o recibo para abrir cada leva ou peça. **Por que tomei essa decisão?** consulta a regra, a carga de trabalho e as alternativas consideradas quando o Gestor escolheu a pessoa. A consulta respeita o seu acesso atual. [Reportar ação](/central-de-qualidade) ainda depende da integração do suporte.
