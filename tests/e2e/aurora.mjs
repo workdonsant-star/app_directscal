@@ -1907,10 +1907,15 @@ async function checkSupport(page, phone, author, outside, evidence) {
   const ticket = target => queue(target).getByRole("row").nth(1).getByRole("button");
   const detail = target => target.getByRole("dialog", { name: "Atendimento do reporte" });
   await page.route("**" + api + "*", route => route.fulfill({ status: 503 }), { times: 1 });
+  await page.bringToFront();
   await page.goto(panel);
-  const reading = page.waitForResponse(r => r.url().includes(api) && r.ok());
-  await queue(page).getByRole("button", { name: "Tentar novamente" }).press("Enter");
-  const response = await reading;
+  const retry = queue(page).getByRole("button", { name: "Tentar novamente" });
+  await expect(retry).toBeVisible({ timeout:12000 });
+  const [response] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === api && r.request().method() === "GET"),
+    retry.press("Enter"),
+  ]);
+  assert.equal(response.status(),200,"Nova consulta da Central de Qualidade após 503");
   const headers = { "X-Agent-Scope": response.headers()["x-agent-scope"] };
   const { cases, total } = await response.json();
   assert.equal(total, 2);
@@ -2237,7 +2242,7 @@ export async function reviewAurora(baseURL, teams, headless, invoke, setClassifi
       console.log("Após duas horas simuladas de falha, operação manual, revisão e correção permaneceram disponíveis. A consulta seguinte removeu o aviso.");
       console.log("Histórico das orientações, expiração, alçada e revalidação da atribuição confirmados.");
       console.log("Ofertas homônimas, dependência, fontes, prazos e combinação sem acesso adicional conferidos.");
-      return;
+      return { orders, evidence };
     }
     console.log("Ana e Caio em Copywriting, Marina em Vídeo de A. Feche as janelas para encerrar.");
     await Promise.all(pages.map(page => page.isClosed() ? undefined : page.waitForEvent("close", { timeout: 0 })));

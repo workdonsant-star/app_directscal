@@ -98,7 +98,15 @@ Ainda faltam o login com as duas contas de teste autorizadas pelo Google e a val
 | 00 min 40 s | O pedido direto cria quatro peças. A repetição técnica com o mesmo identificador não cria cópias. |
 | 00 min 50 s | O recibo recuperado mostra o motivo da escolha e permite abrir a peça. |
 
-A verificação releu as duas levas, as quatro peças e suas atribuições. Fora da gravação, a consulta de ofertas homônimas pediu esclarecimento sem escrita e a outra empresa recebeu 403 ao consultar e alterar a leva original. A prova técnica não inclui a decisão do dono ou observação de usabilidade. Não houve contato externo pelo Slack, gravação no OMDx ou mudança em HTTP e Zod nesta etapa.
+A verificação releu as duas levas, as quatro peças e suas atribuições. Fora da gravação, a consulta de ofertas homônimas pediu esclarecimento sem escrita e a outra empresa recebeu 403 ao consultar e alterar a leva original. Não houve contato externo pelo Slack, gravação no OMDx ou mudança em HTTP e Zod nesta etapa.
+
+**Decisão da DIR-37.** O dono aceitou o fluxo da revisão `4253e93` e indicou a estética de `/demo` para a etapa visual posterior. O aceite cobre o fluxo local do painel. A avaliação acompanhada da DIR-70 continua pendente.
+
+#### Conferência dos dois pedidos
+
+**DIR-69 · 30/12/2026.** No build privado `uTquxjsZBljznMMKctWGV`, a [conferência local dos recibos](/producao-symbach#recibos-da-aurora) comparou 40 eventos de dois pedidos com os registros do banco descartável. O percurso passou com leitura alternativa e consolidada da sessão. Em cada execução, um pedido veio do painel e o outro, do Slack simulado. Cada pedido gerou duas levas, uma solicitação de ajuste, quatro aprovações e quatro edições concluídas. A outra empresa não tinha recibos desses pedidos. A Central de Qualidade recuperou a consulta após uma falha simulada e preservou as notas internas.
+
+O ensaio usou o modelo local `aurora-local` e o transporte simulado do Slack. A mensagem privada da DIR-25 e as chamadas ao Gemini da DIR-37 ocorreram em sessões separadas. A homologação integrada depende de contas autorizadas, revisão humana e retorno no expediente seguinte. O ensaio não libera a publicação.
 
 ## Base local reproduzível do Gestor
 

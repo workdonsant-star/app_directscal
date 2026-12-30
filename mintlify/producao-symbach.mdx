@@ -641,3 +641,17 @@ O percurso passou com leitura consolidada e alternativa. Não houve envio extern
 ### Retorno anônimo do Google
 
 Em 30/12/2026, o build local `uTquxjsZBljznMMKctWGV` do pacote privado com a correção `4253e93` iniciou uma autorização com PKCE S256 e `prompt=none`. O Google reconheceu o retorno de desenvolvimento em `http://localhost:3000/api/auth/callback/google` e respondeu com HTTP 302 e `interaction_required`. O Auth.js redirecionou para a entrada e a consulta de sessão não retornou usuário. Essa verificação usou o identificador público do aplicativo e segredos efêmeros, sem conexão ao OMDx. Ela confirma o retorno anônimo local. A troca de código com contas de teste autorizadas e os endereços de outros ambientes continuam pendentes.
+
+### Recibos da Aurora
+
+A DIR-69 usa a candidata compilada em cópia limpa, sem arquivos de ambiente, com PostgreSQL 17, Node 24 e Chromium do Playwright. Para reproduzir com leitura alternativa de sessão, execute o comando abaixo. Remova `--access-fallback` para usar a leitura consolidada.
+
+```bash
+npm run test:sprint -- --built --aurora --headless --native --access-fallback
+```
+
+O teste abre um banco descartável e usa somente serviços locais. O roteiro da Aurora não configura o consumidor do WhatsApp nem consulta a rota de alertas. Após a jornada, `tests/e2e/aurora-receipts.mjs` consulta as duas ordens por empresa e identificador. A consulta cruza a interpretação, o modelo solicitado e efetivo, as posições das levas, as revisões de copy, as decisões, as passagens para Vídeo e os eventos de conclusão. O mesmo par de pedidos precisa retornar zero registros na segunda empresa.
+
+A conferência compara as respostas do navegador em `percurso.jsonl` com o PostgreSQL e o transporte simulado. Recusa uma edição sem conclusão, modelo ou canal divergente, confirmação ausente, DM duplicada ou entrega fora da conversa privada. Essas seis falhas são exercitadas em cópias em memória. O teste termina com erro se deixar passar uma delas.
+
+O diretório temporário da execução recebe `recibos.json` com permissão 0600 somente após as conferências. O relatório contém o build, o modo de leitura, as simulações e os primeiros 16 caracteres hexadecimais do SHA-256 de cada identificador de trabalho. Preserve o percurso bruto em ambiente privado. O relógio do celular é simulado. O arquivo registra que o aceite humano e a autorização de publicação continuam pendentes. Não houve alteração em APIs HTTP, contratos Zod ou banco compartilhado.

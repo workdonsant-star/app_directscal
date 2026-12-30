@@ -499,7 +499,7 @@ Após Aurora em modo headless confira os agrupamentos por pessoa, pedido e canal
 
 A Aurora ordena os UUIDs dos dois donos fictícios para obter um desempate determinístico sem head. `checkDelegation` cobre indisponibilidade, revogação no celular, direção sem acesso à esteira, outro tenant e duas respostas obsoletas.
 
-O ensaio Aurora deixa o WhatsApp desligado, usa segredo próprio, recusa comando externo e verifica a referência da decisão no painel.
+WhatsApp fica fora de Aurora. O roteiro não define o segredo do consumidor de alertas, não expõe a RPC dele no simulador e não chama a rota de alertas. Preserve a migração de estrutura exigida pelas versões seguintes.
 
 A opção `--aurora --headless` inclui um webhook assinado localmente, bot e assinatura inválida, canal sem acesso, leva arquivada e consulta na thread autorizada da leva 23. Também recupera a falha da segunda posição em DM e consulta o recibo pelo painel. O simulador recusa a saída fora dos destinos esperados.
 
@@ -540,6 +540,8 @@ Na suíte --account, Monitoramento da empresa testa falha, carregamento, estado 
 Para reproduzir DIR-67, use `npm run test:sprint -- --built --aurora --headless --native` em cópia limpa compilada. `pg` 8.23.1 é dependência exclusiva de desenvolvimento. A jornada precisa manter uma sessão PostgreSQL entre chamadas e executar transações das fixtures com parâmetros. `aurora-database.mjs` importa o cliente apenas no modo nativo, abre o cluster descartável sem TCP e serializa consultas e mudanças de papel. A concorrência de transações independentes é verificada em `supabase/tests/regression.mjs --native`. O modo padrão continua com PGlite.
 
 Em `aurora-cycle.mjs`, siga os IDs dos recibos originais do painel e da DM assinada até a conclusão. Não use títulos como identidade. A revisão é feita com a conta de teste do revisor. Compare a fila do dia seguinte com e sem a edição, confira o prazo manual após a pausa e grave os eventos por papel e canal em `percurso.jsonl`. Use o relógio do banco para datar as mensagens após a autorização do canal. Não altere o relógio de autenticação.
+
+DIR-69 · No modo nativo, `aurora-receipts.mjs` compara os dois pedidos da conversa com o percurso, o transporte local e o PostgreSQL descartável. Filtre por empresa e por pedido e mantenha o controle negativo na segunda empresa. Cada pedido tem duas levas, um ajuste antes da primeira aprovação e quatro conclusões de edição. A DM do pedido precisa corresponder ao único envio do simulador para aquele identificador. Os controles de erro alteram só cópias em memória. Grave `recibos.json` com acesso 0600 e referências derivadas dos IDs somente depois das verificações. Não publique o percurso bruto. Na Central de Qualidade, confirme o botão de nova tentativa após o 503 antes de aguardar o GET de recuperação pelo teclado.
 
 Na qualificação DIR-68, `account-parity.spec.ts` mede caixa e botão a partir do centro e da base do conteúdo, e histórico a partir do topo e da direita. O painel e a demo têm molduras diferentes. Preserve dimensões, alinhamento, negativa de envio externo e a conferência da fonte. Para Relatórios, aguarde o DOM e a presença ou ausência do PDF. Prefetch de navegação não comprova se o documento está disponível. Mantenha as comparações de bytes, a retirada e os testes de acesso entre empresas.
 
